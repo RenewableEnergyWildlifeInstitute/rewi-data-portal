@@ -182,6 +182,11 @@ ui <- fluidPage(
                                  "color: #0a9396; font-size: 11px; text-decoration: underline;",
                                  "cursor: pointer; display: block;")),
 
+      actionButton("load_example_pts", "Load example points (test_pts.geojson)",
+                   style = paste("background: none; border: none; padding: 0 0 6px 0;",
+                                 "color: #0a9396; font-size: 11px; text-decoration: underline;",
+                                 "cursor: pointer; display: block;")),
+
       radioButtons("feature_type", "Feature Type:",
                    choices = c("Individual turbines / sites" = "individual",
                                "Facility-wide (union all features)" = "facility"),

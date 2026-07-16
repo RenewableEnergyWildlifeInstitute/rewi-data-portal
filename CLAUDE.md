@@ -15,7 +15,7 @@ R Shiny app for extracting spatial covariates from uploaded spatial files (KMZ, 
   - `tests/api/` — Raw WCS endpoint probes (no extraction-logic dependency)
 
 ## Running
-- R 4.4.0 at `C:\Program Files\R\R-4.4.0\bin\Rscript.exe`
+- R 4.3.3 at `/usr/bin/Rscript`
 - Entry point: `src/shiny-app/app.R` (sources from project root)
 
 ## API Endpoints

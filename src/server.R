@@ -6,9 +6,9 @@ library(dplyr)
 # Source the extraction logic
 source("./extraction-logic.R")
 
-# Resolve example data path. Tries (1) most-recent $ofile in the call stack
+# Resolve an example data path. Tries (1) most-recent $ofile in the call stack
 # (server.R's own location when sourced), then (2) wd-relative paths.
-.example_kml <- local({
+.resolve_example_path <- function(filename) {
   this_file <- NULL
   for (f in sys.frames()) {
     of <- tryCatch(f$ofile, error = function(e) NULL)
@@ -16,14 +16,17 @@ source("./extraction-logic.R")
   }
   candidates <- character(0)
   if (!is.null(this_file)) {
-    candidates <- file.path(dirname(this_file), "..", "data", "example", "test_poly.kml")
+    candidates <- file.path(dirname(this_file), "..", "data", "example", filename)
   }
   candidates <- c(candidates,
-                  file.path("..", "data", "example", "test_poly.kml"),
-                  file.path("data", "example", "test_poly.kml"))
+                  file.path("..", "data", "example", filename),
+                  file.path("data", "example", filename))
   for (p in candidates) if (file.exists(p)) return(normalizePath(p))
   normalizePath(candidates[[1]], mustWork = FALSE)
-})
+}
+
+.example_kml <- .resolve_example_path("test_poly.kml")
+.example_pts_geojson <- .resolve_example_path("test_pts.geojson")
 
 # ---------------------------------------------------------------------------
 # NLCD colour palette (standard MRLC colours for display)
@@ -465,20 +468,20 @@ server <- function(input, output, session) {
   # ---------------------------------------------------------------------------
   # Load Example Data
   # ---------------------------------------------------------------------------
-  observeEvent(input$load_example, {
+  load_example_file <- function(path, name) {
     values$prefetched <- NULL
     values$buffers    <- NULL
     values$scales     <- NULL
     values$results    <- NULL
     values$log_lines  <- character(0)
 
-    append_log("Loading example data: test_poly.kml")
+    append_log("Loading example data: ", name)
 
     withProgress(message = "Loading example data...", value = 0, {
       tryCatch({
-        if (!file.exists(.example_kml))
-          stop("Example file not found: ", .example_kml)
-        values$features <- ingest_features(.example_kml, "test_poly.kml")
+        if (!file.exists(path))
+          stop("Example file not found: ", path)
+        values$features <- ingest_features(path, name)
 
         if (is.null(values$features)) {
           values$status <- "No valid features found in example file."
@@ -492,6 +495,14 @@ server <- function(input, output, session) {
         append_log("ERROR: ", e$message)
       })
     })
+  }
+
+  observeEvent(input$load_example, {
+    load_example_file(.example_kml, "test_poly.kml")
+  })
+
+  observeEvent(input$load_example_pts, {
+    load_example_file(.example_pts_geojson, "test_pts.geojson")
   })
 
   # ---------------------------------------------------------------------------
