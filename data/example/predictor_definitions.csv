@@ -1,0 +1,68 @@
+Variable,Unit,Details,Source,Online link
+elevation,meters,1 km resolution ,Digital Elevation Model (DEM),https://www.sciencebase.gov/catalog/item/4fb5495ee4b04cb937751d6d
+coastal,yes or no,Facility is within 20 km of North American coastline,,
+ridges50km,yes or no,Facility is within 50 km of major ridges mapped using DEM,Digital Elevation Model (DEM),https://www.sciencebase.gov/catalog/item/4fb5495ee4b04cb937751d6d
+valley50km,yes or no,Facility is within 50 km of major valleys mapped using DEM,Digital Elevation Model (DEM),https://www.sciencebase.gov/catalog/item/4fb5495ee4b04cb937751d6d
+facearea_ha,hectares,Facility footprint area,Canada and US Wind Turbine Databases,https://eerscmap.usgs.gov/uswtdb;   https://open.canada.ca/data/en/dataset/79fdad93-9025-49ad-ba16-c26d718cc070
+total_MW,MW,Total megawatts produced by facility,Canada and US Wind Turbine Databases,https://eerscmap.usgs.gov/uswtdb;   https://open.canada.ca/data/en/dataset/79fdad93-9025-49ad-ba16-c26d718cc070
+tot_turbs,,Total number of turbines per facility,Canada and US Wind Turbine Databases,https://eerscmap.usgs.gov/uswtdb;   https://open.canada.ca/data/en/dataset/79fdad93-9025-49ad-ba16-c26d718cc070
+rot_diameter,meters,Rotor diameter,Canada and US Wind Turbine Databases,https://eerscmap.usgs.gov/uswtdb;   https://open.canada.ca/data/en/dataset/79fdad93-9025-49ad-ba16-c26d718cc070
+hub_height,meters,Height of turbine hub from ground,Canada and US Wind Turbine Databases,https://eerscmap.usgs.gov/uswtdb;   https://open.canada.ca/data/en/dataset/79fdad93-9025-49ad-ba16-c26d718cc070
+commission,,Facility start up year,Canada and US Wind Turbine Databases,https://eerscmap.usgs.gov/uswtdb;   https://open.canada.ca/data/en/dataset/79fdad93-9025-49ad-ba16-c26d718cc070
+bcr,,Bird Conservation Region,North American Bird Conservation Regions,https://www.birdscanada.org/bird-science/nabci-bird-conservation-regions
+eco1,,Ecoregion Level 1,Ecoregions of North America,https://www.epa.gov/eco-research/ecoregions-north-america
+eco2,,Ecoregion Level 2,Ecoregions of North America,https://www.epa.gov/eco-research/ecoregions-north-america
+eco3,,Ecoregion Level 3,Ecoregions of North America,https://www.epa.gov/eco-research/ecoregions-north-america
+ruggedIndx,,Ruggedness index calculated using DEM within the facility boundaries,Digital Elevation Model (DEM),https://www.sciencebase.gov/catalog/item/4fb5495ee4b04cb937751d6d
+pr_mm_yyyy,kg m-2 month1/100 ,Precipitation amount (monthly average),Chelsa Climate,https://chelsa-climate.org/
+t_mm_yyyy,K/10 ,Mean daily air temperature (monthly average),Chelsa Climate,https://chelsa-climate.org/
+w_mm_yyyy,m/s,Near surface wind speed (monthly average),Chelsa Climate,https://chelsa-climate.org/
+Glakes20km,yes or no,Facility is within 20 km of Great Lakes,,
+River12_ha,ha,Surface area of large rivers within 12 km of facility centroids,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Watercourse",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/mnrf::ontario-hydro-network-ohn-watercourse/about
+lake400,hectares,Surface area of lakes within 400 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Waterbody",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/22bab3c9f37a4dd0845eb89e7b247a9f/explore
+lake1600,hectares,Surface area of lakes within 1600 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Waterbody",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/22bab3c9f37a4dd0845eb89e7b247a9f/explore
+lake3,hectares,Surface area of lakes within 3000 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Waterbody",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/22bab3c9f37a4dd0845eb89e7b247a9f/explore
+lake12,hectares,Surface area of lakes within 12000 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Waterbody",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/22bab3c9f37a4dd0845eb89e7b247a9f/explore
+pond400,hectares,Surface area of ponds within 400 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Waterbody",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/22bab3c9f37a4dd0845eb89e7b247a9f/explore
+pond1600,hectares,Surface area of ponds within 1600 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Waterbody",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/22bab3c9f37a4dd0845eb89e7b247a9f/explore
+pond3,hectares,Surface area of ponds within 3000 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Waterbody",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/22bab3c9f37a4dd0845eb89e7b247a9f/explore
+pond12,hectares,Surface area of ponds within 12000 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Ontario Hydro Network Waterbody",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/22bab3c9f37a4dd0845eb89e7b247a9f/explore
+wetland400,hectares,Surface area of wetlands within 400 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Wetlands",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/mnrf::wetlands/about
+wetland3,hectares,Surface area of wetlands within 3000 m of turbines,"US National Hydrography Dataset, Land Information Ontario - Wetlands",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/mnrf::wetlands/about
+streams400,meters,Length of streams within 400 m of turbines,"US National Hydrography Dataset, Ontario Hydro Network Watercourse",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/mnrf::ontario-hydro-network-ohn-watercourse/about
+streams3,meters,Length of streams within 3000 m of turbines,"US National Hydrography Dataset, Ontario Hydro Network Watercourse",https://www.usgs.gov/national-hydrography/national-hydrography-dataset; https://geohub.lio.gov.on.ca/datasets/mnrf::ontario-hydro-network-ohn-watercourse/about
+stillw400,hectares,"Surface area of wetlands, ponds and lakes within 400 m of turbines",,
+stillw3,hectares,"Surface area of wetlands, ponds and lakes within 3000 m of turbines",,
+water400,hectares,"Surface area of streams, wetlands, ponds and lakes within 400 m of turbines",,
+water3,hectares,"Surface area of streams, wetlands, ponds and lakes within 3000 m of turbines",,
+V1_xxxx,hectares,"Surface area of Temperate or sub-polar needleleaf forest within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V2_xxxx,hectares,"Surface area of Sub-polar taiga needleleaf forest within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V3_xxxx,hectares,"Surface area of Tropical or sub-tropical broadleaf evergreen forest within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V4_xxxx,hectares,"Surface area of Tropical or sub-tropical broadleaf deciduous forest  within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V5_xxxx,hectares,"Surface area of Temperate or sub-polar broadleaf deciduous forest  within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V6_xxxx,hectares,"Surface area of Mixed Forest  within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V7_xxxx,hectares,"Surface area of Tropical or sub-tropical shrubland within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V8_xxxx,hectares,"Surface area of Temperate or sub-polar shrubland within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V9_xxxx,hectares,"Surface area of Tropical or sub-tropical grassland within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V10_xxxx,hectares,"Surface area of Temperate or sub-polar grassland within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V11_xxxx,hectares,"Surface area of Sub-polar or polar shrubland-lichen-moss within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V12_xxxx,hectares,"Surface area of Sub-polar or polar grassland-lichen-moss within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V13_xxxx,hectares,"Surface area of Sub-polar or polar barren-lichen-moss within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V14_xxxx,hectares,"Surface area of Wetland within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V15_xxxx,hectares,"Surface area of Cropland  within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V16_xxxx,hectares,"Surface area of Barren lands within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V17_xxxx,hectares,"Surface area of Urban within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V18_xxxx,hectares,"Surface area of Water within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+V19_xxxx,hectares,"Surface area of Snow and Ice within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+conifer_xxxx,hectares,"Surface area of V1 and V2 within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+deciduous_xxxx,hectares,"Surface area of V3, V4, and V5 within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+mixf_xxxx,hectares,"Surface area of V6 within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+forest_xxxx,hectares,"Surface area of V1 to V6 within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+shrub_xxxx,hectares,"Surface area of V7 and V8 within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+grass_xxxx,hectares,"Surface area of V9 and V10 within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+barren_xxxx,hectares,"Surface area of V11, V12, V13, and V16 within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+crop_xxxx,hectares,"Surface area of V15 within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+agricgrass_xxxx,hectares,"Surface area of grassland and cropland within 400, 1600, 3000, 12000m",North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+urban_12,hectares,Surface area of V17 within 12000m,North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+water_12,hectares,Surface area of V18 within 12000m,North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
+landcover,"forest, agricgrass, shrub, barren, urban, mixed",> 55% landcover within 12 km of turbines,North American Land Cover 2020,http://www.cec.org/north-american-environmental-atlas/land-cover-30m-2020/
