@@ -1,5 +1,6 @@
 # Probe WCS endpoints for US elevation and Canadian services
 library(httr)
+library(rlang)
 
 endpoints <- list(
   # US 3DEP WCS alternatives

@@ -2,6 +2,7 @@
 library(httr)
 library(terra)
 library(sf)
+library(rlang)
 
 # US test bbox (PA turbines area)
 us_bbox <- c(xmin = -78.65, ymin = 40.37, xmax = -78.55, ymax = 40.45)

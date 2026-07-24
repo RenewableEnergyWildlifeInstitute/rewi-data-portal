@@ -1,58 +1,65 @@
-# Test that buffer rings (donuts) are generated correctly
+# Test that cumulative buffer DISKS are generated correctly.
+# Buffers are now full disks (everything within X m of the feature, INCLUDING
+# the feature interior), not annular rings — so larger scales must CONTAIN
+# smaller scales and the original footprint, with area increasing monotonically.
 local({ f <- tryCatch(normalizePath(sys.frame(1)$ofile), error = function(e) NULL); if (!is.null(f)) setwd(normalizePath(file.path(dirname(f), "../.."))) })
 source("src/extraction-logic.R")
 
-cat("\n========== BUFFER RING TEST ==========\n\n")
+cat("\n========== BUFFER DISK TEST ==========\n\n")
 
 features <- ingest_features("data/example/test_poly.kml", "test_poly.kml")
 cat("Features:", nrow(features), "\n\n")
 
-scales <- c(0, 1000, 5000)
+scales  <- c(0, 400, 1600, 3000)
 buffers <- generate_buffers(features, scales)
+
+stopifnot(all(as.character(scales) %in% names(buffers)))
+
+# Footprint (scale 0) reprojected to the buffering CRS for containment checks
+feat_proj  <- st_transform(features, st_crs(buffers[["0"]]))
+n_feat     <- nrow(features)
+
+# Collect per-scale total area to assert monotonic growth.
+scale_areas <- numeric(length(scales))
+names(scale_areas) <- as.character(scales)
 
 for (s in scales) {
   buf <- buffers[[as.character(s)]]
   cat("Scale", s, "m:\n")
   cat("  Rows:", nrow(buf), "\n")
-  cat("  Geometry types:", paste(unique(st_geometry_type(buf)), collapse=", "), "\n")
+  cat("  Geometry types:", paste(unique(st_geometry_type(buf)), collapse = ", "), "\n")
+
+  stopifnot(nrow(buf) == n_feat)
+  stopifnot(all(buf$buffer_scale == s))
 
   areas <- as.numeric(st_area(buf))
+  scale_areas[as.character(s)] <- sum(areas)
   cat("  Area range:", round(min(areas)), "-", round(max(areas)), "sq m\n")
-
-  if (s == 0) {
-    cat("  (0m scale — polygon features with no outward buffer)\n")
-  } else {
-    # Centroids of original polygons should NOT be inside the donut ring
-    feat_proj <- st_transform(features, st_crs(buf))
-    centroids <- st_centroid(feat_proj)
-    inside <- st_intersects(centroids, buf, sparse = FALSE)
-    n_inside <- sum(diag(inside))
-    cat("  Feature centroids inside ring:", n_inside, "/", nrow(features), "\n")
-    if (n_inside == 0) {
-      cat("  CORRECT: ring excludes the original polygon interior\n")
-    } else {
-      cat("  WARNING: some centroids still inside ring\n")
-    }
-  }
   cat("\n")
 }
 
-cat("--- Extraction test with rings ---\n")
-largest <- buffers[["5000"]]
-pf <- fetch_raster_snippet(
-  st_buffer(st_transform(features, 5070), 5000) %>% st_transform(4326),
-  "elevation", resolution = 30)
+# --- Assertion 1: total area increases monotonically with scale ---
+cat("Total area by scale (sq m):\n")
+for (s in scales) cat("  ", s, "m:", round(scale_areas[as.character(s)]), "\n")
+stopifnot(all(diff(scale_areas) > 0))
+cat("CORRECT: area increases monotonically with scale\n\n")
 
-if (!is.null(pf$raster)) {
-  results <- extract_covariates(buffers, pf$raster, "elevation")
-  cat("Result rows:", nrow(results), "\n")
-  cat("Scales in results:", paste(unique(results$buffer_scale), collapse=", "), "\n\n")
+# --- Assertion 2: each disk contains the footprint, and larger contains smaller ---
+buf400  <- st_make_valid(buffers[["400"]])
+buf1600 <- st_make_valid(buffers[["1600"]])
 
-  cat("Sample values by scale:\n")
-  for (s in scales) {
-    vals <- results[results$buffer_scale == s, "elevation_mean"]
-    cat("  ", s, "m: mean of means =", round(mean(vals, na.rm=TRUE), 2), "\n")
-  }
-}
+# 1600 m disk must cover the 400 m disk (per feature)
+covers_400 <- sum(diag(st_covers(buf1600, buf400, sparse = FALSE)))
+cat("1600 m disk covers 400 m disk:", covers_400, "/", n_feat, "\n")
+stopifnot(covers_400 == n_feat)
 
-cat("\n========== BUFFER RING TEST COMPLETE ==========\n")
+# Both disks must cover the original footprint (per feature)
+covers_fp_400  <- sum(diag(st_covers(buf400,  feat_proj, sparse = FALSE)))
+covers_fp_1600 <- sum(diag(st_covers(buf1600, feat_proj, sparse = FALSE)))
+cat("400 m disk covers footprint: ", covers_fp_400,  "/", n_feat, "\n")
+cat("1600 m disk covers footprint:", covers_fp_1600, "/", n_feat, "\n")
+stopifnot(covers_fp_400 == n_feat)
+stopifnot(covers_fp_1600 == n_feat)
+cat("CORRECT: disks are cumulative and include the feature interior\n")
+
+cat("\n========== BUFFER DISK TEST COMPLETE ==========\n")

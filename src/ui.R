@@ -206,9 +206,9 @@ ui <- fluidPage(
         tags$div(class = "panel-body",
           checkboxGroupInput("buffers", NULL,
                              choices = c("0 (polygon only)" = 0,
-                                         250, 500, 750, 1000, 1500,
-                                         2000, 2500, 5000, 10000, 25000),
-                             selected = c(0, 1000, 5000))
+                                         400, 500, 750, 1000, 1600,
+                                         2000, 3000, 5000, 10000, 12000),
+                             selected = c(400, 1600, 3000, 12000))
         )
       ),
 
@@ -223,6 +223,62 @@ ui <- fluidPage(
                                          "Structures (USGS/CanVec)" = "structures",
                                          "Transportation (USGS TNM)" = "transportation"),
                              selected = "elevation")
+        )
+      ),
+
+      # --- Facility predictors (CSV-defined; see predictor_definitions.csv) ---
+      tags$details(class = "panel", open = NA,
+        tags$summary("Facility Predictors"),
+        tags$div(class = "panel-body",
+          checkboxGroupInput("predictors", NULL,
+                             choices = c(
+                               "Regions (BCR, ecoregions)"            = "regions",
+                               "Climate (CHELSA monthly)"             = "climate",
+                               "Hydrography areas (NHD lakes/ponds/wetlands)" = "hydro_area",
+                               "CEC NALCMS 2020 land cover"           = "cec",
+                               "Proximity flags (coast, Great Lakes)" = "proximity",
+                               "DEM metrics (elevation, ruggedness, area)" = "dem"
+                             ),
+                             selected = NULL)
+        )
+      ),
+
+      # --- Climate options (shown when Climate predictor is selected) ---
+      conditionalPanel(
+        condition = "input.predictors && input.predictors.indexOf('climate') > -1",
+        tags$details(class = "panel", open = NA,
+          tags$summary("Climate (CHELSA v2.1)"),
+          tags$div(class = "panel-body",
+            tags$p("1981–2010 monthly normals. Units: precipitation mm/month,
+                    temperature °C, wind m/s (values are already scaled).",
+                   style = "font-size: 11px; color: #666; margin-top: 0;"),
+            checkboxGroupInput("climate_vars", "Variables:",
+                               choices = c("Precipitation (pr)" = "pr",
+                                           "Temperature (t)"    = "t",
+                                           "Wind speed (w)"     = "w"),
+                               selected = c("pr", "t", "w")),
+            checkboxGroupInput("climate_months", "Months:",
+                               choices = setNames(as.character(1:12), month.abb),
+                               selected = as.character(1:12), inline = TRUE)
+          )
+        )
+      ),
+
+      # --- CEC NALCMS 2020 info (shown when CEC predictor is selected) ---
+      conditionalPanel(
+        condition = "input.predictors && input.predictors.indexOf('cec') > -1",
+        tags$details(class = "panel", open = NA,
+          tags$summary("CEC NALCMS 2020"),
+          tags$div(class = "panel-body",
+            tags$p("North American Land Cover 2020, 30 m (19 classes). Emits per-buffer
+                    class areas V1–V19 + aggregates (forest, shrub, grass, …) in
+                    hectares, plus a dominant-cover label. Distinct from the NLCD option.",
+                   style = "font-size: 11px; color: #666; margin-top: 0;"),
+            tags$p("Reads a local Cloud-Optimized GeoTIFF (CONUS, 30 m) for fast
+                    offline windowed extraction. Alaska / outside-CONUS AOIs fall back
+                    to online sources or return NA.",
+                   style = "font-size: 11px; color: #666; margin-top: 4px;")
+          )
         )
       ),
 

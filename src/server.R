@@ -801,6 +801,9 @@ server <- function(input, output, session) {
         } else {
           values$features
         }
+        # Retain the processed footprints for scalar (per-feature) predictors,
+        # which operate on the shapes themselves rather than on buffers.
+        values$features_proc <- features_proc
 
         # 1b. Generate Buffers
         scales <- as.numeric(input$buffers)
@@ -882,6 +885,34 @@ server <- function(input, output, session) {
           }
         }
 
+        # --- Prefetch per-buffer CSV predictor sources over the largest buffer ---
+        preds <- input$predictors
+        if ("hydro_area" %in% preds) {
+          setProgress(0.85, detail = "Downloading NHD waterbodies/rivers ...")
+          append_log("Downloading NHD waterbody/river polygons ...")
+          wb <- fetch_waterbody_features(largest_buf)
+          fl <- tryCatch(fetch_hydro_features(largest_buf),
+                         error = function(e) list(features = NULL))
+          wb$flowlines <- fl$features
+          pf[["hydro_area"]] <- wb
+          if (!is.null(wb$waterbodies) || !is.null(wb$rivers)) {
+            append_log("Hydrography areas — downloaded OK.")
+          } else {
+            append_log("Hydrography areas — none/failed: ", wb$error)
+          }
+        }
+        if ("cec" %in% preds) {
+          setProgress(0.9, detail = "Downloading CEC NALCMS 2020 ...")
+          append_log("Downloading CEC NALCMS 2020 land cover ...")
+          pf[["cec"]] <- fetch_cec_landcover(largest_buf)
+          if (!is.null(pf[["cec"]]$raster)) {
+            append_log("CEC NALCMS 2020 — downloaded OK.")
+          } else {
+            append_log("CEC NALCMS 2020 — unavailable for this AOI: ",
+                       pf[["cec"]]$error)
+          }
+        }
+
         values$prefetched <- pf
 
       }, error = function(e) {
@@ -894,9 +925,12 @@ server <- function(input, output, session) {
     req(values$prefetched)
 
     # --- Check for failures (raster or vector) ---
+    # Predictor-module prefetch entries (hydro_area, cec) degrade to NA
+    # gracefully, so they are excluded from the blocking failure modal.
     failed <- names(Filter(function(x) {
       is.null(x$raster) && is.null(x$features)
     }, values$prefetched))
+    failed <- setdiff(failed, c("hydro_area", "cec"))
 
     if (length(failed) > 0) {
       failed_labels <- vapply(failed, dataset_label, character(1))
@@ -964,12 +998,17 @@ server <- function(input, output, session) {
     req(values$prefetched)
     req(values$buffers)
 
+    # Predictor keys are handled by their own extraction block below, not the
+    # generic raster/vector loop, so exclude them here.
+    pred_keys <- c("hydro_area", "cec")
     available <- names(Filter(function(x) {
       !is.null(x$raster) || !is.null(x$features)
     }, values$prefetched))
+    available <- setdiff(available, pred_keys)
     skipped <- names(Filter(function(x) {
       is.null(x$raster) && is.null(x$features)
     }, values$prefetched))
+    skipped <- setdiff(skipped, pred_keys)
 
     if (length(skipped) > 0) {
       append_log("Skipping unavailable: ", paste(skipped, collapse = ", "))
@@ -1059,22 +1098,106 @@ server <- function(input, output, session) {
           }
         }
 
-        if (length(final_results) > 0) {
-          merged <- final_results[[1]]
-          if (length(final_results) > 1) {
-            for (j in 2:length(final_results)) {
-              merged <- merge(merged, final_results[[j]],
-                              by = c("uid", "buffer_scale"), all = TRUE)
+        # -------------------------------------------------------------------
+        # CSV predictor modules (src/modules/*.R)
+        #   per-buffer modules append LONG frames to final_results;
+        #   scalar (per-feature) modules produce one-row-per-uid frames.
+        # -------------------------------------------------------------------
+        preds <- input$predictors
+        scalar_results <- list()
+
+        if ("hydro_area" %in% preds && !is.null(values$prefetched[["hydro_area"]])) {
+          ha <- values$prefetched[["hydro_area"]]
+          append_log("Extracting hydrography areas (lakes/ponds/wetlands/streams) ...")
+          har <- tryCatch(
+            extract_hydro_area_covariates(values$buffers, ha$waterbodies,
+                                          ha$rivers, ha$flowlines),
+            error = function(e) {
+              append_log("  hydro-area extract failed: ", e$message); NULL })
+          if (!is.null(har)) final_results[["hydro_area"]] <- har
+          riv <- tryCatch(extract_river12(values$features_proc, ha$rivers),
+                          error = function(e) NULL)
+          if (!is.null(riv)) scalar_results[["river"]] <- riv
+        }
+        if ("cec" %in% preds && !is.null(values$prefetched[["cec"]]$raster)) {
+          cec_r <- values$prefetched[["cec"]]$raster
+          append_log("Extracting CEC NALCMS 2020 class areas ...")
+          cecl <- tryCatch(extract_cec_covariates(values$buffers, cec_r),
+                           error = function(e) {
+                             append_log("  CEC extract failed: ", e$message); NULL })
+          if (!is.null(cecl)) final_results[["cec"]] <- cecl
+          cecd <- tryCatch(extract_cec_dominant(values$buffers, cec_r),
+                           error = function(e) NULL)
+          if (!is.null(cecd)) scalar_results[["cec_dominant"]] <- cecd
+        }
+
+        feats <- values$features_proc
+        if ("regions" %in% preds) {
+          append_log("Extracting regions (BCR / ecoregions) ...")
+          scalar_results[["regions"]] <- tryCatch(
+            extract_region_covariates(feats), error = function(e) NULL)
+        }
+        if ("proximity" %in% preds) {
+          append_log("Extracting proximity flags (coast / Great Lakes) ...")
+          scalar_results[["proximity"]] <- tryCatch(
+            extract_proximity_covariates(feats), error = function(e) NULL)
+        }
+        if ("dem" %in% preds) {
+          append_log("Extracting DEM metrics (elevation / ruggedness / area) ...")
+          scalar_results[["dem"]] <- tryCatch(
+            extract_dem_covariates(feats), error = function(e) NULL)
+        }
+        if ("climate" %in% preds) {
+          months <- suppressWarnings(as.integer(input$climate_months))
+          months <- months[!is.na(months)]
+          cvars  <- input$climate_vars
+          if (length(months) > 0 && length(cvars) > 0) {
+            append_log("Extracting CHELSA climate (", length(cvars), " var x ",
+                       length(months), " month) ...")
+            scalar_results[["climate"]] <- tryCatch(
+              extract_climate_covariates(feats, months, cvars),
+              error = function(e) NULL)
+          }
+        }
+
+        # -------------------------------------------------------------------
+        # Assemble ONE ROW PER SHAPE: per-buffer wide + scalar predictors
+        # -------------------------------------------------------------------
+        if (length(final_results) > 0 || length(scalar_results) > 0) {
+          wide <- NULL
+          if (length(final_results) > 0) {
+            merged <- final_results[[1]]
+            if (length(final_results) > 1) {
+              for (j in 2:length(final_results)) {
+                merged <- merge(merged, final_results[[j]],
+                                by = c("uid", "buffer_scale"), all = TRUE)
+              }
+            }
+            # Long (uid x buffer_scale) -> wide [variable]_[buffer] columns.
+            wide <- pivot_results_wide(merged)
+          }
+
+          # Base = one row per uploaded shape; per-buffer wide + all scalar
+          # predictor tables are joined on uid so each feature appears once.
+          base <- data.frame(uid = unique(values$features_proc$uid),
+                             stringsAsFactors = FALSE)
+          if (!is.null(wide)) base <- merge(base, wide, by = "uid", all = TRUE)
+          for (sr in scalar_results) {
+            if (!is.null(sr) && nrow(sr) > 0) {
+              base <- merge(base, sr, by = "uid", all.x = TRUE)
             }
           }
-          values$results <- merged
+          values$results <- base
+
           n_skipped_msg <- if (length(skipped) > 0) {
             paste0(" (", length(skipped), " dataset(s) skipped)")
           } else ""
           values$status <- paste0("Extraction complete. ", nrow(values$results),
-                                  " result rows. Data ready for download.",
+                                  " shape(s). Data ready for download.",
                                   n_skipped_msg)
-          append_log("=== Extraction complete: ", nrow(values$results), " rows ===")
+          append_log("=== Extraction complete: ", nrow(values$results),
+                     " shape(s), ", ncol(values$results) - 1,
+                     " column(s) (wide) ===")
 
           # Add map overlays after extraction results are displayed
           add_raster_overlays()

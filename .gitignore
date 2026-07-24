@@ -2,3 +2,6 @@
 .Rhistory
 .RData
 .Ruserdata
+
+# Large local land-cover rasters (downloaded once, not versioned)
+data/cec/

@@ -258,34 +258,33 @@ ingest_features <- function(file_paths, original_names = basename(file_paths)) {
 # Buffering
 # ---------------------------------------------------------------------------
 
-#' Create Multi-Scale Buffer Rings
+#' Create Multi-Scale Cumulative Buffer Disks
 #'
-#' Each buffer zone is the annular ring between the original polygon and the
-#' outer buffer boundary (i.e. the area *outside* the polygon but *inside* the
-#' buffer distance).  A scale of 0 returns the original polygon itself.
+#' Each buffer zone is the full disk produced by buffering the original polygon
+#' outward by the given distance — i.e. everything *within* `s` metres of the
+#' feature, INCLUDING the feature's own interior. This matches the CSV variable
+#' semantics ("within X m of turbines"). A scale of 0 returns the original
+#' polygon footprint itself (used for footprint-scoped, per-feature metrics).
 #'
 #' @param features sf object
-#' @param scales Vector of buffer scales in meters (0 = polygon only)
+#' @param scales Vector of buffer scales in meters (0 = polygon footprint only)
 #' @param target_crs CRS to use for buffering (default NAD83 Albers 5070)
 #' @return A list of sf objects (one per scale)
-generate_buffers <- function(features, scales = c(0, 1000, 5000), target_crs = 5070) {
+generate_buffers <- function(features, scales = c(400, 1600, 3000, 12000), target_crs = 5070) {
   log_msg("Generating buffers at ", length(scales), " scale(s): ",
           paste(scales, "m", collapse = ", "), " ...")
   features_proj <- st_transform(features, st_crs(target_crs))
+  features_proj <- st_make_valid(features_proj)
 
   buffers <- lapply(scales, function(s) {
     if (s == 0) {
       log_msg("  Scale 0 m — using original polygons.")
       b <- features_proj %>% mutate(buffer_scale = 0)
     } else {
-      log_msg("  Buffering ", nrow(features_proj), " features at ", s, " m (ring only) ...")
-      outer <- st_buffer(features_proj, dist = s)
-      # Subtract each feature's own polygon to get the ring/donut
-      ring_geoms <- mapply(function(o, f) st_difference(o, f),
-                           st_geometry(outer), st_geometry(features_proj),
-                           SIMPLIFY = FALSE)
-      st_geometry(outer) <- st_sfc(ring_geoms, crs = st_crs(features_proj))
-      b <- st_make_valid(outer) %>% mutate(buffer_scale = s)
+      log_msg("  Buffering ", nrow(features_proj), " features at ", s, " m (cumulative disk) ...")
+      # Full disk including the feature interior — everything within s metres.
+      disk <- st_buffer(features_proj, dist = s)
+      b <- st_make_valid(disk) %>% mutate(buffer_scale = s)
     }
     return(b)
   })
@@ -402,6 +401,21 @@ dataset_label <- function(var) {
          structures     = "Structures (USGS / CanVec)",
          transportation = "Transportation (USGS TNM)",
          var)
+}
+
+#' Build the CSV export column name for a metric at a given buffer scale
+#'
+#' Centralises the `[variable]_[buffer]` naming convention so later stages can
+#' reuse a single seam instead of re-implementing string concatenation. This is
+#' intentionally minimal — a naming registry stub, not a full mapping table.
+#'
+#' @param metric character — the base metric / variable name
+#' @param buffer integer/character buffer scale, or NULL for footprint-scoped
+#'   (per-feature) scalars that carry no buffer suffix
+#' @return character column name (`metric` when buffer is NULL, else
+#'   `paste0(metric, "_", buffer)`)
+csv_column_name <- function(metric, buffer = NULL) {
+  if (is.null(buffer)) metric else paste0(metric, "_", buffer)
 }
 
 #' Download (or load from cache) a single raster dataset
@@ -732,6 +746,90 @@ extract_covariates <- function(buffers, raster_obj, dataset_name) {
 
   log_msg("Extraction of '", dataset_name, "' complete.")
   return(bind_rows(results_list))
+}
+
+# ---------------------------------------------------------------------------
+# Wide export reshape  (export boundary)
+# ---------------------------------------------------------------------------
+
+#' Pivot a LONG results frame to WIDE (one row per shape) for CSV export
+#'
+#' The extraction pipeline produces LONG data frames — one row per
+#' (`id_col` x `buffer_col`) with one column per metric. The CSV export schema
+#' (see data/example/predictor_definitions.csv) is instead ONE ROW PER shape,
+#' with per-buffer metrics spread into `[variable]_[buffer]` columns
+#' (e.g. `elevation_mean_400`, `elevation_mean_1600`).
+#'
+#' Rows where `buffer_col == 0` represent footprint-scoped / per-feature scalars
+#' (the original polygon footprint). These are emitted WITHOUT a buffer suffix
+#' (plain `<column>`, never `<column>_0`). The scale>0 rows are pivoted with the
+#' `<column>_<buffer>` suffix, and the two are full-joined on `id_col`. If a
+#' metric appears in both the scale-0 and scale>0 subsets, both forms survive
+#' (scalar unsuffixed + per-buffer) — though in practice a metric is one or the
+#' other. Columns that are entirely NA for a scale are still emitted (value NA).
+#'
+#' @param long_df data.frame in long format
+#' @param id_col character — the per-shape identifier column (default "uid")
+#' @param buffer_col character — the buffer-scale column (default "buffer_scale")
+#' @return A plain data.frame, one row per `id_col`, `id_col` first
+pivot_results_wide <- function(long_df, id_col = "uid", buffer_col = "buffer_scale") {
+  if (is.null(long_df) || nrow(long_df) == 0) return(long_df)
+
+  long_df <- as.data.frame(long_df)
+  value_cols <- setdiff(names(long_df), c(id_col, buffer_col))
+
+  # Coerce buffer scale to integer so column suffixes read "400" not "400.0".
+  buf <- long_df[[buffer_col]]
+  long_df[[buffer_col]] <- as.integer(round(as.numeric(buf)))
+
+  is_zero <- long_df[[buffer_col]] == 0 & !is.na(long_df[[buffer_col]])
+
+  # --- scale > 0 subset: pivot with <column>_<buffer> suffixes ---
+  wide_pos <- NULL
+  pos_df <- long_df[!is_zero, , drop = FALSE]
+  if (nrow(pos_df) > 0) {
+    wide_pos <- tidyr::pivot_wider(
+      pos_df,
+      id_cols   = dplyr::all_of(id_col),
+      names_from  = dplyr::all_of(buffer_col),
+      values_from = dplyr::all_of(value_cols),
+      names_glue  = paste0("{.value}_{", buffer_col, "}"),
+      names_sort  = TRUE
+    )
+    wide_pos <- as.data.frame(wide_pos)
+  }
+
+  # --- scale == 0 subset: footprint scalars, kept unsuffixed, one row per id ---
+  wide_zero <- NULL
+  zero_df <- long_df[is_zero, , drop = FALSE]
+  if (nrow(zero_df) > 0) {
+    zero_df[[buffer_col]] <- NULL
+    # Collapse to one row per id (footprint metrics are per-feature scalars).
+    # first_non_na keeps an entirely-NA metric as NA rather than erroring.
+    first_non_na <- function(x) {
+      x <- x[!is.na(x)]
+      if (length(x) > 0) x[1] else NA
+    }
+    wide_zero <- zero_df %>%
+      dplyr::group_by(dplyr::across(dplyr::all_of(id_col))) %>%
+      dplyr::summarise(dplyr::across(dplyr::everything(), first_non_na),
+                       .groups = "drop") %>%
+      as.data.frame()
+  }
+
+  # --- combine ---
+  if (is.null(wide_pos)) {
+    out <- wide_zero
+  } else if (is.null(wide_zero)) {
+    out <- wide_pos
+  } else {
+    out <- dplyr::full_join(wide_zero, wide_pos, by = id_col)
+  }
+
+  # id_col first
+  out <- out[, c(id_col, setdiff(names(out), id_col)), drop = FALSE]
+  rownames(out) <- NULL
+  out
 }
 
 # ---------------------------------------------------------------------------
@@ -1555,3 +1653,26 @@ extract_transport_covariates <- function(buffers, features) {
   log_msg("Transportation extraction complete — ", nrow(out), " rows.")
   return(out)
 }
+
+# ---------------------------------------------------------------------------
+# Predictor modules (auto-sourced)
+# ---------------------------------------------------------------------------
+# Each new CSV-driven predictor group (regions, climate, hydro-area, CEC land
+# cover, proximity flags, DEM metrics) lives in its own file under
+# src/modules/*.R. They are sourced HERE — after every core helper above is
+# defined — so module code can freely call log_msg(), retry_with_backoff(),
+# get_country_boundaries(), the raster-cache helpers, etc.
+#
+# The path is resolved for both run contexts: the Shiny app sources this file
+# with the working directory at src/ (so "modules" exists), while the test
+# harness sources it from the project root (so "src/modules" exists).
+local({
+  module_dir <- if (dir.exists("src/modules")) "src/modules" else
+    if (dir.exists("modules")) "modules" else NULL
+  if (!is.null(module_dir)) {
+    for (mod in sort(list.files(module_dir, pattern = "\\.R$", full.names = TRUE))) {
+      log_msg("Loading predictor module: ", basename(mod))
+      source(mod, local = FALSE)
+    }
+  }
+})

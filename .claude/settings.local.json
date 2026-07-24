@@ -18,7 +18,9 @@
       "Bash(curl -s \"https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer?f=json\" | grep -oE '\"id\":[0-9]+,\"name\":\"[^\"]*\"' | head -20)",
       "WebFetch(domain:www.mrlc.gov)",
       "WebFetch(domain:dmsdata.cr.usgs.gov)",
-      "Bash(curl *)"
+      "Bash(curl *)",
+      "Bash(grep -rn 'values$results' src/server.R)",
+      "Bash(grep -n 'values$results' src/server.R)"
     ]
   }
 }
