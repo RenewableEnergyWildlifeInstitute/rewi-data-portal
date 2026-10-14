@@ -295,6 +295,177 @@ generate_buffers <- function(features, scales = c(400, 1600, 3000, 12000), targe
 }
 
 # ---------------------------------------------------------------------------
+# AOI clustering  (broad-upload download optimisation)
+# ---------------------------------------------------------------------------
+
+#' Partition features into spatially-connected AOI clusters
+#'
+#' A wide-extent upload (features hundreds of km apart) would otherwise be
+#' downloaded as ONE area-of-interest spanning every feature — requesting vast
+#' amounts of raster/vector data for the empty space between feature groups.
+#' This dissolves the largest-scale buffer disks into their connected components:
+#' features whose disks overlap or even touch fall in the same cluster, while
+#' spatially separate groups become separate clusters. Each cluster is then
+#' downloaded over its own tight bounding box.
+#'
+#' The assignment is computed on the LARGEST buffer scale and is scale-invariant:
+#' every smaller-scale disk is a strict subset of the largest, so a feature's
+#' cluster never changes with scale.
+#'
+#' @param largest_buffer sf object (one row per uid) at the max buffer scale
+#' @return list(assignments = data.frame(uid, cluster), n_clusters = integer,
+#'   components = sfc of dissolved component polygons)
+compute_aoi_clusters <- function(largest_buffer) {
+  n <- nrow(largest_buffer)
+  if (n == 0) {
+    return(list(assignments = data.frame(uid = character(0), cluster = integer(0)),
+                n_clusters = 0L, components = NULL))
+  }
+
+  buf <- st_make_valid(largest_buffer)
+
+  # Trivial case: a single feature is always its own (sole) cluster. Also spares
+  # st_union/st_cast on degenerate input.
+  if (n == 1) {
+    return(list(assignments = data.frame(uid = buf$uid, cluster = 1L,
+                                         stringsAsFactors = FALSE),
+                n_clusters = 1L, components = st_geometry(buf)))
+  }
+
+  # Dissolve overlapping/touching disks into connected components. st_union
+  # merges them into one geometry; casting to POLYGON splits that back into the
+  # N separate continuous pieces (= the clusters).
+  dissolved <- st_cast(st_union(st_geometry(buf)), "POLYGON")
+  n_comp <- length(dissolved)
+
+  # Assign each feature to exactly ONE component by MAX OVERLAP AREA. Raw
+  # st_intersects would match two components that meet at a single point and
+  # duplicate a uid downstream, so we pick the component the buffer shares the
+  # most area with.
+  hits <- st_intersects(st_geometry(buf), dissolved)
+  cluster <- integer(n)
+  for (i in seq_len(n)) {
+    cand <- hits[[i]]
+    if (length(cand) == 0) {
+      # Shouldn't happen (a disk always lies within its own component), but guard.
+      cluster[i] <- NA_integer_
+    } else if (length(cand) == 1) {
+      cluster[i] <- cand
+    } else {
+      areas <- vapply(cand, function(c_idx) {
+        inter <- suppressWarnings(st_intersection(st_geometry(buf)[i], dissolved[c_idx]))
+        if (length(inter) == 0) 0 else as.numeric(sum(st_area(inter)))
+      }, numeric(1))
+      cluster[i] <- cand[which.max(areas)]
+    }
+  }
+
+  # Any unassigned (NA) feature falls back to a nearest-component assignment so
+  # every uid always maps to a cluster.
+  if (anyNA(cluster)) {
+    na_idx <- which(is.na(cluster))
+    nearest <- st_nearest_feature(st_geometry(buf)[na_idx], dissolved)
+    cluster[na_idx] <- nearest
+  }
+
+  # Renumber cluster ids to a dense 1..k sequence in first-appearance order.
+  cluster <- match(cluster, unique(cluster))
+
+  assignments <- data.frame(uid = buf$uid, cluster = as.integer(cluster),
+                            stringsAsFactors = FALSE)
+  # Contract: exactly one row per uid.
+  stopifnot(nrow(assignments) == n, !anyNA(assignments$cluster))
+
+  list(assignments = assignments,
+       n_clusters = length(unique(cluster)),
+       components = dissolved)
+}
+
+#' Subset every buffer scale to a set of uids
+#'
+#' Returns a new named buffer list (same scale names as the input) containing
+#' only the rows whose uid is in `uids`. Used to run the existing per-buffer
+#' extraction functions against a single cluster.
+#'
+#' @param buffers Named list of sf objects (one per buffer scale)
+#' @param uids Character vector of uids to keep
+#' @return Named list of sf objects, filtered to `uids`
+subset_buffers <- function(buffers, uids) {
+  lapply(buffers, function(b) b[b$uid %in% uids, , drop = FALSE])
+}
+
+# ---------------------------------------------------------------------------
+# Prefetch envelope helpers (cluster-aware)
+# ---------------------------------------------------------------------------
+# A prefetched raster entry is now cluster-aware:
+#   list(clusters = list(<per-cluster> list(raster=, error=, nlcd_year=)),
+#        error = <summary string>)
+# Vector entries keep their existing shape ($features / $waterbodies / ...),
+# combined across clusters into a single sf. These accessors centralise the
+# shape so failure detection, extraction and overlays don't re-implement it.
+
+#' List the non-NULL SpatRasters across all clusters of a prefetch entry
+#' @param x a prefetched entry
+#' @return list of SpatRaster (possibly empty)
+pf_cluster_rasters <- function(x) {
+  if (is.null(x)) return(list())
+  if (!is.null(x$clusters)) {
+    rs <- lapply(x$clusters, function(cl) cl$raster)
+    return(rs[!vapply(rs, is.null, logical(1))])
+  }
+  # Backward-compatible: a plain single-raster entry.
+  if (!is.null(x$raster)) list(x$raster) else list()
+}
+
+#' Does a prefetch entry carry any usable data (raster in any cluster, or
+#' vector features)?
+#' @param x a prefetched entry
+#' @return logical
+pf_has_data <- function(x) {
+  if (is.null(x)) return(FALSE)
+  if (length(pf_cluster_rasters(x)) > 0) return(TRUE)
+  # Vector / predictor-module payloads.
+  any(vapply(c("features", "waterbodies", "rivers", "flowlines"),
+             function(k) !is.null(x[[k]]), logical(1)))
+}
+
+#' Run a per-buffer raster extraction function across every cluster of a
+#' prefetch entry and bind the LONG results.
+#'
+#' For each cluster: subset the buffers to that cluster's uids, call `extract_fn`
+#' with that cluster's raster, and bind_rows the per-cluster long frames. Because
+#' clusters partition the uids into disjoint sets, the bound result is identical
+#' to what a single all-features raster would have produced — so the downstream
+#' merge/pivot logic is unchanged.
+#'
+#' @param extract_fn function(buffers, raster, ...) returning a long data.frame
+#' @param pf_entry a cluster-aware prefetch entry
+#' @param buffers the full named buffer list
+#' @param assignments data.frame(uid, cluster) from compute_aoi_clusters()
+#' @param ... passed through to extract_fn
+#' @return bound long data.frame (or NULL if no cluster produced rows)
+extract_raster_over_clusters <- function(extract_fn, pf_entry, buffers,
+                                          assignments, ...) {
+  if (is.null(pf_entry) || is.null(pf_entry$clusters)) return(NULL)
+  parts <- list()
+  for (i in seq_along(pf_entry$clusters)) {
+    r <- pf_entry$clusters[[i]]$raster
+    if (is.null(r)) next
+    uids <- assignments$uid[assignments$cluster == i]
+    if (length(uids) == 0) next
+    cluster_buffers <- subset_buffers(buffers, uids)
+    part <- tryCatch(extract_fn(cluster_buffers, r, ...),
+                     error = function(e) {
+                       log_msg("  cluster ", i, " extraction failed: ", e$message)
+                       NULL
+                     })
+    if (!is.null(part) && nrow(part) > 0) parts[[length(parts) + 1]] <- part
+  }
+  if (length(parts) == 0) return(NULL)
+  dplyr::bind_rows(parts)
+}
+
+# ---------------------------------------------------------------------------
 # Country boundaries
 # ---------------------------------------------------------------------------
 

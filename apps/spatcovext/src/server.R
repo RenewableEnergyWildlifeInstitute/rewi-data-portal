@@ -1023,6 +1023,10 @@ server <- function(input, output, session) {
     withProgress(message = "Extracting covariates...", value = 0, {
       tryCatch({
         final_results <- list()
+        # Scalar (one-row-per-uid) predictor tables. Declared here — not just in
+        # the CSV-predictor block below — so the categorical loop can push the
+        # NLCD dominant-cover label alongside the per-buffer area metrics.
+        scalar_results <- list()
         n_avail <- length(available)
 
         # Combine both metric input groups
@@ -1055,23 +1059,44 @@ server <- function(input, output, session) {
           # --- Raster datasets ---
           raster_obj <- values$prefetched[[var]]$raster
 
-          # Categorical datasets: landscape metrics extraction
-          if (is_categorical_dataset(var) && length(lsm_metric_ids) > 0) {
-            append_log("Extracting landscape metrics for ", dataset_label(var), " ...")
-            lsm_results <- extract_landscape_metrics(
-              values$buffers, raster_obj, var, metric_ids = lsm_metric_ids)
-            if (!is.null(lsm_results)) {
-              final_results[[paste0(var, "_lsm")]] <- lsm_results
-              append_log(dataset_label(var), " landscape metrics — ",
-                         nrow(lsm_results), " rows, ",
-                         ncol(lsm_results) - 2, " metric columns.")
+          if (is_categorical_dataset(var)) {
+            # Land cover (NLCD). Landscape metrics are optional (gated on the
+            # metric selection); the CEC-style per-class + aggregate AREA metrics
+            # (hectares) and the dominant-cover label are ALWAYS emitted. The
+            # pre/post direction (from landcover_pre / landcover_post) is folded
+            # into the column names -> forest_pre_400 / forest_post_400.
+            if (length(lsm_metric_ids) > 0) {
+              append_log("Extracting landscape metrics for ", dataset_label(var), " ...")
+              lsm_results <- extract_landscape_metrics(
+                values$buffers, raster_obj, var, metric_ids = lsm_metric_ids)
+              if (!is.null(lsm_results)) {
+                final_results[[paste0(var, "_lsm")]] <- lsm_results
+                append_log(dataset_label(var), " landscape metrics — ",
+                           nrow(lsm_results), " rows, ",
+                           ncol(lsm_results) - 2, " metric columns.")
+              }
             }
-          }
 
-          # Continuous rasters: zonal summaries. Categorical rasters (land cover)
-          # are summarised only via landscape metrics — a mean of class codes
-          # (11, 23, 42, ...) is meaningless, so we never compute it for them.
-          if (is_terrain_dataset(var)) {
+            dir_suffix <- sub("^landcover_?", "", var)          # "" | "pre" | "post"
+            suffix_arg <- if (nzchar(dir_suffix)) dir_suffix else NULL
+            append_log("Extracting NLCD land-cover class areas (ha) for ",
+                       dataset_label(var), " ...")
+            nlcd_area <- tryCatch(
+              extract_nlcd_area_covariates(values$buffers, raster_obj, suffix = suffix_arg),
+              error = function(e) {
+                append_log("  NLCD area extract failed: ", e$message); NULL })
+            if (!is.null(nlcd_area)) {
+              final_results[[paste0(var, "_area")]] <- nlcd_area
+              append_log(dataset_label(var), " class areas — ", nrow(nlcd_area),
+                         " rows, ", ncol(nlcd_area) - 2, " metric columns.")
+            }
+            nlcd_dom <- tryCatch(
+              extract_nlcd_dominant(values$buffers, raster_obj, suffix = suffix_arg),
+              error = function(e) {
+                append_log("  NLCD dominant extract failed: ", e$message); NULL })
+            if (!is.null(nlcd_dom)) scalar_results[[paste0("nlcd_dom_", var)]] <- nlcd_dom
+
+          } else if (is_terrain_dataset(var)) {
             # Elevation: landform metrics (mean elevation / slope / roughness).
             terrain_ids <- input$terrain_metrics
             if (length(terrain_ids) == 0) terrain_ids <- "elev_mean"  # always at least mean
@@ -1084,7 +1109,8 @@ server <- function(input, output, session) {
                          nrow(var_results), " rows, ",
                          ncol(var_results) - 2, " metric column(s).")
             }
-          } else if (!is_categorical_dataset(var)) {
+          } else {
+            # Continuous rasters: zonal mean summary.
             append_log("Extracting zonal mean for ", dataset_label(var), " ...")
             var_results <- extract_covariates(values$buffers, raster_obj, var)
             if (!is.null(var_results)) {
@@ -1092,9 +1118,6 @@ server <- function(input, output, session) {
               append_log(dataset_label(var), " extraction complete — ",
                          nrow(var_results), " rows.")
             }
-          } else if (length(lsm_metric_ids) == 0) {
-            append_log("NOTE: ", dataset_label(var), " is categorical — select at ",
-                       "least one landscape metric to extract it.")
           }
         }
 
@@ -1104,7 +1127,6 @@ server <- function(input, output, session) {
         #   scalar (per-feature) modules produce one-row-per-uid frames.
         # -------------------------------------------------------------------
         preds <- input$predictors
-        scalar_results <- list()
 
         if ("hydro_area" %in% preds && !is.null(values$prefetched[["hydro_area"]])) {
           ha <- values$prefetched[["hydro_area"]]
