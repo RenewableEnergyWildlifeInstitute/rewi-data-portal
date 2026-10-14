@@ -1,0 +1,34 @@
+{
+  "title": "Site Metadata v1",
+  "description": "STARTER TEMPLATE -- replace the fields below with REWI's actual site metadata columns before using this in anger.",
+  "fields": [
+    {
+      "name": "site_id",
+      "type": "string",
+      "title": "Site identifier",
+      "constraints": {"required": true}
+    },
+    {
+      "name": "site_name",
+      "type": "string",
+      "title": "Site name"
+    },
+    {
+      "name": "latitude",
+      "type": "number",
+      "title": "Latitude",
+      "constraints": {"minimum": -90, "maximum": 90}
+    },
+    {
+      "name": "longitude",
+      "type": "number",
+      "title": "Longitude",
+      "constraints": {"minimum": -180, "maximum": 180}
+    },
+    {
+      "name": "established_on",
+      "type": "date",
+      "title": "Date established"
+    }
+  ]
+}

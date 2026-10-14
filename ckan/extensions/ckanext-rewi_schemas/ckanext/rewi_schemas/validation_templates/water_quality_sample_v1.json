@@ -1,0 +1,34 @@
+{
+  "title": "Water Quality Sample v1",
+  "description": "STARTER TEMPLATE -- replace the fields below with REWI's actual water quality columns before using this in anger.",
+  "fields": [
+    {
+      "name": "site_id",
+      "type": "string",
+      "title": "Site identifier",
+      "constraints": {"required": true}
+    },
+    {
+      "name": "sampled_at",
+      "type": "datetime",
+      "title": "Sample timestamp",
+      "constraints": {"required": true}
+    },
+    {
+      "name": "parameter",
+      "type": "string",
+      "title": "Measured parameter",
+      "constraints": {"required": true}
+    },
+    {
+      "name": "value",
+      "type": "number",
+      "title": "Measured value"
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "title": "Unit of measure"
+    }
+  ]
+}
