@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(cd \"C:/Users/AndrewWilk/Documents/spatCovExt\" && \"/c/Program Files/R/R-4.4.0/bin/Rscript.exe\" tests/run_all.R 2>&1)",
+      "Bash(cd \"C:/Users/AndrewWilk/Documents/spatCovExt\" && \"/c/Program Files/R/R-4.4.0/bin/Rscript.exe\" tests/run_all.R unit 2>&1)",
+      "Bash(cd \"C:/Users/AndrewWilk/Documents/spatCovExt\" && \"/c/Program Files/R/R-4.4.0/bin/Rscript.exe\" tests/run_all.R integration 2>&1)",
+      "Bash(cd \"C:/Users/AndrewWilk/Documents/spatCovExt\" && \"/c/Program Files/R/R-4.4.0/bin/Rscript.exe\" tests/run_all.R api 2>&1)",
+      "Bash(cd \"C:/Users/AndrewWilk/Documents/spatCovExt\" && \"/c/Program Files/R/R-4.4.0/bin/Rscript.exe\" tests/api/test_wcs_data.R 2>&1)",
+      "Bash(where Rscript)",
+      "Read(//c/Program Files/R/**)",
+      "Bash(curl -s --max-time 20 \"https://datacube.services.geo.ca/ows/elevation?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities\" 2>&1 | head -c 5000)",
+      "Bash(curl -sL --max-time 20 \"https://datacube.services.geo.ca/ows/elevation?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities\" 2>&1 | head -c 5000)",
+      "Bash(curl -sL --max-time 20 \"https://elevation.nationalmap.gov/arcgis/services/3DEPElevation/ImageServer/WCSServer?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCapabilities\" 2>&1 | head -c 5000)",
+      "Bash(\"/c/Program Files/R/R-4.4.0/bin/Rscript.exe\" -e \"\nt0 <- Sys.time\\(\\)\nsuppressPackageStartupMessages\\({\n  library\\(shiny\\)\n  library\\(leaflet\\)\n  library\\(sf\\)\n  library\\(dplyr\\)\n}\\)\nt1 <- Sys.time\\(\\)\ncat\\('Core libs:', round\\(difftime\\(t1, t0, units='secs'\\), 2\\), 's\\\\n'\\)\n\nsetwd\\('C:/Users/AndrewWilk/Documents/spatCovExt'\\)\nt2 <- Sys.time\\(\\)\nsuppressPackageStartupMessages\\(source\\('src/extraction-logic.R'\\)\\)\nt3 <- Sys.time\\(\\)\ncat\\('extraction-logic.R:', round\\(difftime\\(t3, t2, units='secs'\\), 2\\), 's\\\\n'\\)\ncat\\('Country cache NULL:', is.null\\(.country_boundaries_cache\\), '\\\\n'\\)\ncat\\('Total:', round\\(difftime\\(t3, t0, units='secs'\\), 2\\), 's\\\\n'\\)\n\" 2>&1)",
+      "Bash(cygpath -w /tmp/sir20255031.pdf)",
+      "Bash(curl -s \"https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer?f=json\" | python3 -c \"\nimport json, sys\ndata = json.load\\(sys.stdin\\)\nprint\\('Service:', data.get\\('mapName', 'unknown'\\)\\)\nfor layer in data.get\\('layers', []\\):\n    print\\(f\\\\\"  {layer['id']}: {layer['name']}\\\\\"\\)\n\" 2>/dev/null || curl -s \"https://hydro.nationalmap.gov/arcgis/rest/services/NHDPlus_HR/MapServer?f=json\" | grep -oP '\"id\":\\\\d+,\"name\":\"[^\"]*\"' | head -20)",
+      "Bash(curl -s \"https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer?f=json\" | grep -oE '\"id\":[0-9]+,\"name\":\"[^\"]*\"' | head -20)",
+      "WebFetch(domain:www.mrlc.gov)",
+      "WebFetch(domain:dmsdata.cr.usgs.gov)",
+      "Bash(curl *)",
+      "Bash(grep -rn 'values$results' src/server.R)",
+      "Bash(grep -n 'values$results' src/server.R)"
+    ]
+  }
+}

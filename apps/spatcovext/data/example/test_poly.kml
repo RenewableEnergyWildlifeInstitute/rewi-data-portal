@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document id="root_doc">
+<Schema name="test_multipoly" id="test_multipoly">
+	<SimpleField name="id" type="int"></SimpleField>
+</Schema>
+<Folder><name>test_multipoly</name>
+  <Placemark>
+	<name>ex_1</name>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#test_multipoly">
+		<SimpleData name="id">1</SimpleData>
+	</SchemaData></ExtendedData>
+      <MultiGeometry><Polygon><outerBoundaryIs><LinearRing><coordinates>-83.2910322056973,35.1732060112641 -83.2975480645826,35.1672950615276 -83.2892045867417,35.1640471040413 -83.2863439657676,35.1697634224614 -83.2910322056973,35.1732060112641</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>
+  </Placemark>
+  <Placemark>
+	<name>ex_2</name>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#test_multipoly">
+		<SimpleData name="id">2</SimpleData>
+	</SchemaData></ExtendedData>
+      <MultiGeometry><Polygon><outerBoundaryIs><LinearRing><coordinates>-83.3036666149993,35.1609289428198 -83.298024834745,35.1574208685587 -83.3014416875751,35.153587799661 -83.3093083952537,35.1553419383483 -83.3093083952537,35.1553419383483 -83.3093083952537,35.1553419383483 -83.3036666149993,35.1609289428198</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>
+  </Placemark>
+  <Placemark>
+	<name>ex_overlap_sub</name>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#test_multipoly">
+		<SimpleData name="id">3</SimpleData>
+	</SchemaData></ExtendedData>
+      <MultiGeometry><Polygon><outerBoundaryIs><LinearRing><coordinates>-83.3170956412386,35.1799608562106 -83.3147117904269,35.1786618911581 -83.3155858690578,35.1770381556515 -83.3174929497072,35.1779474515311 -83.3169367178511,35.1789216858293 -83.3190027218879,35.1793763245058 -83.3180491815633,35.1806103309526 -83.3170956412386,35.1799608562106</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>
+  </Placemark>
+  <Placemark>
+	<name>ex_overlap_super</name>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#test_multipoly">
+		<SimpleData name="id">4</SimpleData>
+	</SchemaData></ExtendedData>
+      <MultiGeometry><Polygon><outerBoundaryIs><LinearRing><coordinates>-83.3155858690578,35.1840524604431 -83.308354854929,35.1797660127761 -83.3159037158327,35.1721667545323 -83.3232141916553,35.1761288496007 -83.3155858690578,35.1840524604431</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>
+  </Placemark>
+  <Placemark>
+	<name>ex_7</name>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#test_multipoly">
+		<SimpleData name="id">7</SimpleData>
+	</SchemaData></ExtendedData>
+      <MultiGeometry><Polygon><outerBoundaryIs><LinearRing><coordinates>-83.2909527440035,35.188013976198 -83.287376967786,35.1858708850951 -83.2891251250479,35.184247293602 -83.2876948145609,35.1819742110184 -83.2917473609408,35.1804804364194 -83.2964356008705,35.1811299070096 -83.2967534476454,35.1852214523903 -83.2950847520772,35.1880789174703 -83.2909527440035,35.188013976198</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>
+  </Placemark>
+  <Placemark>
+	<name>ex_cross</name>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#test_multipoly">
+		<SimpleData name="id">5</SimpleData>
+	</SchemaData></ExtendedData>
+      <MultiGeometry><Polygon><outerBoundaryIs><LinearRing><coordinates>-83.3088316250913,35.1884036230534 -83.3032693065307,35.1879490348738 -83.3081164698478,35.183922571411 -83.3068450827483,35.1899621917905 -83.3088316250913,35.1884036230534</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>
+  </Placemark>
+  <Placemark>
+	<name>ex_double_cross</name>
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#test_multipoly">
+		<SimpleData name="id">6</SimpleData>
+	</SchemaData></ExtendedData>
+      <MultiGeometry><Polygon><outerBoundaryIs><LinearRing><coordinates>-83.2734612386726,35.1801556991781 -83.2730440647806,35.1817468992634 -83.2710972532844,35.1809675398486 -83.2721501207262,35.1796198798937 -83.2684154211212,35.1775739919543 -83.2711369841312,35.1765510286749 -83.2762821287998,35.1770219181326 -83.2760834745655,35.1797335388249 -83.2702629055003,35.1792626650751 -83.2734612386726,35.1801556991781</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>
+  </Placemark>
+</Folder>
+</Document></kml>

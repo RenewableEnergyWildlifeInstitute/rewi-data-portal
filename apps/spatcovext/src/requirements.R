@@ -1,0 +1,17 @@
+# Requirements
+
+library(sf)
+library(terra)
+library(dplyr)
+library(tidyr)
+library(landscapemetrics)
+library(rlang)
+library(curl)
+library(jsonlite)
+library(httr)
+library(terrainr)
+library(leaflet)
+library(shiny)
+library(readxl)
+library(rnaturalearth)
+library(rnaturalearthdata)
