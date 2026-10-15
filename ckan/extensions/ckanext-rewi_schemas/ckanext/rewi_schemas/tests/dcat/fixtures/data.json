@@ -1,0 +1,46 @@
+{
+  "@context": "https://project-open-data.cio.gov/v1.1/schema/catalog.jsonld",
+  "@type": "dcat:Catalog",
+  "conformsTo": "https://project-open-data.cio.gov/v1.1/schema",
+  "dataset": [
+    {
+      "@type": "dcat:Dataset",
+      "identifier": "USGS-golden-eagle-telemetry-2018",
+      "title": "Golden eagle telemetry near Wyoming wind facilities",
+      "description": "GPS fixes of 12 golden eagles, 2018-2019.",
+      "keyword": ["birds", "Aquila chrysaetos", "telemetry", "raptor monitoring"],
+      "modified": "2020-02-01",
+      "publisher": {"@type": "org:Organization", "name": "Example Survey"},
+      "contactPoint": {"@type": "vcard:Contact", "fn": "Eagle Team",
+                       "hasEmail": "mailto:eagles@example-survey.gov"},
+      "accessLevel": "public",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "spatial": "-107.5,41.0,-105.0,42.5",
+      "temporal": "2018-03-01/2019-11-30",
+      "distribution": [
+        {"@type": "dcat:Distribution", "title": "Fixes (CSV)",
+         "downloadURL": "https://data.example-survey.gov/eagles.csv",
+         "mediaType": "text/csv", "format": "CSV"}
+      ]
+    },
+    {
+      "@type": "dcat:Dataset",
+      "identifier": "doi:10.5066/F7EXAMPL",
+      "title": "Sage-grouse lek counts, Wyoming",
+      "description": "Annual lek counts.",
+      "keyword": ["Centrocercus urophasianus", "lek counts"],
+      "modified": "2021",
+      "publisher": {"@type": "org:Organization", "name": "Example Survey"},
+      "contactPoint": {"@type": "vcard:Contact", "fn": "Grouse Team",
+                       "hasEmail": "not-an-email"},
+      "accessLevel": "restricted public",
+      "license": "http://www.usa.gov/publicdomain/label/1.0/",
+      "spatial": "Wyoming",
+      "temporal": "2015/2020",
+      "distribution": [
+        {"@type": "dcat:Distribution", "title": "Request page",
+         "accessURL": "https://data.example-survey.gov/grouse"}
+      ]
+    }
+  ]
+}

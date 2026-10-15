@@ -1,0 +1,55 @@
+# A small DCAT-AP 3 catalog from a fictional state wildlife agency, used by
+# test_harvesting.py. It exercises what REWI must cope with in the wild:
+# a RESTRICTED access right (still republished as public metadata), a
+# Creative Commons licence URL CKAN's register does not list, species among
+# keywords (plain binomial and taxon: prefix), coverage given as free text
+# and an ISO 3166-2 code, a date-time end date, a DOI in dct:identifier and
+# a keyword CKAN would reject as a tag.
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix locn: <http://www.w3.org/ns/locn#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix gsp: <http://www.opengis.net/ont/geosparql#> .
+
+<https://data.example-wildlife.gov/catalog> a dcat:Catalog ;
+    dct:title "Example State Wildlife Data" ;
+    dcat:dataset <https://data.example-wildlife.gov/dataset/bat-fatalities-2019>,
+                 <https://data.example-wildlife.gov/dataset/pronghorn-crossings> .
+
+<https://data.example-wildlife.gov/dataset/bat-fatalities-2019> a dcat:Dataset ;
+    dct:title "Bat fatalities at Columbia Plateau wind facilities, 2019-2020" ;
+    dct:description "Carcass searches under 40 turbines." ;
+    dct:identifier "https://doi.org/10.5066/P9EXAMPL" ;
+    dct:accessRights <http://publications.europa.eu/resource/authority/access-right/RESTRICTED> ;
+    dcat:keyword "bats", "wind energy", "Lasiurus cinereus",
+                 "taxon:Lasionycteris noctivagans", "fatality/monitoring" ;
+    dct:spatial "Benton County, Washington" ;
+    dct:spatial [ a dct:Location ;
+        locn:geometry "POLYGON((-119.9 46.0,-119.0 46.0,-119.0 46.6,-119.9 46.6,-119.9 46.0))"^^gsp:wktLiteral ] ;
+    dct:temporal [ a dct:PeriodOfTime ;
+        dcat:startDate "2019-04-01"^^xsd:date ;
+        dcat:endDate "2020-10-31T00:00:00"^^xsd:dateTime ] ;
+    dcat:contactPoint [ a vcard:Organization ;
+        vcard:fn "Wind Wildlife Program" ;
+        vcard:hasEmail <mailto:wind.wildlife@example-wildlife.gov> ] ;
+    dcat:distribution <https://data.example-wildlife.gov/dataset/bat-fatalities-2019/csv> .
+
+<https://data.example-wildlife.gov/dataset/bat-fatalities-2019/csv> a dcat:Distribution ;
+    dct:title "Carcass search results" ;
+    dcat:downloadURL <https://data.example-wildlife.gov/files/bat-fatalities-2019.csv> ;
+    dct:format "CSV" ;
+    dct:license <http://creativecommons.org/publicdomain/zero/1.0/> .
+
+<https://data.example-wildlife.gov/dataset/pronghorn-crossings> a dcat:Dataset ;
+    dct:title "Pronghorn crossings of a solar facility fence" ;
+    dct:description "Camera traps on fence gaps." ;
+    dcat:keyword "pronghorn", "Antilocapra americana", "camera trap" ;
+    dct:spatial "US-TX" ;
+    dct:license <https://creativecommons.org/licenses/by/4.0/legalcode> ;
+    dcat:distribution <https://data.example-wildlife.gov/dataset/pronghorn-crossings/page> .
+
+<https://data.example-wildlife.gov/dataset/pronghorn-crossings/page> a dcat:Distribution ;
+    dct:title "Project page" ;
+    dcat:accessURL <https://data.example-wildlife.gov/projects/pronghorn> .

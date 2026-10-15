@@ -1,0 +1,348 @@
+# crosswalk.yaml: REWI dataset fields <-> DCAT-US 3 <-> DCAT-AP 3 <-> schema.org
+#
+# The single source of truth for architecture.md section 9 (R14):
+#   * profiles.RewiDCATProfile reads every row that names a `handler`, and
+#     emits / parses exactly the `predicate` (and `values`, `templates`)
+#     given here. Changing a predicate here changes the RDF.
+#   * `ckan rewi-dcat crosswalk-doc OUT.md` renders this file into
+#     docs/developer/dcat-crosswalk.md.
+#   * tests/dcat round-trips every row with `roundtrip: true`
+#     (export with dcat_us_3 + rewi_dcat, parse back, compare the field).
+#
+# Row keys:
+#   rewi_field   CKAN field (or pseudo-field) on the REWI side
+#   dcat_us_3    what the serialisation carries for DCAT-US 3 consumers
+#   dcat_ap_3    the DCAT-AP 3 equivalent
+#   schema_org   the schema.org equivalent (documentation only: the embedded
+#                JSON-LD comes from ckanext-dcat's `schemaorg` profile)
+#   notes        caveats, in prose
+#   handler      RewiDCATProfile method pair _export_<handler>/_parse_<handler>;
+#                null = handled by ckanext-dcat's dcat_us_3 profile
+#   predicate    CURIE the handler writes (prefixes below)
+#   applies_to   dataset types the handler runs for (default: all)
+#   roundtrip    true = export->parse must give back the same value
+#   fields       CKAN fields the round-trip test compares (default: rewi_field)
+version: 1
+
+# URIs of the portal's own records. `{base}` is ckanext.dcat.base_uri.
+# Projects and papers get URIs under their own routes (they are scheming
+# dataset types with pages at /project/<name> and /paper/<name>), so the
+# dct:isPartOf / dct:isReferencedBy targets resolve to a human-readable page.
+# Parsing recognises the same templates to turn links back into local ids.
+uris:
+  dataset: '{base}/dataset/{id}'
+  project: '{base}/project/{name}'
+  paper: '{base}/paper/{name}'
+  package_type: '{base}/package-types/{key}'
+
+prefixes:
+  adms: http://www.w3.org/ns/adms#
+  dcat: http://www.w3.org/ns/dcat#
+  dct: http://purl.org/dc/terms/
+  dqv: http://www.w3.org/ns/dqv#
+  dwc: http://rs.tdwg.org/dwc/terms/
+  locn: http://www.w3.org/ns/locn#
+  oa: http://www.w3.org/ns/oa#
+  rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+  schema: http://schema.org/
+  skos: http://www.w3.org/2004/02/skos/core#
+
+rows:
+  - rewi_field: rewi_access_tier
+    handler: access_tier
+    predicate: dct:accessRights
+    roundtrip: true
+    values:
+      public: http://publications.europa.eu/resource/authority/access-right/PUBLIC
+      meta_only: http://publications.europa.eu/resource/authority/access-right/RESTRICTED
+      private: http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC
+    # Also understood when parsing: DCAT-US 1.1 accessLevel strings and the
+    # bare authority codes.
+    aliases:
+      public: [public, PUBLIC]
+      meta_only: [restricted public, RESTRICTED, restricted]
+      private: [non-public, NON_PUBLIC, non_public]
+    dcat_us_3: >-
+      dct:accessRights with the EU access-right URI. ckanext-dcat 2.4.4's
+      dcat_us_3 profile exposes no DCAT-US access-level property
+      (no pod:accessLevel, no dcat-us:accessRestriction), so dct:accessRights
+      is the only access statement emitted.
+    dcat_ap_3: dct:accessRights <…/access-right/PUBLIC> or <…/access-right/RESTRICTED>
+    schema_org: schema:isAccessibleForFree (true only for public)
+    notes: >-
+      Private datasets are never serialised: they are absent from the
+      catalog (package_search without include_private), /dataset/<id>.ttl
+      refuses them (chained dcat_dataset_show auth), and the profile drops
+      every triple of a private dataset as a last line of defence.
+      Harvested records are always republished as public metadata.
+
+  - rewi_field: rewi_package_type
+    handler: package_type
+    predicate: dct:conformsTo
+    roundtrip: true
+    dcat_us_3: dct:conformsTo <manifest conforms_to>
+    dcat_ap_3: dct:conformsTo <manifest conforms_to> (a dct:Standard)
+    schema_org: schema:conformsTo (schema:usageInfo for older consumers)
+    notes: >-
+      The URI is the package type's `conforms_to` from package_type.yaml
+      (for Camtrap DP 1.0.2 the TDWG profile URL). Types without one point
+      at the portal's own /package-types/<key> page. Unvalidated datasets
+      conform to nothing and emit no triple. Parsing maps either URI back to
+      the type key; harvested records are nevertheless stored as
+      `unvalidated` (phase 2 may validate them).
+
+  - rewi_field: research_project
+    handler: research_project
+    predicate: dct:isPartOf
+    roundtrip: true
+    templates:
+      project: '{base}/project/{name}'
+    dcat_us_3: dct:isPartOf <base/project/<name>>
+    dcat_ap_3: dct:isPartOf <base/project/<name>>
+    schema_org: schema:isPartOf (a schema:ResearchProject)
+    notes: >-
+      Parsing accepts only project URIs under this portal's base URI and
+      resolves the name back to the project id; links to another portal's
+      projects are not imported.
+
+  - rewi_field: dataset_type = paper
+    handler: paper_type
+    predicate: schema:ScholarlyArticle
+    applies_to: [paper]
+    roundtrip: false
+    dcat_us_3: rdf:type dcat:Dataset, schema:ScholarlyArticle
+    dcat_ap_3: rdf:type dcat:Dataset, schema:ScholarlyArticle
+    schema_org: '@type ScholarlyArticle'
+    notes: >-
+      Papers (metadata-only, always public) are catalogued alongside the
+      datasets they cite so a harvester sees the literature too.
+
+  - rewi_field: related_datasets (paper)
+    handler: related_datasets
+    predicate: dct:isReferencedBy
+    inverse: dct:references
+    roundtrip: true
+    fields: [related_datasets]
+    applies_to: [dataset, paper]
+    dcat_us_3: dct:isReferencedBy <paper> on each related dataset
+    dcat_ap_3: dct:isReferencedBy <paper>; the paper carries dct:references <dataset>
+    schema_org: schema:citation (on the dataset)
+    notes: >-
+      Emitted both from the paper (dct:references plus the inverse triple on
+      each related dataset) and from the dataset (dct:isReferencedBy for
+      every active paper that lists it). Private datasets are never named.
+
+  - rewi_field: doi
+    handler: doi
+    predicate: adms:identifier
+    roundtrip: true
+    dcat_us_3: adms:identifier <https://doi.org/<doi>> (adms:Identifier, skos:notation)
+    dcat_ap_3: adms:identifier <https://doi.org/<doi>> (adms:Identifier, skos:notation)
+    schema_org: schema:identifier (PropertyValue propertyID "DOI")
+    notes: >-
+      DOIs are stored lower-case (they are case-insensitive). Parsing also
+      finds a DOI in dct:identifier or a literal adms:identifier, and writes
+      it to lineage.external_identifier (scheme `doi`) for de-duplication.
+
+  - rewi_field: rewi_states
+    handler: states
+    predicate: dct:spatial
+    roundtrip: true
+    dcat_us_3: dct:spatial [a dct:Location; skos:notation "TX"; dct:identifier "48"; locn:geographicName "Texas"]
+    dcat_ap_3: dct:spatial [a dct:Location; skos:notation; dct:identifier (FIPS); locn:geographicName]
+    schema_org: schema:spatialCoverage (schema:State)
+    notes: >-
+      Two-letter USPS codes. When harvesting, after_parsing derives states
+      from dct:spatial text, ISO 3166-2 codes, FIPS codes and census.gov
+      URIs (dcat/derive.py) and adds them in this same shape.
+
+  - rewi_field: spatial
+    handler: null
+    roundtrip: false
+    dcat_us_3: dct:spatial [a dct:Location; locn:geometry (GeoJSON)]
+    dcat_ap_3: dct:spatial [a dct:Location; locn:geometry]
+    schema_org: schema:spatialCoverage (schema:Place / GeoShape)
+    notes: >-
+      Always the generalised geometry (county or state envelope unless the
+      owner chose exact for public data). rewi_spatial_exact is never
+      serialised.
+
+  - rewi_field: temporal_start / temporal_end
+    handler: null
+    roundtrip: true
+    fields: [temporal_start, temporal_end]
+    dcat_us_3: dct:temporal [a dct:PeriodOfTime; dcat:startDate; dcat:endDate]
+    dcat_ap_3: dct:temporal [a dct:PeriodOfTime; dcat:startDate; dcat:endDate]
+    schema_org: schema:temporalCoverage
+    notes: >-
+      Handled by dcat_us_3. Harvested date-times at midnight are reduced to
+      dates (the field is a date).
+
+  - rewi_field: rewi_taxa
+    handler: taxa
+    predicate: dcat:keyword
+    subject_predicate: dct:subject
+    roundtrip: true
+    dcat_us_3: dcat:keyword "<scientific name>", plus dct:subject [a dwc:Taxon; dwc:scientificName]
+    dcat_ap_3: dcat:keyword, plus dct:subject [a dwc:Taxon; dwc:scientificName]
+    schema_org: schema:keywords / schema:about (schema:Taxon)
+    notes: >-
+      The dct:subject node lets a parser tell taxa from ordinary keywords;
+      parsed taxa are removed from tags. When harvesting other catalogs,
+      after_parsing derives taxa from keywords (explicit `taxon:` prefixes
+      or well-formed binomials).
+
+  - rewi_field: rewi_package_validation_status
+    handler: validation_status
+    predicate: dqv:hasQualityAnnotation
+    roundtrip: true
+    dcat_us_3: dqv:hasQualityAnnotation [a dqv:QualityAnnotation; oa:hasBody [rdf:value "success"]]
+    dcat_ap_3: dqv:hasQualityAnnotation [a dqv:QualityAnnotation; oa:motivatedBy dqv:qualityAssessment]
+    schema_org: none
+    notes: >-
+      One of pending, success, failure, unvalidated. The annotation's
+      dct:created is rewi_package_validated_at when present.
+
+  - rewi_field: resource url (tier ≠ public)
+    handler: restricted_distribution
+    predicate: dcat:downloadURL
+    access_predicate: dcat:accessURL
+    roundtrip: false
+    templates:
+      meta_only: '{base}/dataset/{id}/request-access'
+      default: '{base}/dataset/{id}'
+    dcat_us_3: dcat:accessURL <request page>; no dcat:downloadURL
+    dcat_ap_3: dcat:accessURL <request page>; no dcat:downloadURL
+    schema_org: schema:distribution without contentUrl
+    notes: >-
+      META-ONLY files are requested from the owner (R21), so every
+      distribution points at /dataset/<id>/request-access. Public
+      distributions keep the gated download URL (login required, R2).
+
+  - rewi_field: license_id
+    handler: license
+    predicate: dct:license
+    roundtrip: true
+    # Licence URLs seen in other catalogs that CKAN's licence register does
+    # not list (it uses opendefinition.org URLs). Compared without scheme,
+    # "www.", trailing slash or "legalcode", so one spelling covers them all.
+    aliases:
+      cc-by:
+        - creativecommons.org/licenses/by/4.0
+        - creativecommons.org/licenses/by/3.0
+        - creativecommons.org/licenses/by/3.0/us
+        - opendefinition.org/licenses/cc-by
+        - spdx.org/licenses/CC-BY-4.0
+      cc-by-sa:
+        - creativecommons.org/licenses/by-sa/4.0
+        - creativecommons.org/licenses/by-sa/3.0
+        - opendefinition.org/licenses/cc-by-sa
+      cc-nc:
+        - creativecommons.org/licenses/by-nc/4.0
+        - creativecommons.org/licenses/by-nc/3.0
+        - opendefinition.org/licenses/cc-nc
+      cc-zero:
+        - creativecommons.org/publicdomain/zero/1.0
+        - opendefinition.org/licenses/cc-zero
+        - spdx.org/licenses/CC0-1.0
+      odc-pddl:
+        - opendatacommons.org/licenses/pddl
+        - opendatacommons.org/licenses/pddl/1.0
+      odc-by:
+        - opendatacommons.org/licenses/by
+        - opendatacommons.org/licenses/by/1.0
+      odc-odbl:
+        - opendatacommons.org/licenses/odbl
+        - opendatacommons.org/licenses/odbl/1.0
+      other-pd:
+        - creativecommons.org/publicdomain/mark/1.0
+        - project-open-data.cio.gov/unknown-license
+        - www.usa.gov/government-works
+        - www.usa.gov/publicdomain/label/1.0
+    dcat_us_3: dct:license <licence URL> on the dataset and each distribution
+    dcat_ap_3: dct:license (a dct:LicenseDocument) on each distribution
+    schema_org: schema:license
+    notes: >-
+      Public REWI data is CC BY 4.0 (`cc-by`, the reading of R21's "CC-A");
+      META-ONLY defaults to rewi-restricted-grant. Harvested records keep
+      the source licence; unknown licence URLs are kept verbatim.
+
+  - rewi_field: rewi_harvest_source
+    handler: null
+    roundtrip: false
+    dcat_us_3: (not emitted; the record keeps its source dct:identifier and URI)
+    dcat_ap_3: (not emitted)
+    schema_org: none
+    notes: >-
+      Set by the harvester to the harvest source URL. Harvested records are
+      typed unvalidated, tier public, owned by the source's
+      "Harvested – <source>" organization, and need no acknowledgement.
+
+  - rewi_field: title
+    handler: null
+    roundtrip: true
+    fields: [title]
+    dcat_us_3: dct:title
+    dcat_ap_3: dct:title
+    schema_org: schema:name
+    notes: Handled by dcat_us_3.
+
+  - rewi_field: notes
+    handler: null
+    roundtrip: true
+    fields: [notes]
+    dcat_us_3: dct:description
+    dcat_ap_3: dct:description
+    schema_org: schema:description
+    notes: Handled by dcat_us_3.
+
+  - rewi_field: tags
+    handler: null
+    roundtrip: false
+    dcat_us_3: dcat:keyword
+    dcat_ap_3: dcat:keyword
+    schema_org: schema:keywords
+    notes: Handled by dcat_us_3; see rewi_taxa for species names.
+
+  - rewi_field: contact_name / contact_email
+    handler: null
+    roundtrip: true
+    fields: [contact_name, contact_email]
+    dcat_us_3: dcat:contactPoint [a vcard:Organization; vcard:fn; vcard:hasEmail]
+    dcat_ap_3: dcat:contactPoint (vcard:Kind)
+    schema_org: schema:contactPoint
+    notes: Handled by dcat_us_3 (it reads contact_name / contact_email first).
+
+  - rewi_field: owner_org
+    handler: null
+    roundtrip: false
+    dcat_us_3: dct:publisher [a org:Organization; foaf:name; skos:prefLabel]
+    dcat_ap_3: dct:publisher (foaf:Agent)
+    schema_org: schema:publisher
+    notes: Handled by dcat_us_3 (organization fallback).
+
+  - rewi_field: url
+    handler: null
+    roundtrip: false
+    dcat_us_3: dcat:landingPage
+    dcat_ap_3: dcat:landingPage
+    schema_org: schema:url
+    notes: Handled by dcat_us_3.
+
+  - rewi_field: rewi_facilities
+    handler: null
+    roundtrip: false
+    dcat_us_3: (not emitted in v1)
+    dcat_ap_3: (not emitted in v1)
+    schema_org: none
+    notes: >-
+      Facility codes link to the Wildlife Evidence Warehouse, which has no
+      public facility pages to point at yet.
+
+  - rewi_field: rewi_spatial_exact / rewi_allow_aggregate_use / rewi_location_precision
+    handler: null
+    roundtrip: false
+    dcat_us_3: (never emitted)
+    dcat_ap_3: (never emitted)
+    schema_org: none
+    notes: Internal governance fields.

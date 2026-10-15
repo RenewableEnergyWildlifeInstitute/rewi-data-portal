@@ -1,0 +1,20 @@
+{
+  "scheming_version": 1,
+  "dataset_type": "project",
+  "about": "Minimal stand-in for rewi_project.json (component research), so the DCAT tests do not depend on that component's validators.",
+  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "dataset_fields": [
+    {"field_name": "title", "label": "Title", "preset": "title"},
+    {"field_name": "name", "label": "URL", "preset": "dataset_slug"},
+    {"field_name": "notes", "label": "Description", "form_snippet": "markdown.html"},
+    {"field_name": "owner_org", "label": "Organization", "preset": "dataset_organization"},
+    {"field_name": "rewi_access_tier", "label": "Access tier", "preset": "select",
+     "choices": [{"value": "public", "label": "Public"},
+                 {"value": "meta_only", "label": "Metadata only"},
+                 {"value": "private", "label": "Private"}]}
+  ],
+  "resource_fields": [
+    {"field_name": "url", "label": "URL", "preset": "resource_url_upload"},
+    {"field_name": "name", "label": "Name"}
+  ]
+}

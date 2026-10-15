@@ -1,0 +1,24 @@
+{
+  "scheming_version": 1,
+  "dataset_type": "paper",
+  "about": "Minimal stand-in for rewi_paper.json (component research), so the DCAT tests do not depend on that component's validators.",
+  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "dataset_fields": [
+    {"field_name": "title", "label": "Title", "preset": "title"},
+    {"field_name": "name", "label": "URL", "preset": "dataset_slug"},
+    {"field_name": "notes", "label": "Abstract", "form_snippet": "markdown.html"},
+    {"field_name": "owner_org", "label": "Organization", "preset": "dataset_organization"},
+    {"field_name": "doi", "label": "DOI", "validators": "ignore_missing unicode_safe"},
+    {"field_name": "related_datasets", "label": "Related datasets",
+     "preset": "multiple_text", "validators": "ignore_missing scheming_multiple_text"},
+    {"field_name": "rewi_taxa", "label": "Taxa",
+     "preset": "multiple_text", "validators": "ignore_missing scheming_multiple_text"},
+    {"field_name": "rewi_access_tier", "label": "Access tier", "preset": "select",
+     "choices": [{"value": "public", "label": "Public"}]},
+    {"field_name": "license_id", "label": "License"}
+  ],
+  "resource_fields": [
+    {"field_name": "url", "label": "URL", "preset": "resource_url_upload"},
+    {"field_name": "name", "label": "Name"}
+  ]
+}
