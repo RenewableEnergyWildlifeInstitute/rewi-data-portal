@@ -1,0 +1,486 @@
+# deploy/compose.yaml -- the REWI Unified Wildlife Data Portal, one compose
+# project on one VM (architecture.md sections 3, 12 and 13; requirements R3,
+# R6, R30).
+#
+# Adapted from ckan/ckan-docker master (checked at its 2026-05-07 commit):
+# datapusher and nginx are gone (Caddy terminates TLS); PostGIS, the two job
+# workers, cron, the harvest consumers, the R apps and the backup job are new.
+# ckan-base 2.11 has no supervisord, so every long-running process gets its
+# own container, all from the one rewi/ckan image.
+#
+# Usage (normally through the Makefile at the repo root):
+#     cp deploy/.env.example deploy/.env      # then fill in every secret
+#     make up                                 # build, start, wait for healthy
+# Development overlay: deploy/compose.dev.yaml (`make up REWI_ENV=dev`).
+#
+# Conventions:
+#   * Images are pinned by tag *and* digest; Renovate (renovate.json) proposes
+#     bumps. Locally built images are tagged ${REWI_IMAGE_TAG} (the git SHA in
+#     `make build`).
+#   * Only `proxy` publishes ports. Postgres, Solr and Redis are reachable on
+#     the internal networks only (architecture.md 12.1).
+#   * Memory limits follow the architecture table (section 3); their sum at
+#     peak is about 22 GB, sized for a 32 GB VM (section 13).
+#   * Every CKAN container receives the same CKAN_* variables: they share one
+#     ckan.ini whose %(CKAN_...)s placeholders CKAN resolves from the
+#     environment at load time, and a missing one stops the container
+#     (ckan/docker-entrypoint.d/10-rewi-config.sh). Every fragment placeholder
+#     must therefore appear in x-ckan-env; deploy/tests/test_compose.py checks.
+
+name: ${COMPOSE_PROJECT_NAME:-rewi}
+
+x-logging: &logging
+  # Capped json-file logs (architecture.md 12.1): at most 100 MB per container.
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-ckan-env: &ckan-env
+  TZ: UTC
+  CKAN_SITE_URL: ${CKAN_SITE_URL:-https://${PORTAL_DOMAIN:?set PORTAL_DOMAIN in deploy/.env}}
+  CKAN_SECRET_KEY: ${CKAN_SECRET_KEY:?set CKAN_SECRET_KEY in deploy/.env}
+  CKAN_SQLALCHEMY_URL: postgresql://ckan:${CKAN_DB_PASSWORD:?set CKAN_DB_PASSWORD}@db:5432/ckan
+  # Not CKAN_DATASTORE_WRITE_URL: see the datastore note in 00-base.ini.
+  CKAN_DATASTORE_RW_URL: postgresql://datastore_rw:${DATASTORE_RW_PASSWORD:?set DATASTORE_RW_PASSWORD}@db:5432/datastore
+  CKAN_DATASTORE_RO_URL: postgresql://datastore_ro:${DATASTORE_RO_PASSWORD:?set DATASTORE_RO_PASSWORD}@db:5432/datastore
+  CKAN_SOLR_URL: http://solr:8983/solr/ckan
+  CKAN_REDIS_URL: redis://redis:6379/0
+  # Evidence Warehouse, one role per purpose (architecture.md 1.4). The web
+  # process never receives wh_analyst credentials. wh_owner is here because
+  # `ckan rewi-warehouse upgrade` runs alembic as wh_owner and all CKAN
+  # containers share one ckan.ini.
+  CKAN_REWI_WH_OWNER_URL: postgresql://wh_owner:${WH_OWNER_PASSWORD:?set WH_OWNER_PASSWORD}@db:5432/rewi_evidence
+  CKAN_REWI_WH_LOADER_URL: postgresql://wh_loader:${WH_LOADER_PASSWORD:?set WH_LOADER_PASSWORD}@db:5432/rewi_evidence
+  CKAN_REWI_WH_MART_URL: postgresql://wh_mart:${WH_MART_PASSWORD:?set WH_MART_PASSWORD}@db:5432/rewi_evidence
+  CKAN_REWI_WH_DOSSIER_URL: postgresql://wh_dossier:${WH_DOSSIER_PASSWORD:?set WH_DOSSIER_PASSWORD}@db:5432/rewi_evidence
+  # Read directly by CKAN core (ckan/config/environment.py); empty = unset.
+  CKAN_SMTP_SERVER: ${CKAN_SMTP_SERVER:-}
+  CKAN_SMTP_STARTTLS: ${CKAN_SMTP_STARTTLS:-true}
+  CKAN_SMTP_USER: ${CKAN_SMTP_USER:-}
+  CKAN_SMTP_PASSWORD: ${CKAN_SMTP_PASSWORD:-}
+  CKAN_SMTP_MAIL_FROM: ${CKAN_SMTP_MAIL_FROM:-}
+  # Sign-up spam protection (R17; used by 20-access.ini).
+  CKAN_RECAPTCHA_PUBLICKEY: ${CKAN_RECAPTCHA_PUBLICKEY:-}
+  CKAN_RECAPTCHA_PRIVATEKEY: ${CKAN_RECAPTCHA_PRIVATEKEY:-}
+
+x-ckan: &ckan-service
+  image: rewi/ckan:${REWI_IMAGE_TAG:-local}
+  restart: unless-stopped
+  logging: *logging
+  environment:
+    <<: *ckan-env
+  volumes:
+    - ckan_storage:/var/lib/ckan
+  networks: [ckan, db]
+  depends_on:
+    ckan:
+      condition: service_healthy
+
+services:
+  # --- edge -------------------------------------------------------------------
+  proxy:
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d  # caddy v2.10.2
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:?set PORTAL_DOMAIN in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Generated from apps/registry.yaml by apps/tools/gen_caddy.py.
+      - ../apps/generated/apps.caddy:/etc/caddy/apps.caddy:ro
+      # The built MkDocs site (`make docs` writes site/ at the repo root).
+      - ../site:/srv/docs:ro
+      - caddy_data:/data
+    networks: [web]
+    depends_on:
+      ckan:
+        condition: service_started
+    healthcheck:
+      # Caddy binds 443 only after the whole config (including the imported
+      # apps.caddy) loaded. A TCP probe, because admin-API probes are logged
+      # on every call.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  # --- CKAN (one image, one process per container) ---------------------------
+  ckan:
+    build:
+      context: ../ckan
+      dockerfile: Dockerfile
+    image: rewi/ckan:${REWI_IMAGE_TAG:-local}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *ckan-env
+      # Only this service migrates (CKAN core and plugins, rewi_schemas,
+      # rewi_access, the Warehouse), so workers never race a schema change.
+      CKAN_RUN_MIGRATIONS: "true"
+      # prerun.py creates this sysadmin on first start if all three are set.
+      CKAN_SYSADMIN_NAME: ${CKAN_SYSADMIN_NAME:-}
+      CKAN_SYSADMIN_PASSWORD: ${CKAN_SYSADMIN_PASSWORD:-}
+      CKAN_SYSADMIN_EMAIL: ${CKAN_SYSADMIN_EMAIL:-}
+      # uwsgi kills a request after this many seconds. 1 GB uploads
+      # (ckan.max_resource_size) on a slow link need far more than the 60 s
+      # default, and synchronous validation runs inside the request (R11).
+      UWSGI_HARAKIRI: ${UWSGI_HARAKIRI:-900}
+    volumes:
+      - ckan_storage:/var/lib/ckan
+      # The container-app registry read by rewi_apps (80-apps.ini).
+      - ../apps/registry.yaml:/srv/app/apps/registry.yaml:ro
+    networks: [web, ckan, db]
+    depends_on:
+      db:
+        condition: service_healthy
+      solr:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5000/api/3/action/status_show"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # First boot runs `ckan db init`, every plugin migration and the
+      # Warehouse alembic chain before uwsgi starts.
+      start_period: 600s
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  ckan-worker:
+    <<: *ckan-service
+    # Async resource validation, xloader, mail.
+    command: ["/usr/local/lib/rewi/rewi-run.sh", "ckan", "jobs", "worker", "default"]
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  ckan-worker-evidence:
+    <<: *ckan-service
+    # Package validation, promotion into the Warehouse, catalog mirror, marts.
+    command: ["/usr/local/lib/rewi/rewi-run.sh", "ckan", "jobs", "worker", "evidence"]
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  ckan-cron:
+    <<: *ckan-service
+    # supercronic runs deploy/cron/crontab (architecture.md 12.3). It never
+    # overlaps two runs of one job and logs every run to stdout.
+    command: ["/usr/local/lib/rewi/rewi-run.sh", "supercronic", "-passthrough-logs", "/srv/app/cron/crontab"]
+    environment:
+      <<: *ckan-env
+      # Optional healthchecks.io ping URLs, one per job (deploy/.env.example).
+      HC_URL_HARVEST_RUN: ${HC_URL_HARVEST_RUN:-}
+      HC_URL_TRACKING_UPDATE: ${HC_URL_TRACKING_UPDATE:-}
+      HC_URL_ACCESS_EXPIRE: ${HC_URL_ACCESS_EXPIRE:-}
+      HC_URL_ACCESS_RECONCILE_ACTIVITY: ${HC_URL_ACCESS_RECONCILE_ACTIVITY:-}
+      HC_URL_INSIGHTS_REFRESH_MARTS: ${HC_URL_INSIGHTS_REFRESH_MARTS:-}
+      HC_URL_WAREHOUSE_PRUNE_ARCHIVE: ${HC_URL_WAREHOUSE_PRUNE_ARCHIVE:-}
+      HC_URL_WAREHOUSE_SYNC_CATALOG: ${HC_URL_WAREHOUSE_SYNC_CATALOG:-}
+    volumes:
+      - ckan_storage:/var/lib/ckan
+      - ./cron:/srv/app/cron:ro
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # The harvest consumers write harvested datasets into the CKAN database, so
+  # they join the db network as well as ckan (redis queues).
+  harvest-gather:
+    <<: *ckan-service
+    command: ["/usr/local/lib/rewi/rewi-run.sh", "ckan", "harvester", "gather-consumer"]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  harvest-fetch:
+    <<: *ckan-service
+    command: ["/usr/local/lib/rewi/rewi-run.sh", "ckan", "harvester", "fetch-consumer"]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # --- backing services ------------------------------------------------------
+  solr:
+    # Solr 9.9.0 with the bbox fields ckanext-spatial's solr-bbox backend needs.
+    image: ckan/ckan-solr:2.11-solr9-spatial@sha256:ca080166c4acd5f86cebdebe021b1bd845d8f646e26568b8625a17d94278a38f
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      SOLR_JAVA_MEM: "-Xms512m -Xmx1g"
+    volumes:
+      # Not backed up: rebuild with `ckan search-index rebuild` (12.2).
+      - solr_data:/var/solr
+    networks: [ckan]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://127.0.0.1:8983/solr/ckan/admin/ping?wt=json' | grep -q '\"status\":\"OK\"'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  redis:
+    image: redis:7.4.11@sha256:4fa24486b8bcca8eec45ee0eb166edc674795e53a2b53d1a9ef263eecebaac85
+    restart: unless-stopped
+    logging: *logging
+    # Queues must never be evicted: refuse writes instead when full. Snapshot
+    # inside the container so a restart (not a recreate) keeps queued jobs.
+    command: ["redis-server", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction", "--save", "60", "1"]
+    networks: [ckan]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  db:
+    # One cluster, three databases: ckan, datastore, rewi_evidence (R3, 1.2).
+    # PG17 with CKAN 2.11 is a spike ticket; the fallback is
+    # postgis/postgis:16-3.5 and nothing else changes.
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+    restart: unless-stopped
+    logging: *logging
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=150
+      - -c
+      - wal_compression=on
+      - -c
+      - log_min_duration_statement=2000
+    # Parallel query workers use POSIX shared memory; Docker's 64 MB default
+    # makes large hash joins fail with "could not resize shared memory".
+    shm_size: 256m
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      # Read by deploy/postgres/initdb/*.sql (\getenv) on the first start only.
+      CKAN_DB_PASSWORD: ${CKAN_DB_PASSWORD}
+      DATASTORE_RW_PASSWORD: ${DATASTORE_RW_PASSWORD}
+      DATASTORE_RO_PASSWORD: ${DATASTORE_RO_PASSWORD}
+      WH_OWNER_PASSWORD: ${WH_OWNER_PASSWORD}
+      WH_LOADER_PASSWORD: ${WH_LOADER_PASSWORD}
+      WH_MART_PASSWORD: ${WH_MART_PASSWORD}
+      WH_DOSSIER_PASSWORD: ${WH_DOSSIER_PASSWORD}
+      WH_APP_PASSWORD: ${WH_APP_PASSWORD:?set WH_APP_PASSWORD}
+      WH_TRAINER_PASSWORD: ${WH_TRAINER_PASSWORD:?set WH_TRAINER_PASSWORD}
+      REWI_CREATE_TEST_DBS: ${REWI_CREATE_TEST_DBS:-false}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      # Replaces the postgis image's own 10_postgis.sh: extensions are
+      # created explicitly in the databases that need them.
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    networks: [db]
+    healthcheck:
+      # TCP on purpose: during initdb the server listens on the socket only,
+      # so this turns healthy only once the bootstrap scripts have finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  # --- R apps (architecture.md 10.4-10.6) ------------------------------------
+  # Plain shiny::runApp on 3838 behind Caddy forward_auth; read the Warehouse
+  # only as wh_app (aggregates, sim.*, covariates.*), via libpq PG* variables.
+  app-solar-sim:
+    # FROM rewi/r-geo:4.3.3, the local image r-batch builds: `make build` /
+    # `make up` build r-batch first (compose cannot order builds across
+    # profiles, and the image is not on any registry).
+    build:
+      context: ../apps/solar-camtrap-sim
+    image: rewi/solar-camtrap-sim:${REWI_IMAGE_TAG:-local}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: UTC
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: rewi_evidence
+      PGUSER: wh_app
+      PGPASSWORD: ${WH_APP_PASSWORD}
+      PGAPPNAME: app-solar-sim
+      REWI_WH_APP_URL: postgresql://wh_app:${WH_APP_PASSWORD}@db:5432/rewi_evidence
+      REWICOV_CACHE_DIR: /cache
+      REWI_MODELS_DIR: /models
+      REWI_PORTAL_URL: ${CKAN_SITE_URL:-https://${PORTAL_DOMAIN}}
+    volumes:
+      # Per-geometry covariate cache (the app writes, never the database).
+      - r_cache:/cache
+      # Fitted model artifacts written weekly by r-batch fit_sim_model.R.
+      - models:/models:ro
+    networks: [web, db]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3838/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  app-spatcovext:
+    profiles: ["apps-extra"]   # off by default; see apps/registry.yaml
+    build:
+      context: ../apps/spatcovext   # FROM rewi/r-geo:4.3.3, as app-solar-sim
+    image: rewi/spatcovext:${REWI_IMAGE_TAG:-local}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: UTC
+      REWICOV_CACHE_DIR: /cache
+    volumes:
+      - r_cache:/cache
+    # db_role: none in apps/registry.yaml, so no db network.
+    networks: [web]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3838/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # --- transient jobs (host systemd timers, deploy/systemd/) ---------------
+  r-batch:
+    profiles: ["batch"]
+    build:
+      context: ../apps/r-geo
+    image: rewi/r-geo:4.3.3
+    # `docker compose run --rm r-batch jobs/covariates_refresh.R`
+    entrypoint: ["Rscript"]
+    working_dir: /srv
+    user: rewi
+    logging: *logging
+    environment:
+      TZ: UTC
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: rewi_evidence
+      PGUSER: wh_trainer
+      PGPASSWORD: ${WH_TRAINER_PASSWORD}
+      PGAPPNAME: r-batch
+      REWI_WH_TRAINER_URL: postgresql://wh_trainer:${WH_TRAINER_PASSWORD}@db:5432/rewi_evidence
+      REWICOV_CACHE_DIR: /cache
+      REWI_MODELS_DIR: /models
+    volumes:
+      - ../apps/jobs:/srv/jobs:ro
+      - r_cache:/cache
+      - models:/models
+    networks: [db]
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  backup:
+    profiles: ["batch"]
+    build:
+      context: .
+      dockerfile: backup/Dockerfile
+    image: rewi/backup:${REWI_IMAGE_TAG:-local}
+    logging: *logging
+    environment: &backup-env
+      TZ: UTC
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      RESTIC_HOST: ${RESTIC_HOST:-rewi-portal}
+      RESTIC_PRUNE_WEEKDAY: ${RESTIC_PRUNE_WEEKDAY:-7}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+      # Keeps restic's Go heap small enough for the 256 MB limit.
+      GOGC: "25"
+    volumes:
+      - ckan_storage:/data/ckan_storage:ro
+      - models:/data/models:ro
+      # The deployment's secrets travel inside the (encrypted) restic repo.
+      # RESTIC_PASSWORD itself must ALSO be kept in REWI's password manager.
+      # REWI_ENV_FILE is exported by deploy/bin/lib.sh (default deploy/.env).
+      - ${REWI_ENV_FILE:-./.env}:/data/env/.env:ro
+    networks: [db]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # Same image as backup, with writable mounts. Only for deploy/bin/restore.sh
+  # and deploy/bin/restore-test.sh; never part of a normal `up`.
+  restore:
+    profiles: ["restore"]
+    image: rewi/backup:${REWI_IMAGE_TAG:-local}
+    logging: *logging
+    command: ["/usr/local/bin/restore.sh"]
+    environment:
+      <<: *backup-env
+    volumes:
+      - ckan_storage:/data/ckan_storage
+      - models:/data/models
+    networks: [db]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+networks:
+  web: {}    # proxy, ckan, the apps
+  ckan: {}   # ckan, workers, cron, harvest, solr, redis
+  db: {}     # ckan, workers, cron, harvest, the apps, r-batch, backup, db
+
+volumes:
+  pg_data: {}
+  solr_data: {}
+  ckan_storage: {}   # resources/ (filestore) and evidence_archive/
+  r_cache: {}        # rewicov disk cache
+  models: {}         # fitted simulation models
+  caddy_data: {}     # ACME account and certificates

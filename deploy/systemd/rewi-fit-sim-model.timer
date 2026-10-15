@@ -1,0 +1,14 @@
+# rewi-fit-sim-model.timer: weekly model fit, Sunday 05:00 (after the 03:00 mart refresh)
+# Times are UTC. Persistent=true runs a missed job after a reboot.
+# Enable: sudo systemctl enable --now rewi-fit-sim-model.timer
+
+[Unit]
+Description=REWI portal timer: weekly model fit, Sunday 05:00 (after the 03:00 mart refresh)
+
+[Timer]
+OnCalendar=Sun *-*-* 05:00:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

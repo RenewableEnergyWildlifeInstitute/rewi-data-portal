@@ -1,0 +1,24 @@
+# rewi-backup.service: nightly backup (pg_dump + restic, architecture.md 12.2)
+# Started by rewi-backup.timer. Installed by `make install-systemd` (sudo), which
+# rewrites /opt/rewi-data-portal to the checkout's real path and REWI_ENV to the
+# environment it was run with (prod or staging).
+# Runs as root: it only drives `docker compose`, which needs the Docker socket.
+# The job's exit status is reported to healthchecks.io as HC_URL_BACKUP
+# (from deploy/.env) by deploy/bin/hc-run.sh.
+
+[Unit]
+Description=REWI portal: nightly backup (pg_dump + restic, architecture.md 12.2)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/rewi-data-portal
+Environment=REWI_ENV=prod
+ExecStart=/opt/rewi-data-portal/deploy/bin/hc-run.sh backup /opt/rewi-data-portal/deploy/bin/compose.sh --profile batch run --rm backup
+TimeoutStartSec=4h
+# Lower CPU and IO priority than the portal containers serving users.
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

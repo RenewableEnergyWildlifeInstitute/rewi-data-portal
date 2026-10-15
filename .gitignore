@@ -1,0 +1,45 @@
+# Root .gitignore for the REWI portal monorepo. Sub-projects keep their own
+# (ckan/extensions/ckanext-rewi_schemas, apps/spatcovext); this file covers the
+# repo-wide and deployment artefacts.
+
+# Deployment secrets: never commit. deploy/.env.example is the template.
+deploy/.env
+deploy/.env.*
+!deploy/.env.example
+*.pem
+*.key
+
+# Built MkDocs site (make docs), served by Caddy at /docs/
+/site/
+
+# Local tool caches and virtualenvs (make docs, uvx, pytest)
+/.cache/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Playwright / e2e output
+test-results/
+playwright-report/
+
+# R session leftovers (renv libraries are ignored by each project's renv/.gitignore)
+.Rhistory
+.RData
+.Rproj.user/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

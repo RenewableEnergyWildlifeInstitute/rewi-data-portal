@@ -1,0 +1,14 @@
+# rewi-restore-test.timer: quarterly restore drill, 7th of Jan/Apr/Jul/Oct 06:00 (enable on staging only)
+# Times are UTC. Persistent=true runs a missed job after a reboot.
+# Enable: sudo systemctl enable --now rewi-restore-test.timer
+
+[Unit]
+Description=REWI portal timer: quarterly restore drill, 7th of Jan/Apr/Jul/Oct 06:00 (enable on staging only)
+
+[Timer]
+OnCalendar=*-01,04,07,10-07 06:00:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

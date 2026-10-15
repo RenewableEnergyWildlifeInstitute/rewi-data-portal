@@ -1,0 +1,14 @@
+# rewi-backup.timer: nightly backup at 02:00
+# Times are UTC. Persistent=true runs a missed job after a reboot.
+# Enable: sudo systemctl enable --now rewi-backup.timer
+
+[Unit]
+Description=REWI portal timer: nightly backup at 02:00
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

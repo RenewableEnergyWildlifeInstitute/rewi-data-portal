@@ -1,0 +1,88 @@
+# deploy/compose.dev.yaml -- development overlay for deploy/compose.yaml.
+#
+#     make up REWI_ENV=dev        # = docker compose -f compose.yaml -f compose.dev.yaml up
+#
+# What changes against production:
+#   * Every CKAN service runs rewi/ckan-dev: the same Dockerfile built FROM
+#     ckan/ckan-dev:2.11.6-py3.10 (pytest, the auto-reloading `ckan run`
+#     server instead of uwsgi), so dev and prod differ only in that base.
+#   * The working tree's extension is bind-mounted over the editable install
+#     at /srv/app/src_extensions/ckanext-rewi_schemas, so code and template
+#     edits apply without a rebuild (the web server reloads itself; restart
+#     the workers with `make restart-workers`). New entry points in setup.py
+#     still need `make build REWI_ENV=dev`.
+#   * deploy/config/dev/ is merged after the image's ckan.ini.d fragments
+#     (it adds the rewi_seed plugin for `make seed`).
+#   * The db container also creates ckan_test, datastore_test and
+#     rewi_evidence_test, and the CKAN_TEST_* variables below point the test
+#     runner (rewi-test, `make test`) at them -- never at the dev databases.
+#   * PORTAL_DOMAIN defaults to localhost: Caddy then serves a certificate
+#     from its internal CA (trust it with `make trust-dev-ca` or ignore).
+
+x-dev-ckan: &dev-ckan
+  image: rewi/ckan-dev:${REWI_IMAGE_TAG:-local}
+  volumes:
+    - ckan_storage:/var/lib/ckan
+    - ../ckan/extensions/ckanext-rewi_schemas:/srv/app/src_extensions/ckanext-rewi_schemas
+    - ./config/dev:/srv/app/config/ckan.ini.local.d:ro
+
+x-test-env: &test-env
+  CKAN_TEST_SQLALCHEMY_URL: postgresql://ckan:${CKAN_DB_PASSWORD}@db:5432/ckan_test
+  CKAN_TEST_DATASTORE_RW_URL: postgresql://datastore_rw:${DATASTORE_RW_PASSWORD}@db:5432/datastore_test
+  CKAN_TEST_DATASTORE_RO_URL: postgresql://datastore_ro:${DATASTORE_RO_PASSWORD}@db:5432/datastore_test
+  CKAN_TEST_REDIS_URL: redis://redis:6379/2
+  CKAN_TEST_REWI_WH_OWNER_URL: postgresql://wh_owner:${WH_OWNER_PASSWORD}@db:5432/rewi_evidence_test
+  CKAN_TEST_REWI_WH_LOADER_URL: postgresql://wh_loader:${WH_LOADER_PASSWORD}@db:5432/rewi_evidence_test
+  CKAN_TEST_REWI_WH_MART_URL: postgresql://wh_mart:${WH_MART_PASSWORD}@db:5432/rewi_evidence_test
+  CKAN_TEST_REWI_WH_DOSSIER_URL: postgresql://wh_dossier:${WH_DOSSIER_PASSWORD}@db:5432/rewi_evidence_test
+  # ckan-dev's start script writes these into CKAN core's test-core.ini.
+  TEST_CKAN_SQLALCHEMY_URL: postgresql://ckan:${CKAN_DB_PASSWORD}@db:5432/ckan_test
+  TEST_CKAN_DATASTORE_WRITE_URL: postgresql://datastore_rw:${DATASTORE_RW_PASSWORD}@db:5432/datastore_test
+  TEST_CKAN_DATASTORE_READ_URL: postgresql://datastore_ro:${DATASTORE_RO_PASSWORD}@db:5432/datastore_test
+  TEST_CKAN_SOLR_URL: http://solr:8983/solr/ckan
+  TEST_CKAN_REDIS_URL: redis://redis:6379/2
+
+services:
+  ckan:
+    build:
+      args:
+        CKAN_BASE_IMAGE: ckan/ckan-dev:2.11.6-py3.10@sha256:4fde8ad1c0f35d0231d376605badc615449191abc6b24a0edd45f99dce593ef6
+    image: rewi/ckan-dev:${REWI_IMAGE_TAG:-local}
+    environment:
+      <<: *test-env
+      CKAN_SITE_URL: ${CKAN_SITE_URL:-https://${PORTAL_DOMAIN:-localhost}}
+    volumes:
+      - ckan_storage:/var/lib/ckan
+      - ../apps/registry.yaml:/srv/app/apps/registry.yaml:ro
+      - ../ckan/extensions/ckanext-rewi_schemas:/srv/app/src_extensions/ckanext-rewi_schemas
+      - ./config/dev:/srv/app/config/ckan.ini.local.d:ro
+    deploy:
+      resources:
+        limits:
+          # The reloader keeps a second interpreter alive; tests run here too.
+          memory: 2G
+
+  ckan-worker:
+    <<: *dev-ckan
+  ckan-worker-evidence:
+    <<: *dev-ckan
+  harvest-gather:
+    <<: *dev-ckan
+  harvest-fetch:
+    <<: *dev-ckan
+  ckan-cron:
+    image: rewi/ckan-dev:${REWI_IMAGE_TAG:-local}
+    volumes:
+      - ckan_storage:/var/lib/ckan
+      - ./cron:/srv/app/cron:ro
+      - ../ckan/extensions/ckanext-rewi_schemas:/srv/app/src_extensions/ckanext-rewi_schemas
+      - ./config/dev:/srv/app/config/ckan.ini.local.d:ro
+
+  db:
+    environment:
+      REWI_CREATE_TEST_DBS: "true"
+
+  proxy:
+    environment:
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:-localhost}
+      ACME_EMAIL: ${ACME_EMAIL:-dev@localhost}

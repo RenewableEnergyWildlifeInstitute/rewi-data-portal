@@ -1,0 +1,22 @@
+# crontab for the ckan-cron container (supercronic), architecture.md section 12.3.
+#
+# Schedules and commands are exactly those of the architecture table. Each job
+# runs through run-job.sh, which only adds a healthchecks.io ping
+# (HC_URL_<JOB> in deploy/.env, optional) around the command and passes its
+# exit status through; supercronic logs every run to stdout.
+#
+# Times are UTC (the image sets TZ=UTC). Supercronic never starts a job while
+# the previous run of the same job is still going, so a slow harvest cannot
+# pile up.
+#
+# Jobs that need host-level Docker (backup, r-batch) are NOT here: they run as
+# transient containers from host systemd timers (deploy/systemd/).
+
+# min  hour dom mon dow  command
+*/15   *    *   *   *    /srv/app/cron/run-job.sh harvest_run ckan harvester run
+0      1    *   *   *    /srv/app/cron/run-job.sh tracking_update ckan tracking update
+30     1    *   *   *    /srv/app/cron/run-job.sh access_expire ckan rewi-access expire
+45     1    *   *   *    /srv/app/cron/run-job.sh access_reconcile_activity ckan rewi-access reconcile-activity
+0      3    *   *   *    /srv/app/cron/run-job.sh insights_refresh_marts ckan rewi-insights refresh-marts
+30     3    *   *   *    /srv/app/cron/run-job.sh warehouse_prune_archive ckan rewi-warehouse prune-archive
+0      4    *   *   *    /srv/app/cron/run-job.sh warehouse_sync_catalog ckan rewi-warehouse sync-catalog --full

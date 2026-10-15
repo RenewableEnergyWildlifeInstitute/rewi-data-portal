@@ -1,0 +1,48 @@
+# Python requirements layered on ckan/ckan-base:2.11.6-py3.10 (architecture.md section 3).
+#
+# Every line is pinned exactly: git dependencies by full 40-character commit
+# SHA (pip only treats a full SHA as immutable), PyPI packages with ==.
+# Renovate (renovate.json) proposes bumps as PRs; nothing floats at build time.
+# The Dockerfile also installs with CKAN's own requirements.txt as a
+# constraints file, so no extension can silently upgrade a CKAN core library
+# (SQLAlchemy 1.4, Flask, PyYAML ...), and writes the fully resolved set to
+# /srv/app/requirements-ext.lock inside the image for audit.
+
+# ckan/ckanext-scheming master @ 8d303d5040d4 (2026-10-09)
+# renovate: datasource=git-refs depName=https://github.com/ckan/ckanext-scheming branch=master
+ckanext-scheming @ git+https://github.com/ckan/ckanext-scheming@8d303d5040d44e666c5651d00e7cec4f615f0c25
+# qld-gov-au fork: upstream does not support CKAN 2.10/2.11. Pins
+# frictionless==5.18.0 + tableschema; package-level validation reuses that
+# same frictionless (architecture.md section 15, risk 1).
+# renovate: datasource=git-refs depName=https://github.com/qld-gov-au/ckanext-validation branch=master
+ckanext-validation @ git+https://github.com/qld-gov-au/ckanext-validation@ea14c1cbab50ecfe7db8cc440057395a5018b6d0
+# The fork declares no install_requires; its requirements.txt carries these
+# two, so they are repeated here (frictionless pin copied from the fork).
+frictionless==5.18.0
+tableschema==1.21.0
+ckanext-dcat==2.4.4
+ckanext-harvest==1.6.3
+ckanext-xloader==2.6.0
+ckanext-spatial==2.3.2
+# ckan/ckanext-pages master @ 28eba99ad85d (2026-06-26)
+# Installed EDITABLE (a full git checkout under /srv/app/src) on purpose: at
+# this commit MANIFEST.in omits ckanext/pages/config_declaration.yaml, so a
+# regular install drops it and CKAN fails to load the pages plugin
+# ("Unable to import config_declaration ... FileNotFoundError"). The
+# Dockerfile fails the build if any plugin's declaration file is missing.
+# renovate: datasource=git-refs depName=https://github.com/ckan/ckanext-pages branch=master
+-e git+https://github.com/ckan/ckanext-pages@28eba99ad85d3b9037f5aaddad1f083300c69041#egg=ckanext-pages
+
+# Libraries used directly by ckanext-rewi_schemas.
+# psycopg2-binary is deliberately absent: ckan-base already ships psycopg2
+# (pinned by CKAN core), and installing the -binary wheel next to it puts two
+# distributions into the same psycopg2/ directory, so uninstalling or
+# upgrading either one corrupts the other.
+GeoAlchemy2==0.18.4
+shapely==2.1.2
+PyYAML==6.0.1
+jsonschema==4.25.1
+
+# The REWI extension, editable, from the copy the Dockerfile places at this
+# path (the dev compose bind-mounts the working tree over the same path).
+-e /srv/app/src_extensions/ckanext-rewi_schemas

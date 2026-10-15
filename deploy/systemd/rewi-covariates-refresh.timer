@@ -1,0 +1,14 @@
+# rewi-covariates-refresh.timer: nightly covariate refresh at 00:30 (before the 01:00-04:00 cron and backup window)
+# Times are UTC. Persistent=true runs a missed job after a reboot.
+# Enable: sudo systemctl enable --now rewi-covariates-refresh.timer
+
+[Unit]
+Description=REWI portal timer: nightly covariate refresh at 00:30 (before the 01:00-04:00 cron and backup window)
+
+[Timer]
+OnCalendar=*-*-* 00:30:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

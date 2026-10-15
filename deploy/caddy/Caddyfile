@@ -1,0 +1,65 @@
+# Caddyfile for the REWI portal proxy (architecture.md sections 3 and 10.4).
+#
+# Caddy is the only container that publishes ports. It obtains and renews the
+# Let's Encrypt certificate itself (state in the caddy_data volume), so there
+# is no certbot cron and no self-signed nginx certificate as in ckan-docker.
+#
+# Environment (from deploy/.env via compose):
+#   PORTAL_DOMAIN  public host name, e.g. data.rewi.org ("localhost" in dev:
+#                  Caddy then issues a certificate from its internal CA)
+#   ACME_EMAIL     contact address for the ACME account (expiry warnings)
+#   ACME_CA        ACME directory. Defaults to Let's Encrypt production; set it
+#                  to https://acme-staging-v02.api.letsencrypt.org/directory on
+#                  a fresh staging VM so testing cannot hit production rate
+#                  limits.
+
+{
+	email {$ACME_EMAIL:admin@example.org}
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+	# JSON access logs on stdout; Docker's json-file driver caps their size.
+	log {
+		output stdout
+		format json
+	}
+}
+
+{$PORTAL_DOMAIN:localhost} {
+	# Identity headers are only ever set by forward_auth below (app requests).
+	# Strip any a client sends, before any handler sees the request.
+	request_header -X-Rewi-*
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	encode zstd gzip
+
+	# ckan.max_resource_size is 1024 MB; leave headroom for multipart framing.
+	request_body {
+		max_size 1100MB
+	}
+
+	# Container apps (/apps/<slug>/*), generated from apps/registry.yaml by
+	# apps/tools/gen_caddy.py (component apps-platform). Each block does its
+	# own forward_auth against ckan:5000/rewi/app-auth/<slug>.
+	import /etc/caddy/apps.caddy
+
+	# Documentation: the MkDocs site built by `make docs` (site/), mounted
+	# read-only at /srv/docs.
+	redir /docs /docs/ 308
+	handle_path /docs/* {
+		root * /srv/docs
+		file_server
+	}
+
+	# Everything else is CKAN (uwsgi on ckan:5000).
+	handle {
+		reverse_proxy ckan:5000 {
+			# Large uploads stream through rather than buffering in Caddy.
+			flush_interval -1
+		}
+	}
+}

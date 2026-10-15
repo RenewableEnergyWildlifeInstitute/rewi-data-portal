@@ -1,0 +1,104 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "REWI portal dependency updates (architecture.md 12.5): Docker images pinned by tag+digest, git dependencies pinned by full commit SHA, PyPI pins exact. Every change arrives as a PR that CI must pass; nothing is automerged, because CKAN-stack upgrades are applied on staging first.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "timezone": "UTC",
+  "schedule": ["before 6am on monday"],
+  "prConcurrentLimit": 5,
+  "labels": ["dependencies"],
+  "dependencyDashboard": true,
+  "enabledManagers": ["docker-compose", "dockerfile", "pip_requirements", "github-actions", "custom.regex"],
+  "docker-compose": {
+    "managerFilePatterns": ["/^deploy/compose(\\.[a-z]+)?\\.ya?ml$/"]
+  },
+  "dockerfile": {
+    "managerFilePatterns": ["/(^|/)Dockerfile$/"]
+  },
+  "pip_requirements": {
+    "managerFilePatterns": ["/^ckan/requirements-ext\\.txt$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Pin every Docker image by digest, and keep tag and digest moving together.",
+      "matchDatasources": ["docker"],
+      "pinDigests": true
+    },
+    {
+      "description": "CKAN base images: stay on 2.11.x / Python 3.10 until the 2.12 checklist (architecture.md 16) is done.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ckan/ckan-base", "ckan/ckan-dev"],
+      "allowedVersions": "/^2\\.11\\.\\d+-py3\\.10$/",
+      "groupName": "CKAN base images"
+    },
+    {
+      "description": "Solr image tag is a CKAN-version channel, not semver: digest updates only.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ckan/ckan-solr"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "enabled": false
+    },
+    {
+      "description": "Postgres major versions need a dump/restore; PostGIS and the backup image's pg_dump must move together.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgis/postgis", "postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Keep pg_dump (backup image) and the server on the same major version.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgis/postgis", "postgres"],
+      "groupName": "PostgreSQL"
+    },
+    {
+      "description": "Redis 7.4 line (8.x changed licence and defaults).",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["redis"],
+      "allowedVersions": "/^7\\.4\\./"
+    },
+    {
+      "description": "R 4.3.3 is fixed by the renv lockfiles; only digest updates.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["rocker/r-ver"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "enabled": false
+    },
+    {
+      "description": "CKAN extensions pinned to git SHAs (scheming, the qld validation fork, pages): one PR per new commit on the tracked branch.",
+      "matchDatasources": ["git-refs"],
+      "groupName": "CKAN extension git pins"
+    },
+    {
+      "description": "ckanext-* PyPI pins: must stay compatible with CKAN 2.11 (checked by CI).",
+      "matchManagers": ["pip_requirements"],
+      "matchPackageNames": ["/^ckanext-/"],
+      "groupName": "CKAN extensions (PyPI)"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Git-pinned pip requirements: '# renovate: datasource=git-refs depName=<repo> branch=<b>' followed by 'name @ git+<repo>@<sha>' or '-e git+<repo>@<sha>#egg=name'.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^ckan/requirements-ext\\.txt$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>git-refs) depName=(?<depName>\\S+) branch=(?<currentValue>\\S+)\\n[^\\n]*git\\+\\S+@(?<currentDigest>[0-9a-f]{40})"
+      ]
+    },
+    {
+      "description": "supercronic binary in ckan/Dockerfile. Renovate bumps the version; the sha256 ARGs must be updated in the same PR from the release's checksums (the build fails until they are).",
+      "customType": "regex",
+      "managerFilePatterns": ["/^ckan/Dockerfile$/"],
+      "matchStrings": ["ARG SUPERCRONIC_VERSION=(?<currentValue>v\\S+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "aptible/supercronic"
+    },
+    {
+      "description": "mkdocs-material default in the Makefile.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Makefile$/"],
+      "matchStrings": ["MKDOCS_MATERIAL_VERSION := (?<currentValue>\\S+)"],
+      "datasourceTemplate": "pypi",
+      "depNameTemplate": "mkdocs-material"
+    }
+  ]
+}

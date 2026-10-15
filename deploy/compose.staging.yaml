@@ -1,0 +1,27 @@
+# deploy/compose.staging.yaml -- staging and nightly-e2e overlay.
+#
+#     make up REWI_ENV=staging
+#
+# The production images and settings, plus deploy/config/staging/ merged into
+# ckan.ini (it enables the rewi_seed plugin for `make seed`). Use
+# ACME_CA=https://acme-staging-v02.api.letsencrypt.org/directory in the
+# staging .env until the certificate flow has been proven, so experiments
+# cannot exhaust Let's Encrypt production rate limits.
+
+x-staging-overlay: &staging-overlay
+  volumes:
+    - ./config/staging:/srv/app/config/ckan.ini.local.d:ro
+
+services:
+  ckan:
+    <<: *staging-overlay
+  ckan-worker:
+    <<: *staging-overlay
+  ckan-worker-evidence:
+    <<: *staging-overlay
+  ckan-cron:
+    <<: *staging-overlay
+  harvest-gather:
+    <<: *staging-overlay
+  harvest-fetch:
+    <<: *staging-overlay
