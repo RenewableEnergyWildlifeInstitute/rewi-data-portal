@@ -1,0 +1,40 @@
+{% ckan_extends %}
+
+{#
+  rewi_theme base: rewi.org favicons, the theme CSS/JS bundles and the
+  optional Typekit kit. Everything else is inherited.
+#}
+
+{% block links -%}
+  {%- for icon in h.rewi_theme_settings().favicons %}
+  <link rel="{{ icon.rel }}" href="{{ icon.href }}" sizes="{{ icon.sizes }}" />
+  {%- endfor %}
+{% endblock -%}
+
+{%- block styles %}
+  {{ super() }}
+  {% asset 'rewi_theme/main-css' %}
+{% endblock %}
+
+{%- block custom_styles %}
+  {%- set rewi_settings = h.rewi_theme_settings() -%}
+  {%- if rewi_settings.typekit_enabled %}
+  {# URW Form via REWI's Typekit kit (rewi.theme.typekit_enabled). A <link>
+     rather than a CSS @import so the font CSS downloads in parallel with
+     ours; the custom property swap keeps Barlow as the fallback stack. #}
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin />
+  <link rel="stylesheet" href="{{ rewi_settings.typekit_url }}" data-testid="typekit" />
+  <style>
+    :root {
+      --rewi-font: "urw-form", var(--rewi-font-fallback);
+      --rewi-font-condensed: "urw-form-condensed", var(--rewi-font-condensed-fallback);
+    }
+  </style>
+  {%- endif %}
+  {{ super() }}
+{% endblock %}
+
+{%- block scripts %}
+  {{ super() }}
+  {% asset 'rewi_theme/main-js' %}
+{% endblock -%}

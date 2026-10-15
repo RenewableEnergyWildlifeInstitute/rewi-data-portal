@@ -1,0 +1,71 @@
+{% ckan_extends %}
+
+{#
+  Home page (architecture.md section 11; stat cards for R24).
+
+  A photo hero with the rewi.org scrim, a white card that overlaps it by
+  120px (90px on tablets) holding the unified search, then stat cards from
+  h.rewi_home_stat_cards(), which wraps rewi_public_stats() from component
+  insights and returns [] (hiding the row) when that plugin is not loaded.
+
+  body gets .rewi-home so the header is transparent over the hero.
+#}
+
+{% block bodytag %}{{ super() }} class="rewi-home"{% endblock %}
+
+{% block primary_content %}
+<div role="main" class="rewi-home-main">
+
+  {% block rewi_hero %}
+  {%- set rewi_settings = h.rewi_theme_settings() -%}
+  <section class="hero hero--home-page" style="background-image: url('{{ rewi_settings.hero_image_url }}');" data-testid="home-hero">
+    <div class="hero__inner">
+      <h1 class="hero__title">{{ _('Renewable energy and wildlife research data, in one place') }}</h1>
+      <p class="hero__lead">{{ _('Find research projects, datasets and papers shared by REWI partners, and explore what the evidence says across the United States.') }}</p>
+    </div>
+  </section>
+  {% endblock %}
+
+  {% block search %}
+  <section class="content-card home-search" data-testid="home-search" aria-labelledby="home-search-title">
+    <h2 class="content-card__title" id="home-search-title">{{ _('Search the portal') }}</h2>
+    <form class="home-search__form" action="{{ h.url_for('/search') }}" method="get" role="search">
+      <fieldset class="home-search__types">
+        <legend>{{ _('Show') }}</legend>
+        {% for value, label in [('', _('Everything')), ('dataset', _('Datasets')), ('project', _('Projects')), ('paper', _('Papers'))] %}
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="dataset_type" id="home-search-type-{{ value or 'all' }}" value="{{ value }}"{% if not value %} checked{% endif %} />
+            <label class="form-check-label" for="home-search-type-{{ value or 'all' }}">{{ label }}</label>
+          </div>
+        {% endfor %}
+      </fieldset>
+      <div class="home-search__row">
+        <label class="visually-hidden" for="field-home-search">{{ _('Search terms') }}</label>
+        <input id="field-home-search" class="form-control" type="search" name="q"
+               placeholder="{{ _('Species, technology, state, author...') }}" autocomplete="off" />
+        <button class="btn btn-primary" type="submit">{{ _('Search') }}</button>
+      </div>
+    </form>
+  </section>
+  {% endblock %}
+
+  {% block rewi_stats %}
+  {%- set cards = h.rewi_home_stat_cards() -%}
+  {% if cards %}
+  <section aria-labelledby="home-stats-title" data-testid="home-stats">
+    <h2 class="visually-hidden" id="home-stats-title">{{ _('Portal at a glance') }}</h2>
+    <ul class="stat-cards">
+      {% for card in cards %}
+        <li class="stat-card" data-stat="{{ card.key }}">
+          <span class="stat-card__value">{{ card.value }}</span>
+          <span class="stat-card__label">{{ card.label }}</span>
+        </li>
+      {% endfor %}
+      <li class="stat-cards__more"><a href="{{ h.url_for('/insights') }}">{{ _('More statistics and maps') }}</a></li>
+    </ul>
+  </section>
+  {% endif %}
+  {% endblock %}
+
+</div>
+{% endblock %}

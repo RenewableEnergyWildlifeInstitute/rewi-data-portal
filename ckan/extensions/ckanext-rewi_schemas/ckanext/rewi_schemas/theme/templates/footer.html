@@ -1,0 +1,79 @@
+{% ckan_extends %}
+
+{#
+  rewi.org footer (architecture.md section 11): a CTA band, the navy
+  site-info band (address and two-column links) and the copyright strip.
+
+  CKAN wraps footer_content in .container; rewi.css lets that container run
+  full width so the bands can, and each band constrains its own content.
+
+  Nested blocks cannot see variables set in their parent block, so each one
+  fetches h.rewi_theme_settings() itself.
+
+  footer_links calls super() so CKAN's "About <site>" link and anything other
+  plugins add to that block survive; the REWI links are appended.
+#}
+
+{% block footer_content %}
+{%- set rewi_settings = h.rewi_theme_settings() -%}
+{%- set org = rewi_settings.organisation -%}
+<div class="rewi-footer" data-testid="site-footer">
+
+  {% block rewi_footer_cta %}
+  {%- set rewi_settings = h.rewi_theme_settings() -%}
+  <div class="footer-cta">
+    <div class="footer-cta__inner">
+      <p class="footer-cta__text">{{ _('Share renewable energy and wildlife research data with partners, on your terms.') }}</p>
+      {% if c.userobj %}
+        <a class="btn btn-primary" href="{{ h.url_for('dataset.new') }}">{{ _('Add dataset') }}</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ h.url_for('user.login') }}">{{ _('Log in') }}</a>
+      {% endif %}
+      <a class="btn btn-secondary" href="{{ rewi_settings.organisation.website }}">{{ _('Visit rewi.org') }}</a>
+    </div>
+  </div>
+  {% endblock %}
+
+  <div class="site-info">
+    <div class="site-info__inner">
+      <h2 class="site-info__title">{{ org.name }}</h2>
+
+      <address class="site-info__address">
+        {% for line in org.address_lines %}{{ line }}<br />{% endfor %}
+        <a href="{{ org.website }}">rewi.org</a>
+      </address>
+
+      {% block footer_nav %}
+      <nav aria-label="{{ _('Footer') }}">
+        <ul class="footer-nav">
+          {% block footer_links %}
+            {%- set rewi_settings = h.rewi_theme_settings() -%}
+            {{ super() }}
+            <li><a href="{{ h.url_for('/pages/tiers') }}">{{ _('Data sharing tiers') }}</a></li>
+            <li><a href="{{ h.url_for('/docs/') }}">{{ _('Docs') }}</a></li>
+            <li><a href="https://docs.ckan.org/en/{{ g.ckan_doc_version }}/api/">{{ _('API docs') }}</a></li>
+            <li><a href="{{ rewi_settings.contact_url }}">{{ _('Contact') }}</a></li>
+          {% endblock %}
+        </ul>
+      </nav>
+      {% endblock %}
+
+      <div class="site-info__lang">
+        {% block footer_lang %}{{ super() }}{% endblock %}
+      </div>
+    </div>
+
+    <div class="site-info__copyright">
+      {% block footer_attribution %}
+        {%- set rewi_settings = h.rewi_theme_settings() -%}
+        {%- set org = rewi_settings.organisation -%}
+        <p>
+          &copy; {{ rewi_settings.current_year }} {{ org.name }}. {{ _('All Rights Reserved.') }}
+          <span aria-hidden="true">&middot;</span>
+          {{ _('Powered by') }} <a href="https://ckan.org/">CKAN</a>
+        </p>
+      {% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

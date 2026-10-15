@@ -1,0 +1,126 @@
+"""WCAG contrast of the shipped tokens (architecture.md section 11).
+
+Ratios are recomputed from tokens.css, so changing a colour that breaks a
+documented accessibility claim fails here.
+"""
+import pytest
+
+from ckanext.rewi_schemas.theme import contrast
+
+AA_TEXT = 4.5
+AA_LARGE_TEXT = 3.0
+AAA_TEXT = 7.0
+
+
+@pytest.fixture(scope='module')
+def tokens():
+    return contrast.load_tokens()
+
+
+def ratio(tokens, fg, bg):
+    return contrast.contrast_ratio(tokens[fg], tokens[bg])
+
+
+def test_every_section_11_token_is_declared(tokens):
+    expected = {
+        '--rewi-navy': '#33394c',
+        '--rewi-navy-text': '#32394e',
+        '--rewi-navy-deep': '#394153',
+        '--rewi-orange': '#dd7527',
+        '--rewi-orange-text': '#a95510',
+        '--rewi-slate': '#5c6f7c',
+        '--rewi-slate-logo': '#435664',
+        '--rewi-slate-alt': '#425563',
+        '--rewi-off-white': '#f7f8f8',
+        '--rewi-panel-light': '#e7eaeb',
+        '--rewi-border': '#adb7bd',
+        '--rewi-divider': '#d6dbde',
+        '--rewi-focus': '#1565c0',
+        '--rewi-hero-overlay': 'rgba(13,56,101,.4)',
+        '--rewi-radius': '0',
+        '--rewi-shadow-card': '0 2px 7px 3px rgba(92,111,124,.15)',
+        '--rewi-weight-light': '300',
+        '--rewi-weight-bold': '700',
+    }
+    for name, value in expected.items():
+        assert tokens.get(name) == value, name
+
+
+def test_orange_text_passes_aa_on_white_and_off_white(tokens):
+    assert ratio(tokens, '--rewi-orange-text', '--rewi-white') >= AA_TEXT
+    assert ratio(tokens, '--rewi-orange-text', '--rewi-off-white') >= AA_TEXT
+
+
+def test_documented_orange_text_ratios(tokens):
+    assert ratio(tokens, '--rewi-orange-text', '--rewi-white') == \
+        pytest.approx(5.26, abs=0.01)
+    assert ratio(tokens, '--rewi-orange-text', '--rewi-off-white') == \
+        pytest.approx(4.94, abs=0.01)
+
+
+def test_navy_passes_aaa(tokens):
+    for name in ('--rewi-navy', '--rewi-navy-text'):
+        assert ratio(tokens, name, '--rewi-white') >= AAA_TEXT, name
+    assert ratio(tokens, '--rewi-navy', '--rewi-white') == \
+        pytest.approx(11.5, abs=0.05)
+
+
+def test_primary_button_is_large_text_only(tokens):
+    """White on #dd7527 passes only as large text (rewi.css sizes it)."""
+    r = ratio(tokens, '--rewi-white', '--rewi-orange')
+    assert AA_LARGE_TEXT <= r < AA_TEXT
+    # 18.66px expressed in rem at the 16px root.
+    assert float(tokens['--rewi-large-text'].rstrip('rem')) * 16 >= 18.66
+
+
+def test_small_button_fill_passes_aa(tokens):
+    assert ratio(tokens, '--rewi-white', '--rewi-orange-text') >= AA_TEXT
+
+
+def test_navy_on_orange_is_not_used_for_text(tokens):
+    """The rejected earlier idea: 3.63:1 fails AA for normal text."""
+    assert ratio(tokens, '--rewi-navy', '--rewi-orange') < AA_TEXT
+
+
+@pytest.mark.parametrize('fg, bg', [
+    # Badge and band combinations used in rewi.css.
+    ('--rewi-white', '--rewi-navy'),
+    ('--rewi-white', '--rewi-navy-deep'),
+    ('--rewi-white', '--rewi-slate-alt'),
+    ('--rewi-navy-text', '--rewi-panel-light'),
+    ('--rewi-navy-text', '--rewi-off-white'),
+    ('--rewi-focus', '--rewi-white'),
+    ('--rewi-slate', '--rewi-white'),
+])
+def test_ui_combinations_pass_aa(tokens, fg, bg):
+    assert ratio(tokens, fg, bg) >= AA_TEXT
+
+
+def test_parse_tokens_ignores_comments_and_later_root_blocks():
+    css = """
+    /* :root { --x: #000; } */
+    :root { --a: #fff; --b: 0 1px 2px rgba(0,0,0,.1); }
+    :root { --a: #000; }
+    """
+    assert contrast.parse_tokens(css) == {
+        '--a': '#fff', '--b': '0 1px 2px rgba(0,0,0,.1)'}
+
+
+@pytest.mark.parametrize('value, rgb', [
+    ('#fff', (255, 255, 255)),
+    ('#A95510', (169, 85, 16)),
+])
+def test_hex_to_rgb(value, rgb):
+    assert contrast.hex_to_rgb(value) == rgb
+
+
+def test_hex_to_rgb_rejects_non_hex():
+    with pytest.raises(ValueError):
+        contrast.hex_to_rgb('rgba(0,0,0,1)')
+
+
+def test_ratio_extremes():
+    assert contrast.contrast_ratio('#000000', '#ffffff') == \
+        pytest.approx(21.0)
+    assert contrast.contrast_ratio('#777777', '#777777') == \
+        pytest.approx(1.0)

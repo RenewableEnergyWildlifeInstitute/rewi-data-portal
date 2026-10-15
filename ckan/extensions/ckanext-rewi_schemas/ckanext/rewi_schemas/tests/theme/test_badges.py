@@ -1,0 +1,98 @@
+"""Badges: labels, escaping and the R9 unvalidated rule.
+
+Pure-python: needs only markupsafe, so it runs without a CKAN app.
+"""
+import pytest
+from markupsafe import Markup
+
+from ckanext.rewi_schemas.theme import badges
+
+
+@pytest.mark.parametrize('tier, label, modifier', [
+    ('public', 'PUBLIC', 'public'),
+    ('meta_only', 'META-ONLY', 'meta-only'),
+    ('private', 'PRIVATE', 'private'),
+    ('META_ONLY', 'META-ONLY', 'meta-only'),
+    ('meta-only', 'META-ONLY', 'meta-only'),
+    (' Public ', 'PUBLIC', 'public'),
+])
+def test_tier_badge_known_tiers(tier, label, modifier):
+    html = badges.tier_badge(tier)
+    assert isinstance(html, Markup)
+    assert f'>{label}</span>' in html
+    assert f'rewi-badge--tier-{modifier}' in html
+    assert 'data-testid="badge-tier"' in html
+    assert 'title="' in html
+
+
+@pytest.mark.parametrize('tier', [None, '', 'secret', 42])
+def test_tier_badge_unknown_is_empty(tier):
+    assert badges.tier_badge(tier) == Markup('')
+
+
+@pytest.mark.parametrize('dataset_type, label', [
+    ('dataset', 'DATASET'),
+    ('project', 'PROJECT'),
+    ('paper', 'PAPER'),
+    (None, 'DATASET'),
+])
+def test_type_badge_labels(dataset_type, label):
+    html = badges.type_badge(dataset_type)
+    assert f'>{label}</span>' in html
+    assert 'data-testid="badge-type"' in html
+    assert 'badge-validation' not in html
+
+
+def test_unvalidated_package_type_forces_badge():
+    # The status may not be indexed yet; the pseudo-type alone is enough.
+    html = badges.type_badge('dataset', 'unvalidated', 'pending')
+    assert '>UNVALIDATED</span>' in html
+    assert 'VALIDATING' not in html
+
+
+@pytest.mark.parametrize('status, label', [
+    ('unvalidated', 'UNVALIDATED'),
+    ('pending', 'VALIDATING'),
+    ('failure', 'VALIDATION FAILED'),
+])
+def test_validation_status_badges(status, label):
+    html = badges.type_badge('dataset', 'camera_trap', status)
+    assert f'>{label}</span>' in html
+    assert 'data-testid="badge-validation"' in html
+
+
+def test_success_has_no_validation_badge():
+    html = badges.type_badge('dataset', 'camera_trap', 'success')
+    assert 'badge-validation' not in html
+
+
+def test_projects_and_papers_never_get_validation_badges():
+    for dataset_type in ('project', 'paper'):
+        html = badges.type_badge(dataset_type, 'unvalidated', 'failure')
+        assert 'badge-validation' not in html
+
+
+def test_unknown_type_renders_no_type_badge_but_is_markup():
+    html = badges.type_badge('harvest')
+    assert html == Markup('')
+
+
+def test_translation_hook_is_applied_and_escaped():
+    html = badges.tier_badge('public', translate=lambda s: '<b>' + s)
+    assert '<b>' not in html
+    assert '&lt;b&gt;PUBLIC' in html
+
+
+def test_every_table_entry_has_css():
+    """Each badge modifier must be styled, or it renders as plain text."""
+    import os
+    css_path = os.path.join(os.path.dirname(badges.__file__),
+                            'assets', 'css', 'rewi.css')
+    with open(css_path, encoding='utf-8') as css_file:
+        css = css_file.read()
+    for kind, table in (('tier', badges.TIER_BADGES),
+                        ('type', badges.TYPE_BADGES),
+                        ('validation', badges.VALIDATION_BADGES)):
+        for _label, modifier in table.values():
+            selector = f'.rewi-badge--{kind}-{modifier}'
+            assert selector in css, selector

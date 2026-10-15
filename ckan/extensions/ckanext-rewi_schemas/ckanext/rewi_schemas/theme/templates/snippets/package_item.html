@@ -1,0 +1,28 @@
+{% ckan_extends %}
+
+{#
+  Dataset list item as a rewi.org "news-item" card with type, tier and
+  validation badges (architecture.md section 11, R9, R21).
+
+  CKAN 2.11 keeps this snippet at snippets/package_item.html (included by
+  package/snippets/package_list.html). rewi_theme is first in ckan.plugins,
+  so this file is the most-derived template: every block here calls super()
+  so overrides further down the chain (rewi_schemas' unvalidated warning,
+  ckanext-tracking's view counter in heading_meta) still render.
+
+  The card look comes from .news-item / .dataset-item in rewi.css; the class
+  is added through item_class so package_list callers that pass their own
+  class keep it.
+#}
+
+{% set item_class = (item_class or 'dataset-item') ~ ' news-item rewi-card' %}
+
+{% block heading %}
+  <div class="rewi-badges" data-testid="card-badges">{{ h.rewi_package_badges(package) }}</div>
+  {{ super() }}
+{% endblock %}
+
+{# rewi_package_badges() already shows PRIVATE (from rewi_access_tier, or
+   CKAN's private flag for records without a tier), so CKAN's own "Private"
+   lock label would be a duplicate. #}
+{% block heading_private %}{% endblock %}

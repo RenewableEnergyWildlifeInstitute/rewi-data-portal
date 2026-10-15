@@ -1,0 +1,79 @@
+/*
+ * REWI design tokens (architecture.md section 11).
+ *
+ * This file is the single source of truth for colour, type and shape on the
+ * portal. It is bundled into the CKAN theme (webassets "rewi_theme/main-css")
+ * and an identical copy is served at /rewi/tokens.css for hosted apps (the
+ * app contract in section 10.4). Edit theme/assets/css/tokens.css and copy
+ * it to theme/public/rewi/tokens.css; a test fails if they drift.
+ *
+ * Contrast (WCAG 2.x, checked by tests/theme/test_contrast.py):
+ *   --rewi-orange-text on white 5.26:1, on --rewi-off-white 4.94:1 (AA text)
+ *   --rewi-navy on white 11.47:1 (AAA)
+ *   white on --rewi-orange 3.16:1: large text only (>= 18.66px bold)
+ */
+:root {
+  /* Colour */
+  --rewi-navy: #33394c;
+  --rewi-navy-text: #32394e;
+  --rewi-navy-deep: #394153;
+  --rewi-orange: #dd7527;
+  --rewi-orange-text: #a95510;
+  --rewi-slate: #5c6f7c;
+  --rewi-slate-logo: #435664;
+  --rewi-slate-alt: #425563;
+  --rewi-off-white: #f7f8f8;
+  --rewi-panel-light: #e7eaeb;
+  --rewi-border: #adb7bd;
+  --rewi-divider: #d6dbde;
+  --rewi-focus: #1565c0;
+  --rewi-white: #ffffff;
+  --rewi-hero-overlay: rgba(13,56,101,.4);
+
+  /* Shape */
+  --rewi-radius: 0;
+  --rewi-shadow-card: 0 2px 7px 3px rgba(92,111,124,.15);
+  --rewi-accent-border: 5px;
+
+  /* Type. URW Form (Typekit) replaces Barlow when rewi.theme.typekit_enabled
+     is true; see base.html. */
+  --rewi-font-fallback: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --rewi-font-condensed-fallback: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --rewi-font: var(--rewi-font-fallback);
+  --rewi-font-condensed: var(--rewi-font-condensed-fallback);
+  --rewi-weight-light: 300;
+  --rewi-weight-bold: 700;
+  --rewi-large-text: 1.16625rem; /* 18.66px: WCAG "large" when bold */
+}
+
+/* Self-hosted Barlow / Barlow Condensed (SIL OFL 1.1, see /fonts/LICENSE).
+   Absolute URLs so the same rules work from the CKAN bundle and from
+   /rewi/tokens.css linked by an app. */
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("/fonts/barlow-latin-300-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/barlow-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("/fonts/barlow-condensed-latin-300-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2");
+}

@@ -1,0 +1,1286 @@
+/*
+ * rewi.org look and feel for CKAN 2.11 (Bootstrap 5), architecture.md s.11.
+ *
+ * Loaded after CKAN's own theme CSS, so plain selectors win without
+ * !important. Mobile first; the desktop breakpoint is 64em (1024px), the
+ * same one rewi.org uses.
+ *
+ * Accessibility rules this file must keep (see tokens.css for the numbers):
+ * - small text in orange uses --rewi-orange-text, never --rewi-orange;
+ * - white on --rewi-orange only for labels >= 18.66px bold (WCAG large);
+ * - .btn-sm therefore fills with --rewi-orange-text instead;
+ * - every interactive element shows a --rewi-focus outline on :focus-visible.
+ */
+
+/* ---------------------------------------------------------------------
+ * 1. Bootstrap 5 variable mapping
+ * ------------------------------------------------------------------- */
+:root {
+  --bs-primary: #dd7527;
+  --bs-primary-rgb: 221, 117, 39;
+  --bs-body-color: #32394e;
+  --bs-body-color-rgb: 50, 57, 78;
+  --bs-link-color: #a95510;
+  --bs-link-color-rgb: 169, 85, 16;
+  --bs-link-hover-color: #33394c;
+  --bs-link-hover-color-rgb: 51, 57, 76;
+  --bs-border-radius: 0;
+  --bs-border-radius-sm: 0;
+  --bs-border-radius-lg: 0;
+  --bs-border-radius-xl: 0;
+  --bs-border-radius-pill: 0;
+  --bs-border-color: var(--rewi-divider);
+  --bs-body-font-family: var(--rewi-font);
+  --bs-body-font-weight: var(--rewi-weight-light);
+  --bs-secondary-bg: var(--rewi-panel-light);
+  --bs-tertiary-bg: var(--rewi-off-white);
+  --bs-focus-ring-color: rgba(21, 101, 192, .5);
+
+  --rewi-header-height: 60px;
+  --rewi-header-height-desktop: 90px;
+  --rewi-danger: #b02a37;
+}
+
+/* ---------------------------------------------------------------------
+ * 2. Base typography
+ * ------------------------------------------------------------------- */
+html {
+  scroll-padding-top: calc(var(--rewi-header-height) + 1rem);
+}
+
+body {
+  font-family: var(--rewi-font);
+  font-weight: var(--rewi-weight-light);
+  color: var(--rewi-navy-text);
+  background-color: var(--rewi-white);
+  padding-top: var(--rewi-header-height);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  font-family: var(--rewi-font);
+  font-weight: var(--rewi-weight-light);
+  color: var(--rewi-navy-text);
+  line-height: 1.25;
+}
+
+strong, b, th, label, .form-label, dt {
+  font-weight: var(--rewi-weight-bold);
+}
+
+a {
+  color: var(--rewi-orange-text);
+}
+
+a:hover,
+a:focus {
+  color: var(--rewi-navy);
+}
+
+/* Links inside running text are underlined so colour is not the only cue
+   (WCAG 1.4.1). */
+.notes a,
+.embedded-content a,
+.module-content p a,
+.rewi-prose a {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden-focusable:focus,
+.visually-hidden-focusable:focus-within {
+  position: fixed !important;
+  top: .5rem;
+  left: .5rem;
+  z-index: 2000;
+  padding: .5rem 1rem;
+  background: var(--rewi-white);
+  box-shadow: var(--rewi-shadow-card);
+}
+
+/* ---------------------------------------------------------------------
+ * 3. Buttons: square, 5px left border, slide-fill hover (as rewi.org)
+ * ------------------------------------------------------------------- */
+.btn,
+.rewi-button {
+  --rewi-btn-fill: var(--rewi-orange);
+  --rewi-btn-hover-fill: var(--rewi-navy);
+  --rewi-btn-text: var(--rewi-white);
+  --rewi-btn-hover-text: var(--rewi-white);
+  --rewi-btn-accent: var(--rewi-navy);
+  position: relative;
+  border-radius: 0;
+  border: 1px solid transparent;
+  border-left: var(--rewi-accent-border) solid var(--rewi-btn-accent);
+  font-family: var(--rewi-font);
+  font-weight: var(--rewi-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  transition: background-position .35s ease, color .35s ease,
+              border-color .35s ease;
+}
+
+/* The fill is a two-colour gradient twice the button's width; hover slides
+   it across, which is rewi.org's "slide-fill" effect. */
+.btn-primary,
+.btn-secondary,
+.btn-default,
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-sm,
+.rewi-button {
+  background-color: transparent;
+  background-image: linear-gradient(to right,
+    var(--rewi-btn-hover-fill) 50%, var(--rewi-btn-fill) 50%);
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  color: var(--rewi-btn-text);
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible,
+.btn-secondary:hover,
+.btn-secondary:focus-visible,
+.btn-default:hover,
+.btn-default:focus-visible,
+.btn-outline-primary:hover,
+.btn-outline-primary:focus-visible,
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus-visible,
+.btn-sm:hover,
+.btn-sm:focus-visible,
+.rewi-button:hover,
+.rewi-button:focus-visible {
+  background-position: 0 0;
+  color: var(--rewi-btn-hover-text);
+}
+
+/* Primary: white on #dd7527 is 3.16:1, so the label must be WCAG large
+   text: >= 18.66px and bold. */
+.btn-primary,
+.rewi-button--primary {
+  --rewi-btn-fill: var(--rewi-orange);
+  --rewi-btn-hover-fill: var(--rewi-navy);
+  --rewi-btn-accent: var(--rewi-navy);
+  --bs-btn-bg: var(--rewi-orange);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-bg: var(--rewi-navy);
+  --bs-btn-active-bg: var(--rewi-navy);
+  --bs-btn-active-border-color: var(--rewi-navy);
+  --bs-btn-disabled-bg: var(--rewi-orange);
+  font-size: var(--rewi-large-text);
+  padding: .55rem 1.6rem;
+}
+
+/* Secondary ("white" button on rewi.org): navy label, orange accent; fills
+   navy on hover so the white hover label stays at 11:1. */
+.btn-secondary,
+.btn-default,
+.btn-outline-primary,
+.btn-outline-secondary,
+.rewi-button--white {
+  --rewi-btn-fill: var(--rewi-white);
+  --rewi-btn-hover-fill: var(--rewi-navy);
+  --rewi-btn-text: var(--rewi-navy);
+  --rewi-btn-hover-text: var(--rewi-white);
+  --rewi-btn-accent: var(--rewi-orange);
+  border-color: var(--rewi-slate);
+  border-left-color: var(--rewi-orange);
+  font-size: var(--rewi-large-text);
+  padding: .55rem 1.6rem;
+}
+
+/* Transparent variant for use over photos (hero). */
+.rewi-button--transparent {
+  --rewi-btn-fill: transparent;
+  --rewi-btn-hover-fill: var(--rewi-white);
+  --rewi-btn-text: var(--rewi-white);
+  --rewi-btn-hover-text: var(--rewi-navy);
+  --rewi-btn-accent: var(--rewi-white);
+  border-color: var(--rewi-white);
+  font-size: var(--rewi-large-text);
+  padding: .55rem 1.6rem;
+}
+
+/* Small buttons cannot be large text, so they fill with the darker orange
+   (white on #a95510 is 5.26:1). */
+.btn-sm,
+.btn-group-sm > .btn {
+  --rewi-btn-fill: var(--rewi-orange-text);
+  --rewi-btn-hover-fill: var(--rewi-navy);
+  --rewi-btn-text: var(--rewi-white);
+  --rewi-btn-hover-text: var(--rewi-white);
+  --rewi-btn-accent: var(--rewi-navy);
+  font-size: .875rem;
+  padding: .3rem .9rem;
+  border-left-width: 4px;
+}
+
+/* Bootstrap's .btn:hover/:active recolour the whole border; keep the
+   5px accent stripe (same specificity, later in the cascade). */
+.btn:hover,
+.btn:focus-visible,
+.btn:active,
+.btn.active {
+  border-left-color: var(--rewi-btn-accent);
+}
+
+.btn-danger {
+  --bs-btn-bg: var(--rewi-danger);
+  --bs-btn-border-color: var(--rewi-danger);
+  --rewi-btn-accent: var(--rewi-navy);
+}
+
+.btn-link {
+  border-left: 0;
+  text-transform: none;
+  color: var(--rewi-orange-text);
+}
+
+.btn:disabled,
+.btn.disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------------
+ * 4. Header: fixed light bar; transparent over the home hero on desktop
+ * ------------------------------------------------------------------- */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1030;
+  height: var(--rewi-header-height);
+  background-color: var(--rewi-off-white);
+  color: var(--rewi-navy);
+  border-bottom: 1px solid var(--rewi-divider);
+  transition: background-color .3s ease-out, color .3s ease-out,
+              border-color .3s ease-out;
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 15px;
+}
+
+.site-header__logo {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 6px 0;
+  margin-right: auto;
+}
+
+.site-header__logo img {
+  height: 100%;
+  max-height: 48px;
+  width: auto;
+}
+
+.site-header a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.primary-nav {
+  display: flex;
+  align-items: center;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-weight: var(--rewi-weight-bold);
+}
+
+.nav-list > li > a,
+.nav-list__toggle {
+  position: relative;
+  display: block;
+  padding: 15px 30px;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: inherit;
+  width: 100%;
+}
+
+/* Underline indicator, as rewi.org's menu. */
+.nav-list > li > a::after,
+.nav-list__toggle::after {
+  content: "";
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  bottom: 8px;
+  height: 2px;
+  background-color: var(--rewi-orange);
+  opacity: 0;
+  transition: opacity .2s ease-out;
+}
+
+.nav-list > li > a:hover::after,
+.nav-list > li > a:focus-visible::after,
+.nav-list__toggle:hover::after,
+.nav-list > li.active > a::after,
+.nav-list > li.active > .nav-list__toggle::after {
+  opacity: 1;
+}
+
+.sub-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background-color: var(--rewi-navy);
+  color: var(--rewi-white);
+  font-family: var(--rewi-font-condensed);
+  font-weight: var(--rewi-weight-bold);
+}
+
+/* Closed by default; rewi.js toggles .is-open on the parent <li> for
+   click/keyboard, and desktop also opens on hover. */
+.sub-menu {
+  display: none;
+}
+
+.nav-list__item--has-children.is-open > .sub-menu {
+  display: block;
+}
+
+.nav-list__caret {
+  display: inline-block;
+  margin-left: .35rem;
+  transition: transform .2s ease-out;
+}
+
+.nav-list__item--has-children.is-open .nav-list__caret {
+  transform: rotate(180deg);
+}
+
+.sub-menu a {
+  display: block;
+  padding: 10px 30px;
+  color: var(--rewi-white);
+}
+
+.sub-menu a:hover,
+.sub-menu a:focus-visible,
+.sub-menu .active > a {
+  background-color: var(--rewi-navy-deep);
+  color: var(--rewi-white);
+  text-decoration: underline;
+}
+
+.search-toggle,
+.menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.search-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Hamburger: three bars that cross into an X when open. */
+.menu-toggle__bar {
+  display: block;
+  width: 28px;
+  height: 3px;
+  margin: 3px 0;
+  background-color: currentColor;
+  transition: transform .3s ease-out, opacity .3s ease-out;
+}
+
+.menu-toggle__bars {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.menu-toggle[aria-expanded="true"] .menu-toggle__bar:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded="true"] .menu-toggle__bar:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle[aria-expanded="true"] .menu-toggle__bar:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Account / CTA slot. */
+.account-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding: 15px 30px;
+}
+
+.account-cta__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-weight: var(--rewi-weight-bold);
+  font-size: .9375rem;
+}
+
+.account-cta__links a,
+.account-cta__links .btn-link {
+  color: inherit;
+  padding: 0;
+  font-weight: inherit;
+}
+
+.account-cta .btn {
+  font-size: .875rem;
+  padding: .45rem 1.2rem;
+}
+
+/* Header buttons follow the "white" variant on the light bar. At 14px they
+   are not large text, so they fill navy (11:1), never orange. */
+.site-header .account-cta .btn-primary {
+  --rewi-btn-fill: var(--rewi-white);
+  --rewi-btn-hover-fill: var(--rewi-navy);
+  --rewi-btn-text: var(--rewi-navy);
+  --rewi-btn-hover-text: var(--rewi-white);
+  --rewi-btn-accent: var(--rewi-orange);
+  border-color: var(--rewi-slate);
+  border-left-color: var(--rewi-orange);
+}
+
+/* Slide-down search bar. */
+.search-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  padding: 15px 30px;
+  background-color: var(--rewi-off-white);
+  color: var(--rewi-navy);
+  border-bottom: 1px solid var(--rewi-divider);
+  transform: translateY(-110%);
+  visibility: hidden;
+  transition: transform .3s ease-out, visibility 0s linear .3s;
+  z-index: -1;
+}
+
+.search-bar.is-open {
+  transform: translateY(0);
+  visibility: visible;
+  transition: transform .3s ease-out, visibility 0s;
+}
+
+.search-bar__form {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.search-bar__field {
+  flex: 1 1 auto;
+  border: 0;
+  border-bottom: 1px solid var(--rewi-navy);
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.4375rem;
+  padding: .25rem 0;
+  color: inherit;
+}
+
+.search-bar__field::placeholder {
+  color: var(--rewi-slate);
+  opacity: 1;
+}
+
+/* Mobile: the nav slides in from the right below the bar. */
+@media (max-width: 63.99em) {
+  .primary-nav__panel {
+    position: fixed;
+    top: var(--rewi-header-height);
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 420px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background-color: var(--rewi-white);
+    color: var(--rewi-navy);
+    box-shadow: var(--rewi-shadow-card);
+    transform: translate3d(100%, 0, 0);
+    visibility: hidden;
+    transition: transform .3s ease-out, visibility 0s linear .3s;
+  }
+
+  .primary-nav__panel.is-open {
+    transform: translate3d(0, 0, 0);
+    visibility: visible;
+    transition: transform .3s ease-out, visibility 0s;
+  }
+
+  .nav-list > li {
+    border-bottom: 1px solid var(--rewi-divider);
+  }
+
+  .nav-list__toggle .nav-list__caret {
+    float: right;
+  }
+
+  .search-toggle {
+    display: none;
+  }
+
+  /* The search form is always visible inside the mobile panel. */
+  .search-bar {
+    position: static;
+    transform: none;
+    visibility: visible;
+    z-index: auto;
+    border-bottom: 1px solid var(--rewi-divider);
+  }
+
+  body.rewi-menu-open {
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 64em) {
+  body {
+    padding-top: var(--rewi-header-height-desktop);
+  }
+
+  html {
+    scroll-padding-top: calc(var(--rewi-header-height-desktop) + 1rem);
+  }
+
+  .site-header {
+    height: var(--rewi-header-height-desktop);
+    padding: 0 10px;
+  }
+
+  .site-header__logo img {
+    max-height: 70px;
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  .primary-nav__panel {
+    display: flex;
+    align-items: center;
+  }
+
+  .nav-list > li {
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .nav-list > li > a,
+  .nav-list__toggle {
+    padding: 15px 1.2vw;
+    width: auto;
+  }
+
+  .nav-list > li > a::after,
+  .nav-list__toggle::after {
+    left: 1.2vw;
+    right: 1.2vw;
+  }
+
+  .nav-list__item--has-children:hover > .sub-menu {
+    display: block;
+  }
+
+  .sub-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 220px;
+    z-index: 10;
+    box-shadow: var(--rewi-shadow-card);
+  }
+
+  .account-cta {
+    padding: 0 0 0 1vw;
+    flex-wrap: nowrap;
+  }
+
+  .search-bar__form {
+    margin-right: 0;
+  }
+
+  /* Home page: transparent over the hero until the visitor scrolls
+     (rewi.js toggles .site-header--scrolled). */
+  body.rewi-home {
+    padding-top: 0;
+  }
+
+  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) {
+    background-color: transparent;
+    border-bottom-color: transparent;
+    color: var(--rewi-white);
+  }
+
+  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) .account-cta .btn-primary {
+    --rewi-btn-fill: transparent;
+    --rewi-btn-hover-fill: var(--rewi-white);
+    --rewi-btn-text: var(--rewi-white);
+    --rewi-btn-hover-text: var(--rewi-navy);
+    --rewi-btn-accent: var(--rewi-white);
+    border-color: var(--rewi-white);
+  }
+
+  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) .site-header__logo img {
+    filter: brightness(0) invert(1);
+  }
+}
+
+/* CKAN's own masthead is replaced by .site-header; hide any stray copy a
+   third-party template might still include. */
+.account-masthead,
+.masthead {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------
+ * 5. Home page: hero with scrim, overlapping search card, stat cards
+ * ------------------------------------------------------------------- */
+.hero {
+  position: relative;
+  color: var(--rewi-white);
+  background-color: var(--rewi-navy);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--rewi-hero-overlay);
+}
+
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hero--home-page {
+  display: flex;
+  align-items: flex-end;
+  min-height: 420px;
+  padding: 60px 15px 130px;
+}
+
+.hero__inner {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hero__title {
+  color: var(--rewi-white);
+  font-weight: var(--rewi-weight-light);
+  font-size: 2.25rem;
+  max-width: 800px;
+  margin-bottom: 1.25rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+
+.hero__lead {
+  font-size: 1.25rem;
+  max-width: 700px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+
+.content-card {
+  position: relative;
+  z-index: 3;
+  max-width: calc(100% - 30px);
+  margin: -90px auto 30px;
+  padding: 30px 20px;
+  background-color: var(--rewi-white);
+  color: var(--rewi-navy-text);
+  box-shadow: var(--rewi-shadow-card);
+}
+
+.content-card__title {
+  font-size: 1.75rem;
+  margin-bottom: 1rem;
+}
+
+.home-search__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.home-search__row .form-control {
+  flex: 1 1 16rem;
+  font-size: 1.25rem;
+  border-left: 4px solid var(--rewi-orange);
+}
+
+.home-search__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.home-search__types legend {
+  float: left;
+  width: auto;
+  margin: 0 .75rem 0 0;
+  font-size: 1rem;
+  font-weight: var(--rewi-weight-bold);
+}
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 15px;
+  max-width: 1200px;
+  margin: 0 auto 40px;
+  padding: 0 15px;
+  list-style: none;
+}
+
+.stat-card {
+  padding: 20px;
+  background-color: var(--rewi-navy);
+  color: var(--rewi-white);
+  border-left: var(--rewi-accent-border) solid var(--rewi-orange);
+}
+
+.stat-card__value {
+  display: block;
+  font-family: var(--rewi-font-condensed);
+  font-weight: var(--rewi-weight-bold);
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+.stat-card__label {
+  display: block;
+  font-weight: var(--rewi-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.stat-cards__more {
+  grid-column: 1 / -1;
+  text-align: right;
+}
+
+@media (min-width: 48em) {
+  .hero__title {
+    font-size: 3.125rem;
+  }
+
+  .content-card {
+    max-width: calc(100% - 150px);
+    padding: 40px;
+  }
+}
+
+@media (min-width: 64em) {
+  .hero--home-page {
+    min-height: 92vh;
+    max-height: 900px;
+    padding: calc(var(--rewi-header-height-desktop) + 50px) 50px 170px;
+  }
+
+  .hero__title {
+    font-size: 3.75rem;
+  }
+
+  .content-card {
+    max-width: 1000px;
+    margin-top: -120px;
+  }
+}
+
+/* ---------------------------------------------------------------------
+ * 6. News-item cards (search results, dataset lists)
+ * ------------------------------------------------------------------- */
+.dataset-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 30px;
+  padding: 0;
+  list-style: none;
+}
+
+.dataset-list .dataset-item,
+.news-item {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 20px 20px 15px;
+  border: 0;
+  border-top: var(--rewi-accent-border) solid var(--rewi-orange);
+  background-color: var(--rewi-white);
+  box-shadow: var(--rewi-shadow-card);
+}
+
+.dataset-item .dataset-content {
+  flex: 1 1 auto;
+}
+
+.dataset-item .dataset-heading {
+  font-size: 1.5rem;
+  font-weight: var(--rewi-weight-light);
+  margin: .5rem 0 .75rem;
+}
+
+/* Title text is not large-bold, so it uses the AA orange. */
+.dataset-item .dataset-heading a {
+  color: var(--rewi-orange-text);
+  text-decoration: none;
+}
+
+.dataset-item .dataset-heading a:hover,
+.dataset-item .dataset-heading a:focus-visible {
+  color: var(--rewi-navy);
+  text-decoration: underline;
+}
+
+.dataset-item .dataset-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin: 1rem 0 0;
+  padding: .75rem 0 0;
+  border-top: 1px solid var(--rewi-divider);
+}
+
+.dataset-item .dataset-resources .badge {
+  border-radius: 0;
+  background-color: var(--rewi-panel-light);
+  color: var(--rewi-navy-text);
+  font-weight: var(--rewi-weight-bold);
+}
+
+@media (min-width: 64em) {
+  .dataset-list {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  }
+}
+
+/* ---------------------------------------------------------------------
+ * 7. Badges: tier, type, validation (R9, R21)
+ * ------------------------------------------------------------------- */
+.rewi-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin: 0 0 .25rem;
+}
+
+.rewi-badge {
+  display: inline-block;
+  padding: .2rem .55rem .15rem;
+  border-left: 4px solid transparent;
+  border-radius: 0;
+  font-family: var(--rewi-font-condensed);
+  font-weight: var(--rewi-weight-bold);
+  font-size: .8125rem;
+  line-height: 1.3;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* Tier */
+.rewi-badge--tier-public {
+  background-color: var(--rewi-navy);
+  border-left-color: var(--rewi-orange);
+  color: var(--rewi-white);
+}
+
+.rewi-badge--tier-meta-only {
+  background-color: var(--rewi-panel-light);
+  border-left-color: var(--rewi-slate);
+  color: var(--rewi-navy-text);
+}
+
+.rewi-badge--tier-private {
+  background-color: var(--rewi-slate-alt);
+  border-left-color: var(--rewi-navy);
+  color: var(--rewi-white);
+}
+
+/* Type */
+.rewi-badge--type {
+  background-color: var(--rewi-white);
+  color: var(--rewi-navy-text);
+  box-shadow: inset 0 0 0 1px var(--rewi-border);
+}
+
+.rewi-badge--type-dataset {
+  border-left-color: var(--rewi-orange);
+}
+
+.rewi-badge--type-project {
+  border-left-color: var(--rewi-navy);
+}
+
+.rewi-badge--type-paper {
+  border-left-color: var(--rewi-slate);
+}
+
+/* Validation */
+.rewi-badge--validation-unvalidated {
+  background-color: var(--rewi-orange-text);
+  border-left-color: var(--rewi-navy);
+  color: var(--rewi-white);
+}
+
+.rewi-badge--validation-pending {
+  background-color: var(--rewi-off-white);
+  border-left-color: var(--rewi-slate);
+  color: var(--rewi-navy-text);
+  box-shadow: inset 0 0 0 1px var(--rewi-border);
+}
+
+.rewi-badge--validation-failure {
+  background-color: var(--rewi-danger);
+  border-left-color: var(--rewi-navy);
+  color: var(--rewi-white);
+}
+
+/* The R9 warning snippet shipped by rewi_schemas
+   (templates/rewi/snippets/unvalidated_warning.html). */
+.rewi-unvalidated-warning {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.25rem;
+  background-color: var(--rewi-off-white);
+  border-left: var(--rewi-accent-border) solid var(--rewi-orange);
+  color: var(--rewi-navy-text);
+}
+
+.rewi-unvalidated-warning strong:first-child {
+  color: var(--rewi-orange-text);
+}
+
+/* ---------------------------------------------------------------------
+ * 8. Forms
+ * ------------------------------------------------------------------- */
+.form-control,
+.form-select,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+input[type="url"],
+input[type="number"],
+input[type="date"],
+input[type="tel"],
+textarea,
+select {
+  background-color: var(--rewi-off-white);
+  border: 1px solid var(--rewi-slate);
+  border-radius: 0;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .06);
+  color: var(--rewi-navy-text);
+  font-family: inherit;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.form-control:hover,
+.form-select:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--rewi-navy);
+}
+
+.form-control:focus,
+.form-select:focus,
+input:focus,
+textarea:focus,
+select:focus {
+  background-color: var(--rewi-white);
+  border-color: var(--rewi-focus);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .06),
+              0 0 5px rgba(18, 89, 169, .7);
+  outline: 0;
+}
+
+.form-control::placeholder {
+  color: var(--rewi-slate);
+  opacity: 1;
+}
+
+.form-check-input:checked {
+  background-color: var(--rewi-navy);
+  border-color: var(--rewi-navy);
+}
+
+/* ---------------------------------------------------------------------
+ * 9. Tables
+ * ------------------------------------------------------------------- */
+.table,
+table.table-chunky,
+.additional-info table {
+  --bs-table-striped-bg: var(--rewi-off-white);
+  --bs-table-hover-bg: var(--rewi-panel-light);
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--rewi-navy-text);
+}
+
+.table th,
+.table thead td,
+.additional-info th {
+  border-bottom: 2px solid var(--rewi-slate);
+  font-family: var(--rewi-font-condensed);
+  font-weight: var(--rewi-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.table td,
+.additional-info td {
+  border-bottom: 1px solid var(--rewi-divider);
+  vertical-align: middle;
+}
+
+.table-responsive,
+.rewi-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------------------------------------------------------------------
+ * 10. CKAN chrome: modules, breadcrumbs, nav tabs, pagination
+ * ------------------------------------------------------------------- */
+.module-heading {
+  background-color: var(--rewi-off-white);
+  border-top: 3px solid var(--rewi-orange);
+  border-bottom: 1px solid var(--rewi-divider);
+  font-weight: var(--rewi-weight-bold);
+}
+
+.breadcrumb {
+  background: none;
+  font-weight: var(--rewi-weight-bold);
+  font-size: .9375rem;
+}
+
+.nav-tabs .nav-link,
+.nav-tabs a {
+  border-radius: 0;
+  color: var(--rewi-navy-text);
+  font-weight: var(--rewi-weight-bold);
+}
+
+.nav-tabs .active > a,
+.nav-tabs .nav-link.active {
+  border-top: 3px solid var(--rewi-orange);
+}
+
+.pagination .page-link {
+  border-radius: 0;
+  color: var(--rewi-orange-text);
+}
+
+.pagination .active .page-link,
+.pagination .page-item.active .page-link {
+  background-color: var(--rewi-navy);
+  border-color: var(--rewi-navy);
+  color: var(--rewi-white);
+}
+
+.badge {
+  border-radius: 0;
+}
+
+.alert {
+  border-radius: 0;
+  border-left: var(--rewi-accent-border) solid currentColor;
+}
+
+/* ---------------------------------------------------------------------
+ * 11. Footer: CTA band, navy site-info band, copyright strip
+ * ------------------------------------------------------------------- */
+.site-footer {
+  margin-top: 60px;
+  font-size: 1rem;
+  background: none;
+  color: var(--rewi-navy-text);
+  padding: 0;
+  text-align: center;
+}
+
+.site-footer a {
+  color: inherit;
+}
+
+/* CKAN puts footer_content inside .container; the bands are full width
+   and constrain their own content instead. */
+.site-footer > .container {
+  max-width: none;
+  padding: 0;
+}
+
+.footer-cta {
+  padding: 30px 15px;
+  background-color: var(--rewi-off-white);
+  border-top: 1px solid var(--rewi-divider);
+}
+
+.footer-cta__inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 15px 30px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.footer-cta__text {
+  max-width: 28rem;
+  margin: 0;
+}
+
+.site-info {
+  background-color: var(--rewi-navy);
+  color: var(--rewi-white);
+  padding: 40px 15px 0;
+}
+
+.site-info__inner {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 30px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.site-info__title {
+  grid-column: 1 / -1;
+  margin-bottom: 20px;
+  color: var(--rewi-white);
+  font-family: var(--rewi-font-condensed);
+  font-weight: var(--rewi-weight-bold);
+  font-size: 1.125rem;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.site-info__address {
+  font-style: normal;
+  margin-bottom: 30px;
+}
+
+.footer-nav {
+  list-style: none;
+  margin: 0 0 40px;
+  padding: 0;
+  column-count: 2;
+  column-gap: 10px;
+}
+
+.footer-nav li {
+  break-inside: avoid;
+  margin-bottom: .5rem;
+}
+
+.footer-nav a {
+  color: var(--rewi-white);
+  text-decoration: none;
+}
+
+.footer-nav a:hover,
+.footer-nav a:focus-visible {
+  text-decoration: underline;
+}
+
+.site-info__lang {
+  grid-column: 1 / -1;
+  margin-bottom: 20px;
+}
+
+.site-info__lang label {
+  color: var(--rewi-white);
+}
+
+.site-info__copyright {
+  padding: 30px 15px;
+  background-color: var(--rewi-navy-deep);
+  color: var(--rewi-white);
+  font-size: .8125rem;
+}
+
+.site-info__copyright p {
+  margin: 0;
+}
+
+.site-info__copyright a {
+  color: var(--rewi-white);
+  text-decoration: underline;
+}
+
+@media (min-width: 48em) {
+  .site-footer {
+    text-align: left;
+  }
+
+  .site-info__inner {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .site-info__copyright {
+    text-align: center;
+  }
+}
+
+/* ---------------------------------------------------------------------
+ * 12. Reduced motion
+ * ------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .rewi-button,
+  .site-header,
+  .search-bar,
+  .primary-nav__panel,
+  .menu-toggle__bar {
+    transition: none !important;
+  }
+}

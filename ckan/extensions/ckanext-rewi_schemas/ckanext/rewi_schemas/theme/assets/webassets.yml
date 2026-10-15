@@ -1,0 +1,15 @@
+# rewi_theme webassets library (registered by RewiThemePlugin as
+# "rewi_theme"); included from theme/templates/base.html.
+#
+# tokens.css comes first so rewi.css can use the custom properties.
+main-css:
+  output: rewi_theme/%(version)s_rewi.css
+  contents:
+    - css/tokens.css
+    - css/rewi.css
+
+main-js:
+  filters: rjsmin
+  output: rewi_theme/%(version)s_rewi.js
+  contents:
+    - js/rewi.js

@@ -1,0 +1,112 @@
+"""CKAN-facing helper wrappers (need CKAN importable; no DB or Solr)."""
+import pytest
+
+pytest.importorskip('ckan.plugins.toolkit')
+
+import ckan.lib.helpers as ckan_helpers  # noqa: E402
+
+from ckanext.rewi_schemas.theme import helpers  # noqa: E402
+
+
+def test_get_helpers_names():
+    assert set(helpers.get_helpers()) == {
+        'rewi_tier_badge', 'rewi_type_badge', 'rewi_package_badges',
+        'rewi_nav_items', 'rewi_home_stat_cards', 'rewi_theme_settings'}
+
+
+def test_package_badges_order_and_private_fallback():
+    html = helpers.rewi_package_badges({
+        'type': 'dataset', 'private': True,
+        'rewi_package_type': 'unvalidated'})
+    assert html.index('DATASET') < html.index('UNVALIDATED') < \
+        html.index('PRIVATE')
+
+
+def test_package_badges_prefers_tier_field():
+    html = helpers.rewi_package_badges({
+        'type': 'project', 'private': False, 'rewi_access_tier': 'public'})
+    assert 'PROJECT' in html and 'PUBLIC' in html
+
+
+def test_package_badges_read_extras_without_scheming():
+    html = helpers.rewi_package_badges({
+        'type': 'dataset', 'private': False,
+        'extras': [{'key': 'rewi_access_tier', 'value': 'meta_only'},
+                   {'key': 'rewi_package_validation_status',
+                    'value': 'failure'}]})
+    assert 'META-ONLY' in html and 'VALIDATION FAILED' in html
+
+
+def test_package_badges_no_tier_claim_for_untiered_public_record():
+    html = helpers.rewi_package_badges({'type': 'dataset', 'private': False})
+    assert 'DATASET' in html
+    assert 'badge-tier' not in html
+
+
+def test_package_badges_empty_for_no_package():
+    assert helpers.rewi_package_badges(None) == ''
+
+
+def test_stat_cards_hidden_without_insights(monkeypatch):
+    monkeypatch.delitem(ckan_helpers.helper_functions, 'rewi_public_stats',
+                        raising=False)
+    assert helpers.rewi_home_stat_cards() == []
+
+
+def test_stat_cards_from_helper(monkeypatch):
+    monkeypatch.setitem(ckan_helpers.helper_functions, 'rewi_public_stats',
+                        lambda: {'datasets': 3})
+    assert helpers.rewi_home_stat_cards() == [
+        {'key': 'datasets', 'label': 'Datasets', 'value': '3'}]
+
+
+def test_stat_cards_swallow_helper_errors(monkeypatch):
+    def broken():
+        raise RuntimeError('boom')
+    monkeypatch.setitem(ckan_helpers.helper_functions, 'rewi_public_stats',
+                        broken)
+    assert helpers.rewi_home_stat_cards() == []
+
+
+@pytest.mark.usefixtures('ckan_config')
+@pytest.mark.ckan_config('rewi.theme.typekit_enabled', 'false')
+@pytest.mark.ckan_config('ckan.site_logo', '/base/images/ckan-logo.png')
+def test_settings_defaults():
+    settings = helpers.rewi_theme_settings()
+    assert settings['typekit_enabled'] is False
+    assert settings['typekit_url'] == 'https://use.typekit.net/ojg7ehg.css'
+    # CKAN's stock logo is treated as unset.
+    assert settings['logo_url'] == helpers.DEFAULT_LOGO_URL
+    assert len(settings['favicons']) == 3
+
+
+@pytest.mark.usefixtures('ckan_config')
+@pytest.mark.ckan_config('rewi.theme.typekit_enabled', 'true')
+@pytest.mark.ckan_config('rewi.theme.typekit_kit', 'abc1234')
+@pytest.mark.ckan_config('ckan.site_logo', '/rewi/logo.svg')
+def test_settings_from_config():
+    settings = helpers.rewi_theme_settings()
+    assert settings['typekit_enabled'] is True
+    assert settings['typekit_url'] == 'https://use.typekit.net/abc1234.css'
+    assert settings['logo_url'] == '/rewi/logo.svg'
+
+
+def test_stat_cards_fall_back_to_insights_action(monkeypatch):
+    """architecture.md 10.3 names the action; use it if the helper is absent."""
+    monkeypatch.delitem(ckan_helpers.helper_functions, 'rewi_public_stats',
+                        raising=False)
+    calls = []
+
+    def fake_action(context, data_dict):
+        calls.append((context, data_dict))
+        return {'stats': {'papers': 7}}
+
+    def fake_get_action(name):
+        if name != helpers.STATS_ACTION:
+            raise KeyError(name)
+        return fake_action
+
+    monkeypatch.setattr(helpers.tk, 'get_action', fake_get_action)
+    assert helpers.rewi_home_stat_cards() == [
+        {'key': 'papers', 'label': 'Papers', 'value': '7'}]
+    assert calls == [({}, {})]

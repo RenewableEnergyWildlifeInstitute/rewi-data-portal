@@ -1,0 +1,129 @@
+"""Tier, type and validation badges (R7, R9, R21).
+
+These are plain functions over markupsafe so they can be unit-tested without
+a CKAN app and reused by any template, including the unified search cards
+that component ``research`` renders. They return ``Markup`` so templates can
+print them without ``|safe``; every value that came from a dataset is escaped
+before it reaches the markup.
+
+The badge vocabulary is a table rather than code so a new tier or validation
+state is a one-line change, and so the tests can enumerate it.
+"""
+from markupsafe import Markup, escape
+
+#: ``rewi_access_tier`` value -> (label, modifier). The labels are the
+#: names used in the data-sharing terms, so they are deliberately upper case
+#: and not prettified.
+TIER_BADGES = {
+    'public': ('PUBLIC', 'public'),
+    'meta_only': ('META-ONLY', 'meta-only'),
+    'private': ('PRIVATE', 'private'),
+}
+
+#: Tooltips explaining each tier in one line, shown on hover and read out by
+#: screen readers through ``title``.
+TIER_DESCRIPTIONS = {
+    'public': 'Metadata and data are open to everyone under CC BY 4.0',
+    'meta_only': 'Metadata is public; data is available on request to '
+                 'the owning organization',
+    'private': 'Visible only to members of the owning organization',
+}
+
+#: CKAN ``dataset_type`` -> (label, modifier).
+TYPE_BADGES = {
+    'dataset': ('DATASET', 'dataset'),
+    'project': ('PROJECT', 'project'),
+    'paper': ('PAPER', 'paper'),
+}
+
+#: ``rewi_package_validation_status`` -> (label, modifier). ``success`` is
+#: deliberately absent: a validated dataset is the expected state, and an
+#: extra badge on every card would dilute the ones that need attention.
+VALIDATION_BADGES = {
+    'unvalidated': ('UNVALIDATED', 'unvalidated'),
+    'pending': ('VALIDATING', 'pending'),
+    'failure': ('VALIDATION FAILED', 'failure'),
+}
+
+#: The pseudo package type from architecture.md section 4.6. A dataset of
+#: this type is unvalidated whatever its computed status says, because the
+#: status is computed asynchronously and may not be indexed yet.
+UNVALIDATED_PACKAGE_TYPE = 'unvalidated'
+
+
+def _identity(text):
+    return text
+
+
+def _badge(kind, modifier, label, testid, title=None, translate=_identity):
+    """Render one badge ``<span>``.
+
+    ``kind`` and ``modifier`` only ever come from the tables above, but they
+    are escaped anyway so a future table edit cannot inject markup.
+    """
+    title_attr = ''
+    if title:
+        title_attr = f' title="{escape(translate(title))}"'
+    return Markup(
+        '<span class="rewi-badge rewi-badge--{kind} rewi-badge--{kind}-{mod}"'
+        ' data-testid="{testid}"{title}>{label}</span>'
+    ).format(
+        kind=Markup(escape(kind)),
+        mod=Markup(escape(modifier)),
+        testid=Markup(escape(testid)),
+        title=Markup(title_attr),
+        label=translate(label),
+    )
+
+
+def _normalise(value):
+    """Lower-case, trimmed string form of a schema value, or ''."""
+    if value is None:
+        return ''
+    return str(value).strip().lower()
+
+
+def tier_badge(tier, translate=_identity):
+    """Badge for an access tier, or empty Markup for an unknown/blank tier.
+
+    An unknown value renders nothing rather than raising, because search
+    results can include harvested records indexed before the tier field
+    existed and one odd record must not break a results page.
+    """
+    key = _normalise(tier).replace('-', '_')
+    if key not in TIER_BADGES:
+        return Markup('')
+    label, modifier = TIER_BADGES[key]
+    return _badge('tier', modifier, label, 'badge-tier',
+                  title=TIER_DESCRIPTIONS.get(key), translate=translate)
+
+
+def type_badge(dataset_type, package_type=None, validation_status=None,
+               translate=_identity):
+    """Type badge plus, when relevant, a validation badge.
+
+    ``dataset_type`` is CKAN's ``type`` (dataset/project/paper).
+    ``package_type`` is ``rewi_package_type``; the ``unvalidated`` pseudo-type
+    forces the UNVALIDATED badge (R9). ``validation_status`` is
+    ``rewi_package_validation_status``.
+
+    Projects and papers carry no package validation, so only datasets get a
+    validation badge.
+    """
+    type_key = _normalise(dataset_type) or 'dataset'
+    parts = []
+    if type_key in TYPE_BADGES:
+        label, modifier = TYPE_BADGES[type_key]
+        parts.append(_badge('type', modifier, label, 'badge-type',
+                            translate=translate))
+
+    if type_key == 'dataset':
+        status = _normalise(validation_status)
+        if _normalise(package_type) == UNVALIDATED_PACKAGE_TYPE:
+            status = 'unvalidated'
+        if status in VALIDATION_BADGES:
+            label, modifier = VALIDATION_BADGES[status]
+            parts.append(_badge('validation', modifier, label,
+                                'badge-validation', translate=translate))
+
+    return Markup('').join(parts)
