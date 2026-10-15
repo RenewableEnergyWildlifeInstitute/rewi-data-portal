@@ -1,0 +1,32 @@
+key: rewi_effort_v1
+title: "Survey effort (REWI effort v1)"
+description: >-
+  Carcass searches, acoustic detector nights, telemetry tag-days and point
+  counts. Camera-trap effort comes from Camtrap DP deployments instead.
+version: "1.0.0"
+spec: datapackage-v1
+conforms_to: https://github.com/rewi/rewi-data-portal/tree/main/ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/package_types/rewi_effort_v1
+profile: null
+resources:
+  effort:
+    schema: schemas/effort.json
+    title: Survey effort
+    required: true
+    formats: [csv]
+supplementary_allowed: true
+package_checks: [foreign_keys]
+warehouse:
+  mapping: ckanext.rewi_schemas.warehouse.mappings.effort:load
+  targets:
+    effort: effort.survey_effort
+facility_resolution:
+  explicit: {resource: effort, field: facility_code, pattern: "^(?P<code>[A-Z0-9-]+)$"}
+  spatial: {resource: effort, lat: latitude, lon: longitude}
+  spatial_match_m: 2000
+taxon_field: null
+spatial_extent: {resource: effort, lat: latitude, lon: longitude}
+temporal_extent: {resource: effort, start: start_ts, end: end_ts}
+stats:
+  coverage_points: effort.survey_effort
+  effort: effort.survey_effort
+sync_validation_max_bytes: 10485760

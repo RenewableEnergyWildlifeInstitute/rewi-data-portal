@@ -1,0 +1,18 @@
+{% ckan_extends %}
+
+{#
+  Resource page: the R9 warning for files of an unvalidated dataset and for
+  supplementary files, and the file's role in its data package. rewi_access
+  also extends this template (download gating); both use super().
+#}
+
+{% block resource_read_url %}
+  {{ super() }}
+  {% snippet 'rewi/snippets/unvalidated_warning.html', pkg=package, resource=res %}
+  {% set role_label = h.rewi_resource_role_label(package, res) %}
+  {% if role_label and not h.rewi_is_unvalidated(package, res) %}
+    <p class="text-muted rewi-resource-role" data-testid="resource-role">
+      {{ _('Role in the data package:') }} <strong>{{ role_label }}</strong>
+    </p>
+  {% endif %}
+{% endblock %}

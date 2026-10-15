@@ -1,0 +1,35 @@
+{#
+  The resource "Role in the data package" select (validation_template).
+
+  Like scheming's select.html, but each option carries data-package-type so
+  the rewi-template-filter module can narrow the list to the dataset's type
+  and pre-select a role from the uploaded file name (camtrap
+  "observations.csv" -> observations).
+#}
+{% import 'macros/form.html' as form %}
+{%- set choices = h.scheming_field_choices(field) or [] -%}
+{%- set selected = data[field.field_name] if data[field.field_name] is defined else '' -%}
+{%- set package_type = h.rewi_form_package_type() or '' -%}
+{% call form.input_block('field-' + field.field_name,
+    label=h.scheming_language_text(field.label),
+    error=errors[field.field_name],
+    classes=field.classes if 'classes' in field else ['control-medium'],
+    is_required=h.scheming_field_required(field)) %}
+  <select id="field-{{ field.field_name }}" name="{{ field.field_name }}"
+          class="form-control form-select"
+          data-module="rewi-template-filter"
+          data-module-package-type="{{ package_type }}">
+    <option value=""{% if not selected %} selected{% endif %}></option>
+    {% for c in choices %}
+      <option value="{{ c.value }}" data-package-type="{{ c.package_type or '' }}"
+              {%- if c.value == selected %} selected{% endif %}>{{ h.scheming_language_text(c.label) }}</option>
+    {% endfor %}
+  </select>
+  {% if package_type == 'unvalidated' %}
+    <p class="help-block">{{ _('This dataset holds unvalidated files: they are stored as files only and get no role.') }}</p>
+  {% elif package_type %}
+    <p class="help-block"><a href="{{ h.url_for('rewi_package_types.read', key=package_type) }}" target="_blank" rel="noopener">{{ _('What each file should contain') }}</a></p>
+  {% endif %}
+  {%- snippet 'scheming/form_snippets/help_text.html', field=field -%}
+{% endcall %}
+{% asset 'rewi_packages/rewi-packages-js' %}

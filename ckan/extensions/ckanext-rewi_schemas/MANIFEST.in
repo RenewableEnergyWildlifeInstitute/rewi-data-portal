@@ -1,3 +1,16 @@
 include README.md
 recursive-include ckanext/rewi_schemas/schemas *.json *.yaml *.yml
 recursive-include ckanext/rewi_schemas/validation_templates *.json
+recursive-include ckanext/rewi_schemas/package_types *
+recursive-include ckanext/rewi_schemas/templates *
+recursive-include ckanext/rewi_schemas/migration *
+recursive-include ckanext/rewi_schemas/packages/assets *
+recursive-include ckanext/rewi_schemas/access *
+recursive-include ckanext/rewi_schemas/research *
+recursive-include ckanext/rewi_schemas/theme *
+recursive-include ckanext/rewi_schemas/insights *
+recursive-include ckanext/rewi_schemas/apps *
+recursive-include ckanext/rewi_schemas/dcat *
+recursive-include ckanext/rewi_schemas/warehouse *
+recursive-include ckanext/rewi_schemas/seed *
+global-exclude *.pyc __pycache__

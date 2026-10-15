@@ -1,0 +1,73 @@
+{
+  "name": "rewi-example-sol-tx-0042-camtrap-2024",
+  "id": "8c5c6b1e-1d0c-4f9a-9a62-3f6f2b7d2a11",
+  "profile": "https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/camtrap-dp-profile.json",
+  "created": "2024-05-03T14:00:00Z",
+  "title": "Example camera-trap survey at a Texas solar facility, spring 2024",
+  "description": "A small, real-shaped Camtrap DP 1.0.2 example used as the REWI portal's CI fixture and documentation sample. Two deployments (one inside the array, one grassland control), five media files and six observations.",
+  "version": "1.0",
+  "contributors": [
+    {
+      "title": "REWI Data Team",
+      "email": "data@rewi.org",
+      "role": "contact",
+      "organization": "Renewable Energy Wildlife Institute"
+    },
+    {
+      "title": "Renewable Energy Wildlife Institute",
+      "role": "rightsHolder"
+    }
+  ],
+  "licenses": [
+    {"name": "CC-BY-4.0", "scope": "data"},
+    {"name": "CC-BY-4.0", "scope": "media"}
+  ],
+  "project": {
+    "id": "rewi-example-solar-wildlife",
+    "title": "Example solar wildlife-use monitoring",
+    "acronym": "REWI-EX",
+    "samplingDesign": "simpleRandom",
+    "captureMethod": ["activityDetection", "timeLapse"],
+    "individualAnimals": false,
+    "observationLevel": ["media", "event"]
+  },
+  "spatial": {
+    "type": "Polygon",
+    "coordinates": [[[-100.4413, 31.4521], [-100.4105, 31.4521], [-100.4105, 31.4610], [-100.4413, 31.4610], [-100.4413, 31.4521]]]
+  },
+  "temporal": {"start": "2024-03-01", "end": "2024-04-12"},
+  "taxonomic": [
+    {"scientificName": "Sylvilagus floridanus", "taxonRank": "species", "vernacularNames": {"eng": "eastern cottontail"}},
+    {"scientificName": "Odocoileus virginianus", "taxonRank": "species", "vernacularNames": {"eng": "white-tailed deer"}},
+    {"scientificName": "Canis latrans", "taxonRank": "species", "vernacularNames": {"eng": "coyote"}}
+  ],
+  "resources": [
+    {
+      "name": "deployments",
+      "path": "deployments.csv",
+      "profile": "tabular-data-resource",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": "https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/deployments-table-schema.json"
+    },
+    {
+      "name": "media",
+      "path": "media.csv",
+      "profile": "tabular-data-resource",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": "https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/media-table-schema.json"
+    },
+    {
+      "name": "observations",
+      "path": "observations.csv",
+      "profile": "tabular-data-resource",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": "https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/observations-table-schema.json"
+    }
+  ]
+}

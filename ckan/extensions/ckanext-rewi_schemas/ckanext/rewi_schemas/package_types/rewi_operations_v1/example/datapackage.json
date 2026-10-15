@@ -1,0 +1,10 @@
+{
+  "name": "rewi-example-operations",
+  "profile": "tabular-data-package",
+  "title": "Example operations schedule",
+  "created": "2024-01-15T00:00:00Z",
+  "licenses": [{"name": "CC-BY-4.0"}],
+  "resources": [
+    {"name": "schedule", "path": "schedule.csv", "profile": "tabular-data-resource", "format": "csv", "schema": "../schemas/schedule.json"}
+  ]
+}

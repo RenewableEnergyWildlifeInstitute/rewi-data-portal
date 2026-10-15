@@ -1,0 +1,57 @@
+{
+  "scheming_presets_version": 1,
+  "about": "REWI presets shared by the dataset, project and paper schemas: access tier, data-package type and facility codes",
+  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "presets": [
+    {
+      "preset_name": "rewi_tier",
+      "values": {
+        "form_snippet": "select.html",
+        "display_snippet": "select.html",
+        "required": true,
+        "choices": [
+          {
+            "value": "public",
+            "label": "Public: open data under CC BY 4.0; files downloadable by any registered user"
+          },
+          {
+            "value": "meta_only",
+            "label": "Metadata only: description public; files on request, granted by your organization"
+          },
+          {
+            "value": "private",
+            "label": "Private: visible only to your organization"
+          }
+        ],
+        "validators": "scheming_required scheming_choices rewi_tier_to_private rewi_tier_license",
+        "help_text": "Who can see this record and download its files. The licence and the visibility follow from this choice."
+      }
+    },
+    {
+      "preset_name": "rewi_package_type",
+      "values": {
+        "form_snippet": "select.html",
+        "display_snippet": "select.html",
+        "choices_helper": "rewi_package_type_choices",
+        "required": true,
+        "form_include_blank_choice": true,
+        "form_attrs": {
+          "data-module": "rewi-package-type"
+        },
+        "validators": "scheming_required unicode_safe rewi_package_type_valid rewi_package_type_lock",
+        "help_text": "The data-package format your files follow. Each file is then checked against that format's schema. Choose \"Other data\" for files that are not a data package; they are stored but not validated. See /package-types for every format."
+      }
+    },
+    {
+      "preset_name": "rewi_facility_codes",
+      "values": {
+        "form_snippet": "multiple_text.html",
+        "display_snippet": "multiple_text.html",
+        "validators": "ignore_missing scheming_multiple_text rewi_facility_codes_normalize",
+        "output_validators": "scheming_load_json",
+        "form_placeholder": "SOL-TX-0042",
+        "help_text": "Codes of the energy facilities these data are about, e.g. SOL-TX-0042. Used to link the data to the facility in the Wildlife Evidence Warehouse."
+      }
+    }
+  ]
+}

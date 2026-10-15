@@ -1,0 +1,74 @@
+{% extends "page.html" %}
+
+{#
+  /package-types/<key>: one type's README, its files (roles) with their
+  Table Schemas, and the downloadable example package.
+#}
+
+{% block subtitle %}{{ package_type.title }} {{ g.template_title_delimiter }} {{ _('Data package types') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for('rewi_package_types.index') }}">{{ _('Data package types') }}</a></li>
+  <li class="active"><a href="{{ h.url_for('rewi_package_types.read', key=package_type.key) }}">{{ package_type.title|truncate(40) }}</a></li>
+{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ package_type.title }}</h1>
+
+  <h2 class="h4">{{ _('Files in this package') }}</h2>
+  <table class="table table-striped table-bordered" data-testid="package-type-roles">
+    <thead>
+      <tr>
+        <th scope="col">{{ _('File (role)') }}</th>
+        <th scope="col">{{ _('Required') }}</th>
+        <th scope="col">{{ _('Formats') }}</th>
+        <th scope="col">{{ _('Schema') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for spec in package_type.resources.values() %}
+        <tr>
+          <td>{{ spec.label }} <code>{{ spec.role }}</code></td>
+          <td>{{ _('Yes') if spec.required else _('No') }}</td>
+          <td>{{ spec.formats|join(', ')|upper }}</td>
+          <td><a href="{{ h.url_for('rewi_package_types.schema', key=package_type.key, role=spec.role) }}">{{ _('Table Schema (JSON)') }}</a></td>
+        </tr>
+      {% endfor %}
+      {% if package_type.supplementary_allowed %}
+        <tr>
+          <td>{{ _('Supplementary files') }} <code>supplementary</code></td>
+          <td>{{ _('No') }}</td>
+          <td>{{ _('Any') }}</td>
+          <td>{{ _('Not validated') }}</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+
+  {% if readme %}
+    <div class="prose notes" data-testid="package-type-readme">
+      {{ h.render_markdown(readme) }}
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block secondary_content %}
+  <section class="module module-narrow">
+    <h2 class="module-heading"><i class="fa fa-box"></i> {{ _('About this type') }}</h2>
+    <div class="module-content">
+      <dl>
+        <dt>{{ _('Key') }}</dt><dd><code>{{ package_type.key }}</code></dd>
+        <dt>{{ _('Version') }}</dt><dd>{{ package_type.version }}</dd>
+        {% if package_type.conforms_to %}
+          <dt>{{ _('Conforms to') }}</dt>
+          <dd><a href="{{ package_type.conforms_to }}" rel="noopener">{{ _('Profile') }}</a></dd>
+        {% endif %}
+        <dt>{{ _('Wildlife Evidence Warehouse') }}</dt>
+        <dd>{{ _('Loaded when valid') if package_type.is_warehoused else _('Not loaded') }}</dd>
+      </dl>
+      {% if has_example %}
+        <a class="btn btn-default" href="{{ h.url_for('rewi_package_types.example', key=package_type.key) }}"><i class="fa fa-download"></i> {{ _('Example package (.zip)') }}</a>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

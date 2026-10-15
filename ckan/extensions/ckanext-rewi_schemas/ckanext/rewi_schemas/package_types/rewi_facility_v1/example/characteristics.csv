@@ -1,0 +1,4 @@
+facility_code,valid_from,valid_to,panel_mount,panel_height_min_m,row_spacing_m,ground_cover_ratio,fence_type,fence_height_m,wildlife_permeable_fence,vegetation_cover,total_area_ha,lighting,turbine_count,hub_height_m,rotor_diameter_m
+SOL-TX-0042,2021-06-30,2023-03-31,single_axis_tracker,0.6,6.0,0.38,chain_link,2.1,false,turf_grass,320,motion_activated,,,
+SOL-TX-0042,2023-04-01,,single_axis_tracker,0.6,6.0,0.38,wildlife_friendly,2.1,true,native_grassland,320,motion_activated,,,
+WND-WY-0007,2019-11-01,,,,,,none,,true,grazed_pasture,4100,none,100,90,127

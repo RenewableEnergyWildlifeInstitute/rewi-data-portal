@@ -1,0 +1,12 @@
+{
+  "name": "rewi-example-wnd-wy-0007-pronghorn-gps",
+  "profile": "tabular-data-package",
+  "title": "Example pronghorn GPS collars near a Wyoming wind facility",
+  "description": "A small, real-shaped REWI movement package (Movebank attribute names) used as a CI fixture and documentation sample.",
+  "created": "2023-10-02T12:00:00Z",
+  "licenses": [{"name": "CC-BY-4.0"}],
+  "resources": [
+    {"name": "reference-data", "path": "reference-data.csv", "profile": "tabular-data-resource", "format": "csv", "mediatype": "text/csv", "encoding": "utf-8", "schema": "../schemas/reference-data.json"},
+    {"name": "gps", "path": "gps.csv", "profile": "tabular-data-resource", "format": "csv", "mediatype": "text/csv", "encoding": "utf-8", "schema": "../schemas/gps.json"}
+  ]
+}

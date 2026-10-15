@@ -1,0 +1,631 @@
+# encoding: utf-8
+"""Registry of data-package types (architecture.md section 4.2).
+
+A package type is a directory holding ``package_type.yaml``, one Table
+Schema per resource role, an optional vendored profile, an ``example/`` and a
+``README.md``. Types are discovered from three places, in this order, so a
+built-in key can never be shadowed by a later source:
+
+1. the built-in ``package_types/`` directory next to this module;
+2. every path in the config option ``rewi.package_types.extra_paths``
+   (space-separated);
+3. every path returned by an ``IRewiPackageType`` plugin.
+
+Each manifest is checked against ``package_types/manifest.schema.json``,
+every Table Schema against frictionless, and the vendored profile against the
+sha256 recorded in the manifest. A type that fails any check is logged and
+skipped: one bad drop-in directory must never take CKAN down.
+
+Template keys (the value of a resource's ``validation_template``) are
+resolved *only* by dictionary lookup in this registry, never by turning the
+key into a path. That is what keeps the original path-traversal guard intact:
+``'../x'`` is simply a key nobody registered.
+
+This module deliberately has no hard dependency on CKAN, so the registry can
+be loaded and tested in plain Python (docs tooling, CI example checks).
+"""
+import hashlib
+import json
+import logging
+import os
+import threading
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+
+import jsonschema
+import yaml
+
+log = logging.getLogger(__name__)
+
+#: Reserved ``rewi_package_type`` value: "not a data package" (R8, R9).
+UNVALIDATED = 'unvalidated'
+#: Reserved role for files inside a typed dataset that are never validated
+#: or loaded (protocols, PDFs, photos of the site).
+SUPPLEMENTARY = 'supplementary'
+#: Role given to every resource of an ``unvalidated`` dataset.
+BLOB = 'blob'
+#: Roles that mean "store the file, never validate or load it" (R10).
+BLOB_ROLES = frozenset([SUPPLEMENTARY, BLOB])
+#: The compatibility type whose roles are the original flat templates.
+LEGACY_TYPE = 'legacy_table_v1'
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BUILTIN_DIR = os.path.join(HERE, 'package_types')
+LEGACY_TEMPLATE_DIR = os.path.join(HERE, 'validation_templates')
+MANIFEST_NAME = 'package_type.yaml'
+MANIFEST_SCHEMA_PATH = os.path.join(BUILTIN_DIR, 'manifest.schema.json')
+
+#: Fallback for ``sync_validation_max_bytes`` and the config option
+#: ``rewi.validation.sync_max_bytes`` (10 MiB).
+DEFAULT_SYNC_MAX_BYTES = 10485760
+
+#: Package checks implemented by this extension. ``foreign_keys`` is native
+#: to frictionless package validation; naming it in a manifest documents the
+#: intent and keeps it from being skipped. ``profile`` validates the
+#: descriptor against the vendored profile
+#: (``packages.validation.profile_issues``).
+BUILTIN_CHECKS = frozenset(['foreign_keys', 'profile'])
+
+EXTRA_PATHS_OPTION = 'rewi.package_types.extra_paths'
+
+
+class UnknownTemplateError(LookupError):
+    """A validation_template key that does not resolve in the registry."""
+
+
+class InvalidPackageTypeError(ValueError):
+    """A package type directory that failed a load-time check."""
+
+
+@dataclass(frozen=True)
+class ResourceSpec:
+    """One resource role of a package type."""
+    role: str
+    schema_path: str
+    required: bool = True
+    formats: Tuple[str, ...] = ('csv',)
+    title: str = ''
+    schema_url: Optional[str] = None
+
+    def descriptor_text(self) -> str:
+        """The Table Schema exactly as stored on disk.
+
+        Returned as text because that is what the resource ``schema`` field
+        holds; ckanext-validation's resource_schema_validator parses it.
+        """
+        with open(self.schema_path, encoding='utf-8') as schema_file:
+            return schema_file.read()
+
+    def descriptor(self) -> Dict[str, Any]:
+        return json.loads(self.descriptor_text())
+
+    @property
+    def label(self) -> str:
+        return self.title or self.role
+
+
+@dataclass
+class PackageType:
+    """A loaded, validated package type (architecture.md section 4.3)."""
+    key: str
+    title: str
+    version: str
+    spec: str
+    conforms_to: Optional[str]
+    profile_path: Optional[str]
+    profile_sha256: Optional[str]
+    resources: Dict[str, ResourceSpec]
+    supplementary_allowed: bool
+    package_checks: Tuple[str, ...]
+    warehouse: Optional[Dict[str, Any]]
+    facility_resolution: Optional[Dict[str, Any]]
+    taxon_field: Optional[Dict[str, Any]]
+    spatial_extent: Optional[Dict[str, Any]]
+    temporal_extent: Optional[Dict[str, Any]]
+    stats: Optional[Dict[str, Any]]
+    sync_validation_max_bytes: Optional[int]
+    base_dir: str
+    description: str = ''
+    source: str = 'builtin'
+
+    @property
+    def readme_path(self) -> str:
+        return os.path.join(self.base_dir, 'README.md')
+
+    @property
+    def example_dir(self) -> str:
+        return os.path.join(self.base_dir, 'example')
+
+    @property
+    def required_roles(self) -> List[str]:
+        return [role for role, spec in self.resources.items() if spec.required]
+
+    @property
+    def is_warehoused(self) -> bool:
+        return bool(self.warehouse)
+
+    def template_key(self, role: str) -> str:
+        return '{}/{}'.format(self.key, role)
+
+    def readme(self) -> str:
+        try:
+            with open(self.readme_path, encoding='utf-8') as readme_file:
+                return readme_file.read()
+        except (IOError, OSError):
+            return ''
+
+    def profile(self) -> Optional[Dict[str, Any]]:
+        if not self.profile_path:
+            return None
+        with open(self.profile_path, encoding='utf-8') as profile_file:
+            return json.load(profile_file)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Public, path-free description used by the API and templates."""
+        return {
+            'key': self.key,
+            'title': self.title,
+            'description': self.description,
+            'version': self.version,
+            'spec': self.spec,
+            'conforms_to': self.conforms_to,
+            'source': self.source,
+            'resources': [
+                {
+                    'role': spec.role,
+                    'title': spec.label,
+                    'required': spec.required,
+                    'formats': list(spec.formats),
+                    'template_key': self.template_key(spec.role),
+                    'schema_url': spec.schema_url,
+                    'schema': spec.descriptor(),
+                }
+                for spec in self.resources.values()
+            ],
+            'supplementary_allowed': self.supplementary_allowed,
+            'package_checks': list(self.package_checks),
+            'warehouse': self.warehouse,
+            'facility_resolution': self.facility_resolution,
+            'taxon_field': self.taxon_field,
+            'spatial_extent': self.spatial_extent,
+            'temporal_extent': self.temporal_extent,
+            'stats': self.stats,
+            'sync_validation_max_bytes': self.sync_validation_max_bytes,
+        }
+
+
+#: key -> PackageType. Swapped in place by load_registry() so modules that
+#: imported the name keep seeing the current contents.
+REGISTRY: Dict[str, PackageType] = {}
+#: check name -> factory returning a frictionless Check, from plugins.
+CHECKS: Dict[str, Callable[..., Any]] = {}
+#: Load errors from the last load_registry(), keyed by directory.
+LOAD_ERRORS: Dict[str, str] = {}
+
+_lock = threading.RLock()
+_loaded = False
+
+
+# -- discovery ---------------------------------------------------------------
+
+def _candidate_dirs(root: str) -> List[str]:
+    """Type directories under ``root``: root itself, or its children."""
+    root = os.path.abspath(root)
+    if os.path.isfile(os.path.join(root, MANIFEST_NAME)):
+        return [root]
+    if not os.path.isdir(root):
+        log.warning('Package type path %s does not exist', root)
+        return []
+    return [
+        os.path.join(root, name) for name in sorted(os.listdir(root))
+        if os.path.isfile(os.path.join(root, name, MANIFEST_NAME))
+    ]
+
+
+def _config_extra_paths() -> List[str]:
+    try:
+        from ckan.plugins import toolkit
+    except ImportError:
+        return []
+    try:
+        return toolkit.aslist(toolkit.config.get(EXTRA_PATHS_OPTION) or '')
+    except Exception:  # config not initialised (plain-python callers)
+        return []
+
+
+def _plugin_sources() -> Tuple[List[str], Dict[str, Callable]]:
+    """Paths and checks from IRewiPackageType implementers, if CKAN is up."""
+    try:
+        from ckan import plugins
+        from ckanext.rewi_schemas.interfaces import IRewiPackageType
+    except ImportError:
+        return [], {}
+    paths, checks = [], {}
+    for plugin in plugins.PluginImplementations(IRewiPackageType):
+        try:
+            paths.extend(plugin.rewi_package_type_paths() or [])
+            checks.update(plugin.rewi_package_checks() or {})
+        except Exception:
+            log.exception('IRewiPackageType plugin %r failed', plugin)
+    return paths, checks
+
+
+# -- load-time checks --------------------------------------------------------
+
+_manifest_validator = None
+
+
+def _get_manifest_validator():
+    global _manifest_validator
+    if _manifest_validator is None:
+        with open(MANIFEST_SCHEMA_PATH, encoding='utf-8') as schema_file:
+            schema = json.load(schema_file)
+        cls = jsonschema.validators.validator_for(schema)
+        cls.check_schema(schema)
+        _manifest_validator = cls(schema)
+    return _manifest_validator
+
+
+def _sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, 'rb') as stream:
+        for chunk in iter(lambda: stream.read(65536), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _contained(path: str, roots: Iterable[str]) -> bool:
+    real = os.path.realpath(path)
+    for root in roots:
+        root = os.path.realpath(root)
+        if real == root or real.startswith(root + os.sep):
+            return True
+    return False
+
+
+def _resolve_file(base_dir: str, rel: str, roots: Iterable[str]) -> str:
+    path = os.path.normpath(os.path.join(base_dir, rel))
+    if not _contained(path, roots):
+        raise InvalidPackageTypeError(
+            '{} resolves outside the package type directory'.format(rel))
+    if not os.path.isfile(path):
+        raise InvalidPackageTypeError('{} does not exist'.format(rel))
+    return path
+
+
+def _check_table_schema(role: str, descriptor: Dict[str, Any],
+                        roles: Iterable[str]) -> None:
+    """Validate a Table Schema with frictionless plus a foreign-key sanity
+    check: references must point at a role of the same type."""
+    try:
+        from frictionless import Schema
+    except ImportError:  # pragma: no cover - frictionless ships with CKAN image
+        log.warning('frictionless not installed; Table Schemas not checked')
+    else:
+        report = Schema.validate_descriptor(descriptor)
+        if not report.valid:
+            notes = '; '.join(err.note for err in report.errors)
+            raise InvalidPackageTypeError(
+                'schema for role {} is not a valid Table Schema: {}'.format(
+                    role, notes))
+    field_names = {f.get('name') for f in descriptor.get('fields', [])}
+    for fk in descriptor.get('foreignKeys', []) or []:
+        target = (fk.get('reference') or {}).get('resource', '')
+        if target and target not in roles:
+            raise InvalidPackageTypeError(
+                'role {} has a foreign key to unknown role {}'.format(
+                    role, target))
+        fields = fk.get('fields')
+        for name in [fields] if isinstance(fields, str) else fields or []:
+            if name not in field_names:
+                raise InvalidPackageTypeError(
+                    'role {} foreign key names unknown field {}'.format(
+                        role, name))
+
+
+def _check_field_refs(manifest: Dict[str, Any],
+                      schemas: Dict[str, Dict[str, Any]]) -> None:
+    """Every resource/field the manifest names must exist in its schema, so
+    a typo is caught at startup rather than in the Warehouse loader."""
+    def fields_of(role):
+        if role not in schemas:
+            raise InvalidPackageTypeError(
+                'manifest refers to unknown role {}'.format(role))
+        return {f.get('name') for f in schemas[role].get('fields', [])}
+
+    def check(block, field_keys):
+        if not block:
+            return
+        names = fields_of(block['resource'])
+        for key in field_keys:
+            if block.get(key) and block[key] not in names:
+                raise InvalidPackageTypeError(
+                    'field {} not in role {}'.format(
+                        block[key], block['resource']))
+
+    check(manifest.get('taxon_field'), ['field'])
+    check(manifest.get('spatial_extent'), ['lat', 'lon'])
+    check(manifest.get('temporal_extent'), ['start', 'end'])
+    resolution = manifest.get('facility_resolution') or {}
+    check(resolution.get('explicit'), ['field'])
+    check(resolution.get('spatial'), ['lat', 'lon'])
+    for role in ((manifest.get('warehouse') or {}).get('targets') or {}):
+        fields_of(role)
+
+
+def load_package_type(base_dir: str, source: str = 'builtin',
+                      known_checks: Iterable[str] = ()) -> PackageType:
+    """Load and fully validate one package type directory.
+
+    Raises InvalidPackageTypeError (or a parsing error) on any problem.
+    """
+    base_dir = os.path.abspath(base_dir)
+    with open(os.path.join(base_dir, MANIFEST_NAME), encoding='utf-8') as fh:
+        manifest = yaml.safe_load(fh)
+    if not isinstance(manifest, dict):
+        raise InvalidPackageTypeError('manifest is not a mapping')
+
+    errors = sorted(_get_manifest_validator().iter_errors(manifest),
+                    key=lambda e: list(e.absolute_path))
+    if errors:
+        raise InvalidPackageTypeError('; '.join(
+            '{}: {}'.format('/'.join(str(p) for p in e.absolute_path) or '<root>',
+                            e.message)
+            for e in errors))
+
+    key = manifest['key']
+    if key != os.path.basename(base_dir):
+        raise InvalidPackageTypeError(
+            'key {} does not match directory name {}'.format(
+                key, os.path.basename(base_dir)))
+
+    # Built-in types may reference the shared validation_templates/ (the
+    # legacy shim); drop-in types must stay inside their own directory.
+    roots = [base_dir] + ([HERE] if source == 'builtin' else [])
+
+    profile = manifest.get('profile')
+    profile_path = profile_sha = None
+    if profile:
+        profile_path = _resolve_file(base_dir, profile['path'], roots)
+        profile_sha = profile['sha256']
+        actual = _sha256(profile_path)
+        if actual != profile_sha:
+            raise InvalidPackageTypeError(
+                'profile sha256 mismatch: manifest {} but file is {}'.format(
+                    profile_sha, actual))
+
+    roles = list(manifest['resources'])
+    resources, schemas = {}, {}
+    for role, entry in manifest['resources'].items():
+        schema_path = _resolve_file(base_dir, entry['schema'], roots)
+        with open(schema_path, encoding='utf-8') as schema_file:
+            schemas[role] = json.load(schema_file)
+        _check_table_schema(role, schemas[role], roles)
+        resources[role] = ResourceSpec(
+            role=role,
+            schema_path=schema_path,
+            required=entry.get('required', True),
+            formats=tuple(f.lower() for f in entry.get('formats', ['csv'])),
+            title=entry.get('title', ''),
+            schema_url=entry.get('schema_url'),
+        )
+
+    _check_field_refs(manifest, schemas)
+
+    checks = tuple(manifest.get('package_checks', ['foreign_keys']))
+    known = BUILTIN_CHECKS.union(known_checks)
+    unknown = [name for name in checks if name not in known]
+    if unknown:
+        raise InvalidPackageTypeError(
+            'unknown package check(s): {}'.format(', '.join(unknown)))
+    if 'profile' in checks and not profile_path:
+        raise InvalidPackageTypeError(
+            "package check 'profile' needs a profile")
+
+    ptype = PackageType(
+        key=key,
+        title=manifest['title'],
+        description=(manifest.get('description') or '').strip(),
+        version=str(manifest['version']),
+        spec=manifest['spec'],
+        conforms_to=manifest.get('conforms_to'),
+        profile_path=profile_path,
+        profile_sha256=profile_sha,
+        resources=resources,
+        supplementary_allowed=manifest.get('supplementary_allowed', True),
+        package_checks=checks,
+        warehouse=manifest.get('warehouse'),
+        facility_resolution=manifest.get('facility_resolution'),
+        taxon_field=manifest.get('taxon_field'),
+        spatial_extent=manifest.get('spatial_extent'),
+        temporal_extent=manifest.get('temporal_extent'),
+        stats=manifest.get('stats'),
+        sync_validation_max_bytes=manifest.get('sync_validation_max_bytes'),
+        base_dir=base_dir,
+        source=source,
+    )
+    if key == LEGACY_TYPE and source == 'builtin':
+        _add_legacy_templates(ptype)
+    return ptype
+
+
+def _add_legacy_templates(ptype: PackageType) -> None:
+    """Legacy shim: every validation_templates/*.json is a role of
+    legacy_table_v1, so dropping a file there keeps working as the original
+    README promised. Declared roles keep their manifest settings."""
+    if not os.path.isdir(LEGACY_TEMPLATE_DIR):
+        return
+    roles = set(ptype.resources) | {
+        os.path.splitext(name)[0] for name in os.listdir(LEGACY_TEMPLATE_DIR)
+        if name.endswith('.json')}
+    for filename in sorted(os.listdir(LEGACY_TEMPLATE_DIR)):
+        stem, ext = os.path.splitext(filename)
+        if ext != '.json' or stem in ptype.resources:
+            continue
+        path = os.path.join(LEGACY_TEMPLATE_DIR, filename)
+        try:
+            with open(path, encoding='utf-8') as template_file:
+                descriptor = json.load(template_file)
+            _check_table_schema(stem, descriptor, roles)
+        except (ValueError, IOError, InvalidPackageTypeError) as exc:
+            log.error('Skipping invalid legacy template %s: %s',
+                      filename, exc)
+            continue
+        ptype.resources[stem] = ResourceSpec(
+            role=stem, schema_path=path, required=False,
+            formats=('csv', 'xlsx', 'xls'),
+            title=descriptor.get('title', stem))
+
+
+def load_registry(extra_paths: Optional[Iterable[str]] = None,
+                  include_plugins: bool = True) -> Dict[str, PackageType]:
+    """(Re)build REGISTRY from every source and return it.
+
+    ``extra_paths`` defaults to the config option; tests pass their own.
+    Invalid types are logged, recorded in LOAD_ERRORS and skipped.
+    """
+    global _loaded
+    plugin_paths, plugin_checks = (
+        _plugin_sources() if include_plugins else ([], {}))
+    if extra_paths is None:
+        extra_paths = _config_extra_paths()
+
+    sources = [(BUILTIN_DIR, 'builtin')]
+    sources += [(path, 'config') for path in extra_paths]
+    sources += [(path, 'plugin') for path in plugin_paths]
+
+    new_registry: Dict[str, PackageType] = {}
+    errors: Dict[str, str] = {}
+    for root, source in sources:
+        for type_dir in _candidate_dirs(root):
+            try:
+                ptype = load_package_type(type_dir, source, plugin_checks)
+            except Exception as exc:
+                errors[type_dir] = str(exc)
+                log.error('Skipping package type %s: %s', type_dir, exc)
+                continue
+            if ptype.key in new_registry:
+                errors[type_dir] = 'duplicate key {}'.format(ptype.key)
+                log.error('Skipping package type %s: key %s already loaded '
+                          'from %s', type_dir, ptype.key,
+                          new_registry[ptype.key].base_dir)
+                continue
+            new_registry[ptype.key] = ptype
+
+    with _lock:
+        REGISTRY.clear()
+        REGISTRY.update(new_registry)
+        CHECKS.clear()
+        CHECKS.update(plugin_checks)
+        LOAD_ERRORS.clear()
+        LOAD_ERRORS.update(errors)
+        _loaded = True
+    log.info('Loaded %d package types: %s', len(REGISTRY),
+             ', '.join(sorted(REGISTRY)))
+    return REGISTRY
+
+
+def ensure_loaded() -> Dict[str, PackageType]:
+    """Load lazily, so every plugin implementing IRewiPackageType has been
+    instantiated before we ask it for paths."""
+    if not _loaded:
+        with _lock:
+            if not _loaded:
+                load_registry()
+    return REGISTRY
+
+
+# -- lookups -----------------------------------------------------------------
+
+def get_type(key: Optional[str]) -> Optional[PackageType]:
+    if not key or key == UNVALIDATED:
+        return None
+    return ensure_loaded().get(key)
+
+
+def type_keys() -> List[str]:
+    return sorted(ensure_loaded())
+
+
+def is_known_type_key(key: Optional[str]) -> bool:
+    return key == UNVALIDATED or key in ensure_loaded()
+
+
+def resolve_template(key: str) -> Tuple[Optional[PackageType], str, str]:
+    """Resolve a validation_template key to (type, role, descriptor_text).
+
+    Accepted forms:
+    - ``'<type_key>/<role>'``;
+    - ``'supplementary'``, which returns ``(None, 'supplementary', '')``;
+    - a legacy flat stem such as ``'site_metadata_v1'``, resolved through
+      the legacy_table_v1 shim.
+
+    Raises UnknownTemplateError for anything else. Resolution is pure
+    dictionary lookup, so no key can name a file outside the registry.
+    """
+    if not isinstance(key, str) or not key:
+        raise UnknownTemplateError(key)
+    if key == SUPPLEMENTARY:
+        return None, SUPPLEMENTARY, ''
+    registry = ensure_loaded()
+    if '/' in key:
+        type_key, _, role = key.partition('/')
+    else:
+        type_key, role = LEGACY_TYPE, key
+    ptype = registry.get(type_key)
+    if ptype is None or role not in ptype.resources:
+        raise UnknownTemplateError(key)
+    return ptype, role, ptype.resources[role].descriptor_text()
+
+
+def template_choices(type_key: Optional[str] = None,
+                     include_supplementary: bool = True) -> List[Dict[str, str]]:
+    """Dropdown choices for the resource form.
+
+    With a type key: that type's roles plus ``supplementary`` (if the type
+    allows it). Without one: every role of every type, so the form JS can
+    filter client-side.
+    """
+    registry = ensure_loaded()
+    if type_key == UNVALIDATED:
+        return []
+    if type_key:
+        types = [registry[type_key]] if type_key in registry else []
+    else:
+        types = [registry[k] for k in sorted(registry)]
+    choices = []
+    for ptype in types:
+        for spec in ptype.resources.values():
+            choices.append({
+                'value': ptype.template_key(spec.role),
+                'label': '{}: {}'.format(ptype.title, spec.label)
+                if not type_key else spec.label,
+                'package_type': ptype.key,
+            })
+    if include_supplementary and (
+            not types or any(t.supplementary_allowed for t in types)):
+        choices.append({
+            'value': SUPPLEMENTARY,
+            'label': 'Supplementary file (not validated)',
+            'package_type': '',
+        })
+    return choices
+
+
+def type_choices() -> List[Dict[str, str]]:
+    """Dataset-form choices: every registered type, then the unvalidated
+    pseudo-type last (architecture.md section 4.5)."""
+    registry = ensure_loaded()
+    choices = [{'value': key, 'label': registry[key].title}
+               for key in sorted(registry, key=lambda k: registry[k].title)]
+    choices.append({
+        'value': UNVALIDATED,
+        'label': 'Other data – not a data package (unvalidated)',
+    })
+    return choices
+
+
+def sync_max_bytes(ptype: Optional[PackageType], fallback: int) -> int:
+    if ptype is not None and ptype.sync_validation_max_bytes is not None:
+        return int(ptype.sync_validation_max_bytes)
+    return int(fallback)

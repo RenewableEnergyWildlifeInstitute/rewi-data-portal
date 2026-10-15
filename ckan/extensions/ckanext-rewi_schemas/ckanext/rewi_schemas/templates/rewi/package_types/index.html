@@ -1,0 +1,47 @@
+{% extends "page.html" %}
+
+{#
+  /package-types: every data-package format the portal accepts (R32), so
+  uploaders can pick the right one before creating a dataset.
+#}
+
+{% block subtitle %}{{ _('Data package types') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active"><a href="{{ h.url_for('rewi_package_types.index') }}">{{ _('Data package types') }}</a></li>
+{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Data package types') }}</h1>
+  <p>{{ _('Datasets are uploaded as Frictionless data packages of one of these types. Each file is checked against its schema when it is uploaded, and the files are then checked together (links between tables, required files). Valid packages are added to the Wildlife Evidence Warehouse.') }}</p>
+
+  <ul class="list-unstyled rewi-package-type-list" data-testid="package-type-list">
+    {% for ptype in package_types %}
+      <li class="mb-4">
+        <h2 class="h4 mb-1"><a href="{{ h.url_for('rewi_package_types.read', key=ptype.key) }}">{{ ptype.title }}</a></h2>
+        {% if ptype.description %}<p class="mb-1">{{ ptype.description }}</p>{% endif %}
+        <p class="text-muted small mb-0">
+          {{ _('Files:') }}
+          {% for spec in ptype.resources.values() -%}
+            {{ spec.label }}{% if not spec.required %} ({{ _('optional') }}){% endif %}{% if not loop.last %}, {% endif %}
+          {%- endfor %}
+          &middot;
+          {% if ptype.is_warehoused %}{{ _('Loaded into the Wildlife Evidence Warehouse') }}{% else %}{{ _('Validated only, not loaded into the Warehouse') }}{% endif %}
+        </p>
+      </li>
+    {% endfor %}
+    <li class="mb-4">
+      <h2 class="h4 mb-1">{{ _('Other data – not a data package (unvalidated)') }}</h2>
+      <p class="mb-0">{{ _('Any file in any format. Such files are stored as files only: they are not checked against a schema, are marked as unvalidated and are not included in the Wildlife Evidence Warehouse.') }}</p>
+    </li>
+  </ul>
+{% endblock %}
+
+{% block secondary_content %}
+  <section class="module module-narrow">
+    <h2 class="module-heading"><i class="fa fa-info-circle"></i> {{ _('Adding a type') }}</h2>
+    <div class="module-content">
+      <p>{{ _('New package types are added by administrators as a folder with a package_type.yaml, one Table Schema per file and an example. No code change is needed.') }}</p>
+    </div>
+  </section>
+{% endblock %}

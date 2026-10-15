@@ -1,0 +1,7 @@
+Alembic migrations for the rewi_schemas plugin (package-level validation
+history). CKAN finds this directory next to the plugin module and applies it
+with:
+
+    ckan db upgrade -p rewi_schemas
+
+Revisions are recorded in the rewi_schemas_alembic_version table.

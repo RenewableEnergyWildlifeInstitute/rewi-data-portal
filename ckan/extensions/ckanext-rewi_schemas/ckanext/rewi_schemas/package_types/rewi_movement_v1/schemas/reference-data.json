@@ -1,0 +1,24 @@
+{
+  "name": "reference-data",
+  "title": "Movebank reference data (one row per tag deployment)",
+  "description": "Column names follow the Movebank Attribute Dictionary (http://vocab.nerc.ac.uk/collection/MVB/current/), as INBO movepub does. Timestamps are UTC.",
+  "missingValues": [""],
+  "primaryKey": ["tag-id", "animal-id", "deploy-on-date"],
+  "fields": [
+    {"name": "tag-id", "type": "string", "title": "Tag ID", "description": "Movebank MVB000181: a unique identifier for the tag.", "constraints": {"required": true}},
+    {"name": "animal-id", "type": "string", "title": "Animal ID", "description": "Movebank MVB000016: an individual identifier for the animal.", "constraints": {"required": true}},
+    {"name": "animal-taxon", "type": "string", "title": "Animal taxon", "description": "Movebank MVB000024: scientific name of the animal's taxon, resolved against the GBIF backbone at load.", "constraints": {"required": true}},
+    {"name": "deploy-on-date", "type": "datetime", "format": "any", "title": "Deploy on date", "description": "Movebank MVB000081: UTC timestamp when the tag deployment started.", "constraints": {"required": true}},
+    {"name": "deploy-off-date", "type": "datetime", "format": "any", "title": "Deploy off date", "description": "Movebank MVB000077: UTC timestamp when the tag deployment ended."},
+    {"name": "deploy-on-latitude", "type": "number", "title": "Deploy on latitude", "description": "Movebank MVB000078 (WGS84).", "constraints": {"minimum": -90, "maximum": 90}},
+    {"name": "deploy-on-longitude", "type": "number", "title": "Deploy on longitude", "description": "Movebank MVB000079 (WGS84).", "constraints": {"minimum": -180, "maximum": 180}},
+    {"name": "animal-sex", "type": "string", "title": "Animal sex", "description": "Movebank MVB000023: m, f or u.", "constraints": {"enum": ["m", "f", "u"]}},
+    {"name": "animal-life-stage", "type": "string", "title": "Animal life stage", "description": "Movebank MVB000018."},
+    {"name": "animal-mass", "type": "number", "title": "Animal mass (g)", "description": "Movebank MVB000019.", "constraints": {"minimum": 0}},
+    {"name": "tag-manufacturer-name", "type": "string", "title": "Tag manufacturer", "description": "Movebank MVB000183."},
+    {"name": "tag-model", "type": "string", "title": "Tag model", "description": "Movebank MVB000184."},
+    {"name": "attachment-type", "type": "string", "title": "Attachment type", "description": "Movebank MVB000045, e.g. collar, harness, glue."},
+    {"name": "study-site", "type": "string", "title": "Study site", "description": "Movebank MVB000166. Use facility:<FACILITY CODE> to link the deployment to a facility explicitly."},
+    {"name": "deployment-comments", "type": "string", "title": "Deployment comments", "description": "Movebank MVB000082."}
+  ]
+}

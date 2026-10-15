@@ -1,0 +1,23 @@
+{
+  "name": "infrastructure",
+  "title": "Infrastructure units (turbines, array blocks and other components)",
+  "description": "Units within a facility. unit_id is referenced by operations schedules (rewi_operations_v1) for unit-level curtailment or maintenance.",
+  "missingValues": [""],
+  "primaryKey": ["unit_id"],
+  "foreignKeys": [
+    {"fields": "facility_code", "reference": {"resource": "facilities", "fields": "facility_code"}}
+  ],
+  "fields": [
+    {"name": "unit_id", "type": "string", "title": "Unit ID", "constraints": {"required": true, "unique": true}},
+    {"name": "facility_code", "type": "string", "title": "Facility code", "constraints": {"required": true}},
+    {"name": "unit_type", "type": "string", "title": "Unit type", "constraints": {"required": true, "enum": ["turbine", "array_block", "inverter", "substation", "battery", "met_tower", "transmission_line", "other"]}},
+    {"name": "latitude", "type": "number", "title": "Latitude (WGS84)", "constraints": {"minimum": -90, "maximum": 90}},
+    {"name": "longitude", "type": "number", "title": "Longitude (WGS84)", "constraints": {"minimum": -180, "maximum": 180}},
+    {"name": "geometry_wkt", "type": "string", "title": "Geometry (WKT, WGS84)", "description": "Optional POINT, LINESTRING or POLYGON for units that are not points."},
+    {"name": "capacity_mw", "type": "number", "title": "Capacity (MW)", "constraints": {"minimum": 0}},
+    {"name": "hub_height_m", "type": "number", "title": "Hub height (m)", "constraints": {"minimum": 0}},
+    {"name": "rotor_diameter_m", "type": "number", "title": "Rotor diameter (m)", "constraints": {"minimum": 0}},
+    {"name": "commissioned_date", "type": "date", "title": "Commissioned"},
+    {"name": "decommissioned_date", "type": "date", "title": "Decommissioned"}
+  ]
+}

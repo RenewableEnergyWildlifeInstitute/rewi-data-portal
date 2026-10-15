@@ -1,0 +1,31 @@
+{% extends "package/edit_base.html" %}
+
+{#
+  /dataset/<id>/import-package: create the dataset's files from a
+  Frictionless datapackage.json or .zip (R32).
+#}
+{% import 'macros/form.html' as form %}
+
+{% set pkg = pkg_dict %}
+
+{% block subtitle %}{{ _('Import data package') }} {{ g.template_title_delimiter }} {{ h.dataset_display_name(pkg_dict) }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Import data package') }}</h1>
+  <p>{{ _('Upload the datapackage.json written by your tool (camtraptor, Agouti, movepub, ...) zipped together with its CSV files. One file is added to this dataset for each resource in the package; resources whose name matches a file of the chosen type get that role, and anything else is added as a supplementary file.') }}</p>
+
+  <form method="post" enctype="multipart/form-data" class="dataset-form" data-testid="package-import-form">
+    {{ h.csrf_input() }}
+    {{ form.select('package_type', id='field-package_type', label=_('Data package type'),
+                   options=package_type_options,
+                   selected=request.form.get('package_type') or pkg_dict.rewi_package_type,
+                   error=errors.package_type, is_required=true) }}
+    {% call form.input_block('field-upload', _('Data package (.zip or datapackage.json)'), errors.upload, is_required=true) %}
+      <input id="field-upload" type="file" name="upload" accept=".zip,.json,application/zip,application/json" required>
+    {% endcall %}
+    <div class="form-actions">
+      <a class="btn btn-default" href="{{ h.url_for(pkg_dict.type ~ '.read', id=pkg_dict.name) }}">{{ _('Cancel') }}</a>
+      <button class="btn btn-primary" type="submit">{{ _('Import') }}</button>
+    </div>
+  </form>
+{% endblock %}

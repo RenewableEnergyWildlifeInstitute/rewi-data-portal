@@ -1,0 +1,18 @@
+{
+  "name": "schedule",
+  "title": "Operations schedule (one row per activity or recurring activity)",
+  "description": "Operational and management activities at a facility or a single unit. Use rrule (RFC 5545) for recurring activities such as nightly curtailment; start_ts/end_ts then bound the recurrence. Timestamps carry a UTC offset.",
+  "missingValues": [""],
+  "primaryKey": ["event_id"],
+  "fields": [
+    {"name": "event_id", "type": "string", "title": "Event ID", "constraints": {"required": true, "unique": true}},
+    {"name": "facility_code", "type": "string", "title": "Facility code", "constraints": {"required": true, "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$"}},
+    {"name": "unit_id", "type": "string", "title": "Unit ID", "description": "Optional infrastructure unit (rewi_facility_v1 infrastructure.unit_id); blank means the whole facility."},
+    {"name": "activity_type", "type": "string", "title": "Activity type", "constraints": {"required": true, "enum": ["curtailment", "mowing", "grazing", "herbicide", "construction", "maintenance", "lighting", "operation"]}},
+    {"name": "start_ts", "type": "datetime", "format": "any", "title": "Start", "constraints": {"required": true}},
+    {"name": "end_ts", "type": "datetime", "format": "any", "title": "End"},
+    {"name": "rrule", "type": "string", "title": "Recurrence rule (RFC 5545)", "constraints": {"pattern": "^(RRULE:)?FREQ=(SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(;[A-Z]+=[^;]+)*$"}},
+    {"name": "parameters", "type": "object", "title": "Parameters (JSON object)", "description": "Activity-specific parameters, e.g. {\"cut_in_speed_ms\": 5.0} for curtailment or {\"stocking_rate_aum_ha\": 0.4} for grazing."},
+    {"name": "notes", "type": "string", "title": "Notes"}
+  ]
+}

@@ -1,0 +1,28 @@
+key: rewi_operations_v1
+title: "Facility operations schedule (REWI operations v1)"
+description: >-
+  Curtailment, vegetation management, construction, maintenance and lighting
+  activities at a facility, one-off or recurring.
+version: "1.0.0"
+spec: datapackage-v1
+conforms_to: https://github.com/rewi/rewi-data-portal/tree/main/ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/package_types/rewi_operations_v1
+profile: null
+resources:
+  schedule:
+    schema: schemas/schedule.json
+    title: Schedule
+    required: true
+    formats: [csv]
+supplementary_allowed: true
+package_checks: [foreign_keys]
+warehouse:
+  mapping: ckanext.rewi_schemas.warehouse.mappings.operations:load
+  targets:
+    schedule: operations.schedule
+facility_resolution:
+  explicit: {resource: schedule, field: facility_code, pattern: "^(?P<code>[A-Z0-9-]+)$"}
+taxon_field: null
+spatial_extent: null
+temporal_extent: {resource: schedule, start: start_ts, end: end_ts}
+stats: null
+sync_validation_max_bytes: 10485760

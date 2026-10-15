@@ -1,0 +1,26 @@
+{% ckan_extends %}
+
+{#
+  Dataset pages (read, groups, activity, ...): the R9 unvalidated warning
+  above the content, the package-validation module in the sidebar and an
+  "Import data package" action for editors of typed datasets. Every block
+  calls super() so rewi_theme and rewi_access overrides still apply.
+#}
+
+{% block content_action %}
+  {{ super() }}
+  {% if pkg.rewi_package_type and pkg.rewi_package_type != 'unvalidated'
+        and h.check_access('rewi_package_import', {'id': pkg.id}) %}
+    {% link_for _('Import data package'), named_route='rewi_package_import.import_package', id=pkg.name, class_='btn btn-default', icon='file-import' %}
+  {% endif %}
+{% endblock %}
+
+{% block primary_content %}
+  {% snippet 'rewi/snippets/unvalidated_warning.html', pkg=pkg %}
+  {{ super() }}
+{% endblock %}
+
+{% block package_info %}
+  {{ super() }}
+  {% snippet 'rewi/snippets/package_validation_status.html', pkg=pkg %}
+{% endblock %}

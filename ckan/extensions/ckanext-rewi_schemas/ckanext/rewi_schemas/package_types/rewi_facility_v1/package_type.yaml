@@ -1,0 +1,43 @@
+# REWI facility register: the source of core.facility codes, dated build and
+# management characteristics (the R25 "Y" inputs) and infrastructure units.
+key: rewi_facility_v1
+title: "Facility register (REWI facility v1)"
+description: >-
+  Renewable-energy facilities and reference sites, their dated characteristics
+  (panel mount, fencing, vegetation, turbines) and infrastructure units.
+version: "1.0.0"
+spec: datapackage-v1
+conforms_to: https://github.com/rewi/rewi-data-portal/tree/main/ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/package_types/rewi_facility_v1
+profile: null
+resources:
+  facilities:
+    schema: schemas/facilities.json
+    title: Facilities
+    required: true
+    formats: [csv]
+  characteristics:
+    schema: schemas/characteristics.json
+    title: Characteristics (dated versions)
+    required: false
+    formats: [csv]
+  infrastructure:
+    schema: schemas/infrastructure.json
+    title: Infrastructure units
+    required: false
+    formats: [csv]
+supplementary_allowed: true
+package_checks: [foreign_keys]
+warehouse:
+  mapping: ckanext.rewi_schemas.warehouse.mappings.facility:load
+  targets:
+    facilities: [core.facility, core.facility_alias]
+    characteristics: facility.characteristics
+    infrastructure: facility.infrastructure_unit
+facility_resolution:
+  explicit: {resource: facilities, field: facility_code, pattern: "^(?P<code>[A-Z0-9-]+)$"}
+taxon_field: null
+spatial_extent: {resource: facilities, lat: latitude, lon: longitude}
+temporal_extent: {resource: characteristics, start: valid_from, end: valid_to}
+stats:
+  coverage_points: core.facility
+sync_validation_max_bytes: 10485760

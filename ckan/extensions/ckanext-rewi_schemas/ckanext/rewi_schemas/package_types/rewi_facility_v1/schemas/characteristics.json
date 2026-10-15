@@ -1,0 +1,28 @@
+{
+  "name": "characteristics",
+  "title": "Facility characteristics (dated versions)",
+  "description": "Slowly changing characteristics of a facility: each row is valid from valid_from until valid_to (open-ended when blank). Solar fields apply to solar_pv, wind fields to wind_*. These are the build and management inputs of the R25 simulation.",
+  "missingValues": [""],
+  "primaryKey": ["facility_code", "valid_from"],
+  "foreignKeys": [
+    {"fields": "facility_code", "reference": {"resource": "facilities", "fields": "facility_code"}}
+  ],
+  "fields": [
+    {"name": "facility_code", "type": "string", "title": "Facility code", "constraints": {"required": true}},
+    {"name": "valid_from", "type": "date", "title": "Valid from", "constraints": {"required": true}},
+    {"name": "valid_to", "type": "date", "title": "Valid to"},
+    {"name": "panel_mount", "type": "string", "title": "Panel mount", "constraints": {"enum": ["fixed_tilt", "single_axis_tracker", "dual_axis_tracker", "other"]}},
+    {"name": "panel_height_min_m", "type": "number", "title": "Minimum panel height (m)", "constraints": {"minimum": 0}},
+    {"name": "row_spacing_m", "type": "number", "title": "Row spacing (m)", "constraints": {"minimum": 0}},
+    {"name": "ground_cover_ratio", "type": "number", "title": "Ground cover ratio", "constraints": {"minimum": 0, "maximum": 1}},
+    {"name": "fence_type", "type": "string", "title": "Fence type", "constraints": {"enum": ["none", "chain_link", "woven_wire", "barbed_wire", "electric", "wildlife_friendly", "other"]}},
+    {"name": "fence_height_m", "type": "number", "title": "Fence height (m)", "constraints": {"minimum": 0}},
+    {"name": "wildlife_permeable_fence", "type": "boolean", "title": "Wildlife-permeable fence"},
+    {"name": "vegetation_cover", "type": "string", "title": "Vegetation cover", "constraints": {"enum": ["bare", "gravel", "turf_grass", "native_grassland", "pollinator_habitat", "agrivoltaic_crop", "grazed_pasture", "other"]}},
+    {"name": "total_area_ha", "type": "number", "title": "Total area (ha)", "constraints": {"minimum": 0}},
+    {"name": "lighting", "type": "string", "title": "Lighting", "constraints": {"enum": ["none", "motion_activated", "dusk_to_dawn", "continuous", "other"]}},
+    {"name": "turbine_count", "type": "integer", "title": "Turbine count", "constraints": {"minimum": 0}},
+    {"name": "hub_height_m", "type": "number", "title": "Hub height (m)", "constraints": {"minimum": 0}},
+    {"name": "rotor_diameter_m", "type": "number", "title": "Rotor diameter (m)", "constraints": {"minimum": 0}}
+  ]
+}

@@ -1,0 +1,41 @@
+# REWI movement package: Movebank reference data plus GPS fixes, using
+# Movebank Attribute Dictionary column names (as INBO movepub does) so
+# exports from Movebank need little or no renaming.
+key: rewi_movement_v1
+title: "Animal movement tracks (REWI movement v1, Movebank attributes)"
+description: >-
+  GPS telemetry for tagged animals: one reference-data row per tag deployment
+  and one gps row per fix, with Movebank Attribute Dictionary column names.
+version: "1.0.0"
+spec: datapackage-v1
+conforms_to: https://github.com/rewi/rewi-data-portal/tree/main/ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/package_types/rewi_movement_v1
+profile: null
+resources:
+  reference-data:
+    schema: schemas/reference-data.json
+    title: Reference data (tag deployments)
+    required: true
+    formats: [csv]
+  gps:
+    schema: schemas/gps.json
+    title: GPS fixes
+    required: true
+    formats: [csv]
+supplementary_allowed: true
+package_checks: [foreign_keys]
+warehouse:
+  mapping: ckanext.rewi_schemas.warehouse.mappings.movement:load
+  targets:
+    reference-data: [movement.animal, movement.tag, movement.tag_deployment]
+    gps: movement.gps_fix
+facility_resolution:
+  explicit: {resource: reference-data, field: study-site, pattern: "facility:(?P<code>[A-Z0-9-]+)"}
+  spatial: {resource: reference-data, lat: deploy-on-latitude, lon: deploy-on-longitude}
+  spatial_match_m: 2000
+taxon_field: {resource: reference-data, field: animal-taxon}
+spatial_extent: {resource: gps, lat: location-lat, lon: location-long}
+temporal_extent: {resource: gps, start: timestamp, end: timestamp}
+stats:
+  coverage_points: movement.tag_deployment
+  taxa: movement.animal
+sync_validation_max_bytes: 10485760

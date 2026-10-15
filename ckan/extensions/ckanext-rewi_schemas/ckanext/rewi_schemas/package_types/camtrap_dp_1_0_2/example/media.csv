@@ -1,0 +1,6 @@
+mediaID,deploymentID,captureMethod,timestamp,filePath,filePublic,fileName,fileMediatype,exifData,favorite,mediaComments
+med-0001,dep-inside-01,activityDetection,2024-03-04T21:13:07-06:00,media/dep-inside-01/IMG_0001.JPG,false,IMG_0001.JPG,image/jpeg,,false,
+med-0002,dep-inside-01,activityDetection,2024-03-04T21:13:08-06:00,media/dep-inside-01/IMG_0002.JPG,false,IMG_0002.JPG,image/jpeg,,true,
+med-0003,dep-inside-01,timeLapse,2024-03-10T12:00:00-05:00,media/dep-inside-01/IMG_0003.JPG,false,IMG_0003.JPG,image/jpeg,,false,
+med-0004,dep-control-01,activityDetection,2024-03-18T06:41:55-05:00,media/dep-control-01/IMG_0001.JPG,false,IMG_0001.JPG,image/jpeg,,false,
+med-0005,dep-control-01,activityDetection,2024-04-02T19:22:31-05:00,media/dep-control-01/IMG_0002.JPG,false,IMG_0002.JPG,image/jpeg,,false,

@@ -1,0 +1,14 @@
+{% ckan_extends %}
+
+{#
+  Search result card: a one-line R9 warning under the description of
+  unvalidated datasets. CKAN 2.11 keeps this snippet at
+  snippets/package_item.html (package/snippets/package_list.html includes
+  it); rewi_theme's override of the same file calls super() so this block
+  still renders.
+#}
+
+{% block notes %}
+  {{ super() }}
+  {% snippet 'rewi/snippets/unvalidated_warning.html', pkg=package, compact=true %}
+{% endblock %}

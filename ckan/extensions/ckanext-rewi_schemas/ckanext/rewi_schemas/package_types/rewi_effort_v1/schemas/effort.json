@@ -1,0 +1,22 @@
+{
+  "name": "effort",
+  "title": "Survey effort (one row per survey bout)",
+  "description": "Survey effort for methods other than camera trapping: carcass searches, acoustic detectors, telemetry and point counts. Camera-trap effort is derived from Camtrap DP deployments and must not be entered here.",
+  "missingValues": [""],
+  "primaryKey": ["effort_id"],
+  "fields": [
+    {"name": "effort_id", "type": "string", "title": "Effort ID", "constraints": {"required": true, "unique": true}},
+    {"name": "facility_code", "type": "string", "title": "Facility code", "description": "Blank for surveys not tied to a facility.", "constraints": {"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$"}},
+    {"name": "site_id", "type": "string", "title": "Site ID", "constraints": {"required": true}},
+    {"name": "site_role", "type": "string", "title": "Site role", "constraints": {"enum": ["inside", "edge", "control", "reference"]}},
+    {"name": "latitude", "type": "number", "title": "Site latitude (WGS84)", "constraints": {"required": true, "minimum": -90, "maximum": 90}},
+    {"name": "longitude", "type": "number", "title": "Site longitude (WGS84)", "constraints": {"required": true, "minimum": -180, "maximum": 180}},
+    {"name": "method", "type": "string", "title": "Method", "constraints": {"required": true, "enum": ["carcass_search", "acoustic", "telemetry", "point_count", "other"]}},
+    {"name": "start_ts", "type": "datetime", "format": "any", "title": "Start", "constraints": {"required": true}},
+    {"name": "end_ts", "type": "datetime", "format": "any", "title": "End", "constraints": {"required": true}},
+    {"name": "effort_value", "type": "number", "title": "Effort value", "constraints": {"required": true, "minimum": 0}},
+    {"name": "effort_unit", "type": "string", "title": "Effort unit", "constraints": {"required": true, "enum": ["searcher_hours", "plots_searched", "detector_nights", "point_counts", "tag_days", "hours", "other"]}},
+    {"name": "target_taxa", "type": "string", "title": "Target taxa", "description": "Scientific names of the target taxa, separated by |. Blank means all taxa detectable by the method."},
+    {"name": "notes", "type": "string", "title": "Notes"}
+  ]
+}

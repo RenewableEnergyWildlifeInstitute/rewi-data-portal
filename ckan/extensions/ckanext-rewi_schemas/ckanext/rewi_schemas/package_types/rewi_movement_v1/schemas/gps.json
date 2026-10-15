@@ -1,0 +1,26 @@
+{
+  "name": "gps",
+  "title": "Movebank GPS event data (one row per fix)",
+  "description": "Column names follow the Movebank Attribute Dictionary. Every fix must belong to a tag deployment listed in reference-data. Timestamps are UTC.",
+  "missingValues": [""],
+  "primaryKey": ["event-id"],
+  "foreignKeys": [
+    {
+      "fields": ["tag-local-identifier", "individual-local-identifier"],
+      "reference": {"resource": "reference-data", "fields": ["tag-id", "animal-id"]}
+    }
+  ],
+  "fields": [
+    {"name": "event-id", "type": "integer", "title": "Event ID", "description": "Movebank MVB000103: unique identifier of the fix within the package.", "constraints": {"required": true, "unique": true}},
+    {"name": "visible", "type": "boolean", "title": "Visible", "description": "Movebank MVB000209: false for fixes flagged as outliers."},
+    {"name": "timestamp", "type": "datetime", "format": "any", "title": "Timestamp", "description": "Movebank MVB000200: UTC time of the fix.", "constraints": {"required": true}},
+    {"name": "location-long", "type": "number", "title": "Longitude", "description": "Movebank MVB000146 (WGS84).", "constraints": {"required": true, "minimum": -180, "maximum": 180}},
+    {"name": "location-lat", "type": "number", "title": "Latitude", "description": "Movebank MVB000145 (WGS84).", "constraints": {"required": true, "minimum": -90, "maximum": 90}},
+    {"name": "gps:hdop", "type": "number", "title": "GPS HDOP", "description": "Movebank MVB000118: horizontal dilution of precision.", "constraints": {"minimum": 0}},
+    {"name": "gps:satellite-count", "type": "integer", "title": "GPS satellite count", "description": "Movebank MVB000121.", "constraints": {"minimum": 0}},
+    {"name": "height-above-ellipsoid", "type": "number", "title": "Height above ellipsoid (m)", "description": "Movebank MVB000131."},
+    {"name": "sensor-type", "type": "string", "title": "Sensor type", "description": "Movebank MVB000170.", "constraints": {"enum": ["gps"]}},
+    {"name": "tag-local-identifier", "type": "string", "title": "Tag local identifier", "description": "Movebank MVB000182: must match tag-id in reference-data.", "constraints": {"required": true}},
+    {"name": "individual-local-identifier", "type": "string", "title": "Individual local identifier", "description": "Movebank MVB000016: must match animal-id in reference-data.", "constraints": {"required": true}}
+  ]
+}

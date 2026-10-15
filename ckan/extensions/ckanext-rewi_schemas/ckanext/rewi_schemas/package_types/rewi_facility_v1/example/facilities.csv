@@ -1,0 +1,3 @@
+facility_code,name,technology,capacity_mw,status,commercial_operation_date,latitude,longitude,footprint_wkt,aliases
+SOL-TX-0042,Concho Valley Solar (example),solar_pv,120,operating,2021-06-30,31.4530,-100.4400,"POLYGON((-100.4480 31.4480,-100.4320 31.4480,-100.4320 31.4580,-100.4480 31.4580,-100.4480 31.4480))",Concho Valley PV|USPVDB-48123
+WND-WY-0007,Shirley Basin Wind (example),wind_onshore,250,operating,2019-11-01,41.7500,-107.2200,,

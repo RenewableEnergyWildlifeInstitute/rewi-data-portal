@@ -1,0 +1,29 @@
+# Compatibility type for the original flat validation templates. Its schemas
+# are read from ../../validation_templates/ (not copied), so resources that
+# stored a legacy stem such as "site_metadata_v1" in validation_template keep
+# resolving. Any further *.json dropped into validation_templates/ is picked
+# up as an optional role by the registry's legacy shim.
+key: legacy_table_v1
+title: "Single tables (legacy starter templates)"
+description: >-
+  Standalone tables checked against one of the original REWI starter
+  templates. Validated, but not loaded into the Wildlife Evidence Warehouse.
+version: "1.0.0"
+spec: datapackage-v1
+conforms_to: null
+profile: null
+resources:
+  site_metadata_v1:
+    schema: ../../validation_templates/site_metadata_v1.json
+    title: Site metadata v1 (starter)
+    required: false
+    formats: [csv, xlsx, xls]
+  water_quality_sample_v1:
+    schema: ../../validation_templates/water_quality_sample_v1.json
+    title: Water quality sample v1 (starter)
+    required: false
+    formats: [csv, xlsx, xls]
+supplementary_allowed: true
+package_checks: [foreign_keys]
+warehouse: null
+sync_validation_max_bytes: 10485760

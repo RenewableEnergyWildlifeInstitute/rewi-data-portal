@@ -1,0 +1,9 @@
+{% extends 'scheming/form_snippets/organization.html' %}
+
+{#
+  The organization select without CKAN's Visibility (private/public) select:
+  visibility follows the access tier through the rewi_tier_to_private
+  validator (architecture.md section 6.1), so offering both would let them
+  disagree.
+#}
+{% block package_metadata_fields_visibility %}{% endblock %}

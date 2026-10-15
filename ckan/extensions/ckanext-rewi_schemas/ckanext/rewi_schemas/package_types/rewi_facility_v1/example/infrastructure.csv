@@ -1,0 +1,4 @@
+unit_id,facility_code,unit_type,latitude,longitude,geometry_wkt,capacity_mw,hub_height_m,rotor_diameter_m,commissioned_date,decommissioned_date
+SOL-TX-0042-B01,SOL-TX-0042,array_block,31.4510,-100.4440,"POLYGON((-100.4480 31.4480,-100.4400 31.4480,-100.4400 31.4540,-100.4480 31.4540,-100.4480 31.4480))",60,,,2021-06-30,
+SOL-TX-0042-B02,SOL-TX-0042,array_block,31.4550,-100.4360,,60,,,2021-06-30,
+WND-WY-0007-T001,WND-WY-0007,turbine,41.7481,-107.2250,,2.5,90,127,2019-11-01,

@@ -1,0 +1,5 @@
+effort_id,facility_code,site_id,site_role,latitude,longitude,method,start_ts,end_ts,effort_value,effort_unit,target_taxa,notes
+eff-0001,WND-WY-0007,T001-plot,inside,41.7481,-107.2250,carcass_search,2023-07-01T06:00:00-06:00,2023-07-01T09:30:00-06:00,3.5,searcher_hours,,Standard 100 m square plot
+eff-0002,WND-WY-0007,T001-plot,inside,41.7481,-107.2250,carcass_search,2023-07-08T06:00:00-06:00,2023-07-08T09:15:00-06:00,3.25,searcher_hours,,
+eff-0003,WND-WY-0007,met-acoustic,edge,41.7520,-107.2180,acoustic,2023-07-01T19:00:00-06:00,2023-08-01T07:00:00-06:00,31,detector_nights,Lasiurus cinereus|Lasionycteris noctivagans,SM4BAT at 2 m
+eff-0004,SOL-TX-0042,pc-ctrl-01,control,31.4610,-100.4105,point_count,2024-04-10T06:30:00-05:00,2024-04-10T06:40:00-05:00,1,point_counts,Aves,10-minute unlimited-radius count

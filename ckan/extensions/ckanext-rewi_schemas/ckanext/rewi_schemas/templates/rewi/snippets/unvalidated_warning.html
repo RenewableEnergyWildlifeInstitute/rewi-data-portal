@@ -1,0 +1,42 @@
+{#
+  R9 warning for data that is not a validated data package
+  (architecture.md section 4.6). Styled by rewi_theme (.rewi-unvalidated-warning).
+
+  pkg      - the dataset dict (required)
+  resource - a resource dict (optional): on a resource page, a supplementary
+             file inside a typed dataset gets the same warning
+  compact  - true for search cards: one line, no harvest detail
+
+  Renders nothing unless h.rewi_is_unvalidated(pkg, resource) is true, so it
+  can be included unconditionally.
+
+  Example:
+    {% snippet 'rewi/snippets/unvalidated_warning.html', pkg=pkg %}
+#}
+{%- set resource = resource if resource is defined else none -%}
+{%- set compact = compact if compact is defined else false -%}
+{%- if pkg and h.rewi_is_unvalidated(pkg, resource) -%}
+  {%- set dataset_unvalidated = h.rewi_is_unvalidated(pkg) -%}
+  {%- set harvest_source = pkg.get('rewi_harvest_source') -%}
+  <div class="rewi-unvalidated-warning{% if compact %} rewi-unvalidated-warning--compact{% endif %}"
+       role="note" data-testid="unvalidated-warning">
+    {%- if compact %}
+      <strong>{{ _('Unvalidated data') }}</strong>
+      {{ _('Not checked against a REWI data-package schema; not in the Wildlife Evidence Warehouse.') }}
+    {%- elif dataset_unvalidated %}
+      <p class="mb-0"><strong>{{ _('Unvalidated data:') }}</strong>
+      {{ _('these files have not been checked against a REWI data-package schema. They are stored as files only and are not included in the Wildlife Evidence Warehouse.') }}</p>
+      {%- if harvest_source %}
+        <p class="mb-0 mt-2">{{ _('Harvested from') }}
+          {% if h.is_url(harvest_source) -%}
+            <a href="{{ harvest_source }}" rel="nofollow noopener">{{ harvest_source }}</a>
+          {%- else -%}
+            {{ harvest_source }}
+          {%- endif %}</p>
+      {%- endif %}
+    {%- else %}
+      <p class="mb-0"><strong>{{ _('Supplementary file:') }}</strong>
+      {{ _('this file has not been checked against a REWI data-package schema. It is stored as a file only and is not included in the Wildlife Evidence Warehouse.') }}</p>
+    {%- endif %}
+  </div>
+{%- endif -%}

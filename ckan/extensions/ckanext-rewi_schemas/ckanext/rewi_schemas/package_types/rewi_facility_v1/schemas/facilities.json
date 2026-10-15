@@ -1,0 +1,19 @@
+{
+  "name": "facilities",
+  "title": "Facilities (one row per renewable-energy facility or reference site)",
+  "description": "facility_code is the cross-domain join key in the Wildlife Evidence Warehouse (core.facility). Codes look like SOL-TX-0042: technology prefix, state, number.",
+  "missingValues": [""],
+  "primaryKey": ["facility_code"],
+  "fields": [
+    {"name": "facility_code", "type": "string", "title": "Facility code", "constraints": {"required": true, "unique": true, "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$"}},
+    {"name": "name", "type": "string", "title": "Facility name", "constraints": {"required": true}},
+    {"name": "technology", "type": "string", "title": "Technology", "constraints": {"required": true, "enum": ["solar_pv", "wind_onshore", "wind_offshore", "storage", "transmission", "reference_site", "other"]}},
+    {"name": "capacity_mw", "type": "number", "title": "Nameplate capacity (MW)", "constraints": {"minimum": 0}},
+    {"name": "status", "type": "string", "title": "Status", "constraints": {"enum": ["proposed", "construction", "operating", "decommissioned", "cancelled"]}},
+    {"name": "commercial_operation_date", "type": "date", "title": "Commercial operation date"},
+    {"name": "latitude", "type": "number", "title": "Centroid latitude (WGS84)", "constraints": {"required": true, "minimum": -90, "maximum": 90}},
+    {"name": "longitude", "type": "number", "title": "Centroid longitude (WGS84)", "constraints": {"required": true, "minimum": -180, "maximum": 180}},
+    {"name": "footprint_wkt", "type": "string", "title": "Footprint (WKT, WGS84)", "description": "POLYGON or MULTIPOLYGON in EPSG:4326. Optional; the centroid is used when absent."},
+    {"name": "aliases", "type": "string", "title": "Aliases", "description": "Other names or codes for this facility, separated by |. Loaded into core.facility_alias."}
+  ]
+}

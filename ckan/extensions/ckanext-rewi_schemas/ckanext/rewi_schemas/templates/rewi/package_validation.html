@@ -1,0 +1,71 @@
+{% extends "package/read_base.html" %}
+
+{#
+  /dataset/<id>/package-validation: the latest package-level validation
+  report (R11) and earlier runs. Reports contain cell values, so the view
+  reaches them only through rewi_package_validation_show.
+#}
+
+{% block subtitle %}{{ _('Package validation') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  {% set run = result.validation %}
+  <h1 class="page-heading">{{ _('Package validation') }}</h1>
+  <p>
+    <span class="rewi-badge rewi-badge--validation-{{ result.status }}">{{ h.rewi_validation_state_label(dict(pkg, rewi_package_validation_status=result.status)) }}</span>
+    {% if package_type %}{{ package_type.title }}{% endif %}
+  </p>
+
+  {% if result.stale %}
+    <p class="text-muted">{{ _('The data have changed since this report; a new check is queued and runs once each file has been validated.') }}</p>
+  {% endif %}
+
+  {% if not run %}
+    <p>{{ _('This dataset has not been checked as a package yet.') }}</p>
+  {% else %}
+    <p class="text-muted">{{ _('Checked') }} {{ h.render_datetime(run.created, with_hours=True) }} &middot; {{ _('type version') }} {{ run.type_version }}</p>
+    {% set report = run.report or {} %}
+
+    {% if report.errors %}
+      <h2 class="h4">{{ _('Package problems') }}</h2>
+      <ul data-testid="package-errors">
+        {% for issue in report.errors %}
+          <li><code>{{ issue.type }}</code> {{ issue.note }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% for task in report.tasks or [] %}
+      <h2 class="h4">{{ task.role }}
+        {% if task.valid %}<span class="badge bg-success">{{ _('valid') }}</span>{% else %}<span class="badge bg-danger">{{ _('invalid') }}</span>{% endif %}
+      </h2>
+      {% if task.errors %}
+        <table class="table table-sm table-bordered">
+          <thead><tr><th>{{ _('Row') }}</th><th>{{ _('Field') }}</th><th>{{ _('Problem') }}</th></tr></thead>
+          <tbody>
+            {% for err in task.errors %}
+              <tr><td>{{ err.rowNumber or '' }}</td><td>{{ err.fieldName or '' }}</td><td><code>{{ err.type }}</code> {{ err.note or err.message }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% if task.errors_truncated %}<p class="text-muted">{{ _('Only the first problems are shown.') }}</p>{% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% if report.warnings %}
+      <h2 class="h4">{{ _('Warnings') }}</h2>
+      <ul>
+        {% for issue in report.warnings %}<li>{{ issue.note }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
+
+  {% if result.history and result.history|length > 1 %}
+    <h2 class="h4">{{ _('Earlier checks') }}</h2>
+    <ul class="list-unstyled">
+      {% for row in result.history[1:] %}
+        <li>{{ h.render_datetime(row.created, with_hours=True) }}: {{ row.status }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

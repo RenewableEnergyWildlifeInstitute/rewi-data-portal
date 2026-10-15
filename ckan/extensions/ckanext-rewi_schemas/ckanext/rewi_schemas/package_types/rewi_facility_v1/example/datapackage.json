@@ -1,0 +1,13 @@
+{
+  "name": "rewi-example-facilities",
+  "profile": "tabular-data-package",
+  "title": "Example facility register",
+  "description": "Two illustrative facilities with dated characteristics and infrastructure units; CI fixture and documentation sample.",
+  "created": "2024-01-15T00:00:00Z",
+  "licenses": [{"name": "CC-BY-4.0"}],
+  "resources": [
+    {"name": "facilities", "path": "facilities.csv", "profile": "tabular-data-resource", "format": "csv", "schema": "../schemas/facilities.json"},
+    {"name": "characteristics", "path": "characteristics.csv", "profile": "tabular-data-resource", "format": "csv", "schema": "../schemas/characteristics.json"},
+    {"name": "infrastructure", "path": "infrastructure.csv", "profile": "tabular-data-resource", "format": "csv", "schema": "../schemas/infrastructure.json"}
+  ]
+}

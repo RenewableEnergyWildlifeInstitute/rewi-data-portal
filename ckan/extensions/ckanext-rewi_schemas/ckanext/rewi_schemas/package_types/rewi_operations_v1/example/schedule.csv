@@ -1,0 +1,5 @@
+event_id,facility_code,unit_id,activity_type,start_ts,end_ts,rrule,parameters,notes
+ops-0001,WND-WY-0007,,curtailment,2023-07-15T19:00:00-06:00,2023-09-30T07:00:00-06:00,FREQ=DAILY;BYHOUR=19,"{""cut_in_speed_ms"": 5.0, ""hours"": 12}",Bat-season nightly curtailment
+ops-0002,WND-WY-0007,WND-WY-0007-T001,maintenance,2023-05-02T08:00:00-06:00,2023-05-04T17:00:00-06:00,,,Gearbox replacement
+ops-0003,SOL-TX-0042,,mowing,2023-05-20T07:00:00-05:00,2023-05-24T17:00:00-05:00,,"{""mower_height_cm"": 20}",
+ops-0004,SOL-TX-0042,SOL-TX-0042-B02,grazing,2023-10-01T00:00:00-05:00,2023-12-15T00:00:00-05:00,,"{""species"": ""sheep"", ""head"": 300}",Rotational sheep grazing

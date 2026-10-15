@@ -1,8 +1,8 @@
 {
   "scheming_version": 1,
   "dataset_type": "dataset",
-  "about": "Default dataset schema for the REWI Research Database, with ckanext-validation table-schema fields wired into the resource form",
-  "about_url": "https://github.com/rewi/ckanext-rewi_schemas",
+  "about": "REWI dataset schema: a data package of a registered type (or unvalidated files), with access tier, research project, facility links and the ckanext-validation resource fields",
+  "about_url": "https://github.com/rewi/rewi-data-portal",
   "dataset_fields": [
     {
       "field_name": "title",
@@ -23,21 +23,141 @@
       "form_placeholder": "eg. Some useful notes about the data"
     },
     {
+      "field_name": "rewi_package_type",
+      "label": "Data package type",
+      "preset": "rewi_package_type"
+    },
+    {
+      "field_name": "rewi_unvalidated_ack",
+      "label": "I understand that these files will not be validated and will not be included in the Wildlife Evidence Warehouse.",
+      "form_snippet": "rewi_checkbox.html",
+      "display_snippet": null,
+      "form_attrs": {
+        "data-rewi-show-for-type": "unvalidated"
+      },
+      "validators": "rewi_unvalidated_ack_required boolean_validator",
+      "output_validators": "boolean_validator",
+      "help_text": "Required when the type is \"Other data - not a data package\"."
+    },
+    {
+      "field_name": "research_project",
+      "label": "Research project",
+      "form_snippet": "select.html",
+      "display_snippet": "select.html",
+      "choices_helper": "rewi_project_choices",
+      "form_include_blank_choice": true,
+      "validators": "rewi_research_project_required ignore_missing unicode_safe rewi_can_link_project",
+      "help_text": "The research project these data belong to. You can link projects your organization leads or partners on, or that list you as a member."
+    },
+    {
+      "field_name": "owner_org",
+      "label": "Organization",
+      "preset": "dataset_organization",
+      "form_snippet": "rewi_organization.html"
+    },
+    {
+      "field_name": "rewi_access_tier",
+      "label": "Access",
+      "preset": "rewi_tier",
+      "default": "meta_only",
+      "validators": "scheming_required scheming_choices rewi_tier_to_private rewi_tier_license"
+    },
+    {
+      "field_name": "license_id",
+      "label": "License",
+      "form_snippet": "license.html",
+      "help_text": "Public data must use CC BY 4.0. Metadata-only data default to \"Restricted - access by owner grant\"."
+    },
+    {
+      "field_name": "rewi_allow_aggregate_use",
+      "label": "Allow these data to contribute to summary statistics and models",
+      "form_snippet": "rewi_checkbox.html",
+      "display_snippet": "rewi_bool.html",
+      "validators": "rewi_aggregate_default boolean_validator",
+      "output_validators": "boolean_validator",
+      "help_text": "Public data always contribute. For metadata-only and private data this is off unless you opt in: rows are then used only in aggregated counts (never shown individually) and to train the logged-in simulation apps."
+    },
+    {
+      "field_name": "rewi_location_precision",
+      "label": "Location precision shown to others",
+      "preset": "select",
+      "required": true,
+      "default": "county",
+      "choices": [
+        {"value": "exact", "label": "Exact (public data only)"},
+        {"value": "county", "label": "County"},
+        {"value": "state", "label": "State"}
+      ],
+      "validators": "scheming_required scheming_choices rewi_generalize_spatial",
+      "help_text": "People outside your organization see the study area generalised to this level. Exact locations are kept for your organization."
+    },
+    {
+      "field_name": "spatial",
+      "label": "Study area",
+      "form_snippet": "textarea.html",
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe",
+      "form_placeholder": "{\"type\": \"Polygon\", \"coordinates\": [...]}",
+      "help_text": "GeoJSON geometry (WGS84). Filled in automatically from validated data where the package type allows."
+    },
+    {
+      "field_name": "rewi_spatial_exact",
+      "label": "Exact study area",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "temporal_start",
+      "label": "Data collected from",
+      "preset": "date"
+    },
+    {
+      "field_name": "temporal_end",
+      "label": "Data collected to",
+      "preset": "date"
+    },
+    {
+      "field_name": "rewi_facilities",
+      "label": "Facilities",
+      "preset": "rewi_facility_codes"
+    },
+    {
+      "field_name": "rewi_taxa",
+      "label": "Taxa",
+      "preset": "multiple_text",
+      "validators": "ignore_missing scheming_multiple_text",
+      "form_placeholder": "Odocoileus virginianus",
+      "help_text": "Scientific names. Filled in from validated observations where the package type allows."
+    },
+    {
+      "field_name": "rewi_states",
+      "label": "US states",
+      "preset": "multiple_text",
+      "validators": "ignore_missing scheming_multiple_text",
+      "form_placeholder": "TX",
+      "help_text": "Two-letter state codes. Filled in from validated data where the package type allows."
+    },
+    {
       "field_name": "tag_string",
       "label": "Tags",
       "preset": "tag_string_autocomplete",
       "form_placeholder": "eg. Solar, Pollinators, Vegetation, etc."
     },
     {
-      "field_name": "license_id",
-      "label": "License",
-      "form_snippet": "license.html",
-      "help_text": "License definitions and additional information can be found at http://opendefinition.org/"
+      "field_name": "contact_name",
+      "label": "Contact name",
+      "validators": "ignore_missing unicode_safe strip_value",
+      "form_placeholder": "Jane M. Doe",
+      "help_text": "Who to ask about these data."
     },
     {
-      "field_name": "owner_org",
-      "label": "Organization",
-      "preset": "dataset_organization"
+      "field_name": "contact_email",
+      "label": "Contact email",
+      "validators": "ignore_missing unicode_safe strip_value email_validator",
+      "form_placeholder": "jane.m.doe@example.com",
+      "display_snippet": "email.html",
+      "display_email_name_field": "contact_name"
     },
     {
       "field_name": "url",
@@ -79,13 +199,42 @@
       "display_property": "dc:contributor",
       "display_snippet": "email.html",
       "display_email_name_field": "maintainer"
+    },
+    {
+      "field_name": "rewi_harvest_source",
+      "label": "Harvested from",
+      "form_snippet": null,
+      "display_snippet": "link.html",
+      "validators": "ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "rewi_package_validation_status",
+      "label": "Package validation",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "rewi_validation_status_guard ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "rewi_package_validated_at",
+      "label": "Package validated at",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "rewi_internal_only ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "rewi_warehouse_load_id",
+      "label": "Warehouse load",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "rewi_internal_only ignore_missing unicode_safe"
     }
   ],
   "resource_fields": [
     {
       "field_name": "url",
       "label": "URL",
-      "preset": "resource_url_upload"
+      "preset": "resource_url_upload",
+      "validators": "ignore_missing unicode_safe remove_whitespace rewi_require_upload_for_restricted"
     },
     {
       "field_name": "name",
@@ -105,19 +254,26 @@
     },
     {
       "field_name": "validation_template",
-      "label": "Validation template",
-      "form_snippet": "select.html",
+      "label": "Role in the data package",
+      "form_snippet": "rewi_template_select.html",
       "display_snippet": "select.html",
       "choices_helper": "rewi_validation_template_choices",
-      "validators": "ignore_missing unicode_safe scheming_choices",
-      "help_text": "Table Schema this file is checked against. Leave blank to skip validation."
+      "validators": "ignore_missing unicode_safe rewi_validation_template_valid",
+      "help_text": "Which file of the data package this is; it is checked against that file's schema. Choose \"Supplementary file\" for protocols, reports or photos, which are stored but not validated."
+    },
+    {
+      "field_name": "rewi_resource_role",
+      "label": "Role",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe"
     },
     {
       "field_name": "schema",
       "label": "Schema",
       "preset": "resource_schema",
       "form_snippet": "hidden.html",
-      "help_text": "Resolved from the validation template above; not edited directly."
+      "help_text": "Resolved from the role above; not edited directly."
     },
     {
       "field_name": "validation_options",

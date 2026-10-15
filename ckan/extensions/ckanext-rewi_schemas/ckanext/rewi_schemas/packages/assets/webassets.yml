@@ -1,0 +1,11 @@
+# rewi_schemas package-type form behaviour, registered by RewiSchemasPlugin
+# as the "rewi_packages" library and included from the form snippets in
+# templates/scheming/form_snippets/ ({% asset 'rewi_packages/rewi-packages-js' %}).
+rewi-packages-js:
+  filters: rjsmin
+  output: rewi_packages/%(version)s_rewi_packages.js
+  extra:
+    preload:
+      - base/main
+  contents:
+    - js/rewi-packages.js

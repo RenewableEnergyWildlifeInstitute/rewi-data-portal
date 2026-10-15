@@ -1,0 +1,6 @@
+{%- set value = data[field.field_name] -%}
+{%- if value is sameas true or (value is string and value|lower in ('true', 'yes', 't', 'y', '1')) -%}
+  {{ _('Yes') }}
+{%- else -%}
+  {{ _('No') }}
+{%- endif -%}

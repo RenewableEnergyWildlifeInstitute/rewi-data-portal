@@ -1,0 +1,183 @@
+# encoding: utf-8
+"""Template helpers for package types (ITemplateHelpers).
+
+``rewi_validation_template_choices`` keeps the name of the original helper
+so ``rewi_dataset.json`` and any overridden form snippet keep working; it is
+now filtered to the parent dataset's type.
+"""
+import logging
+from typing import Any, Dict, List, Optional
+
+import ckan.model as model
+from ckan.plugins import toolkit
+
+from ckanext.rewi_schemas import registry
+
+log = logging.getLogger(__name__)
+
+STATE_LABELS = {
+    'unvalidated': 'Unvalidated',
+    'pending': 'Validation pending',
+    'success': 'Valid data package',
+    'failure': 'Failed package validation',
+}
+
+
+def _view_args() -> Dict[str, Any]:
+    """Route arguments of the current request, or {} outside a request
+    (CLI, background jobs, scheming_dataset_schema_show via the API)."""
+    try:
+        return dict(toolkit.request.view_args or {})
+    except (RuntimeError, AttributeError, TypeError):
+        return {}
+
+
+def _form_dataset_type() -> Optional[str]:
+    """Package type of the dataset whose resource form is being rendered.
+
+    Read from the route (``/dataset/<id>/resource/new`` and
+    ``.../resource/<resource_id>/edit``) because scheming passes the helper
+    only the field definition. Returns None when no dataset is in context.
+    """
+    pkg_id = _view_args().get('id')
+    if not pkg_id:
+        return None
+    pkg = model.Package.get(pkg_id)
+    if pkg is None:
+        return None
+    return pkg.extras.get('rewi_package_type') or None
+
+
+def _current_template() -> Optional[str]:
+    resource_id = _view_args().get('resource_id')
+    if not resource_id:
+        return None
+    resource = model.Resource.get(resource_id)
+    if resource is None:
+        return None
+    return (resource.extras or {}).get('validation_template') or None
+
+
+def rewi_validation_template_choices(field: Dict[str, Any]) -> List[Dict]:
+    """Resource-form choices: the dataset type's roles plus supplementary.
+
+    Without a dataset in context every role of every type is returned and
+    the ``rewi-template-filter`` JS module filters client-side. A legacy
+    stem already stored on the resource being edited is kept as a choice,
+    so saving the form does not silently clear it.
+    """
+    type_key = _form_dataset_type()
+    choices = registry.template_choices(type_key)
+    current = _current_template()
+    if current and current not in {c['value'] for c in choices}:
+        try:
+            ptype, role, _text = registry.resolve_template(current)
+        except registry.UnknownTemplateError:
+            pass
+        else:
+            label = ptype.resources[role].label if ptype else role
+            choices.insert(0, {'value': current,
+                               'label': '{} (legacy)'.format(label),
+                               'package_type': ptype.key if ptype else ''})
+    # package_type rides along for the rewi_template_select form snippet
+    # (data-package-type on each option); scheming ignores extra keys.
+    return [{'value': c['value'], 'label': c['label'],
+             'package_type': c.get('package_type', '')} for c in choices]
+
+
+def rewi_form_package_type() -> Optional[str]:
+    """Package type of the dataset in the current form route, for the
+    resource form's JS filter."""
+    return _form_dataset_type()
+
+
+def rewi_package_type_choices(field: Optional[Dict[str, Any]] = None
+                              ) -> List[Dict[str, str]]:
+    """Dataset-form choices; 'Other data - not a data package' is last."""
+    return registry.type_choices()
+
+
+def rewi_package_type_show(key: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Summary of a type for templates (no schemas), or None."""
+    from ckanext.rewi_schemas.packages.actions import (
+        UNVALIDATED_SUMMARY, _summary)
+    if key == registry.UNVALIDATED:
+        return dict(UNVALIDATED_SUMMARY)
+    ptype = registry.get_type(key)
+    return _summary(ptype) if ptype else None
+
+
+def rewi_package_validation_state(pkg: Dict[str, Any]) -> Optional[str]:
+    """pending | success | failure | unvalidated, or None for datasets
+    without a package type (projects, papers, pre-registry datasets)."""
+    type_key = (pkg or {}).get('rewi_package_type')
+    if type_key == registry.UNVALIDATED:
+        return 'unvalidated'
+    if not type_key:
+        return None
+    status = pkg.get('rewi_package_validation_status')
+    return status if status in STATE_LABELS else 'pending'
+
+
+def rewi_validation_state_label(pkg: Dict[str, Any]) -> str:
+    state = rewi_package_validation_state(pkg)
+    return toolkit._(STATE_LABELS[state]) if state else ''
+
+
+def rewi_is_unvalidated(pkg: Dict[str, Any],
+                        resource: Optional[Dict[str, Any]] = None) -> bool:
+    """True when the R9 warning applies: the whole dataset is unvalidated,
+    or (with ``resource``) the file is a supplementary blob."""
+    if (pkg or {}).get('rewi_package_type') == registry.UNVALIDATED:
+        return True
+    if resource is not None:
+        return resource.get('rewi_resource_role') in registry.BLOB_ROLES
+    return False
+
+
+def rewi_resource_role_label(pkg: Dict[str, Any],
+                             resource: Dict[str, Any]) -> str:
+    role = (resource or {}).get('rewi_resource_role')
+    if not role:
+        return ''
+    if role in registry.BLOB_ROLES:
+        return toolkit._('Supplementary file') if role == \
+            registry.SUPPLEMENTARY else toolkit._('Unvalidated file')
+    ptype = registry.get_type((pkg or {}).get('rewi_package_type'))
+    if ptype and role in ptype.resources:
+        return ptype.resources[role].label
+    return role
+
+
+def rewi_package_validation_latest(package_id: Optional[str]
+                                   ) -> Optional[Dict[str, Any]]:
+    """Latest package validation run (without its report), or None.
+
+    The report itself contains cell values, so pages link to
+    ``rewi_package_validation_show`` (whose auth component access chains)
+    rather than embedding it.
+    """
+    if not package_id:
+        return None
+    from ckanext.rewi_schemas.packages import model as pv_model
+    try:
+        row = pv_model.latest(package_id)
+    except Exception:  # table missing before `ckan db upgrade -p rewi_schemas`
+        log.warning('rewi_package_validation is not readable', exc_info=True)
+        model.Session.rollback()
+        return None
+    return row.as_dict(include_report=False) if row else None
+
+
+def get_helpers():
+    return {
+        'rewi_validation_template_choices': rewi_validation_template_choices,
+        'rewi_package_type_choices': rewi_package_type_choices,
+        'rewi_package_type_show': rewi_package_type_show,
+        'rewi_package_validation_state': rewi_package_validation_state,
+        'rewi_validation_state_label': rewi_validation_state_label,
+        'rewi_is_unvalidated': rewi_is_unvalidated,
+        'rewi_resource_role_label': rewi_resource_role_label,
+        'rewi_form_package_type': rewi_form_package_type,
+        'rewi_package_validation_latest': rewi_package_validation_latest,
+    }

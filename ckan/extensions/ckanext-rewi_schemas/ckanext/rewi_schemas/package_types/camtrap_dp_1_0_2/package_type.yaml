@@ -1,0 +1,54 @@
+# Camtrap DP 1.0.2 (TDWG). Profile and table schemas are vendored byte-for-byte
+# from https://github.com/tdwg/camtrap-dp/tree/1.0.2; the sha256 below is
+# checked at load, so an edited copy is refused rather than silently used.
+key: camtrap_dp_1_0_2
+title: "Camera trap data package (Camtrap DP 1.0.2)"
+description: >-
+  Camera-trap deployments, media and observations in the TDWG Camtrap Data
+  Package 1.0.2 format, as exported by Agouti, Wildlife Insights, camtraptor
+  and Trapper.
+version: "1.0.2"
+spec: datapackage-v1
+conforms_to: https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/camtrap-dp-profile.json
+profile:
+  path: profile/camtrap-dp-profile.json
+  sha256: daea4da7d64531e17986daad30bd3852701c7326a79b1b5e49a213c5489a8652
+resources:
+  deployments:
+    schema: schemas/deployments.json
+    schema_url: https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/deployments-table-schema.json
+    title: Deployments
+    required: true
+    formats: [csv]
+  media:
+    schema: schemas/media.json
+    schema_url: https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/media-table-schema.json
+    title: Media
+    required: true
+    formats: [csv]
+  observations:
+    schema: schemas/observations.json
+    schema_url: https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/observations-table-schema.json
+    title: Observations
+    required: true
+    formats: [csv]
+supplementary_allowed: true
+package_checks: [foreign_keys, profile]
+warehouse:
+  mapping: ckanext.rewi_schemas.warehouse.mappings.camtrap_dp:load
+  targets:
+    deployments: camtrap.deployment
+    media: camtrap.media
+    observations: camtrap.observation
+facility_resolution:
+  explicit: {resource: deployments, field: deploymentGroups, pattern: "facility:(?P<code>[A-Z0-9-]+)"}
+  spatial: {resource: deployments, lat: latitude, lon: longitude}
+  spatial_match_m: 2000
+taxon_field: {resource: observations, field: scientificName}
+spatial_extent: {resource: deployments, lat: latitude, lon: longitude}
+temporal_extent: {resource: deployments, start: deploymentStart, end: deploymentEnd}
+stats:
+  coverage_points: camtrap.deployment
+  effort: effort.v_camtrap_effort
+  taxa: camtrap.observation
+sync_validation_max_bytes: 10485760

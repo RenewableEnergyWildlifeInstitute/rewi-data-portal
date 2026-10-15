@@ -1,0 +1,39 @@
+{#
+  Sidebar module: package-level validation state of a typed dataset (R11).
+
+  pkg - the dataset dict
+
+  Shows nothing for datasets without a package type (projects, papers) or
+  for unvalidated ones, which carry the warning instead. The report itself
+  (it contains cell values) is behind /dataset/<id>/package-validation,
+  whose action auth component access chains.
+#}
+{%- set state = h.rewi_package_validation_state(pkg) -%}
+{%- if state and state != 'unvalidated' -%}
+  {%- set ptype = h.rewi_package_type_show(pkg.rewi_package_type) -%}
+  {%- set latest = h.rewi_package_validation_latest(pkg.id) -%}
+  <section class="module module-narrow rewi-package-validation" data-testid="package-validation">
+    <h2 class="module-heading"><i class="fa fa-check-square"></i> {{ _('Data package') }}</h2>
+    <div class="module-content">
+      <p class="mb-1">
+        {% if ptype %}
+          <a href="{{ h.url_for('rewi_package_types.read', key=ptype.key) }}">{{ ptype.title }}</a>
+        {% else %}
+          {{ pkg.rewi_package_type }}
+        {% endif %}
+      </p>
+      <p class="mb-1">
+        <span class="rewi-badge rewi-badge--validation-{{ state }}">{{ h.rewi_validation_state_label(pkg) }}</span>
+      </p>
+      {% if latest %}
+        <p class="text-muted small mb-1">
+          {{ _('Last checked') }} {{ h.render_datetime(latest.created, with_hours=True) }}
+          {% if state == 'pending' %}({{ _('the data have changed since') }}){% endif %}
+        </p>
+        <p class="mb-0"><a href="{{ h.url_for('rewi_package_import.package_validation', id=pkg.name) }}">{{ _('Validation report') }}</a></p>
+      {% elif state == 'pending' %}
+        <p class="text-muted small mb-0">{{ _('Checked once every data file has been added and validated.') }}</p>
+      {% endif %}
+    </div>
+  </section>
+{%- endif -%}

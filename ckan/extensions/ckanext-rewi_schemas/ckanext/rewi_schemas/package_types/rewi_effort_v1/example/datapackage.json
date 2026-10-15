@@ -1,0 +1,10 @@
+{
+  "name": "rewi-example-effort",
+  "profile": "tabular-data-package",
+  "title": "Example survey effort",
+  "created": "2024-01-15T00:00:00Z",
+  "licenses": [{"name": "CC-BY-4.0"}],
+  "resources": [
+    {"name": "effort", "path": "effort.csv", "profile": "tabular-data-resource", "format": "csv", "schema": "../schemas/effort.json"}
+  ]
+}
