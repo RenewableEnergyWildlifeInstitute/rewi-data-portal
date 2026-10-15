@@ -1,0 +1,43 @@
+# Fixture registry for the rewi_apps tests: one app per audience, plus a
+# disabled one. Deliberately not in slug order, to prove the output is sorted.
+- slug: members-only
+  title: Members only
+  description: An org_member app.
+  upstream: app-members:3838
+  audience: org_member
+  db_role: wh_app
+  thumbnail: placeholder.svg
+  healthcheck: /healthz
+  docs: docs/user/members.md
+
+- slug: open-map
+  title: Open map
+  description: A public app.
+  upstream: app-open-map:8080
+  audience: public
+  db_role: none
+  thumbnail: https://example.org/open-map.png
+  healthcheck: /status/ok
+  docs: https://example.org/docs/open-map
+  icon: map
+
+- slug: registered
+  title: Registered users
+  description: A logged_in app.
+  upstream: app-registered:3838
+  audience: logged_in
+  db_role: none
+  thumbnail: missing.png
+  healthcheck: /healthz
+  docs: docs/user/index.md
+
+- slug: retired
+  title: Retired
+  description: Disabled; must not be routed, listed or authorised.
+  upstream: app-retired:3838
+  audience: public
+  db_role: none
+  thumbnail: placeholder.svg
+  healthcheck: /healthz
+  docs: docs/index.md
+  enabled: false

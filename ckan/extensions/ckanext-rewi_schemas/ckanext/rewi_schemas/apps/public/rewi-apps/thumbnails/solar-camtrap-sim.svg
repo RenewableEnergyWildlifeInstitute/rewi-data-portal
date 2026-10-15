@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Solar panels with a camera trap">
+  <rect width="640" height="360" fill="#e7eaeb"/>
+  <rect y="250" width="640" height="110" fill="#d6dbde"/>
+  <circle cx="540" cy="80" r="38" fill="#dd7527"/>
+  <g fill="#33394c">
+    <polygon points="60,250 150,170 270,170 180,250"/>
+    <polygon points="230,250 320,170 440,170 350,250"/>
+  </g>
+  <g stroke="#5c6f7c" stroke-width="2">
+    <line x1="120" y1="210" x2="230" y2="210"/>
+    <line x1="290" y1="210" x2="400" y2="210"/>
+  </g>
+  <rect x="500" y="200" width="10" height="60" fill="#425563"/>
+  <rect x="480" y="180" width="50" height="34" fill="#425563"/>
+  <circle cx="505" cy="197" r="9" fill="#f7f8f8"/>
+  <rect y="352" width="640" height="8" fill="#dd7527"/>
+</svg>

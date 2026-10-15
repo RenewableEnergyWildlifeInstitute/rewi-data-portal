@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="App">
+  <rect width="640" height="360" fill="#e7eaeb"/>
+  <g fill="#adb7bd">
+    <rect x="250" y="110" width="60" height="60"/>
+    <rect x="330" y="110" width="60" height="60"/>
+    <rect x="250" y="190" width="60" height="60"/>
+    <rect x="330" y="190" width="60" height="60" fill="#dd7527"/>
+  </g>
+  <rect y="352" width="640" height="8" fill="#dd7527"/>
+</svg>

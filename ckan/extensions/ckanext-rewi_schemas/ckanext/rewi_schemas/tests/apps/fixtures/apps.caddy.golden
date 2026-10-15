@@ -1,0 +1,83 @@
+# GENERATED FILE -- DO NOT EDIT.
+# Source: apps/registry.yaml. Regenerate with: python3 apps/tools/gen_caddy.py
+# Imported inside the site block of deploy/caddy/Caddyfile.
+# Disabled (enabled: false): retired
+
+# members-only (Members only)
+redir /apps/members-only /apps/members-only/ 308
+handle_path /apps/members-only/* {
+	route {
+		# Never trust identity headers from the client.
+		request_header -X-Rewi-*
+
+		# Unauthenticated healthcheck for uptime monitoring.
+		@health path /healthz
+		reverse_proxy @health app-members:3838
+
+		# audience: org_member -- enforced by CKAN.
+		forward_auth ckan:5000 {
+			uri /rewi/app-auth/members-only
+			copy_headers X-Rewi-User-Id X-Rewi-User-Name X-Rewi-Sysadmin
+			@unauth status 401
+			handle_response @unauth {
+				redir * /user/login?came_from=/apps/members-only/ 302
+			}
+		}
+
+		reverse_proxy app-members:3838 {
+			flush_interval -1
+			stream_close_delay 5m
+			header_up X-Forwarded-Prefix /apps/members-only
+		}
+	}
+}
+
+# open-map (Open map)
+redir /apps/open-map /apps/open-map/ 308
+handle_path /apps/open-map/* {
+	route {
+		# Never trust identity headers from the client.
+		request_header -X-Rewi-*
+
+		# Unauthenticated healthcheck for uptime monitoring.
+		@health path /status/ok
+		reverse_proxy @health app-open-map:8080
+
+		# audience: public -- no forward_auth.
+
+		reverse_proxy app-open-map:8080 {
+			flush_interval -1
+			stream_close_delay 5m
+			header_up X-Forwarded-Prefix /apps/open-map
+		}
+	}
+}
+
+# registered (Registered users)
+redir /apps/registered /apps/registered/ 308
+handle_path /apps/registered/* {
+	route {
+		# Never trust identity headers from the client.
+		request_header -X-Rewi-*
+
+		# Unauthenticated healthcheck for uptime monitoring.
+		@health path /healthz
+		reverse_proxy @health app-registered:3838
+
+		# audience: logged_in -- enforced by CKAN.
+		forward_auth ckan:5000 {
+			uri /rewi/app-auth/registered
+			copy_headers X-Rewi-User-Id X-Rewi-User-Name X-Rewi-Sysadmin
+			@unauth status 401
+			handle_response @unauth {
+				redir * /user/login?came_from=/apps/registered/ 302
+			}
+		}
+
+		reverse_proxy app-registered:3838 {
+			flush_interval -1
+			stream_close_delay 5m
+			header_up X-Forwarded-Prefix /apps/registered
+		}
+	}
+}

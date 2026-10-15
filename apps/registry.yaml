@@ -1,0 +1,56 @@
+# REWI container-app registry (R29, architecture.md section 10.4).
+#
+# One entry per app hosted at /apps/<slug>/. After editing this file run
+#     python3 apps/tools/gen_caddy.py
+# and commit apps/generated/apps.caddy with it (CI fails if they disagree).
+# The CKAN plugin rewi_apps reads this file at runtime (mounted at
+# /srv/app/apps/registry.yaml) for the /apps gallery and for the audience
+# check behind Caddy's forward_auth, and picks up edits without a restart.
+#
+# Fields (all required unless marked optional; schema:
+# ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/apps/registry.schema.json):
+#   slug         URL segment: /apps/<slug>/
+#   title        gallery card title
+#   description  gallery card text
+#   upstream     host:port of the app container on the compose "web" network
+#   audience     public | logged_in | org_member
+#   db_role      none | wh_app   (apps never read Warehouse fact tables)
+#   thumbnail    file in ckanext/rewi_schemas/apps/public/rewi-apps/thumbnails/
+#   healthcheck  path answering 200 without a session (proxied without auth)
+#   docs         docs/....md page (served under /docs/) or https URL
+#   enabled      optional, default true; false = documented but not routed
+#   icon         optional Font Awesome icon name for the card
+
+- slug: solar-camtrap-sim
+  title: Solar facility camera-trap simulator
+  description: >-
+    Explore what wildlife camera traps would be expected to detect at a solar
+    facility of a given design and vegetation management, in a chosen region
+    and landscape. Predictions come from a model trained only on public and
+    opted-in data, with species shown only where at least five studies from
+    three owners support them.
+  upstream: app-solar-sim:3838
+  audience: logged_in
+  db_role: wh_app
+  thumbnail: solar-camtrap-sim.svg
+  healthcheck: /healthz
+  docs: docs/user/simulation.md
+  icon: solar-panel
+
+# Off by default: app-spatcovext runs only under the compose profile
+# "apps-extra" (it needs ~2 GB). Set enabled: true, regenerate, and start the
+# profile together, or users would get a 502 from a route with no container.
+- slug: covariates
+  title: Spatial covariate extractor
+  description: >-
+    Upload a site boundary (KMZ, shapefile or GeoJSON) and extract landscape
+    covariates -- land cover, elevation, climate, hydrology and proximity --
+    at multiple buffer scales around it.
+  upstream: app-spatcovext:3838
+  audience: logged_in
+  db_role: none
+  thumbnail: covariates.svg
+  healthcheck: /healthz
+  docs: docs/user/covariates.md
+  icon: layer-group
+  enabled: false

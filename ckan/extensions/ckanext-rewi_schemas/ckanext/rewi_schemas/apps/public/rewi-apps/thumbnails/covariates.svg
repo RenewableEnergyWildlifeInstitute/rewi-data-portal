@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Buffer rings around a site">
+  <rect width="640" height="360" fill="#e7eaeb"/>
+  <g fill="none" stroke-width="3">
+    <circle cx="320" cy="180" r="150" stroke="#adb7bd"/>
+    <circle cx="320" cy="180" r="105" stroke="#5c6f7c"/>
+    <circle cx="320" cy="180" r="65" stroke="#425563"/>
+    <circle cx="320" cy="180" r="30" stroke="#33394c"/>
+  </g>
+  <polygon points="300,165 345,160 340,200 305,195" fill="#dd7527"/>
+  <rect y="352" width="640" height="8" fill="#dd7527"/>
+</svg>

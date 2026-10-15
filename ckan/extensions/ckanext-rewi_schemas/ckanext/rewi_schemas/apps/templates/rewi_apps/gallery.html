@@ -1,0 +1,67 @@
+{% extends "page.html" %}
+
+{#
+  /apps gallery (R29). Variables from views.gallery_view:
+    apps          cards the current user may open (insight pages first)
+    hidden_count  cards hidden from this user by audience
+    is_anonymous  whether nobody is logged in
+    login_url     login link that returns here
+  Card keys: kind (insight|container), slug, title, description, url,
+  audience, icon, thumbnail_url, docs_url.
+#}
+
+{% block subtitle %}{{ _('Apps and insights') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active"><a href="{{ h.url_for('rewi_apps.gallery') }}">{{ _('Apps') }}</a></li>
+{% endblock %}
+
+{% block secondary %}{% endblock %}
+
+{% block primary %}
+  <div class="primary col-12" role="main" data-testid="rewi-apps-gallery">
+    <article class="module">
+      <div class="module-content">
+        <h1 class="page-heading">{{ _('Apps and insights') }}</h1>
+        <p class="lead">
+          {{ _('Interactive tools built on the REWI data portal. Insight pages run inside the portal; apps open in their own workspace and may take a few seconds to start.') }}
+        </p>
+
+        {% if is_anonymous and hidden_count %}
+          <div class="alert alert-info" role="status" data-testid="rewi-apps-login-hint">
+            {% trans count=hidden_count, url=login_url %}
+              <a href="{{ url }}">Log in</a> to see {{ count }} more app available to registered users.
+            {% pluralize %}
+              <a href="{{ url }}">Log in</a> to see {{ count }} more apps available to registered users.
+            {% endtrans %}
+          </div>
+        {% endif %}
+
+        {% set insights = apps | selectattr('kind', 'equalto', 'insight') | list %}
+        {% set containers = apps | selectattr('kind', 'equalto', 'container') | list %}
+
+        {% if insights %}
+          <h2 class="h3 mt-4">{{ _('Insights') }}</h2>
+          <div class="row g-4 rewi-app-grid">
+            {% for card in insights %}
+              {% snippet 'rewi_apps/snippets/app_card.html', card=card %}
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if containers %}
+          <h2 class="h3 mt-4">{{ _('Apps') }}</h2>
+          <div class="row g-4 rewi-app-grid">
+            {% for card in containers %}
+              {% snippet 'rewi_apps/snippets/app_card.html', card=card %}
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if not apps %}
+          <p class="empty" data-testid="rewi-apps-empty">{{ _('No apps are available to you yet.') }}</p>
+        {% endif %}
+      </div>
+    </article>
+  </div>
+{% endblock %}

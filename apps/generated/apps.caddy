@@ -1,0 +1,33 @@
+# GENERATED FILE -- DO NOT EDIT.
+# Source: apps/registry.yaml. Regenerate with: python3 apps/tools/gen_caddy.py
+# Imported inside the site block of deploy/caddy/Caddyfile.
+# Disabled (enabled: false): covariates
+
+# solar-camtrap-sim (Solar facility camera-trap simulator)
+redir /apps/solar-camtrap-sim /apps/solar-camtrap-sim/ 308
+handle_path /apps/solar-camtrap-sim/* {
+	route {
+		# Never trust identity headers from the client.
+		request_header -X-Rewi-*
+
+		# Unauthenticated healthcheck for uptime monitoring.
+		@health path /healthz
+		reverse_proxy @health app-solar-sim:3838
+
+		# audience: logged_in -- enforced by CKAN.
+		forward_auth ckan:5000 {
+			uri /rewi/app-auth/solar-camtrap-sim
+			copy_headers X-Rewi-User-Id X-Rewi-User-Name X-Rewi-Sysadmin
+			@unauth status 401
+			handle_response @unauth {
+				redir * /user/login?came_from=/apps/solar-camtrap-sim/ 302
+			}
+		}
+
+		reverse_proxy app-solar-sim:3838 {
+			flush_interval -1
+			stream_close_delay 5m
+			header_up X-Forwarded-Prefix /apps/solar-camtrap-sim
+		}
+	}
+}

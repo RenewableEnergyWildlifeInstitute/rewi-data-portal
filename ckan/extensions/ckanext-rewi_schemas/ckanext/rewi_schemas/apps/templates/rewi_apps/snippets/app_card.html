@@ -1,0 +1,32 @@
+{#
+  One gallery card.
+  card: dict from gallery.container_card / gallery.insight_cards
+#}
+{% set audience_labels = {
+  'public': _('Public'),
+  'logged_in': _('Registered users'),
+  'org_member': _('Partner organizations'),
+} %}
+<div class="col-12 col-md-6 col-lg-4">
+  <div class="card h-100 rewi-app-card" data-testid="rewi-app-card" data-app-slug="{{ card.slug }}" data-app-kind="{{ card.kind }}">
+    {% if card.thumbnail_url %}
+      <a href="{{ card.url }}" tabindex="-1" aria-hidden="true">
+        <img class="card-img-top" src="{{ card.thumbnail_url }}" alt="" loading="lazy" width="640" height="360">
+      </a>
+    {% endif %}
+    <div class="card-body">
+      <h3 class="card-title h5">
+        <i class="fa fa-{{ card.icon }}" aria-hidden="true"></i>
+        <a href="{{ card.url }}" class="stretched-link">{{ card.title }}</a>
+      </h3>
+      <p class="card-text">{{ card.description }}</p>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <span class="badge bg-secondary">{{ audience_labels.get(card.audience, card.audience) }}</span>
+      {% if card.docs_url %}
+        {# position-relative lifts the link above .stretched-link #}
+        <a class="position-relative small" href="{{ card.docs_url }}">{{ _('How to use it') }}</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

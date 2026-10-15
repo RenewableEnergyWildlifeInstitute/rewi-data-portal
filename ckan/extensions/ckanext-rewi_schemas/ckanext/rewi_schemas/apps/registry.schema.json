@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://data.rewi.org/schemas/apps-registry.schema.json",
+  "title": "REWI container-app registry (apps/registry.yaml)",
+  "description": "Each entry becomes a Caddy route /apps/<slug>/ (apps/tools/gen_caddy.py), a card in the /apps gallery and an audience rule for GET /rewi/app-auth/<slug>. Several fields are interpolated into the generated Caddyfile, so their patterns are deliberately tight: no whitespace, braces, quotes or newlines can get through.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "slug",
+      "title",
+      "description",
+      "upstream",
+      "audience",
+      "db_role",
+      "thumbnail",
+      "healthcheck",
+      "docs"
+    ],
+    "properties": {
+      "slug": {
+        "description": "URL segment under /apps/. Lower-case words joined by single hyphens.",
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 63
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      },
+      "upstream": {
+        "description": "host:port of the app container on the compose 'web' network.",
+        "type": "string",
+        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*:[0-9]{1,5}$"
+      },
+      "audience": {
+        "description": "Who /rewi/app-auth/<slug> lets through.",
+        "enum": ["public", "logged_in", "org_member"]
+      },
+      "db_role": {
+        "description": "Warehouse role the app connects as. Apps never read fact rows (architecture.md section 1.4).",
+        "enum": ["none", "wh_app"]
+      },
+      "thumbnail": {
+        "description": "File name under ckanext/rewi_schemas/apps/public/rewi-apps/thumbnails/, or an absolute https URL.",
+        "type": "string",
+        "pattern": "^([A-Za-z0-9][A-Za-z0-9._-]*\\.(png|jpg|jpeg|svg|webp)|https://\\S+)$"
+      },
+      "healthcheck": {
+        "description": "Path, relative to the app root, that answers 200 without authentication.",
+        "type": "string",
+        "pattern": "^/[A-Za-z0-9._~/-]*$"
+      },
+      "docs": {
+        "description": "Repo-relative MkDocs page (docs/....md), served under /docs/, or an absolute https URL.",
+        "type": "string",
+        "pattern": "^(docs/[A-Za-z0-9._/-]+\\.md|https://\\S+)$"
+      },
+      "enabled": {
+        "description": "False keeps the entry documented but unrouted, hidden from the gallery, and 404 at /rewi/app-auth/<slug>. Defaults to true.",
+        "type": "boolean"
+      },
+      "icon": {
+        "description": "Optional Font Awesome icon name for the gallery card (CKAN 2.11 ships Font Awesome 6).",
+        "type": "string",
+        "pattern": "^[a-z0-9-]+$"
+      }
+    }
+  }
+}
