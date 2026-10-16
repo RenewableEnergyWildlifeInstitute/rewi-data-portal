@@ -1,0 +1,51 @@
+Package: rewicov
+Type: Package
+Title: Spatial Covariates for REWI Sites and the Solar Camera-Trap Simulation
+Version: 1.0.0
+Authors@R: c(
+    person("Andrew", "Wilk", email = "awilk@rewi.org", role = c("aut", "cre")),
+    person("Renewable Energy Wildlife Institute", role = c("cph", "fnd")))
+Description: Extracts landscape covariates (land cover, terrain, hydrography,
+    climate, regions, proximity) at multiple buffer scales around sites, from
+    public US and Canadian web services. Formerly the spatCovExt Shiny app; now
+    a package shared by that app (inst/app), the R25 solar camera-trap
+    simulation app, and the r-batch jobs that refresh covariates and fit the
+    simulation model.
+License: file LICENSE
+Encoding: UTF-8
+Depends:
+    R (>= 4.3.0)
+Imports:
+    curl,
+    digest,
+    dplyr,
+    httr,
+    jsonlite,
+    landscapemetrics,
+    raster,
+    readxl,
+    rlang,
+    rnaturalearth,
+    rnaturalearthdata,
+    sf,
+    stats,
+    terra,
+    terrainr,
+    tidyr,
+    tools,
+    units,
+    utils
+Suggests:
+    bslib,
+    DBI,
+    glmmTMB,
+    leaflet,
+    leaflet.extras,
+    RPostgres,
+    shiny,
+    shinytest2,
+    testthat (>= 3.1.7),
+    withr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3

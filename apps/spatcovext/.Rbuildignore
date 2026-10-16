@@ -1,0 +1,12 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^renv$
+^renv\.lock$
+^\.Rprofile$
+^\.claude$
+^CLAUDE\.md$
+^README\.txt$
+^Dockerfile$
+^\.dockerignore$
+^data$
+^dev$

@@ -1,0 +1,13 @@
+# Keep the build context small and free of machine-local state.
+.Rproj.user
+.Rhistory
+.RData
+.claude
+renv/library
+renv/staging
+renv/local
+renv/sandbox
+renv/cache
+# Large local rasters and the NWTD dataset are not needed in the image.
+data/cec
+data/nwtd

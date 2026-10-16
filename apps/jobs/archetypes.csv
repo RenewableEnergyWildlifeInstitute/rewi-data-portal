@@ -1,0 +1,19 @@
+# Landscape archetypes offered by the solar camera-trap simulator when a user
+# picks "Use a landscape archetype" instead of computing their own site.
+# covariates_refresh.R computes each one (point buffered to footprint_ha, then
+# 400/1600/3000/12000 m) and stores it in covariates.site_covariate under
+# `archetype`. Names are shown to users; renaming one computes it afresh.
+# Coordinates are representative, not facility locations.
+archetype,lon,lat,footprint_ha,description
+Central Valley cropland (CA),-119.79,36.43,40,Irrigated row crops and orchards
+Mojave desert scrub (NV),-115.03,36.36,40,Creosote bush scrub
+Southern High Plains cropland (TX),-101.85,33.58,40,Dryland cotton and grassland
+Blackland Prairie pasture (TX),-96.85,31.55,40,Pasture and hay with remnant prairie
+Corn Belt cropland (IL),-88.96,40.18,40,Corn and soybean
+Upper Midwest farm and woodlot (MN),-93.97,44.28,40,Cropland with woodlots and wetlands
+Southeastern pine plantation (GA),-83.55,32.28,40,Planted pine and pasture
+Piedmont pasture and forest (NC),-79.65,35.80,40,Mixed pasture and hardwood forest
+Mid-Atlantic cropland and forest (VA),-77.20,37.05,40,Cropland edged by deciduous forest
+Northeastern mixed forest (NY),-74.95,42.75,40,Deciduous forest and old fields
+Colorado Plateau shrubland (AZ),-111.10,34.95,40,Juniper and grassland
+Great Basin sagebrush (ID),-114.40,42.65,40,Sagebrush steppe
