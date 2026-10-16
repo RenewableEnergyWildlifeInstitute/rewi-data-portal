@@ -168,6 +168,20 @@ class TestMarkdown:
                 crosswalk._cell(row.rewi_field))) for line in table), \
                 row.rewi_field
 
+    def test_handled_by(self, cw):
+        lines = crosswalk.render_markdown(cw).splitlines()
+
+        def line(field):
+            (found,) = [x for x in lines if x.startswith('| `{}` |'.format(
+                crosswalk._cell(field)))]
+            return found
+
+        assert '| `rewi_dcat:access_tier` |' in line('rewi_access_tier')
+        assert '| `dcat_us_3` |' in line('title')
+        assert '| never published |' in line(
+            'rewi_spatial_exact / rewi_allow_aggregate_use / '
+            'rewi_location_precision')
+
     def test_cells_are_single_line_and_escaped(self):
         assert crosswalk._cell('a |\n b') == 'a \\| b'
 

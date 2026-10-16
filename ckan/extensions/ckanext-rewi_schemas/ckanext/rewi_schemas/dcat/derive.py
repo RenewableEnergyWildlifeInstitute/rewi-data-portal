@@ -240,7 +240,7 @@ def taxa_from_keywords(keywords: Iterable[Optional[str]]) -> List[str]:
     return found
 
 
-# -- identifiers ----------------------------------------------------------------
+# -- identifiers --------------------------------------------------------------
 
 _DOI_RE = re.compile(r'(10\.\d{4,9}/[^\s"<>]+)', re.IGNORECASE)
 

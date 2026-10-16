@@ -2,7 +2,7 @@
 """rewi_crosswalk_show, rewi_external_identifier_upsert and add-source."""
 import pytest
 
-from .conftest import BASE_URI, ckan_markers
+from .conftest import BASE_URI, ckan_markers, site_user_context
 
 pytestmark = ckan_markers()
 
@@ -11,7 +11,10 @@ HARVEST_SOURCE = 'https://data.example-survey.gov/data.json'
 
 @pytest.fixture
 def harvested(make_dataset):
-    """A record as the harvester leaves it (prepare() + package_create)."""
+    """A record as the harvester leaves it (prepare() + package_create,
+    with the import flag the chained action sets)."""
+    from ckanext.rewi_schemas.dcat.validators import HARVEST_CONTEXT_FLAG
+
     def factory(**extras):
         data = {
             'rewi_package_type': 'unvalidated',
@@ -20,7 +23,8 @@ def harvested(make_dataset):
             'license_id': 'cc-zero',
             'extras': [{'key': k, 'value': v} for k, v in extras.items()],
         }
-        return make_dataset(**data)
+        return make_dataset(
+            context=site_user_context(**{HARVEST_CONTEXT_FLAG: True}), **data)
     return factory
 
 

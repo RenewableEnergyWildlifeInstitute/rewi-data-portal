@@ -6,13 +6,18 @@ same profiles must give the same value for each field the crosswalk marks
 as round-trippable. This is what lets one REWI portal harvest another (or a
 test instance harvest production) without losing the REWI fields.
 """
+import io
+
 import pytest
+from werkzeug.datastructures import FileStorage
 
 from ckanext.rewi_schemas.dcat import crosswalk
 
-from .conftest import ckan_markers
+from .conftest import BASE_URI, ckan_markers
 
 pytestmark = ckan_markers()
+
+BASE_URI_CATALOG = BASE_URI + '/catalog.ttl'
 
 
 def normalise(field, value):
@@ -99,3 +104,107 @@ def test_rows_not_round_tripped_are_documented():
     for row in crosswalk.get().rows:
         if not row.roundtrip:
             assert len(row.notes) > 10, row.rewi_field
+
+
+class TestHarvestOwnCatalog:
+    """Export -> harvest -> diff (architecture.md section 9): the portal's
+    /catalog.ttl harvested by the real RDF harvester into another
+    organization gives records equal to the originals on every field a
+    harvested record keeps, and the crosswalk links each copy back."""
+
+    #: Fields a harvested copy keeps. The tier, package type, validation
+    #: status and licence rule are reset by the harvest contract (public,
+    #: unvalidated, source licence kept) and are asserted separately.
+    KEPT = ('title', 'notes', 'rewi_taxa', 'rewi_states', 'temporal_start',
+            'temporal_end', 'contact_name', 'contact_email', 'license_id')
+
+    @pytest.fixture
+    def originals(self, make_dataset, sysadmin):
+        from ckan.tests import helpers
+        first = make_dataset(
+            title='Solar fence crossings',
+            notes='Camera traps on fence gaps.',
+            rewi_taxa=['Antilocapra americana'], rewi_states=['TX'],
+            temporal_start='2021-03-01', temporal_end='2022-02-28',
+            contact_name='Field Lead', contact_email='lead@example.org')
+        second = make_dataset(
+            tier='meta_only', title='Bat carcass searches',
+            notes='Searches under turbines.',
+            rewi_taxa=['Lasiurus cinereus'], rewi_states=['WA', 'OR'])
+        # An uploaded file: links on gated tiers are refused in production
+        # (rewi_access, E13).
+        helpers.call_action(
+            'resource_create', context={'user': sysadmin['name']},
+            package_id=second['id'], url='carcasses.csv',
+            name='Carcasses', format='CSV',
+            upload=FileStorage(io.BytesIO(b'turbine,count\nT1,2\n'),
+                               'carcasses.csv'))
+        return [helpers.call_action('package_show', id=p['id'])
+                for p in (first, second)]
+
+    @pytest.fixture
+    def copies(self, app, originals, monkeypatch, sysadmin):
+        from ckan.tests import factories
+        from ckanext.dcat.harvesters import DCATRDFHarvester
+        from ckanext.dcat.harvesters.base import DCATHarvester
+        from ckanext.harvest.tests.factories import (HarvestJobObj,
+                                                     HarvestSourceObj)
+        from ckanext.harvest.tests.lib import run_harvest_job
+        from ckanext.rewi_schemas.dcat import lineage
+
+        catalog = app.get('/catalog.ttl')
+        assert catalog.status_code == 200
+        monkeypatch.setattr(
+            DCATHarvester, '_get_content_and_type',
+            lambda self, url, job, page=1, content_type=None:
+            (catalog.body, 'turtle'))
+        monkeypatch.setattr(lineage, 'replace_identifiers',
+                            lambda pid, rows, schemes=None, engine=None:
+                            len(rows))
+        harvest_org = factories.Organization()
+        source = HarvestSourceObj(url=BASE_URI_CATALOG,
+                                  source_type='dcat_rdf',
+                                  owner_org=harvest_org['id'])
+        results = run_harvest_job(HarvestJobObj(source=source, run=False),
+                                  DCATRDFHarvester())
+        out = {}
+        for guid, result in results.items():
+            assert result['state'] == 'COMPLETE', (guid, result['errors'])
+            dataset = result['dataset']
+            assert dataset['owner_org'] == harvest_org['id']
+            out[dataset['title']] = dataset
+        return out
+
+    def test_kept_fields_survive(self, originals, copies):
+        for original in originals:
+            copy = copies[original['title']]
+            assert copy['id'] != original['id']
+            compared = assert_round_trip(original, copy, self.KEPT)
+            assert {'title', 'notes', 'rewi_taxa', 'rewi_states'} <= \
+                set(compared)
+
+    def test_copies_follow_the_harvest_contract(self, originals, copies):
+        for original in originals:
+            copy = copies[original['title']]
+            assert copy['rewi_package_type'] == 'unvalidated'
+            assert copy['rewi_package_validation_status'] == 'unvalidated'
+            assert copy['rewi_access_tier'] == 'public'
+            assert copy['rewi_harvest_source'] == BASE_URI_CATALOG
+            assert not copy.get('rewi_unvalidated_ack')
+
+    def test_restricted_files_are_not_copied(self, originals, copies):
+        """Only metadata travels: the meta-only original's distributions
+        point at its request page, never at a file."""
+        meta = copies['Bat carcass searches']
+        (resource,) = meta['resources']
+        assert resource['url'] == '{}/dataset/{}/request-access'.format(
+            BASE_URI, originals[1]['id'])
+        assert '/download/' not in str(meta['resources'])
+
+    def test_crosswalk_links_copy_and_original(self, originals, copies):
+        from ckan.tests import helpers
+        for original in originals:
+            copy = copies[original['title']]
+            result = helpers.call_action('rewi_crosswalk_show',
+                                         package_id=copy['id'])
+            assert original['id'] in [m['id'] for m in result['matches']]

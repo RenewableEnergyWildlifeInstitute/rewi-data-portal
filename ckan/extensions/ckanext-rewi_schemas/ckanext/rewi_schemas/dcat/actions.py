@@ -6,10 +6,12 @@
   only; the harvester calls it internally).
 - ``rewi_crosswalk_show``: local datasets and papers that share a DOI or
   identifier with a record (anyone who may see the record).
-- chained ``package_create`` / ``package_update``: prepares records from
+- chained ``package_create`` / ``package_update``: mark harvest imports
+  for validators.rewi_harvest_source_guard and prepare records from
   harvesters that have no IDCATRDFHarvester hooks, i.e. the DCAT-US
   ``data.json`` harvester (``dcat_json``). The RDF harvester is prepared by
-  the hooks in plugin.py.
+  the hooks in plugin.py. package_update also keeps a harvested record's
+  ``rewi_harvest_source`` when an edit leaves it out.
 """
 import json
 import logging
@@ -18,7 +20,8 @@ from typing import Any, Dict, List, Optional
 import ckan.plugins.toolkit as tk
 from ckan import model
 
-from ckanext.rewi_schemas.dcat import crosswalk, derive, harvest, lineage
+from ckanext.rewi_schemas.dcat import (crosswalk, derive, harvest, lineage,
+                                       validators)
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +35,7 @@ RDF_HARVESTER = 'dcat_rdf'
 JSON_HARVESTER = 'dcat_json'
 
 
-# -- configuration -------------------------------------------------------------------
+# -- configuration ------------------------------------------------------------
 
 def location_precision() -> str:
     return tk.config.get('rewi.dcat.harvest.location_precision') or \
@@ -67,7 +70,7 @@ def license_resolver():
     return lambda value: crosswalk.license_id_for(value, register, cw)
 
 
-# -- harvest support --------------------------------------------------------------------
+# -- harvest support ----------------------------------------------------------
 
 def current_harvest_object(package_id: Optional[str]):
     """The current HarvestObject that is importing ``package_id``, or None.
@@ -144,8 +147,14 @@ def _datajson_record(harvest_object) -> Optional[Dict[str, Any]]:
 
 
 def _harvest_prepare(context, data_dict):
-    """Prepare ``data_dict`` when it is a harvest import from a source
-    without RDF hooks. Returns (harvest_object, source_type) or (None, None).
+    """Recognise a harvest import and prepare it if no RDF hook did.
+
+    Every harvest import is marked with ``context['rewi_harvest_import']``,
+    which lets validators.rewi_harvest_source_guard accept the
+    ``rewi_harvest_source`` the import carries. Records from sources without
+    RDF hooks (``data.json``) are also prepared here. Returns
+    (harvest_object, source_type) when this function prepared the record,
+    else (None, None).
     """
     if (not context.get('ignore_auth') or context.get('rewi_internal')
             or not isinstance(data_dict, dict)):
@@ -155,6 +164,9 @@ def _harvest_prepare(context, data_dict):
     harvest_object = current_harvest_object(data_dict.get('id'))
     if harvest_object is None:
         return None, None
+    # Trustworthy: ignore_auth cannot come from a request, and the
+    # HarvestObject pointing at this id was written by the harvester.
+    context[validators.HARVEST_CONTEXT_FLAG] = True
     source = harvest_object.source
     source_type = source.type if source is not None else None
     if source_type == RDF_HARVESTER:
@@ -188,6 +200,7 @@ def package_create(original_action, context, data_dict):
 
 @tk.chained_action
 def package_update(original_action, context, data_dict):
+    validators.keep_harvest_source(data_dict)
     harvest_object, source_type = _harvest_prepare(context, data_dict)
     result = original_action(context, data_dict)
     if harvest_object is not None:
@@ -195,7 +208,7 @@ def package_update(original_action, context, data_dict):
     return result
 
 
-# -- rewi_external_identifier_upsert ------------------------------------------------------
+# -- rewi_external_identifier_upsert ------------------------------------------
 
 def rewi_external_identifier_upsert(context, data_dict):
     """Replace a record's external identifiers in the Warehouse.
@@ -244,7 +257,7 @@ def rewi_external_identifier_upsert(context, data_dict):
     return {'package_id': pkg.id, 'status': 'written', 'written': written}
 
 
-# -- rewi_crosswalk_show ---------------------------------------------------------------------
+# -- rewi_crosswalk_show ------------------------------------------------------
 
 def _doi_variants(doi: str) -> List[str]:
     """Spellings a DOI is stored under in package_extra values."""

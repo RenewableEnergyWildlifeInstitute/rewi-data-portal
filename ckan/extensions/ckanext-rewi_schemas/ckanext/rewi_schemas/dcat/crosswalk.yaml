@@ -14,10 +14,14 @@
 #   dcat_us_3    what the serialisation carries for DCAT-US 3 consumers
 #   dcat_ap_3    the DCAT-AP 3 equivalent
 #   schema_org   the schema.org equivalent (documentation only: the embedded
-#                JSON-LD comes from ckanext-dcat's `schemaorg` profile)
+#                JSON-LD comes from ckanext-dcat's `schemaorg` profile, which
+#                emits only core CKAN fields; REWI-only terms are marked
+#                "not in the page JSON-LD")
 #   notes        caveats, in prose
 #   handler      RewiDCATProfile method pair _export_<handler>/_parse_<handler>;
 #                null = handled by ckanext-dcat's dcat_us_3 profile
+#   handled_by   free text for the "Handled by" column of a row without a
+#                handler that dcat_us_3 does not handle either
 #   predicate    CURIE the handler writes (prefixes below)
 #   applies_to   dataset types the handler runs for (default: all)
 #   roundtrip    true = export->parse must give back the same value
@@ -68,7 +72,7 @@ rows:
       (no pod:accessLevel, no dcat-us:accessRestriction), so dct:accessRights
       is the only access statement emitted.
     dcat_ap_3: dct:accessRights <…/access-right/PUBLIC> or <…/access-right/RESTRICTED>
-    schema_org: schema:isAccessibleForFree (true only for public)
+    schema_org: schema:isAccessibleForFree (true only for public) (not in the page JSON-LD)
     notes: >-
       Private datasets are never serialised: they are absent from the
       catalog (package_search without include_private), /dataset/<id>.ttl
@@ -82,7 +86,7 @@ rows:
     roundtrip: true
     dcat_us_3: dct:conformsTo <manifest conforms_to>
     dcat_ap_3: dct:conformsTo <manifest conforms_to> (a dct:Standard)
-    schema_org: schema:conformsTo (schema:usageInfo for older consumers)
+    schema_org: schema:conformsTo (schema:usageInfo for older consumers) (not in the page JSON-LD)
     notes: >-
       The URI is the package type's `conforms_to` from package_type.yaml
       (for Camtrap DP 1.0.2 the TDWG profile URL). Types without one point
@@ -99,7 +103,7 @@ rows:
       project: '{base}/project/{name}'
     dcat_us_3: dct:isPartOf <base/project/<name>>
     dcat_ap_3: dct:isPartOf <base/project/<name>>
-    schema_org: schema:isPartOf (a schema:ResearchProject)
+    schema_org: schema:isPartOf (a schema:ResearchProject) (not in the page JSON-LD)
     notes: >-
       Parsing accepts only project URIs under this portal's base URI and
       resolves the name back to the project id; links to another portal's
@@ -112,7 +116,7 @@ rows:
     roundtrip: false
     dcat_us_3: rdf:type dcat:Dataset, schema:ScholarlyArticle
     dcat_ap_3: rdf:type dcat:Dataset, schema:ScholarlyArticle
-    schema_org: '@type ScholarlyArticle'
+    schema_org: '@type ScholarlyArticle (not in the page JSON-LD)'
     notes: >-
       Papers (metadata-only, always public) are catalogued alongside the
       datasets they cite so a harvester sees the literature too.
@@ -126,7 +130,7 @@ rows:
     applies_to: [dataset, paper]
     dcat_us_3: dct:isReferencedBy <paper> on each related dataset
     dcat_ap_3: dct:isReferencedBy <paper>; the paper carries dct:references <dataset>
-    schema_org: schema:citation (on the dataset)
+    schema_org: schema:citation (on the dataset) (not in the page JSON-LD)
     notes: >-
       Emitted both from the paper (dct:references plus the inverse triple on
       each related dataset) and from the dataset (dct:isReferencedBy for
@@ -138,7 +142,7 @@ rows:
     roundtrip: true
     dcat_us_3: adms:identifier <https://doi.org/<doi>> (adms:Identifier, skos:notation)
     dcat_ap_3: adms:identifier <https://doi.org/<doi>> (adms:Identifier, skos:notation)
-    schema_org: schema:identifier (PropertyValue propertyID "DOI")
+    schema_org: schema:identifier (PropertyValue propertyID "DOI") (not in the page JSON-LD)
     notes: >-
       DOIs are stored lower-case (they are case-insensitive). Parsing also
       finds a DOI in dct:identifier or a literal adms:identifier, and writes
@@ -150,7 +154,7 @@ rows:
     roundtrip: true
     dcat_us_3: dct:spatial [a dct:Location; skos:notation "TX"; dct:identifier "48"; locn:geographicName "Texas"]
     dcat_ap_3: dct:spatial [a dct:Location; skos:notation; dct:identifier (FIPS); locn:geographicName]
-    schema_org: schema:spatialCoverage (schema:State)
+    schema_org: schema:spatialCoverage (schema:State) (not in the page JSON-LD)
     notes: >-
       Two-letter USPS codes. When harvesting, after_parsing derives states
       from dct:spatial text, ISO 3166-2 codes, FIPS codes and census.gov
@@ -185,7 +189,7 @@ rows:
     roundtrip: true
     dcat_us_3: dcat:keyword "<scientific name>", plus dct:subject [a dwc:Taxon; dwc:scientificName]
     dcat_ap_3: dcat:keyword, plus dct:subject [a dwc:Taxon; dwc:scientificName]
-    schema_org: schema:keywords / schema:about (schema:Taxon)
+    schema_org: schema:keywords / schema:about (schema:Taxon) (not in the page JSON-LD)
     notes: >-
       The dct:subject node lets a parser tell taxa from ordinary keywords;
       parsed taxa are removed from tags. When harvesting other catalogs,
@@ -213,7 +217,10 @@ rows:
       default: '{base}/dataset/{id}'
     dcat_us_3: dcat:accessURL <request page>; no dcat:downloadURL
     dcat_ap_3: dcat:accessURL <request page>; no dcat:downloadURL
-    schema_org: schema:distribution without contentUrl
+    schema_org: >-
+      schema:distribution / schema:contentUrl. The page JSON-LD carries the
+      gated /download URL (rewi_access rewrites resource URLs, E4), so the
+      file still needs a login or a grant.
     notes: >-
       META-ONLY files are requested from the owner (R21), so every
       distribution points at /dataset/<id>/request-access. Public
@@ -269,6 +276,7 @@ rows:
 
   - rewi_field: rewi_harvest_source
     handler: null
+    handled_by: rewi_dcat harvest hooks (set, never published)
     roundtrip: false
     dcat_us_3: (not emitted; the record keeps its source dct:identifier and URI)
     dcat_ap_3: (not emitted)
@@ -331,6 +339,7 @@ rows:
 
   - rewi_field: rewi_facilities
     handler: null
+    handled_by: not published
     roundtrip: false
     dcat_us_3: (not emitted in v1)
     dcat_ap_3: (not emitted in v1)
@@ -341,6 +350,7 @@ rows:
 
   - rewi_field: rewi_spatial_exact / rewi_allow_aggregate_use / rewi_location_precision
     handler: null
+    handled_by: never published
     roundtrip: false
     dcat_us_3: (never emitted)
     dcat_ap_3: (never emitted)

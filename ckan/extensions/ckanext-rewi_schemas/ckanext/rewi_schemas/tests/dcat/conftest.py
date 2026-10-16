@@ -47,10 +47,32 @@ def _schema_fixture():
     return module
 
 
+#: This component's validator on rewi_harvest_source, and where it goes.
+GUARD = 'rewi_harvest_source_guard'
+
+
+def dataset_schema():
+    """packages' test copy of rewi_dataset.json, with
+    rewi_harvest_source_guard first on rewi_harvest_source (added here when
+    the real schema does not carry it yet, so the guard is always tested)."""
+    schema = _schema_fixture().build_schema()
+    for field in schema['dataset_fields']:
+        if field['field_name'] == 'rewi_harvest_source':
+            names = (field.get('validators') or
+                     'ignore_missing unicode_safe').split()
+            if GUARD not in names:
+                names.insert(0, GUARD)
+            field['validators'] = ' '.join(names)
+    return schema
+
+
 def scheming_config():
-    schemas, presets = _schema_fixture().scheming_config()
-    schemas += ' ckanext.rewi_schemas:{} ckanext.rewi_schemas:{}'.format(
-        fixture_path('project_schema.json'), fixture_path('paper_schema.json'))
+    fixture = _schema_fixture()
+    _ignored, presets = fixture.scheming_config()
+    schema_path = fixture._write(dataset_schema(), 'rewi_dataset_dcat.json')
+    schemas = ' '.join('ckanext.rewi_schemas:' + path for path in (
+        schema_path, fixture_path('project_schema.json'),
+        fixture_path('paper_schema.json')))
     return schemas, presets
 
 
@@ -86,6 +108,17 @@ def dcat_db(clean_db, migrate_db_for):
     registry.load_registry(extra_paths=[], include_plugins=False)
 
 
+def site_user_context(**flags):
+    """The context harvest imports and the REWI pipeline run with: the
+    site user plus their flags (``rewi_harvest_import``, ``rewi_internal``).
+    """
+    import ckan.plugins.toolkit as tk
+    site_user = tk.get_action('get_site_user')({'ignore_auth': True}, {})
+    context = {'user': site_user['name'], 'ignore_auth': True}
+    context.update(flags)
+    return context
+
+
 @pytest.fixture
 def no_validation_jobs(monkeypatch):
     """Package validation is not what these tests are about: record the
@@ -115,10 +148,11 @@ def org():
 
 @pytest.fixture
 def make_dataset(org):
-    """package_create of a REWI dataset (default: public Camtrap)."""
+    """package_create of a REWI dataset (default: public Camtrap).
+    ``context`` is passed to the action (default: helpers' ignore_auth)."""
     from ckan.tests import helpers
 
-    def factory(**kwargs):
+    def factory(context=None, **kwargs):
         tier = kwargs.pop('tier', 'public')
         data = {
             'name': 'ds-{}'.format(os.urandom(4).hex()),
@@ -136,7 +170,7 @@ def make_dataset(org):
         data.update(kwargs)
         if data['rewi_package_type'] == 'unvalidated':
             data.setdefault('rewi_unvalidated_ack', 'true')
-        return helpers.call_action('package_create', **data)
+        return helpers.call_action('package_create', context=context, **data)
 
     return factory
 

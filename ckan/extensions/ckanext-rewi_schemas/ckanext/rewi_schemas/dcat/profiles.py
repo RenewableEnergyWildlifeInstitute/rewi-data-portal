@@ -176,7 +176,7 @@ class RewiDCATProfile(RDFProfile):
             self.g.remove((node, None, None))
         self.g.remove((None, None, dataset_ref))
 
-    # -- RDFProfile entry points -----------------------------------------------
+    # -- RDFProfile entry points ----------------------------------------------
 
     def graph_from_dataset(self, dataset_dict, dataset_ref):
         if is_private(dataset_dict):
@@ -202,7 +202,7 @@ class RewiDCATProfile(RDFProfile):
         for prefix, iri in self.cw.prefixes.items():
             self.g.bind(prefix, Namespace(iri))
 
-    # -- access tier -----------------------------------------------------------
+    # -- access tier ----------------------------------------------------------
 
     def _export_access_tier(self, row, dataset_dict, dataset_ref):
         tier = get_value(dataset_dict, 'rewi_access_tier')
@@ -240,7 +240,7 @@ class RewiDCATProfile(RDFProfile):
                 pop_value(dataset_dict, 'access_rights')
                 return
 
-    # -- package type -> dct:conformsTo -----------------------------------------
+    # -- package type -> dct:conformsTo ---------------------------------------
 
     def _standard_uri(self, type_key) -> Optional[str]:
         from ckanext.rewi_schemas import registry
@@ -281,7 +281,7 @@ class RewiDCATProfile(RDFProfile):
                                         [str(node)])
                 return
 
-    # -- research project -> dct:isPartOf ---------------------------------------
+    # -- research project -> dct:isPartOf -------------------------------------
 
     def _export_research_project(self, row, dataset_dict, dataset_ref):
         name = lookups.project_name(get_value(dataset_dict, 'research_project'))
@@ -306,7 +306,7 @@ class RewiDCATProfile(RDFProfile):
                 self._set(dataset_dict, 'research_project', project_id)
                 return
 
-    # -- papers --------------------------------------------------------------------
+    # -- papers ---------------------------------------------------------------
 
     def _export_paper_type(self, row, dataset_dict, dataset_ref):
         self.g.add((dataset_ref, RDF.type, self._p(row)))
@@ -358,7 +358,7 @@ class RewiDCATProfile(RDFProfile):
         if ids:
             self._set_list(dataset_dict, 'related_datasets', sorted(ids))
 
-    # -- DOI -> adms:identifier ------------------------------------------------------
+    # -- DOI -> adms:identifier -----------------------------------------------
 
     def _export_doi(self, row, dataset_dict, dataset_ref):
         doi = derive.doi_in(get_value(dataset_dict, 'doi'))
@@ -394,7 +394,7 @@ class RewiDCATProfile(RDFProfile):
         # ids) in alternate_identifier; the DOI field now carries them.
         self._drop_extra_values(dataset_dict, 'alternate_identifier', consumed)
 
-    # -- states -> dct:spatial --------------------------------------------------------
+    # -- states -> dct:spatial ------------------------------------------------
 
     def _state_node(self, state) -> BNode:
         node = BNode()
@@ -434,7 +434,7 @@ class RewiDCATProfile(RDFProfile):
         if codes:
             self._set_list(dataset_dict, 'rewi_states', codes)
 
-    # -- taxa -> dcat:keyword + dct:subject ---------------------------------------------
+    # -- taxa -> dcat:keyword + dct:subject -----------------------------------
 
     def existing_taxa(self, dataset_ref, subject_predicate) -> List[str]:
         names = []
@@ -482,7 +482,7 @@ class RewiDCATProfile(RDFProfile):
                 t for t in dataset_dict['tags']
                 if (t.get('name') if isinstance(t, dict) else t) not in names]
 
-    # -- validation status -> dqv:hasQualityAnnotation ------------------------------------
+    # -- validation status -> dqv:hasQualityAnnotation ------------------------
 
     def _export_validation_status(self, row, dataset_dict, dataset_ref):
         status = get_value(dataset_dict, 'rewi_package_validation_status')
@@ -512,7 +512,7 @@ class RewiDCATProfile(RDFProfile):
                                   'rewi_package_validation_status', str(value))
                         return
 
-    # -- restricted distributions ---------------------------------------------------------
+    # -- restricted distributions ---------------------------------------------
 
     def _export_restricted_distribution(self, row, dataset_dict, dataset_ref):
         tier = get_value(dataset_dict, 'rewi_access_tier')
@@ -537,7 +537,7 @@ class RewiDCATProfile(RDFProfile):
         """Nothing to read back: a harvested distribution keeps whichever
         URL dcat_us_3 found (downloadURL, else accessURL)."""
 
-    # -- licence -----------------------------------------------------------------------
+    # -- licence --------------------------------------------------------------
 
     def _license_node(self, dataset_dict):
         url = (dataset_dict.get('license_url') or '').strip()

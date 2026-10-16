@@ -16,6 +16,8 @@ Implements architecture.md section 9 together with the RDF profile
   ``lineage.external_identifier``.
 - **Crosswalk.** ``rewi_crosswalk_show`` and ``ckan rewi-dcat
   crosswalk-doc``.
+- **Guard.** Validator ``rewi_harvest_source_guard``: only harvest imports,
+  the pipeline and sysadmins may set ``rewi_harvest_source``.
 """
 import logging
 
@@ -23,7 +25,8 @@ import ckan.plugins as plugins
 
 from ckanext.dcat.interfaces import IDCATRDFHarvester, IDCATURIGenerator
 
-from ckanext.rewi_schemas.dcat import actions, auth, cli, crosswalk, harvest
+from ckanext.rewi_schemas.dcat import (actions, auth, cli, crosswalk, harvest,
+                                       validators)
 from ckanext.rewi_schemas.dcat.lookups import PAPER_TYPE, PROJECT_TYPE
 
 log = logging.getLogger(__name__)
@@ -34,6 +37,7 @@ class RewiDcatPlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IActions)
     plugins.implements(plugins.IAuthFunctions)
     plugins.implements(plugins.IClick)
+    plugins.implements(plugins.IValidators)
     plugins.implements(IDCATRDFHarvester, inherit=True)
     plugins.implements(IDCATURIGenerator, inherit=True)
 
@@ -73,6 +77,14 @@ class RewiDcatPlugin(plugins.SingletonPlugin):
                 auth.rewi_external_identifier_upsert,
             'rewi_crosswalk_show': auth.rewi_crosswalk_show,
             'dcat_dataset_show': auth.dcat_dataset_show,
+        }
+
+    # IValidators
+
+    def get_validators(self):
+        return {
+            'rewi_harvest_source_guard':
+                validators.rewi_harvest_source_guard,
         }
 
     # IClick

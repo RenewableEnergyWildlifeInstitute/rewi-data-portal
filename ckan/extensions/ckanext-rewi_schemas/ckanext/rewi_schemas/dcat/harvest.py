@@ -92,7 +92,7 @@ _DATE_RE = re.compile(r'^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?')
 _VERSION_MAX = 100
 
 
-# -- small normalisers ------------------------------------------------------------
+# -- small normalisers --------------------------------------------------------
 
 def as_list(value) -> List[str]:
     if value is None:
@@ -191,7 +191,7 @@ def bbox_geometry(text: Optional[str]) -> Optional[str]:
     return json.dumps({'type': 'Polygon', 'coordinates': [ring]})
 
 
-# -- the dataset dict -----------------------------------------------------------------
+# -- the dataset dict ---------------------------------------------------------
 
 def _move_extras_to_root(dataset: Dict[str, Any], fields: Iterable[str]):
     """CKAN rejects an extra whose key is a schema field. Move such extras
@@ -362,7 +362,7 @@ def prepare(dataset: Dict[str, Any], source_url: str,
     return dataset
 
 
-# -- DCAT-US 1.1 data.json ------------------------------------------------------------
+# -- DCAT-US 1.1 data.json ----------------------------------------------------
 
 def _temporal_bounds(text: Optional[str]):
     """ISO 8601 interval ``start/end`` (DCAT-US ``temporal``) -> (start, end).
@@ -440,7 +440,7 @@ def merge_datajson(dataset: Dict[str, Any], dcat: Dict[str, Any]):
     return dataset
 
 
-# -- lineage.external_identifier rows ------------------------------------------------
+# -- lineage.external_identifier rows -----------------------------------------
 
 def identifiers(dataset: Dict[str, Any], harvest_guid: Optional[str] = None,
                 dct_identifier: Optional[str] = None) -> List[Dict[str, str]]:
@@ -465,7 +465,7 @@ def identifiers(dataset: Dict[str, Any], harvest_guid: Optional[str] = None,
     return rows
 
 
-# -- RDF: after_parsing -----------------------------------------------------------------
+# -- RDF: after_parsing -------------------------------------------------------
 
 def _spatial_texts(graph, node) -> List[str]:
     """Every string describing one dct:spatial object."""

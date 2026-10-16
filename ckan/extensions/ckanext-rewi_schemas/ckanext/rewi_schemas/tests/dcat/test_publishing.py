@@ -211,7 +211,10 @@ class TestCrosswalkRows:
         pkg = link_resource(make_dataset(rewi_package_type='unvalidated'))
         graph, _ = serialize(pkg)
         ref = dataset_ref(pkg)
-        licence = U('https://creativecommons.org/licenses/by/4.0/')
+        # The register's URL for cc-by: creativecommons.org with
+        # ckan/config/licenses.json, opendefinition.org with CKAN's default.
+        assert pkg['license_url']
+        licence = U(pkg['license_url'])
         assert objects(graph, ref, DCT + 'license') == {licence}
         (dist,) = objects(graph, ref, DCAT + 'distribution')
         assert objects(graph, dist, DCT + 'license') == {licence}

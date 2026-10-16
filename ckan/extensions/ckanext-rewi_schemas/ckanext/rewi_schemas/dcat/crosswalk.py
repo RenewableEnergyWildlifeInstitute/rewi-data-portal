@@ -319,13 +319,20 @@ def render_markdown(cw: Optional[Crosswalk] = None) -> str:
         'Rows marked round-trip are exported and parsed back in the test '
         'suite and must come back unchanged.',
         '',
+        'The schema.org column gives the equivalent term. The JSON-LD '
+        'embedded in dataset pages comes from ckanext-dcat\'s `schemaorg` '
+        'profile, which covers the core CKAN fields only; REWI-only terms '
+        'are marked "not in the page JSON-LD".',
+        '',
         '| REWI field | DCAT-US 3 | DCAT-AP 3 | schema.org | Handled by '
         '| Round-trip | Notes |',
         '|---|---|---|---|---|---|---|',
     ]
     for row in cw.rows:
-        handled = ('`rewi_dcat:{}`'.format(row.handler) if row.handler
-                   else '`dcat_us_3`')
+        if row.handler:
+            handled = '`rewi_dcat:{}`'.format(row.handler)
+        else:
+            handled = _cell(row.get('handled_by') or '`dcat_us_3`')
         if row.applies_to:
             handled += ' ({})'.format(', '.join(row.applies_to))
         lines.append('| {} | {} | {} | {} | {} | {} | {} |'.format(
