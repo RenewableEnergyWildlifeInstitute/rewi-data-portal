@@ -1,0 +1,106 @@
+{% extends "admin/base.html" %}
+
+{% block subtitle %}{{ _('Wildlife Evidence Warehouse') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="h2">{{ _('Wildlife Evidence Warehouse') }}</h1>
+
+  {% if not configured %}
+    <div class="alert alert-warning">{{ _('The Warehouse is not configured (rewi.warehouse.loader_url is empty).') }}</div>
+  {% elif error %}
+    <div class="alert alert-danger">{{ _('The Warehouse could not be read:') }} {{ error }}</div>
+  {% else %}
+
+  <section class="rewi-warehouse-facilities mb-4">
+    <h2 class="h3">{{ _('Facility dossier') }}</h2>
+    <form method="get" action="{{ h.url_for('rewi_warehouse.admin') }}" class="row g-2 align-items-end">
+      <div class="col-sm-8">
+        <label for="rewi-facility-q" class="form-label">{{ _('Facility code or name') }}</label>
+        <input id="rewi-facility-q" class="form-control" type="search" name="q" value="{{ query }}" placeholder="SOL-TX-0042">
+      </div>
+      <div class="col-sm-4"><button class="btn btn-primary" type="submit">{{ _('Search') }}</button></div>
+    </form>
+    {% if query %}
+      {% if facilities %}
+        <table class="table table-sm mt-3">
+          <thead><tr><th>{{ _('Code') }}</th><th>{{ _('Name') }}</th><th>{{ _('Technology') }}</th><th>{{ _('Source') }}</th><th>{{ _('Confidential') }}</th></tr></thead>
+          <tbody>
+          {% for f in facilities %}
+            <tr>
+              <td><a href="{{ h.url_for('rewi_warehouse.facility', code=f.facility_code) }}">{{ f.facility_code }}</a></td>
+              <td>{{ f.name }}</td><td>{{ f.technology }}</td><td>{{ f.source }}</td>
+              <td>{{ _('yes') if f.location_confidential else _('no') }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="mt-3">{{ _('No facility matches "{query}".').format(query=query) }}</p>
+      {% endif %}
+    {% endif %}
+    <p class="text-muted small mt-2">
+      {% for source, n in facility_counts.items() %}{{ source }}: {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}
+    </p>
+  </section>
+
+  <section class="rewi-warehouse-loads mb-4">
+    <h2 class="h3">{{ _('Recent loads') }}</h2>
+    <p class="small">
+      {% for status, n in status_counts.items() %}<span class="badge bg-secondary">{{ status }}: {{ n }}</span> {% endfor %}
+    </p>
+    {% if loads %}
+    <table class="table table-sm">
+      <thead><tr><th>{{ _('Load') }}</th><th>{{ _('Dataset') }}</th><th>{{ _('Type') }}</th><th>{{ _('Status') }}</th><th>{{ _('Finished') }}</th><th>{{ _('Rows') }}</th></tr></thead>
+      <tbody>
+      {% for load in loads %}
+        <tr>
+          <td>{{ load.load_id }}<br><span class="text-muted small">{{ load.triggered_by }}</span></td>
+          <td>
+            {% if load.package_name %}<a href="{{ h.url_for('dataset.read', id=load.package_name) }}">{{ load.package_title or load.package_name }}</a>{% else %}{{ load.package_id }}{% endif %}
+          </td>
+          <td>{{ load.package_type }}</td>
+          <td>{{ load.status }}
+            {% if load.status == 'failed' and load.warnings %}<br><span class="text-danger small">{{ load.warnings[-1] }}</span>{% endif %}
+          </td>
+          <td>{{ h.render_datetime(load.finished_at, with_hours=True) if load.finished_at else '' }}</td>
+          <td class="small">{% for table, n in (load.row_counts or {}).items() %}{{ table }}: {{ n }}<br>{% endfor %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p>{{ _('No package has been loaded yet.') }}</p>
+    {% endif %}
+  </section>
+
+  <section class="rewi-warehouse-unresolved mb-4">
+    <h2 class="h3">{{ _('Unresolved facility references') }}</h2>
+    {% if unresolved %}
+    <table class="table table-sm">
+      <thead><tr><th>{{ _('Dataset') }}</th><th>{{ _('Table') }}</th><th>{{ _('Value') }}</th><th>{{ _('Rows') }}</th><th>{{ _('Nearest facility') }}</th></tr></thead>
+      <tbody>
+      {% for u in unresolved %}
+        <tr>
+          <td>{% if u.package_name %}<a href="{{ h.url_for('dataset.read', id=u.package_name) }}">{{ u.package_name }}</a>{% else %}{{ u.package_id }}{% endif %}</td>
+          <td>{{ u.role }}</td><td>{{ u.value }}</td><td>{{ u.n_rows }}</td>
+          <td>{% if u.suggested_code %}<a href="{{ h.url_for('rewi_warehouse.facility', code=u.suggested_code) }}">{{ u.suggested_code }}</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p>{{ _('Every facility reference resolved.') }}</p>
+    {% endif %}
+    <p class="text-muted small">{{ _('Uploaded files still waiting for their checksum: {n}').format(n=pending_hashes) }}</p>
+  </section>
+  {% endif %}
+{% endblock %}
+
+{% block secondary_content %}
+  <div class="module module-narrow module-shallow">
+    <h2 class="module-heading">{{ _('Warehouse') }}</h2>
+    <div class="module-content">
+      <p>{{ _('The Wildlife Evidence Warehouse holds the rows of every validated data package, linked to facilities. It is rebuilt from CKAN and the input archive with "ckan rewi-warehouse rebuild".') }}</p>
+    </div>
+  </div>
+{% endblock %}

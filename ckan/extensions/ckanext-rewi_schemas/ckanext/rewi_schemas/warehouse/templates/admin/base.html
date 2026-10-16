@@ -1,0 +1,7 @@
+{% ckan_extends %}
+
+{# Adds the Warehouse tab to the sysadmin pages (rewi_warehouse). #}
+{% block content_primary_nav %}
+  {{ super() }}
+  {{ h.build_nav_icon('rewi_warehouse.admin', _('Warehouse'), icon='database') }}
+{% endblock %}

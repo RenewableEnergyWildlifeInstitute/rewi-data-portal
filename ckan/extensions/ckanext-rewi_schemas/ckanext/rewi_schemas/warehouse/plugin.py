@@ -1,0 +1,234 @@
+# encoding: utf-8
+"""``rewi_warehouse``: the REWI Wildlife Evidence Warehouse (R3, R4, R10,
+R12, R13; architecture.md 1 and 5.2-5.4).
+
+CKAN is the system of record; the Warehouse (database ``rewi_evidence``)
+is derived from it and can always be rebuilt from archived inputs. This
+plugin keeps it in step:
+
+- **Promotion.** ``after_package_validation`` (IRewiPackageValidation, from
+  component packages): on ``success`` with a fingerprint different from the
+  last succeeded load, enqueue ``jobs.promote_package`` on queue
+  ``evidence`` as ``rewi-promote-<package_id>``. A failure does nothing: the
+  last good load stays current.
+- **Catalog mirror.** ``after_dataset_create/update/delete``: upsert
+  ``catalog.package`` (or ``catalog.project`` / ``catalog.paper`` and the
+  ``literature`` links) right after CKAN commits, register unvalidated and
+  supplementary files in ``lineage.unvalidated_blob`` (their sha256 is
+  computed by a small ``evidence`` job; their content is never parsed,
+  R10), refresh the marts when tier or aggregate use changed, and enqueue
+  ``retract_package`` when a dataset is deleted.
+- **API, pages, CLI.** actions.py, views.py (``/ckan-admin/warehouse``),
+  cli.py (``ckan rewi-warehouse``).
+
+A CKAN without Warehouse URLs (unit tests of other components) keeps
+working: the hooks do nothing when ``rewi.warehouse.loader_url`` is empty.
+"""
+import logging
+from typing import Any, Dict
+
+from sqlalchemy import event
+
+import ckan.model as model
+from ckan import plugins
+from ckan.plugins import toolkit
+
+from ckanext.rewi_schemas import registry
+from ckanext.rewi_schemas.interfaces import IRewiPackageValidation
+from ckanext.rewi_schemas.warehouse import actions, cli, db, jobs, views
+from ckanext.rewi_schemas.warehouse import config as wh_config
+
+log = logging.getLogger(__name__)
+
+#: Dataset types mirrored into catalog.* (component research adds project
+#: and paper).
+MIRRORED_TYPES = ('dataset', 'project', 'paper')
+
+
+def _after_commit(callback) -> None:
+    """Run ``callback`` once CKAN's transaction commits (so a rolled-back
+    save never reaches the Warehouse, and the worker sees committed rows)."""
+    event.listen(model.Session(), 'after_commit',
+                 lambda session: callback(), once=True)
+
+
+def mirror(pkg: Dict[str, Any]) -> None:
+    """Write one record to the catalog mirror, then queue follow-ups.
+
+    Never raises: the Warehouse is derived data, a failure is logged and
+    ``ckan rewi-warehouse sync-catalog --full`` (nightly) repairs it.
+    """
+    try:
+        with db.get_engine('loader').begin() as conn:
+            outcome = jobs.sync_record(conn, pkg)
+    except Exception:
+        log.exception('Catalog mirror of %s failed; the nightly '
+                      'sync-catalog will retry', pkg.get('id'))
+        return
+    jobs.follow_up(outcome, pkg['id'])
+
+
+class RewiWarehousePlugin(plugins.SingletonPlugin):
+    plugins.implements(plugins.IConfigurer)
+    plugins.implements(plugins.IConfigDeclaration)
+    plugins.implements(plugins.IPackageController, inherit=True)
+    plugins.implements(plugins.IActions)
+    plugins.implements(plugins.IAuthFunctions)
+    plugins.implements(plugins.IBlueprint)
+    plugins.implements(plugins.IClick)
+    plugins.implements(IRewiPackageValidation)
+
+    # IConfigurer
+
+    def update_config(self, config_):
+        # templates/admin/base.html adds the Warehouse tab to the
+        # sysadmin pages (CKAN 2.11 has no admin-tab registry).
+        toolkit.add_template_directory(config_, 'templates')
+
+    # IConfigDeclaration
+
+    def declare_config_options(self, declaration, key):
+        declaration.annotate('REWI Wildlife Evidence Warehouse '
+                             '(rewi_warehouse)')
+        warehouse = key.rewi.warehouse
+        for name, purpose in (
+                ('owner_url', 'wh_owner: alembic DDL only '
+                              '(ckan rewi-warehouse upgrade)'),
+                ('loader_url', 'wh_loader: promotion and the catalog '
+                               'mirror'),
+                ('mart_url', 'wh_mart: web reads of mart.* and '
+                             'core.v_facility_public'),
+                ('dossier_url', 'wh_dossier: the sysadmin facility '
+                                'dossier')):
+            declaration.declare(getattr(warehouse, name), '').set_description(
+                'rewi_evidence connection URL for {}.'.format(purpose))
+        defaults = wh_config.DEFAULTS
+        prefix = wh_config.PREFIX
+        declaration.declare_int(
+            warehouse.spatial_match_m, defaults[prefix + 'spatial_match_m']
+        ).set_description('Metres within which a point matches a facility '
+                          'when the package type sets no spatial_match_m.')
+        declaration.declare(warehouse.archive_path, '').set_description(
+            'Input archive root; default <ckan.storage_path>/'
+            'evidence_archive.')
+        declaration.declare(warehouse.boundaries_path, '').set_description(
+            'Where load-boundaries caches the boundary files; default '
+            '<ckan.storage_path>/evidence_boundaries.')
+        declaration.declare_bool(
+            warehouse.gbif_enabled, defaults[prefix + 'gbif_enabled']
+        ).set_description('Match taxon names against the GBIF backbone.')
+        declaration.declare(
+            warehouse.gbif_match_url, defaults[prefix + 'gbif_match_url'])
+        declaration.declare_int(
+            warehouse.gbif_timeout, defaults[prefix + 'gbif_timeout'])
+        declaration.declare_int(
+            warehouse.promote_job_timeout,
+            defaults[prefix + 'promote_job_timeout']).set_description(
+            'rq timeout (seconds) of one promotion job.')
+        declaration.declare_int(
+            warehouse.download_max_bytes,
+            defaults[prefix + 'download_max_bytes']).set_description(
+            'Largest input a load archives (linked resources are '
+            'downloaded).')
+        declaration.declare_int(
+            warehouse.archive_keep_loads,
+            defaults[prefix + 'archive_keep_loads']).set_description(
+            'Archived loads kept per package: the current and the previous.')
+        declaration.declare_int(
+            warehouse.dossier_detail_limit,
+            defaults[prefix + 'dossier_detail_limit'])
+        declaration.declare_int(
+            warehouse.statement_timeout_ms,
+            defaults[prefix + 'statement_timeout_ms']).set_description(
+            'Statement timeout of the web read-only roles (mart, dossier).')
+        declaration.declare(warehouse.uswtdb_url,
+                            defaults[prefix + 'uswtdb_url'])
+        declaration.declare(warehouse.uspvdb_url,
+                            defaults[prefix + 'uspvdb_url'])
+        declaration.declare(warehouse.bcr_url, '').set_description(
+            'NABCI Bird Conservation Regions shapefile zip (no stable '
+            'public URL; set with bcr_sha256).')
+        declaration.declare(warehouse.bcr_sha256, '')
+        declaration.declare(
+            warehouse.confidential_tiers,
+            defaults[prefix + 'confidential_tiers']).set_description(
+            'Access tiers whose facility packages register confidential '
+            'facilities (public location: county centroid).')
+
+    # IRewiPackageValidation
+
+    def after_package_validation(self, package_id, status, fingerprint,
+                                 report):
+        if status != 'success' or not db.is_configured('loader'):
+            return
+        ptype = registry.get_type((report or {}).get('package_type')) or \
+            self._type_of(package_id)
+        if ptype is None or not ptype.is_warehoused:
+            return  # validated only (e.g. legacy_table_v1)
+        try:
+            if jobs.last_loaded_fingerprint(package_id) == fingerprint:
+                log.info('Package %s already loaded at %s', package_id,
+                         fingerprint)
+                return
+        except Exception:
+            log.warning('Could not read the last load of %s; promoting',
+                        package_id, exc_info=True)
+        jobs.enqueue_promotion(package_id, fingerprint)
+
+    @staticmethod
+    def _type_of(package_id):
+        pkg = model.Package.get(package_id)
+        return registry.get_type(pkg.extras.get('rewi_package_type')) \
+            if pkg is not None else None
+
+    # IPackageController
+
+    def after_dataset_create(self, context, pkg_dict):
+        self._mirror_later(pkg_dict)
+
+    def after_dataset_update(self, context, pkg_dict):
+        self._mirror_later(pkg_dict)
+
+    def after_dataset_delete(self, context, pkg_dict):
+        self._mirror_later(pkg_dict, deleted=True)
+
+    def _mirror_later(self, pkg_dict, deleted=False):
+        if not db.is_configured('loader'):
+            return
+        package_id = (pkg_dict or {}).get('id')
+        pkg_obj = model.Package.get(package_id) if package_id else None
+        if pkg_obj is None or pkg_obj.type not in MIRRORED_TYPES:
+            return
+        if deleted or pkg_obj.state == 'deleted':
+            record = {'id': pkg_obj.id, 'type': pkg_obj.type,
+                      'state': 'deleted', 'owner_org': pkg_obj.owner_org}
+        else:
+            # The full, validated dict (organization, resources, extras)
+            # as of this transaction; written once it commits.
+            try:
+                record = jobs.show_package(pkg_obj.id)
+            except Exception:
+                log.exception('Could not read %s for the catalog mirror',
+                              pkg_obj.id)
+                return
+            if record is None:
+                return
+        _after_commit(lambda: mirror(record))
+
+    # IActions / IAuthFunctions
+
+    def get_actions(self):
+        return actions.get_actions()
+
+    def get_auth_functions(self):
+        return actions.get_auth_functions()
+
+    # IBlueprint
+
+    def get_blueprint(self):
+        return views.get_blueprints()
+
+    # IClick
+
+    def get_commands(self):
+        return cli.get_commands()

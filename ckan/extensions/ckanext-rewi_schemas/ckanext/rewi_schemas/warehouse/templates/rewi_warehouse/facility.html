@@ -1,0 +1,62 @@
+{% extends "admin/base.html" %}
+
+{% block subtitle %}{{ code }} {{ g.template_title_delimiter }} {{ _('Facility dossier') }}{% endblock %}
+
+{% block primary_content_inner %}
+  <p><a href="{{ h.url_for('rewi_warehouse.admin') }}">&larr; {{ _('Warehouse') }}</a></p>
+  <h1 class="h2">{{ facility.name or code }} <small class="text-muted">{{ facility.facility_code or code }}</small></h1>
+  <dl class="row">
+    <dt class="col-sm-3">{{ _('Technology') }}</dt><dd class="col-sm-9">{{ facility.technology or '' }}</dd>
+    <dt class="col-sm-3">{{ _('Capacity (MW)') }}</dt><dd class="col-sm-9">{{ facility.capacity_mw if facility.capacity_mw is not none else '' }}</dd>
+    <dt class="col-sm-3">{{ _('State / county') }}</dt><dd class="col-sm-9">{{ facility.state_fips or '' }} {{ facility.county_fips or '' }}</dd>
+    <dt class="col-sm-3">{{ _('Location') }}</dt><dd class="col-sm-9">{% if facility.lat is not none %}{{ '%.5f'|format(facility.lat) }}, {{ '%.5f'|format(facility.lon) }}{% endif %}
+      {% if facility.location_confidential %}<span class="badge bg-warning text-dark">{{ _('confidential: public maps show the county centroid') }}</span>{% endif %}</dd>
+    <dt class="col-sm-3">{{ _('Registered from') }}</dt><dd class="col-sm-9">{{ facility.source or '' }}</dd>
+  </dl>
+
+  <h2 class="h3">{{ _('Evidence') }}</h2>
+  <table class="table table-sm rewi-dossier-counts">
+    <tbody>
+    {% for item in counts %}
+      <tr>
+        <th scope="row"><a href="{{ h.url_for('rewi_warehouse.facility', code=code, domain=item.measure) }}">{{ _(item.label) }}</a></th>
+        <td class="text-end">{{ item.value }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="small">
+    {{ _('Also:') }}
+    {% for d in ['camtrap_deployments', 'tag_deployments', 'infrastructure_units'] %}
+      <a href="{{ h.url_for('rewi_warehouse.facility', code=code, domain=d) }}">{{ d }}</a>{% if not loop.last %} · {% endif %}
+    {% endfor %}
+  </p>
+
+  {% if domain %}
+    <h2 class="h3">{{ domain }}</h2>
+    {% if rows %}
+      <p class="text-muted small">{{ _('Newest first; at most {limit} rows.').format(limit=limit) }}</p>
+      <div class="table-responsive">
+      <table class="table table-sm table-striped small">
+        <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>{% for c in columns %}<td>{{ row[c] if row[c] is not none else '' }}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% else %}
+      <p>{{ _('No rows.') }}</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block secondary_content %}
+  <div class="module module-narrow module-shallow">
+    <h2 class="module-heading">{{ _('Facility dossier') }}</h2>
+    <div class="module-content">
+      <p>{{ _('Counts come from core.facility_dossier: each one is an independent query, linked at camera-deployment and tag-deployment level, so no row is counted twice.') }}</p>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,456 @@
+# encoding: utf-8
+"""Promotion into the Warehouse (architecture.md 1.6, 5.3), against a real
+PostGIS database but without CKAN."""
+import dataclasses
+import os
+import shutil
+
+import pytest
+
+from . import helpers, mapping_fixtures
+
+CAMTRAP = 'camtrap_dp_1_0_2'
+
+
+def _load(warehouse, request, settings, fetch=None):
+    from ckanext.rewi_schemas.warehouse import loader
+    return loader.run_load(warehouse['loader'], request, settings, fetch)
+
+
+def _counts(engine, package_id):
+    return helpers.rows(
+        engine,
+        'SELECT (SELECT count(*) FROM camtrap.deployment WHERE package_id = '
+        'CAST(:p AS uuid)), (SELECT count(*) FROM camtrap.media WHERE '
+        'package_id = CAST(:p AS uuid)), (SELECT count(*) FROM '
+        'camtrap.observation WHERE package_id = CAST(:p AS uuid))',
+        p=package_id)[0]
+
+
+def _matches(engine, package_id):
+    return dict(helpers.rows(
+        engine, 'SELECT deployment_id, facility_match FROM camtrap.deployment '
+        'WHERE package_id = CAST(:p AS uuid)', p=package_id))
+
+
+def _groups(value):
+    def change(rows):
+        for row in rows:
+            row['deploymentGroups'] = value
+        return rows
+    return change
+
+
+# -- the Camtrap example ---------------------------------------------------------
+
+def test_camtrap_example_loads_2_5_6_rows(warehouse, registry_types,
+                                          settings, boundaries):
+    fid = helpers.add_facility(warehouse['loader'], 'SOL-TX-0042',
+                               -100.44, 31.453)
+    request = helpers.make_request(registry_types, CAMTRAP)
+    result = _load(warehouse, request, settings)
+
+    assert result.status == 'succeeded', result.error
+    assert result.row_counts == {'core.site': 2, 'camtrap.deployment': 2,
+                                 'camtrap.media': 5, 'camtrap.observation': 6}
+    assert _counts(warehouse['loader'], request.package.id) == (2, 5, 6)
+    assert result.facility_matches == {'deployments': {
+        'explicit': 2, 'alias': 0, 'spatial': 0, 'none': 0}}
+    assert {r[0] for r in helpers.rows(
+        warehouse['loader'], 'SELECT facility_id::text FROM '
+        'camtrap.deployment')} == {fid}
+    # Write-back summary (architecture.md 5.3 step 7).
+    assert result.states == ['TX']
+    assert (result.temporal_start, result.temporal_end) == (
+        '2024-03-01', '2024-04-12')
+    assert set(result.taxa) == {'Sylvilagus floridanus',
+                                'Odocoileus virginianus', 'Canis latrans'}
+    assert '"Polygon"' in result.extent
+    # Lineage on every row, and the run itself.
+    assert helpers.rows(warehouse['loader'],
+                        'SELECT DISTINCT load_id FROM camtrap.observation'
+                        ) == [(result.load_id,)]
+    assert helpers.rows(
+        warehouse['loader'], 'SELECT min(src_row), max(src_row) FROM '
+        'camtrap.observation') == [(1, 6)]
+    run = helpers.rows(warehouse['loader'],
+                       'SELECT status, package_type, fingerprint, '
+                       'mapping_version FROM lineage.load_run')
+    assert run == [('succeeded', CAMTRAP, 'f' * 40, '1')]
+    # Sites come from locationID with the site_role tag.
+    assert sorted(helpers.rows(
+        warehouse['loader'], 'SELECT site_key, site_role FROM core.site')) \
+        == [('loc-a1', 'inside'), ('loc-c1', 'control')]
+    # Staging tables are gone.
+    assert helpers.scalar(warehouse['owner'], "SELECT count(*) FROM "
+                          "pg_tables WHERE schemaname = 'staging'") == 0
+
+
+def test_inputs_are_archived_with_their_sha256(warehouse, registry_types,
+                                               settings):
+    from ckanext.rewi_schemas.warehouse import archive
+    request = helpers.make_request(registry_types, CAMTRAP)
+    result = _load(warehouse, request, settings)
+    versions = helpers.rows(
+        warehouse['loader'], 'SELECT role, sha256, size, archive_uri, '
+        'schema_key FROM lineage.resource_version WHERE load_id = :l '
+        'ORDER BY role', l=result.load_id)
+    assert [v[0] for v in versions] == ['deployments', 'media',
+                                        'observations']
+    for role, sha, size, uri, key in versions:
+        assert uri.startswith(os.path.join(
+            settings.archive_root, request.package.id, str(result.load_id)))
+        assert archive.sha256_of(uri) == sha
+        assert os.path.getsize(uri) == size
+        assert key == '{}/{}'.format(CAMTRAP, role)
+
+
+@pytest.mark.parametrize('method', ['explicit', 'alias', 'dataset', 'spatial',
+                                    'none'])
+def test_deployment_facility_resolved_by_each_method(
+        warehouse, registry_types, settings, tmp_path, method):
+    import sqlalchemy as sa
+    fid = helpers.add_facility(
+        warehouse['loader'], 'SOL-TX-0042', -100.4413, 31.4521,
+        footprint_wkt='POLYGON((-100.445 31.448,-100.437 31.448,'
+                      '-100.437 31.456,-100.445 31.456,-100.445 31.448))')
+    kwargs = {}
+    if method == 'explicit':
+        groups = 'facility:SOL-TX-0042'
+    elif method == 'alias':
+        with warehouse['loader'].begin() as conn:
+            conn.execute(sa.text(
+                "INSERT INTO core.facility_alias (facility_id, alias) VALUES "
+                "(CAST(:f AS uuid), 'CONCHO-PV')"), {'f': fid})
+        groups = 'facility:CONCHO-PV'
+    elif method == 'dataset':
+        groups = ''
+        kwargs['facility_codes'] = ['SOL-TX-0042']
+    elif method == 'spatial':
+        groups = ''  # dep-control-01 is 3 km east: outside 2000 m
+    else:
+        groups = 'facility:NOT-A-FACILITY'
+    paths = {'deployments': helpers.variant(tmp_path, CAMTRAP, 'deployments',
+                                            _groups(groups))}
+    request = helpers.make_request(registry_types, CAMTRAP, paths=paths,
+                                   **kwargs)
+    result = _load(warehouse, request, settings)
+    assert result.status == 'succeeded', result.error
+    matches = _matches(warehouse['loader'], request.package.id)
+    expected = {
+        'explicit': {'dep-inside-01': 'explicit',
+                     'dep-control-01': 'explicit'},
+        'alias': {'dep-inside-01': 'alias', 'dep-control-01': 'alias'},
+        'dataset': {'dep-inside-01': 'alias', 'dep-control-01': 'alias'},
+        'spatial': {'dep-inside-01': 'spatial', 'dep-control-01': 'none'},
+        'none': {'dep-inside-01': 'spatial', 'dep-control-01': 'none'},
+    }[method]
+    assert matches == expected
+    unresolved = helpers.rows(
+        warehouse['loader'], 'SELECT role, value, n_rows, '
+        'suggested_facility_id::text, status FROM '
+        'lineage.unresolved_facility ORDER BY value')
+    if method in ('spatial', 'none'):
+        assert len(unresolved) == 1
+        role, value, n_rows, suggestion, status = unresolved[0]
+        assert (role, n_rows, status) == ('deployments', 1, 'open')
+        assert suggestion == fid  # 3 km away, within 10 x 2000 m
+        if method == 'none':
+            assert value == 'facility:NOT-A-FACILITY'
+        else:
+            assert value.startswith('dep-control-01')
+    else:
+        assert unresolved == []
+
+
+def test_reloading_replaces_the_slice(warehouse, registry_types, settings,
+                                      tmp_path):
+    helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
+    first = helpers.make_request(registry_types, CAMTRAP)
+    assert _load(warehouse, first, settings).status == 'succeeded'
+
+    fewer = helpers.variant(tmp_path, CAMTRAP, 'observations',
+                            lambda rows: rows[:-1])
+    second = helpers.make_request(
+        registry_types, CAMTRAP, package_id=first.package.id,
+        paths={'observations': fewer}, fingerprint='e' * 40)
+    result = _load(warehouse, second, settings)
+    assert result.status == 'succeeded', result.error
+
+    assert _counts(warehouse['loader'], first.package.id) == (2, 5, 5)
+    assert helpers.rows(warehouse['loader'], 'SELECT DISTINCT load_id FROM '
+                        'camtrap.observation') == [(result.load_id,)]
+    assert helpers.rows(warehouse['loader'], 'SELECT load_id, status FROM '
+                        'lineage.load_run ORDER BY 1') == [
+        (1, 'superseded'), (2, 'succeeded')]
+    assert helpers.scalar(warehouse['loader'],
+                          'SELECT count(*) FROM core.site') == 2
+
+
+def test_failed_mapping_leaves_the_previous_load_current(
+        warehouse, registry_types, settings):
+    first = helpers.make_request(registry_types, CAMTRAP)
+    good = _load(warehouse, first, settings)
+    assert good.status == 'succeeded'
+
+    broken = dataclasses.replace(registry_types.get_type(CAMTRAP), warehouse={
+        'mapping': '{}:failing_load'.format(mapping_fixtures.__name__),
+        'targets': {'deployments': 'camtrap.deployment'}})
+    second = helpers.make_request(registry_types, CAMTRAP,
+                                  package_id=first.package.id,
+                                  fingerprint='e' * 40)
+    second.ptype = broken
+    result = _load(warehouse, second, settings)
+
+    assert result.status == 'failed'
+    assert 'mapping exploded' in result.error
+    assert _counts(warehouse['loader'], first.package.id) == (2, 5, 6)
+    assert helpers.rows(warehouse['loader'], 'SELECT DISTINCT load_id FROM '
+                        'camtrap.observation') == [(good.load_id,)]
+    runs = helpers.rows(warehouse['loader'], 'SELECT load_id, status, '
+                        'warnings::text FROM lineage.load_run ORDER BY 1')
+    assert [(r[0], r[1]) for r in runs] == [(1, 'succeeded'), (2, 'failed')]
+    assert 'mapping exploded' in runs[1][2]
+    assert helpers.scalar(warehouse['owner'], "SELECT count(*) FROM "
+                          "pg_tables WHERE schemaname = 'staging'") == 0
+
+
+def test_unvalidated_resources_fail_the_load(warehouse, registry_types,
+                                             settings):
+    request = helpers.make_request(registry_types, CAMTRAP,
+                                   statuses={'media': 'failure'})
+    result = _load(warehouse, request, settings)
+    assert result.status == 'failed'
+    assert 'media (failure)' in result.error
+    assert _counts(warehouse['loader'], request.package.id) == (0, 0, 0)
+
+
+def test_missing_required_role_fails_the_load(warehouse, registry_types,
+                                              settings):
+    request = helpers.make_request(registry_types, CAMTRAP)
+    request.files = [f for f in request.files if f.role != 'media']
+    result = _load(warehouse, request, settings)
+    assert result.status == 'failed'
+    assert 'media' in result.error
+
+
+def test_unvalidated_packages_are_refused_by_code(warehouse, registry_types,
+                                                  settings):
+    from ckanext.rewi_schemas.warehouse import loader
+    request = helpers.make_request(registry_types, CAMTRAP)
+    request.package.package_type = 'unvalidated'
+    with pytest.raises(loader.LoadRefused):
+        _load(warehouse, request, settings)
+    request = helpers.make_request(registry_types, 'unvalidated')
+    with pytest.raises(loader.LoadRefused):
+        _load(warehouse, request, settings)
+    legacy = helpers.make_request(registry_types, 'legacy_table_v1')
+    with pytest.raises(loader.LoadRefused):
+        _load(warehouse, legacy, settings)
+    assert helpers.scalar(warehouse['loader'],
+                          'SELECT count(*) FROM lineage.load_run') == 0
+
+
+def test_retract_deletes_the_rows(warehouse, registry_types, settings):
+    from ckanext.rewi_schemas.warehouse import loader
+    helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
+    keep = helpers.make_request(registry_types, CAMTRAP)
+    gone = helpers.make_request(registry_types, CAMTRAP)
+    assert _load(warehouse, keep, settings).status == 'succeeded'
+    assert _load(warehouse, gone, settings).status == 'succeeded'
+
+    deleted = loader.retract(warehouse['loader'], gone.package.id,
+                             gone.ptype)
+
+    assert deleted['camtrap.observation'] == 6
+    assert _counts(warehouse['loader'], gone.package.id) == (0, 0, 0)
+    assert _counts(warehouse['loader'], keep.package.id) == (2, 5, 6)
+    assert helpers.scalar(
+        warehouse['loader'], 'SELECT status FROM lineage.load_run WHERE '
+        'package_id = CAST(:p AS uuid)', p=gone.package.id) == 'retracted'
+    assert helpers.scalar(
+        warehouse['loader'], 'SELECT count(*) FROM core.site WHERE '
+        'package_id = CAST(:p AS uuid)', p=gone.package.id) == 0
+
+
+def test_rebuild_from_the_archive_reproduces_the_counts(
+        warehouse, registry_types, settings, tmp_path):
+    import sqlalchemy as sa
+    from ckanext.rewi_schemas.warehouse import loader
+    helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
+    # Load from copies, then delete them: the replay can only use the
+    # archive (as after the filestore overwrote a re-uploaded file).
+    paths = {}
+    for role in ('deployments', 'media', 'observations'):
+        paths[role] = str(tmp_path / (role + '.csv'))
+        shutil.copy(helpers.example_path(CAMTRAP, role), paths[role])
+    request = helpers.make_request(registry_types, CAMTRAP, paths=paths)
+    first = _load(warehouse, request, settings)
+    assert first.status == 'succeeded'
+    for path in paths.values():
+        os.unlink(path)
+    loader.retract(warehouse['loader'], request.package.id, request.ptype)
+    with warehouse['loader'].begin() as conn:
+        # Undo the retraction status so the load counts as current again,
+        # as for a Warehouse restored from an older backup.
+        conn.execute(sa.text(
+            "UPDATE lineage.load_run SET status = 'succeeded'"))
+
+    last = loader.latest_load(warehouse['loader'], request.package.id)
+    replay = loader.replay_request(warehouse['loader'], request.package,
+                                   request.ptype, last)
+    result = _load(warehouse, replay, settings)
+
+    assert result.status == 'succeeded', result.error
+    assert result.row_counts == first.row_counts
+    assert _counts(warehouse['loader'], request.package.id) == (2, 5, 6)
+    assert helpers.rows(warehouse['loader'], 'SELECT load_id, status, '
+                        'triggered_by FROM lineage.load_run ORDER BY 1') == [
+        (1, 'superseded', 'validation'), (2, 'succeeded', 'rebuild')]
+
+
+def test_replay_refuses_a_tampered_archive(warehouse, registry_types,
+                                           settings):
+    from ckanext.rewi_schemas.warehouse import loader
+    request = helpers.make_request(registry_types, CAMTRAP)
+    assert _load(warehouse, request, settings).status == 'succeeded'
+    last = loader.latest_load(warehouse['loader'], request.package.id)
+    replay = loader.replay_request(warehouse['loader'], request.package,
+                                   request.ptype, last)
+    with open(replay.files[0].path, 'a') as fh:
+        fh.write('\n')
+    result = _load(warehouse, replay, settings)
+    assert result.status == 'failed'
+    assert 'changed' in result.error
+
+
+def test_prune_keeps_the_current_and_previous_load(
+        warehouse, registry_types, settings):
+    from ckanext.rewi_schemas.warehouse import archive, loader
+    request = helpers.make_request(registry_types, CAMTRAP)
+    for n in range(3):
+        request.fingerprint = str(n) * 40
+        assert _load(warehouse, request, settings).status == 'succeeded'
+    removed = loader.prune_archive(warehouse['loader'], settings)
+    assert len(removed) == 1
+    assert archive.archived_loads(settings.archive_root) == {
+        request.package.id: {2, 3}}
+
+
+def test_gbif_matches_are_cached(warehouse, registry_types, settings):
+    calls = []
+
+    def fetch(name):
+        calls.append(name)
+        if name == 'Canis latrans':
+            return {'usageKey': 5219173, 'scientificName':
+                    'Canis latrans Say, 1823', 'canonicalName':
+                    'Canis latrans', 'rank': 'SPECIES', 'status': 'ACCEPTED',
+                    'confidence': 99, 'matchType': 'EXACT',
+                    'kingdom': 'Animalia', 'class': 'Mammalia',
+                    'order': 'Carnivora', 'family': 'Canidae'}
+        return {'matchType': 'NONE', 'confidence': 100}
+
+    request = helpers.make_request(registry_types, CAMTRAP)
+    assert _load(warehouse, request, settings, fetch).status == 'succeeded'
+    assert sorted(calls) == ['Canis latrans', 'Odocoileus virginianus',
+                             'Sylvilagus floridanus']
+    linked = dict(helpers.rows(
+        warehouse['loader'], 'SELECT o.scientific_name, t."order" FROM '
+        'camtrap.observation o LEFT JOIN core.taxon t USING (taxon_id) '
+        "WHERE o.observation_type = 'animal'"))
+    assert linked['Canis latrans'] == 'Carnivora'
+    assert linked['Sylvilagus floridanus'] is None
+
+    calls.clear()
+    request.fingerprint = 'e' * 40
+    assert _load(warehouse, request, settings, fetch).status == 'succeeded'
+    assert calls == []
+
+
+def test_network_failures_are_not_cached(warehouse, registry_types, settings):
+    request = helpers.make_request(registry_types, CAMTRAP)
+    result = _load(warehouse, request, settings, lambda name: None)
+    assert result.status == 'succeeded'
+    assert helpers.scalar(warehouse['loader'],
+                          'SELECT count(*) FROM core.taxon_match') == 0
+
+
+# -- the other built-in types ------------------------------------------------------
+
+def test_facility_package_registers_facilities(warehouse, registry_types,
+                                               settings, boundaries):
+    request = helpers.make_request(registry_types, 'rewi_facility_v1',
+                                   access_tier='meta_only')
+    result = _load(warehouse, request, settings)
+    assert result.status == 'succeeded', result.error
+    assert result.row_counts == {
+        'core.facility': 2, 'core.facility_alias': 2,
+        'facility.characteristics': 3, 'facility.infrastructure_unit': 3}
+    facilities = dict((r[0], r[1:]) for r in helpers.rows(
+        warehouse['loader'], 'SELECT facility_code, technology, '
+        'location_confidential, geom IS NOT NULL, state_fips FROM '
+        'core.facility'))
+    assert facilities['SOL-TX-0042'] == ('solar_pv', True, True, '48')
+    assert facilities['WND-WY-0007'] == ('wind_onshore', True, False, '56')
+    # Confidential facilities stay out of the public view.
+    assert helpers.scalar(warehouse['owner'], 'SELECT count(*) FROM '
+                          'core.v_facility_public') == 0
+
+    facility_ids = dict(helpers.rows(
+        warehouse['loader'], 'SELECT facility_code, facility_id::text FROM '
+        'core.facility'))
+    request.fingerprint = 'e' * 40
+    assert _load(warehouse, request, settings).status == 'succeeded'
+    # Upserted, not recreated: facility ids are stable join keys.
+    assert dict(helpers.rows(
+        warehouse['loader'], 'SELECT facility_code, facility_id::text FROM '
+        'core.facility')) == facility_ids
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'core.facility_alias') == 2
+
+
+def test_another_package_cannot_take_over_a_facility(
+        warehouse, registry_types, settings):
+    first = helpers.make_request(registry_types, 'rewi_facility_v1')
+    assert _load(warehouse, first, settings).status == 'succeeded'
+    second = helpers.make_request(registry_types, 'rewi_facility_v1')
+    result = _load(warehouse, second, settings)
+    assert result.status == 'succeeded'
+    assert any('already registered' in w for w in result.warnings)
+    assert {r[0] for r in helpers.rows(
+        warehouse['loader'], 'SELECT DISTINCT package_id::text FROM '
+        'core.facility')} == {first.package.id}
+
+
+def test_movement_operations_and_effort_link_to_facilities(
+        warehouse, registry_types, settings):
+    facility = helpers.make_request(registry_types, 'rewi_facility_v1')
+    assert _load(warehouse, facility, settings).status == 'succeeded'
+
+    movement = _load(warehouse, helpers.make_request(
+        registry_types, 'rewi_movement_v1'), settings)
+    assert movement.status == 'succeeded', movement.error
+    assert movement.row_counts == {
+        'movement.animal': 2, 'movement.tag': 2,
+        'movement.tag_deployment': 2, 'movement.gps_fix': 5}
+    assert movement.facility_matches['reference-data'] == {
+        'explicit': 1, 'alias': 0, 'spatial': 1, 'none': 0}
+    assert helpers.scalar(warehouse['owner'], 'SELECT count(*) FROM '
+                          'movement.gps_fix_2023') == 5
+
+    operations = _load(warehouse, helpers.make_request(
+        registry_types, 'rewi_operations_v1'), settings)
+    assert operations.row_counts == {'operations.schedule': 4}
+    assert helpers.scalar(
+        warehouse['loader'], 'SELECT count(*) FROM operations.schedule '
+        "WHERE unit_id = 'WND-WY-0007-T001' AND unit_pk IS NOT NULL") == 1
+
+    effort = _load(warehouse, helpers.make_request(
+        registry_types, 'rewi_effort_v1'), settings)
+    assert effort.row_counts == {'core.site': 3, 'effort.survey_effort': 4}
+    assert helpers.scalar(
+        warehouse['loader'], 'SELECT count(*) FROM effort.survey_effort '
+        "WHERE facility_match = 'explicit'") == 4
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'effort.v_all_effort') == 4
