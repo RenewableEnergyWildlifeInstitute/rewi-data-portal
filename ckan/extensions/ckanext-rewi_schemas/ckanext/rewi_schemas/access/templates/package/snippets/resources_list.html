@@ -1,0 +1,13 @@
+{% ckan_extends %}
+
+{#
+  Above the resource list: who may download these files and how to ask
+  (R2, R20, R21). The per-resource menu is in resource_item.html.
+#}
+
+{% block resource_list %}
+  {% if resources %}
+    {% snippet 'rewi_access/snippets/access_notice.html', pkg=pkg %}
+  {% endif %}
+  {{ super() }}
+{% endblock %}

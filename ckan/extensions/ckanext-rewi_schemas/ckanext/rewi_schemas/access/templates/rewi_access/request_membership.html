@@ -1,0 +1,40 @@
+{% extends "organization/read_base.html" %}
+
+{#
+  Ask to join an organization (R18). There is no self-join (R26): the
+  organization's Administrators decide (R27).
+#}
+
+{% import 'macros/form.html' as form %}
+
+{% block subtitle %}{{ _('Request membership') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Ask to join {org}').format(org=group_dict.title or group_dict.name) }}</h1>
+  {% if pending %}
+    <div class="alert alert-info" data-testid="membership-pending">{{ _('You have already asked to join. The Administrators of this organization will decide.') }}</div>
+  {% elif h.rewi_is_org_member(group_dict.id) %}
+    <div class="alert alert-info">{{ _('You are already a member of this organization.') }}</div>
+  {% else %}
+    <p>{{ _("Your request goes to this organization's Administrators. Joining does not happen until one of them approves it.") }}</p>
+    {% if errors %}
+      <div class="alert alert-danger" data-testid="form-errors">
+        <ul>{% for field, messages in errors.items() %}<li>{{ messages|join(' ') if messages is not string else messages }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <form method="post" class="dataset-form" data-testid="request-membership-form">
+      {{ h.csrf_input() }}
+      {{ form.select('requested_role', label=_('Role you are asking for'), options=roles, selected=data.requested_role or 'member', error=errors.requested_role) }}
+      <ul class="text-muted small">
+        {% for item in h.rewi_role_descriptions() if item.role in ('member', 'editor') %}
+          <li><strong>{{ item.label }}:</strong> {{ item.text }}</li>
+        {% endfor %}
+      </ul>
+      {{ form.textarea('message', label=_('Message to the Administrators'), value=data.message, error=errors.message) }}
+      <div class="form-actions">
+        <a class="btn btn-default" href="{{ h.url_for(group_type ~ '.read', id=group_dict.name) }}">{{ _('Cancel') }}</a>
+        <button class="btn btn-primary" type="submit" name="save">{{ _('Send request') }}</button>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

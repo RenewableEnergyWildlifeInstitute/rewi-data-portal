@@ -1,0 +1,400 @@
+# encoding: utf-8
+"""Tier validators (E1, E13, 6.6), side doors (E9-E11), flat organizations
+(R28), the audit trail of dataset changes and activity re-labelling
+(5.4, R12)."""
+import json
+
+import pytest
+
+pytest.importorskip('ckan.tests.factories')
+
+import sqlalchemy as sa  # noqa: E402
+
+import ckan.model as model  # noqa: E402
+import ckan.plugins.toolkit as tk  # noqa: E402
+from ckan.tests import factories, helpers  # noqa: E402
+
+from ckanext.rewi_schemas.access import audit  # noqa: E402
+from ckanext.rewi_schemas.access import model as am  # noqa: E402
+
+from .conftest import ckan_markers, ctx, dataset_data  # noqa: E402
+
+pytestmark = ckan_markers()
+
+
+@pytest.fixture
+def org_admin():
+    return factories.User()
+
+
+@pytest.fixture
+def org(org_admin):
+    return factories.Organization(users=[
+        {'name': org_admin['name'], 'capacity': 'admin'}])
+
+
+def _create(user, org, tier, **kwargs):
+    return helpers.call_action('package_create', ctx(user),
+                               **dataset_data(org['id'], tier, **kwargs))
+
+
+class TestTierValidators(object):
+
+    def test_private_flag_follows_tier(self, org_admin, org):
+        for tier, private in (('public', False), ('meta_only', False),
+                              ('private', True)):
+            dataset = _create(org_admin, org, tier, private=not private)
+            assert dataset['private'] is private, tier
+
+    def test_licences(self, org_admin, org):
+        public = _create(org_admin, org, 'public')
+        assert public['license_id'] == 'cc-by'
+        meta = _create(org_admin, org, 'meta_only')
+        assert meta['license_id'] == 'rewi-restricted-grant'
+        private = _create(org_admin, org, 'private', license_id='other-closed')
+        assert private['license_id'] == 'other-closed'
+        with pytest.raises(tk.ValidationError) as err:
+            _create(org_admin, org, 'public', license_id='cc-nc')
+        assert 'license_id' in err.value.error_dict
+
+    def test_tier_change_resets_restricted_licence(self, org_admin, org):
+        meta = _create(org_admin, org, 'meta_only')
+        public = helpers.call_action('package_patch', ctx(org_admin),
+                                     id=meta['id'],
+                                     rewi_access_tier='public')
+        shown = helpers.call_action('package_show', id=meta['id'])
+        assert shown['license_id'] == 'cc-by'
+        assert public is None or public['license_id'] == 'cc-by'
+
+    def test_harvested_records_keep_their_licence(self, org_admin, org):
+        harvested = _create(org_admin, org, 'public', license_id='cc-zero',
+                            rewi_harvest_source='https://example.org/dcat')
+        assert harvested['license_id'] == 'cc-zero'
+
+    def test_aggregate_use(self, org_admin, org):
+        public = _create(org_admin, org, 'public',
+                         rewi_allow_aggregate_use='false')
+        assert public['rewi_allow_aggregate_use'] is True
+        meta = _create(org_admin, org, 'meta_only')
+        assert meta['rewi_allow_aggregate_use'] is False
+        opted_in = _create(org_admin, org, 'private',
+                           rewi_allow_aggregate_use='true')
+        assert opted_in['rewi_allow_aggregate_use'] is True
+
+    def test_tier_is_required_and_checked(self, org_admin, org):
+        with pytest.raises(tk.ValidationError):
+            _create(org_admin, org, 'secret')
+
+
+class TestLocationPrivacy(object):
+
+    POINT = {'type': 'Point', 'coordinates': [-97.7431, 30.2672]}
+
+    def test_county_envelope_for_others_exact_for_members(self, org_admin,
+                                                          org):
+        dataset = _create(org_admin, org, 'meta_only',
+                          spatial=json.dumps(self.POINT),
+                          rewi_location_precision='county')
+        stored = helpers.call_action('package_show', id=dataset['id'])
+        assert json.loads(stored['rewi_spatial_exact']) == self.POINT
+        envelope = json.loads(stored['spatial'])
+        assert envelope['type'] == 'Polygon'
+        assert envelope != self.POINT
+        outsider = factories.User()
+        seen = helpers.call_action('package_show', ctx(outsider),
+                                   id=dataset['id'])
+        assert 'rewi_spatial_exact' not in seen
+        assert seen['spatial'] == stored['spatial']
+        member = helpers.call_action('package_show', ctx(org_admin),
+                                     id=dataset['id'])
+        assert json.loads(member['rewi_spatial_exact']) == self.POINT
+
+    def test_unchanged_spatial_is_not_generalised_twice(self, org_admin,
+                                                        org):
+        dataset = _create(org_admin, org, 'meta_only',
+                          spatial=json.dumps(self.POINT),
+                          rewi_location_precision='county')
+        first = helpers.call_action('package_show', id=dataset['id'])
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], rewi_location_precision='state')
+        second = helpers.call_action('package_show', id=dataset['id'])
+        assert json.loads(second['rewi_spatial_exact']) == self.POINT
+        assert second['spatial'] != first['spatial']
+
+    def test_exact_only_for_public(self, org_admin, org):
+        with pytest.raises(tk.ValidationError):
+            _create(org_admin, org, 'meta_only',
+                    spatial=json.dumps(self.POINT),
+                    rewi_location_precision='exact')
+        public = _create(org_admin, org, 'public',
+                         spatial=json.dumps(self.POINT),
+                         rewi_location_precision='exact')
+        assert json.loads(public['spatial']) == self.POINT
+
+    def test_exact_geometry_is_not_searchable(self, org_admin, org):
+        _create(org_admin, org, 'meta_only', spatial=json.dumps(self.POINT))
+        sysadmin = factories.Sysadmin()
+        result = helpers.call_action(
+            'package_search', ctx(sysadmin), q='*:*',
+            fl=['id', 'rewi_spatial_exact', 'extras_rewi_spatial_exact'])
+        assert result['results']
+        assert all(set(row) == {'id'} for row in result['results'])
+
+
+class TestUploadsForGatedTiers(object):
+    """E13: a link cannot be access-controlled."""
+
+    def test_links_refused_for_meta_only_and_private(self, org_admin, org):
+        for tier in ('meta_only', 'private'):
+            dataset = _create(org_admin, org, tier)
+            with pytest.raises(tk.ValidationError):
+                helpers.call_action(
+                    'resource_create', ctx(org_admin),
+                    package_id=dataset['id'],
+                    url='https://example.org/data.csv')
+
+    def test_links_fine_for_public(self, org_admin, org):
+        dataset = _create(org_admin, org, 'public')
+        helpers.call_action('resource_create', ctx(org_admin),
+                            package_id=dataset['id'],
+                            url='https://example.org/data.csv')
+
+    def test_sysadmin_may_allow_links(self, org):
+        sysadmin = factories.Sysadmin()
+        dataset = _create(sysadmin, org, 'meta_only')
+        context = dict(ctx(sysadmin), rewi_allow_links=True)
+        helpers.call_action('resource_create', context,
+                            package_id=dataset['id'],
+                            url='https://mirror.example.org/data.csv')
+        editor = factories.User()
+        helpers.call_action('organization_member_create', ctx(sysadmin),
+                            id=org['id'], username=editor['name'],
+                            role='editor')
+        with pytest.raises(tk.ValidationError):
+            helpers.call_action('resource_create',
+                                dict(ctx(editor), rewi_allow_links=True),
+                                package_id=dataset['id'],
+                                url='https://example.org/other.csv')
+
+
+class TestUploadPolicy(object):
+    """R19 / E9: only organization editors and admins create datasets."""
+
+    def test_non_member_cannot_create(self, org):
+        outsider = factories.User()
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_auth('package_create', ctx(outsider))
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_action('package_create', ctx(outsider),
+                                **dataset_data(org['id'], 'public'))
+
+    def test_viewer_cannot_create(self, org):
+        viewer = factories.User()
+        helpers.call_action('organization_member_create',
+                            ctx(factories.Sysadmin()), id=org['id'],
+                            username=viewer['name'], role='member')
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_action('package_create', ctx(viewer),
+                                **dataset_data(org['id'], 'public'))
+
+    def test_anonymous_cannot_create(self, org):
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_auth('package_create', ctx(None))
+
+
+class TestSideDoors(object):
+
+    def test_bulk_updates_denied_even_for_sysadmins(self, org_admin, org):
+        dataset = _create(org_admin, org, 'private')
+        for user in (org_admin, factories.Sysadmin()):
+            for action in ('bulk_update_public', 'bulk_update_private'):
+                with pytest.raises(tk.NotAuthorized):
+                    helpers.call_action(action, ctx(user),
+                                        datasets=[dataset['id']],
+                                        org_id=org['id'])
+        assert helpers.call_action('package_show',
+                                   id=dataset['id'])['private'] is True
+
+    def test_organization_create_with_groups_refused(self, org):
+        sysadmin = factories.Sysadmin()
+        with pytest.raises(tk.ValidationError) as err:
+            helpers.call_action('organization_create', ctx(sysadmin),
+                                name='child-org',
+                                groups=[{'name': org['name']}])
+        assert 'groups' in err.value.error_dict
+        helpers.call_action('organization_create', ctx(sysadmin),
+                            name='flat-org')
+
+    def test_organization_update_with_groups_refused(self, org_admin, org):
+        other = factories.Organization()
+        sysadmin = factories.Sysadmin()
+        with pytest.raises(tk.ValidationError):
+            helpers.call_action('organization_patch', ctx(sysadmin),
+                                id=org['id'],
+                                groups=[{'name': other['name']}])
+
+    def test_member_create_group_into_org_refused(self, org_admin, org):
+        other = factories.Organization()
+        group = factories.Group()
+        sysadmin = factories.Sysadmin()
+        for obj in (other, group):
+            for user in (org_admin, sysadmin):
+                with pytest.raises((tk.NotAuthorized, tk.ValidationError)):
+                    helpers.call_action(
+                        'member_create', ctx(user), id=org['id'],
+                        object=obj['id'], object_type='group',
+                        capacity='parent')
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_auth('member_create', ctx(sysadmin), id=org['id'],
+                              object=other['id'], object_type='group',
+                              capacity='parent')
+        # internal calls that skip auth are refused too
+        with pytest.raises(tk.ValidationError):
+            helpers.call_action('member_create', id=org['id'],
+                                object=other['id'], object_type='group',
+                                capacity='parent')
+
+    def test_collaborators_disabled(self, org_admin, org):
+        dataset = _create(org_admin, org, 'meta_only')
+        outsider = factories.User()
+        with pytest.raises((tk.NotAuthorized, tk.ValidationError)):
+            helpers.call_action('package_collaborator_create',
+                                ctx(org_admin), id=dataset['id'],
+                                user_id=outsider['id'], capacity='editor')
+
+
+class TestAuditTrail(object):
+
+    def _actions(self, object_id):
+        model.Session.expire_all()
+        return [(row.action, row.detail) for row in
+                model.Session.query(am.Audit)
+                .filter(am.Audit.object_id == object_id)
+                .order_by(am.Audit.id)]
+
+    def test_tier_aggregate_and_type_changes(self, org_admin, org):
+        dataset = _create(org_admin, org, 'public')
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], rewi_access_tier='meta_only',
+                            rewi_allow_aggregate_use='true')
+        rows = self._actions(dataset['id'])
+        actions = [action for action, _detail in rows]
+        assert 'dataset.tier_change' in actions
+        tier = dict(rows)['dataset.tier_change']
+        assert (tier['old'], tier['new']) == ('public', 'meta_only')
+        # aggregate use was forced true while public, stays true: no row
+        assert 'dataset.aggregate_use_change' not in actions
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'],
+                            rewi_allow_aggregate_use='false')
+        actions = [action for action, _ in self._actions(dataset['id'])]
+        assert 'dataset.aggregate_use_change' in actions
+
+    def test_metadata_edit_writes_nothing(self, org_admin, org):
+        dataset = _create(org_admin, org, 'public')
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], notes='New description')
+        assert self._actions(dataset['id']) == []
+
+    def test_membership_changes(self, org_admin, org):
+        user = factories.User()
+        helpers.call_action('organization_member_create', ctx(org_admin),
+                            id=org['id'], username=user['name'],
+                            role='editor')
+        helpers.call_action('organization_member_delete', ctx(org_admin),
+                            id=org['id'], username=user['name'])
+        rows = self._actions(user['id'])
+        assert [a for a, _ in rows] == ['member_create', 'member_delete']
+        assert rows[0][1]['capacity'] == 'editor'
+
+    def test_write_audit_contract(self):
+        row = audit.write_audit('actor', 'warehouse.load', 'package', 'p1',
+                                'o1', {'load_id': 7})
+        assert row.id
+        stored = model.Session.query(am.Audit).get(row.id)
+        assert stored.detail == {'load_id': 7}
+        assert stored.ts is not None
+
+
+def _labels(package_id):
+    rows = model.Session.execute(sa.text(
+        'SELECT permission_labels FROM activity WHERE object_id = :p'),
+        {'p': package_id}).fetchall()
+    return [list(row[0]) for row in rows]
+
+
+class TestActivityRelabel(object):
+
+    def test_becoming_private_relabels_earlier_activities(self, org_admin,
+                                                          org):
+        dataset = _create(org_admin, org, 'public')
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], notes='second version')
+        before = _labels(dataset['id'])
+        assert len(before) >= 2
+        assert all(labels == ['public'] for labels in before)
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], rewi_access_tier='private')
+        model.Session.expire_all()
+        after = _labels(dataset['id'])
+        assert len(after) == len(before) + 1
+        assert all(labels == ['member-' + org['id']] for labels in after)
+        outsider = factories.User()
+        # the private dataset's stream is gone for outsiders, and they can
+        # no longer read the old public snapshots one by one either
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_action('package_activity_list', ctx(outsider),
+                                id=dataset['id'])
+        rows = model.Session.execute(sa.text(
+            'SELECT id FROM activity WHERE object_id = :p'),
+            {'p': dataset['id']}).fetchall()
+        for (activity_id,) in rows:
+            with pytest.raises(tk.NotAuthorized):
+                helpers.call_action('activity_show', ctx(outsider),
+                                    id=activity_id, include_data=True)
+
+    def test_reconcile_catches_missed_rows(self, org_admin, org):
+        dataset = _create(org_admin, org, 'private')
+        model.Session.execute(sa.text(
+            "UPDATE activity SET permission_labels = ARRAY['public'] "
+            "WHERE object_id = :p"), {'p': dataset['id']})
+        model.Session.commit()
+        assert audit.reconcile_activity() >= 1
+        assert all(labels == ['member-' + org['id']]
+                   for labels in _labels(dataset['id']))
+        assert audit.reconcile_activity() == 0
+
+
+class TestGovernance(object):
+
+    def test_members_see_every_source(self, org_admin, org):
+        dataset = _create(org_admin, org, 'public')
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], rewi_access_tier='meta_only')
+        result = helpers.call_action('rewi_governance_show', ctx(org_admin),
+                                     id=dataset['name'])
+        assert result['detailed'] is True
+        sources = {entry['source'] for entry in result['entries']}
+        assert {'activity', 'audit'} <= sources
+        stamps = [entry['ts'] for entry in result['entries']]
+        assert stamps == sorted(stamps, reverse=True)
+        tier_rows = [e for e in result['entries']
+                     if e['source'] == 'audit']
+        assert tier_rows[0]['detail']['new'] == 'meta_only'
+        assert tier_rows[0]['actor'] == org_admin['name']
+
+    def test_outsiders_see_activity_titles_only(self, org_admin, org):
+        dataset = _create(org_admin, org, 'public')
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], rewi_access_tier='meta_only')
+        for user in (factories.User(), None):
+            result = helpers.call_action('rewi_governance_show', ctx(user),
+                                         id=dataset['id'])
+            assert result['detailed'] is False
+            assert {e['source'] for e in result['entries']} == {'activity'}
+
+    def test_private_dataset_hidden(self, org_admin, org):
+        dataset = _create(org_admin, org, 'private')
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_action('rewi_governance_show',
+                                ctx(factories.User()), id=dataset['id'])

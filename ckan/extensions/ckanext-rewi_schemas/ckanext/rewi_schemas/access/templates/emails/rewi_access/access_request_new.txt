@@ -1,0 +1,14 @@
+{{ requester.fullname or requester.name }} has asked for access to the files of "{{ package.title or package.name }}"{% if resource %} (file: {{ resource.name or resource.id }}){% endif %}.
+
+Intended use:
+{{ request.intended_use or '-' }}
+
+Message:
+{{ request.message or '-' }}
+
+Requested period: {{ request.requested_days }} days
+
+Approve or deny the request here:
+{{ site_url }}/organization/{{ org.name }}/access-requests
+
+You receive this because you are an Administrator or Data Manager of {{ org.title or org.name }} on {{ site_title }}.

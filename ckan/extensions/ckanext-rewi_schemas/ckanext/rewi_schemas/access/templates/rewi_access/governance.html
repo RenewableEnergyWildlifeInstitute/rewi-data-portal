@@ -1,0 +1,44 @@
+{% extends "package/read_base.html" %}
+
+{#
+  Governance tab (architecture.md 5.4, R12): one timeline of activity,
+  file and package validation, audit events and Warehouse loads. People
+  outside the owning organization see the activity stream only.
+#}
+
+{% block subtitle %}{{ _('Governance') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Governance') }}</h1>
+  {% if not timeline.detailed %}
+    <p class="text-muted" data-testid="governance-limited">{{ _('Members of the owning organization also see validation runs, access decisions and Warehouse loads here.') }}</p>
+  {% endif %}
+  {% if timeline.unavailable %}
+    <p class="text-muted small">{{ _('Not available right now:') }} {{ timeline.unavailable|join(', ') }}</p>
+  {% endif %}
+  {% if timeline.entries %}
+    <table class="table table-sm" data-testid="governance-timeline">
+      <thead><tr><th>{{ _('When') }}</th><th>{{ _('Source') }}</th><th>{{ _('Event') }}</th><th>{{ _('By') }}</th><th>{{ _('Status / detail') }}</th></tr></thead>
+      <tbody>
+        {% for item in timeline.entries %}
+          <tr data-source="{{ item.source }}">
+            <td class="text-nowrap">{{ h.rewi_date(item.ts) }}</td>
+            <td>{{ item.source|replace('_', ' ') }}</td>
+            <td>{{ item.title }}</td>
+            <td>{% if item.actor %}{{ h.linked_user(item.actor) }}{% endif %}</td>
+            <td>
+              {% if item.status %}<span class="badge bg-secondary">{{ item.status }}</span>{% endif %}
+              {% if item.source == 'audit' and item.detail.field %}
+                {{ item.detail.old or '–' }} &rarr; {{ item.detail.new or '–' }}
+              {% elif item.source == 'audit' and item.detail.decision %}
+                {{ item.detail.decision }}{% if item.detail.expires_at %} ({{ _('until') }} {{ h.rewi_date(item.detail.expires_at) }}){% endif %}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{{ _('No events yet.') }}</p>
+  {% endif %}
+{% endblock %}

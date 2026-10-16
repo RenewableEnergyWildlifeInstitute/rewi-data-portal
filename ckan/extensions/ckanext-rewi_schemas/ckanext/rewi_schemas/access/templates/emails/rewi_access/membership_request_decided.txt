@@ -1,0 +1,12 @@
+{% if request.status == 'approved' -%}
+You are now a member of {{ org.title or org.name }} on {{ site_title }}, with the role {{ role_label }}.
+
+{{ site_url }}/organization/{{ org.name }}
+{%- else -%}
+Your request to join {{ org.title or org.name }} has been declined.
+{%- endif %}
+{% if request.decision_note %}
+
+Note from the organization:
+{{ request.decision_note }}
+{% endif %}

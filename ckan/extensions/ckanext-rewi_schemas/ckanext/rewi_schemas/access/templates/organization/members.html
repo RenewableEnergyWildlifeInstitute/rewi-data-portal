@@ -1,0 +1,25 @@
+{% ckan_extends %}
+
+{# Member list with REWI's role names (R22): Administrator, Data Manager, Viewer. #}
+
+{% block primary_content_inner %}
+  {% set count = members|length %}
+  {% set members_count = ungettext('{count} member', '{count} members', count).format(count=count) %}
+  <h3 class="page-heading">{{ members_count }}</h3>
+  <table class="table table-header table-hover table-bordered" data-testid="members-table">
+    <thead>
+      <tr>
+        <th>{{ _('User') }}</th>
+        <th>{{ _('Role') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user_id, user, role in members %}
+        <tr>
+          <td class="media">{{ h.linked_user(user_id, maxlength=20) }}</td>
+          <td data-role="{{ role|lower }}">{{ h.rewi_role_label(role) }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

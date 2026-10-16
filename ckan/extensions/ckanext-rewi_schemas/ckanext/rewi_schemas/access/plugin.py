@@ -1,0 +1,156 @@
+# encoding: utf-8
+"""``rewi_access``: access tiers, the download gate, the META-ONLY
+request/grant workflow, membership requests, flat organizations and the
+governance trail (architecture.md 5.4 and 6; R1, R2, R12, R17-R22,
+R26-R28).
+
+Where each enforcement point of architecture.md 6.4 lives:
+
+====  ==========================================================
+E1    validators.rewi_tier_to_private (CKAN's permission labels)
+E2    middleware.make_middleware (every download endpoint)
+E3    auth.rewi_resource_download / policy.decide
+E4    redaction.after_dataset_show, redaction.package_search and the
+      other chained read actions in redaction.py; activity.py for
+      activity snapshots
+E5    redaction.before_dataset_index and redaction.package_search
+E6    auth.datastore_search / datastore_search_sql (+ 20-access.ini)
+E7    auth.resource_validation_show / rewi_package_validation_show
+E8    templates/package/resource_read.html (h.rewi_can_download)
+E9    20-access.ini (ckan.auth.*)
+E10   auth.bulk_update_public / bulk_update_private
+E11   20-access.ini
+E12   20-access.ini + h.csrf_input() in every form
+E13   validators.rewi_require_upload_for_restricted
+====  ==========================================================
+
+Flat organizations (R28): actions.organization_create/update and
+auth/actions.member_create. Governance (R12): audit.py and governance.py.
+"""
+from ckan import plugins
+from ckan.plugins import toolkit
+
+from ckanext.rewi_schemas.access import (actions, audit, auth, cli,
+                                         helpers, middleware, redaction,
+                                         validators, views)
+from ckanext.rewi_schemas.access import config as cfg
+
+#: Plugins whose actions and auth functions rewi_access chains onto
+#: (actions.py, auth.py, activity.py).
+CHAINED_PLUGINS = ('datastore', 'validation', 'rewi_schemas', 'activity')
+
+
+class RewiAccessPlugin(plugins.SingletonPlugin):
+    plugins.implements(plugins.IConfigurer)
+    plugins.implements(plugins.IConfigDeclaration)
+    plugins.implements(plugins.IValidators)
+    plugins.implements(plugins.IAuthFunctions)
+    plugins.implements(plugins.IActions)
+    plugins.implements(plugins.IPackageController, inherit=True)
+    plugins.implements(plugins.IMiddleware, inherit=True)
+    plugins.implements(plugins.ISignal)
+    plugins.implements(plugins.IClick)
+    plugins.implements(plugins.IBlueprint)
+    plugins.implements(plugins.ITemplateHelpers)
+
+    # IConfigurer
+
+    def update_config(self, config_):
+        # Relative to this file: access/templates.
+        toolkit.add_template_directory(config_, 'templates')
+
+    # IConfigDeclaration
+
+    def declare_config_options(self, declaration, key):
+        declaration.annotate('REWI access tiers and grants (rewi_access)')
+        access = key.rewi.access
+        defaults = cfg.DEFAULTS
+        declaration.declare_int(
+            access.default_grant_days,
+            defaults['rewi.access.default_grant_days']).set_description(
+            'Length of a META-ONLY download grant when the owner does not '
+            'choose one (days).')
+        declaration.declare_int(
+            access.max_grant_days,
+            defaults['rewi.access.max_grant_days']).set_description(
+            'Longest META-ONLY download grant an owner may give (days).')
+        declaration.declare_int(
+            access.request_expiry_days,
+            defaults['rewi.access.request_expiry_days']).set_description(
+            'Pending access requests expire after this many days '
+            '(ckan rewi-access expire).')
+        declaration.declare_int(
+            access.reminder_days,
+            defaults['rewi.access.reminder_days']).set_description(
+            'Grantees are reminded this many days before a grant ends.')
+        declaration.declare(
+            access.public_license_id,
+            defaults['rewi.access.public_license_id']).set_description(
+            'Licence required for PUBLIC datasets. "CC-A" in the '
+            'requirements is read as CC BY 4.0 (cc-by) until the client '
+            'confirms (architecture.md 15).')
+        declaration.declare(
+            access.meta_only_license_id,
+            defaults['rewi.access.meta_only_license_id']).set_description(
+            'Licence META-ONLY datasets get when the owner chooses none.')
+        declaration.declare_list(access.search_extra_fields, []
+                                 ).set_description(
+            'Extra Solr fields non-sysadmins may request in package_search '
+            'fl / facet.field (space-separated).')
+        declaration.declare_bool(
+            key.rewi.governance.allow_activity_purge,
+            defaults['rewi.governance.allow_activity_purge']
+        ).set_description(
+            'CKAN 2.12: allow sysadmins to purge activities. Keep false: the '
+            'activity stream is the governance trail (R12).')
+
+    # IValidators
+
+    def get_validators(self):
+        return validators.get_validators()
+
+    # IAuthFunctions
+
+    def get_auth_functions(self):
+        loaded = [name for name in CHAINED_PLUGINS
+                  if plugins.plugin_loaded(name)]
+        return auth.get_auth_functions(loaded)
+
+    # IActions
+
+    def get_actions(self):
+        return actions.get_actions([name for name in CHAINED_PLUGINS
+                                    if plugins.plugin_loaded(name)])
+
+    # IPackageController
+
+    def after_dataset_show(self, context, pkg_dict):
+        redaction.after_dataset_show(context, pkg_dict)
+
+    def before_dataset_index(self, pkg_dict):
+        return redaction.before_dataset_index(pkg_dict)
+
+    # IMiddleware
+
+    def make_middleware(self, app, config):
+        return middleware.make_middleware(app, config)
+
+    # ISignal
+
+    def get_signal_subscriptions(self):
+        return audit.get_subscriptions()
+
+    # IClick
+
+    def get_commands(self):
+        return cli.get_commands()
+
+    # IBlueprint
+
+    def get_blueprint(self):
+        return views.get_blueprints()
+
+    # ITemplateHelpers
+
+    def get_helpers(self):
+        return helpers.get_helpers()

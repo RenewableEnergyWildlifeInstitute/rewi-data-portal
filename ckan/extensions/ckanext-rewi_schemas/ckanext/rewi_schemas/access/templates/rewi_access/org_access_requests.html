@@ -1,0 +1,88 @@
+{% extends "organization/read_base.html" %}
+
+{#
+  The owners' queue of META-ONLY access requests and the grants in force
+  (R21). Data Managers and Administrators decide; every decision is audited.
+#}
+
+{% block subtitle %}{{ _('Access requests') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Access requests') }}</h1>
+  {% snippet 'rewi_access/snippets/status_filter.html', statuses=statuses, status=status, endpoint='rewi_access.org_access_requests', id=group_dict.name %}
+  {% set here = h.url_for('rewi_access.org_access_requests', id=group_dict.name, status=status) %}
+  {% if not requests %}
+    <p class="empty" data-testid="no-requests">{{ _('No requests.') }}</p>
+  {% endif %}
+  {% for req in requests %}
+    <section class="module-content rewi-access-request border mb-3 p-3" data-testid="access-request" data-status="{{ req.status }}">
+      <h3 class="h5">
+        {% if req.package %}<a href="{{ h.url_for(req.package.type ~ '.read', id=req.package.name) }}">{{ req.package.title or req.package.name }}</a>{% else %}{{ req.package_id }}{% endif %}
+        {% if req.resource %}<small>&mdash; {{ req.resource.name or req.resource.id }}</small>{% endif %}
+        <span class="badge bg-secondary">{{ _(req.status|capitalize) }}</span>
+      </h3>
+      <p>{{ _('From') }} {% if req.requester %}{{ h.linked_user(req.requester.name) }}{% else %}{{ req.requester_id }}{% endif %}, {{ h.rewi_date(req.created) }}; {{ _('{n} days requested').format(n=req.requested_days) }}</p>
+      <p><strong>{{ _('Intended use:') }}</strong> {{ req.intended_use }}</p>
+      {% if req.message %}<p><strong>{{ _('Message:') }}</strong> {{ req.message }}</p>{% endif %}
+      {% if req.status == 'pending' %}
+        <form method="post" action="{{ h.url_for('rewi_access.decide_access_request', id=req.id) }}" class="row g-2 align-items-end" data-testid="decide-form">
+          {{ h.csrf_input() }}
+          <input type="hidden" name="came_from" value="{{ here }}">
+          {% if req.resource_id %}
+            <div class="col-md-3">
+              <label class="form-label" for="scope-{{ req.id }}">{{ _('Grant') }}</label>
+              <select class="form-control" id="scope-{{ req.id }}" name="scope">
+                <option value="resource" selected>{{ _('This file only') }}</option>
+                <option value="dataset">{{ _('The whole dataset') }}</option>
+              </select>
+            </div>
+          {% endif %}
+          <div class="col-md-3">
+            <label class="form-label" for="expires-{{ req.id }}">{{ _('Access until') }}</label>
+            <input class="form-control" type="date" id="expires-{{ req.id }}" name="expires_at" max="{{ h.rewi_date_after(grant_days.max) }}" value="{{ h.rewi_date_after(req.requested_days or grant_days.default) }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="note-{{ req.id }}">{{ _('Note to the requester') }}</label>
+            <input class="form-control" type="text" id="note-{{ req.id }}" name="note">
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-primary" type="submit" name="decision" value="approve">{{ _('Approve') }}</button>
+            <button class="btn btn-danger" type="submit" name="decision" value="deny">{{ _('Deny') }}</button>
+          </div>
+        </form>
+      {% else %}
+        <p class="text-muted">
+          {% if req.decided_at %}{{ _('Decided') }} {{ h.rewi_date(req.decided_at) }}{% if req.decider %} {{ _('by') }} {{ req.decider.display_name }}{% endif %}.{% endif %}
+          {% if req.decision_note %}{{ req.decision_note }}{% endif %}
+          {% if req.grant %}{{ _('Access until {date}.').format(date=h.rewi_date(req.grant.expires_at)) }}{% endif %}
+        </p>
+      {% endif %}
+    </section>
+  {% endfor %}
+
+  <h2 class="h4 mt-4">{{ _('Grants in force') }}</h2>
+  {% if grants %}
+    <table class="table table-bordered" data-testid="grants-table">
+      <thead><tr><th>{{ _('User') }}</th><th>{{ _('Dataset') }}</th><th>{{ _('Scope') }}</th><th>{{ _('Until') }}</th><th></th></tr></thead>
+      <tbody>
+        {% for grant in grants %}
+          <tr>
+            <td>{% if grant.user %}{{ h.linked_user(grant.user.name) }}{% endif %}</td>
+            <td>{% if grant.package %}<a href="{{ h.url_for(grant.package.type ~ '.read', id=grant.package.name) }}">{{ grant.package.title or grant.package.name }}</a>{% endif %}</td>
+            <td>{% if grant.resource %}{{ grant.resource.name or grant.resource.id }}{% else %}{{ _('Whole dataset') }}{% endif %}</td>
+            <td>{{ h.rewi_date(grant.expires_at) }}</td>
+            <td>
+              <form method="post" action="{{ h.url_for('rewi_access.revoke_grant', id=grant.id) }}">
+                {{ h.csrf_input() }}
+                <input type="hidden" name="came_from" value="{{ here }}">
+                <button class="btn btn-danger btn-sm" type="submit">{{ _('Revoke') }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{{ _('No active grants.') }}</p>
+  {% endif %}
+{% endblock %}

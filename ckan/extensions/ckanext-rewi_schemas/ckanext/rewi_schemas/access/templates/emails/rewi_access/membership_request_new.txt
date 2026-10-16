@@ -1,0 +1,9 @@
+{{ requester.fullname or requester.name }} ({{ requester.name }}) has asked to join {{ org.title or org.name }} as {{ role_label }}.
+
+Message:
+{{ request.message or '-' }}
+
+Approve or deny the request here:
+{{ site_url }}/organization/{{ org.name }}/membership-requests
+
+You receive this because you are an Administrator of {{ org.title or org.name }} on {{ site_title }}.

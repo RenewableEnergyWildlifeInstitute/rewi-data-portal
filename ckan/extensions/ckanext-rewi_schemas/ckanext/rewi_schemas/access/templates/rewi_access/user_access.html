@@ -1,0 +1,80 @@
+{% extends "user/read_base.html" %}
+
+{# A user's own access requests, download grants and membership requests. #}
+
+{% block subtitle %}{{ _('Data access') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Data access') }}</h1>
+
+  <h2 class="h4">{{ _('Download grants') }}</h2>
+  {% if grants %}
+    <table class="table table-bordered" data-testid="user-grants">
+      <thead><tr><th>{{ _('Dataset') }}</th><th>{{ _('Scope') }}</th><th>{{ _('Until') }}</th><th>{{ _('Status') }}</th></tr></thead>
+      <tbody>
+        {% for grant in grants %}
+          <tr>
+            <td>{% if grant.package %}<a href="{{ h.url_for(grant.package.type ~ '.read', id=grant.package.name) }}">{{ grant.package.title or grant.package.name }}</a>{% else %}{{ grant.package_id }}{% endif %}</td>
+            <td>{% if grant.resource %}{{ grant.resource.name or grant.resource.id }}{% else %}{{ _('Whole dataset') }}{% endif %}</td>
+            <td>{{ h.rewi_date(grant.expires_at) }}</td>
+            <td>{% if grant.active %}{{ _('Active') }}{% elif grant.revoked_at %}{{ _('Revoked') }}{% else %}{{ _('Expired') }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{{ _('No grants.') }}</p>
+  {% endif %}
+
+  <h2 class="h4 mt-4">{{ _('Access requests') }}</h2>
+  {% if requests %}
+    <table class="table table-bordered" data-testid="user-requests">
+      <thead><tr><th>{{ _('Dataset') }}</th><th>{{ _('Sent') }}</th><th>{{ _('Status') }}</th><th></th></tr></thead>
+      <tbody>
+        {% for req in requests %}
+          <tr>
+            <td>{% if req.package %}<a href="{{ h.url_for(req.package.type ~ '.read', id=req.package.name) }}">{{ req.package.title or req.package.name }}</a>{% else %}{{ req.package_id }}{% endif %}</td>
+            <td>{{ h.rewi_date(req.created) }}</td>
+            <td>{{ _(req.status|capitalize) }}{% if req.decision_note %}: {{ req.decision_note }}{% endif %}</td>
+            <td>
+              {% if req.status == 'pending' and is_myself %}
+                <form method="post" action="{{ h.url_for('rewi_access.withdraw_access_request', id=req.id) }}">
+                  {{ h.csrf_input() }}
+                  <button class="btn btn-default btn-sm" type="submit">{{ _('Withdraw') }}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{{ _('No requests.') }}</p>
+  {% endif %}
+
+  <h2 class="h4 mt-4">{{ _('Membership requests') }}</h2>
+  {% if memberships %}
+    <table class="table table-bordered" data-testid="user-memberships">
+      <thead><tr><th>{{ _('Organization') }}</th><th>{{ _('Role') }}</th><th>{{ _('Status') }}</th><th></th></tr></thead>
+      <tbody>
+        {% for req in memberships %}
+          <tr>
+            <td>{% if req.organization %}<a href="{{ h.url_for('organization.read', id=req.organization.name) }}">{{ req.organization.title or req.organization.name }}</a>{% endif %}</td>
+            <td>{{ h.rewi_role_label(req.decided_role or req.requested_role) }}</td>
+            <td>{{ _(req.status|capitalize) }}{% if req.decision_note %}: {{ req.decision_note }}{% endif %}</td>
+            <td>
+              {% if req.status == 'pending' and is_myself %}
+                <form method="post" action="{{ h.url_for('rewi_access.withdraw_membership_request', id=req.id) }}">
+                  {{ h.csrf_input() }}
+                  <button class="btn btn-default btn-sm" type="submit">{{ _('Withdraw') }}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{{ _('No membership requests.') }}</p>
+  {% endif %}
+{% endblock %}

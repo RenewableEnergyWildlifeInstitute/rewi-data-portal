@@ -1,0 +1,7 @@
+Alembic migrations for the rewi_access plugin (access requests and grants,
+download events, the audit trail and membership requests). CKAN finds this
+directory next to the plugin module and applies it with:
+
+    ckan db upgrade -p rewi_access
+
+Revisions are recorded in the rewi_access_alembic_version table.

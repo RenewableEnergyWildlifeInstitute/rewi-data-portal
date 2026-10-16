@@ -1,0 +1,10 @@
+{% ckan_extends %}
+
+{# "Data access" tab: own access requests, grants and membership requests. #}
+
+{% block content_primary_nav %}
+  {{ super() }}
+  {% if current_user.is_authenticated and (current_user.name == user.name or current_user.sysadmin) %}
+    {{ h.build_nav_icon('rewi_access.user_access', _('Data access'), name=user.name, icon='key') }}
+  {% endif %}
+{% endblock %}

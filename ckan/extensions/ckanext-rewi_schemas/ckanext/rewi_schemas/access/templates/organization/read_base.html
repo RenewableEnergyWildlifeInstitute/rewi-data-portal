@@ -1,0 +1,35 @@
+{% ckan_extends %}
+
+{#
+  Organization pages: REWI's membership-request flow (R18, R26, R27) and
+  the owners' access-request queue (R21).
+
+  - logged-in non-members get "Request membership" (there is no self-join);
+  - Data Managers and Administrators get the "Access requests" tab;
+  - Administrators get the "Membership requests" tab.
+#}
+
+{% block content_action %}
+  {{ super() }}
+  {% if current_user.is_authenticated and h.rewi_can_request_membership(group_dict.id) %}
+    {% if h.rewi_pending_membership(group_dict.id) %}
+      <span class="btn btn-default disabled" data-testid="membership-pending"><i class="fa fa-hourglass-half"></i> {{ _('Membership requested') }}</span>
+    {% else %}
+      {% link_for _('Request membership'), named_route='rewi_access.request_membership', id=group_dict.name, class_='btn btn-primary', icon='user-plus' %}
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block content_primary_nav %}
+  {{ super() }}
+  {% if current_user.is_authenticated %}
+    {% if h.rewi_can_manage_access(group_dict.id) %}
+      {% set n = h.rewi_pending_access_count(group_dict.id) %}
+      {{ h.build_nav_icon('rewi_access.org_access_requests', _('Access requests') ~ (' (' ~ n ~ ')' if n else ''), id=group_dict.name, icon='key') }}
+    {% endif %}
+    {% if h.rewi_can_manage_membership(group_dict.id) %}
+      {% set m = h.rewi_pending_membership_count(group_dict.id) %}
+      {{ h.build_nav_icon('rewi_access.org_membership_requests', _('Membership requests') ~ (' (' ~ m ~ ')' if m else ''), id=group_dict.name, icon='user-plus') }}
+    {% endif %}
+  {% endif %}
+{% endblock %}

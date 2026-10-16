@@ -1,0 +1,67 @@
+{% extends "package/read_base.html" %}
+
+{#
+  Request access to a META-ONLY dataset's files (R21). The rules (tier,
+  membership, one pending request, terms) are enforced by
+  rewi_access_request_create; this page only explains and collects.
+#}
+
+{% import 'macros/form.html' as form %}
+
+{% block subtitle %}{{ _('Request access') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Request access to the files') }}</h1>
+  {% set info = h.rewi_tier_info(tier) %}
+  {% set pending = h.rewi_user_pending_request(pkg.id) %}
+  {% set grant = h.rewi_user_grant(pkg.id) %}
+  <p>{{ info.summary }}</p>
+
+  {% if tier != 'meta_only' %}
+    <div class="alert alert-info" data-testid="not-meta-only">{{ _('This dataset does not take access requests.') }}</div>
+  {% elif h.rewi_is_org_member(pkg.owner_org) %}
+    <div class="alert alert-info">{{ _('You are a member of the owning organization and can already download these files.') }}</div>
+  {% elif pending %}
+    <div class="alert alert-info" data-testid="access-pending">
+      {{ _('You asked for access on {date}. The owning organization has not decided yet.').format(date=h.rewi_date(pending.created)) }}
+      <form method="post" action="{{ h.url_for('rewi_access.withdraw_access_request', id=pending.id) }}" class="d-inline">
+        {{ h.csrf_input() }}
+        <input type="hidden" name="came_from" value="{{ h.url_for(pkg.type ~ '.read', id=pkg.name) }}">
+        <button type="submit" class="btn btn-default btn-sm">{{ _('Withdraw request') }}</button>
+      </form>
+    </div>
+  {% else %}
+    {% if grant %}
+      <div class="alert alert-success">{{ _('You can already download these files until {date}. Send a new request if you need longer.').format(date=h.rewi_date(grant.expires_at)) }}</div>
+    {% endif %}
+    {% if errors %}
+      <div class="alert alert-danger" data-testid="form-errors">
+        <ul>{% for field, messages in errors.items() %}<li>{{ messages|join(' ') if messages is not string else messages }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <form method="post" class="dataset-form" data-testid="request-access-form">
+      {{ h.csrf_input() }}
+      {% set file_options = [{'value': '', 'text': _('All files of this dataset')}] %}
+      {% for res in pkg.resources %}
+        {% do file_options.append({'value': res.id, 'text': res.name or res.id}) %}
+      {% endfor %}
+      {{ form.select('resource_id', label=_('Files'), options=file_options, selected=data.resource_id or '', error=errors.resource_id) }}
+      {{ form.textarea('intended_use', label=_('How will you use the data?'), value=data.intended_use, error=errors.intended_use, attrs={'required': 'required', 'class': 'form-control'}) }}
+      {{ form.textarea('message', label=_('Message to the owners (optional)'), value=data.message, error=errors.message) }}
+      {{ form.input('requested_days', type='number', label=_('For how many days?'), value=data.requested_days or grant_days.default, error=errors.requested_days, attrs={'min': 1, 'max': grant_days.max, 'class': 'form-control'}) }}
+      <p class="form-text text-muted">{{ _('At most {n} days. The owners may choose a shorter period.').format(n=grant_days.max) }}</p>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="field-terms" name="terms_accepted" value="true" required {% if data.terms_accepted %}checked{% endif %}>
+        <label class="form-check-label" for="field-terms">
+          {{ _('I accept the data-sharing terms: I will use the files only for the purpose stated, not share them further, and delete them when access ends.') }}
+          <a href="/pages/tiers">{{ _('Read the terms') }}</a>
+        </label>
+        {% if errors.terms_accepted %}<div class="error-block">{{ errors.terms_accepted|join(' ') }}</div>{% endif %}
+      </div>
+      <div class="form-actions">
+        <a class="btn btn-default" href="{{ h.url_for(pkg.type ~ '.read', id=pkg.name) }}">{{ _('Cancel') }}</a>
+        <button class="btn btn-primary" type="submit" name="save">{{ _('Send request') }}</button>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

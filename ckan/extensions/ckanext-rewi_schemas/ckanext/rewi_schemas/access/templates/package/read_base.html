@@ -1,0 +1,19 @@
+{% ckan_extends %}
+
+{#
+  Dataset pages: a "Request access" action for META-ONLY datasets and the
+  Governance tab (R12). super() keeps rewi_schemas' and rewi_theme's
+  additions.
+#}
+
+{% block content_action %}
+  {{ super() }}
+  {% if h.rewi_can_request_access(pkg) and current_user.is_authenticated and not h.rewi_user_pending_request(pkg.id) and not h.rewi_user_grant(pkg.id) %}
+    {% link_for _('Request access'), named_route='rewi_access.request_access', id=pkg.name, class_='btn btn-primary', icon='key' %}
+  {% endif %}
+{% endblock %}
+
+{% block content_primary_nav %}
+  {{ super() }}
+  {{ h.build_nav_icon('rewi_access.governance', _('Governance'), id=pkg.name, icon='clipboard-list') }}
+{% endblock %}

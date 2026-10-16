@@ -1,0 +1,56 @@
+{% extends "organization/read_base.html" %}
+
+{#
+  The Administrators' queue of membership requests (R18, R27). Approving
+  adds the person with the role chosen here, through
+  organization_member_create; a request alone grants nothing (R26).
+#}
+
+{% block subtitle %}{{ _('Membership requests') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Membership requests') }}</h1>
+  {% snippet 'rewi_access/snippets/status_filter.html', statuses=statuses, status=status, endpoint='rewi_access.org_membership_requests', id=group_dict.name %}
+  {% set here = h.url_for('rewi_access.org_membership_requests', id=group_dict.name, status=status) %}
+  {% if not requests %}
+    <p class="empty" data-testid="no-requests">{{ _('No requests.') }}</p>
+  {% endif %}
+  {% for req in requests %}
+    <section class="module-content border mb-3 p-3" data-testid="membership-request" data-status="{{ req.status }}">
+      <h3 class="h5">
+        {% if req.user %}{{ h.linked_user(req.user.name) }}{% else %}{{ req.user_id }}{% endif %}
+        <span class="badge bg-secondary">{{ _(req.status|capitalize) }}</span>
+      </h3>
+      <p>{{ _('Asked to join as {role} on {date}.').format(role=req.requested_role_label, date=h.rewi_date(req.created)) }}</p>
+      {% if req.message %}<p><strong>{{ _('Message:') }}</strong> {{ req.message }}</p>{% endif %}
+      {% if req.status == 'pending' %}
+        <form method="post" action="{{ h.url_for('rewi_access.decide_membership_request', id=req.id) }}" class="row g-2 align-items-end" data-testid="decide-form">
+          {{ h.csrf_input() }}
+          <input type="hidden" name="came_from" value="{{ here }}">
+          <div class="col-md-3">
+            <label class="form-label" for="role-{{ req.id }}">{{ _('Role') }}</label>
+            <select class="form-control" id="role-{{ req.id }}" name="role">
+              {% for role in roles %}
+                <option value="{{ role.value }}"{% if role.value == req.requested_role %} selected{% endif %}>{{ role.text }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="note-{{ req.id }}">{{ _('Note to the requester') }}</label>
+            <input class="form-control" type="text" id="note-{{ req.id }}" name="note">
+          </div>
+          <div class="col-md-4">
+            <button class="btn btn-primary" type="submit" name="decision" value="approve">{{ _('Approve') }}</button>
+            <button class="btn btn-danger" type="submit" name="decision" value="deny">{{ _('Deny') }}</button>
+          </div>
+        </form>
+      {% else %}
+        <p class="text-muted">
+          {% if req.decided_at %}{{ _('Decided') }} {{ h.rewi_date(req.decided_at) }}{% if req.decider %} {{ _('by') }} {{ req.decider.display_name }}{% endif %}.{% endif %}
+          {% if req.decided_role %}{{ _('Role:') }} {{ h.rewi_role_label(req.decided_role) }}.{% endif %}
+          {% if req.decision_note %}{{ req.decision_note }}{% endif %}
+        </p>
+      {% endif %}
+    </section>
+  {% endfor %}
+{% endblock %}

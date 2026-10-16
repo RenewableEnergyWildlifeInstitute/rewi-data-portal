@@ -1,0 +1,38 @@
+{#
+  Why the visitor can or cannot download this dataset's files, and what to
+  do about it (R2, R20, R21). Shown above the resource list and on resource
+  pages when the visitor cannot download.
+
+  pkg - the dataset dict
+  res - a resource dict (optional; the notice is then about that file)
+#}
+{% set tier = pkg.rewi_access_tier or ('private' if pkg.private else 'meta_only') %}
+{% set info = h.rewi_tier_info(tier) %}
+{% set downloadable = h.rewi_can_download(res.id) if res else (pkg.resources and h.rewi_can_download(pkg.resources[0].id)) %}
+{% if not downloadable %}
+  <div class="alert alert-info rewi-access-notice" data-testid="access-notice" data-tier="{{ info.tier }}">
+    <p><i class="fa fa-{{ info.icon }}" aria-hidden="true"></i>
+      <strong>{{ info.label }}.</strong> {{ info.summary }}</p>
+    {% if not current_user.is_authenticated %}
+      <p>{{ _('Downloads are for registered users.') }}
+        <a class="btn btn-primary btn-sm" href="{{ h.url_for('user.login', came_from=request.full_path) }}">{{ _('Log in to download') }}</a>
+        <a class="btn btn-default btn-sm" href="{{ h.url_for('user.register') }}">{{ _('Register') }}</a>
+      </p>
+    {% elif tier == 'meta_only' %}
+      {% set pending = h.rewi_user_pending_request(pkg.id) %}
+      {% if pending %}
+        <p data-testid="access-pending">{{ _('Your request is waiting for a decision by the owning organization.') }}
+          <a href="{{ h.url_for('rewi_access.user_access', name=current_user.name) }}">{{ _('Your requests') }}</a></p>
+      {% elif h.rewi_can_request_access(pkg) %}
+        <p><a class="btn btn-primary btn-sm" data-testid="request-access" href="{{ h.url_for('rewi_access.request_access', id=pkg.name, resource_id=res.id if res else '') }}">{{ _('Request access') }}</a></p>
+      {% endif %}
+    {% endif %}
+  </div>
+{% elif tier == 'meta_only' %}
+  {% set grant = h.rewi_user_grant(pkg.id) %}
+  {% if grant %}
+    <div class="alert alert-success rewi-access-notice" data-testid="access-granted">
+      {{ _('You have been granted access to these files until {date}.').format(date=h.rewi_date(grant.expires_at)) }}
+    </div>
+  {% endif %}
+{% endif %}

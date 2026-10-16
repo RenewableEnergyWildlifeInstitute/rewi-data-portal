@@ -1,0 +1,15 @@
+{% if request.status == 'approved' -%}
+Your request for the files of "{{ package.title or package.name }}" has been approved.
+
+You can download {% if grant.resource_id %}the requested file{% else %}the dataset's files{% endif %} until {{ expires }} (UTC):
+{{ site_url }}/dataset/{{ package.name }}
+{%- else -%}
+Your request for the files of "{{ package.title or package.name }}" has been declined.
+{%- endif %}
+{% if request.decision_note %}
+
+Note from {{ org.title or org.name }}:
+{{ request.decision_note }}
+{% endif %}
+
+Your requests and grants: {{ site_url }}/user/{{ recipient.name }}/access

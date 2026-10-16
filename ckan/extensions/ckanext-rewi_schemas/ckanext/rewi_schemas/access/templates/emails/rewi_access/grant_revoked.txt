@@ -1,0 +1,8 @@
+Your access to the files of "{{ package.title or package.name }}" has been withdrawn by {{ org.title or org.name }}.
+{% if note %}
+
+Note:
+{{ note }}
+{% endif %}
+
+Your requests and grants: {{ site_url }}/user/{{ recipient.name }}/access

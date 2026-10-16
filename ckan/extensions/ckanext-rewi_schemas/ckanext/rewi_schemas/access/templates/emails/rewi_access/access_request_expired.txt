@@ -1,0 +1,4 @@
+Your request for the files of "{{ package.title or package.name }}" was not answered within {{ days }} days and has expired.
+
+You can send a new request from the dataset page:
+{{ site_url }}/dataset/{{ package.name }}

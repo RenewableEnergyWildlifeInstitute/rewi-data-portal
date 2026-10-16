@@ -1,0 +1,42 @@
+{% ckan_extends %}
+
+{#
+  Resource page for visitors who may not download the file (E3, E8): the
+  Download button becomes "Request access" / "Log in", and the preview
+  (which would show the rows) is replaced by a notice. Uses super()
+  everywhere else, so rewi_schemas' warning and role still render.
+#}
+
+{% block resource_actions_inner %}
+  {% if h.rewi_can_download(res.id) %}
+    {{ super() }}
+  {% else %}
+    {% block action_manage %}{{ super() }}{% endblock action_manage %}
+    {% if not current_user.is_authenticated %}
+      <li><a class="btn btn-primary" data-testid="login-to-download" href="{{ h.url_for('user.login', came_from=request.full_path) }}"><i class="fa fa-sign-in"></i> {{ _('Log in to download') }}</a></li>
+    {% elif h.rewi_can_request_access(package) %}
+      <li><a class="btn btn-primary" data-testid="request-access" href="{{ h.url_for('rewi_access.request_access', id=package.name, resource_id=res.id) }}"><i class="fa fa-key"></i> {{ _('Request access') }}</a></li>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block resource_read_url %}
+  {% if not h.rewi_can_download(res.id) %}
+    {% snippet 'rewi_access/snippets/access_notice.html', pkg=package, res=res %}
+  {% endif %}
+  {{ super() }}
+{% endblock %}
+
+{% block resource_view_nav %}
+  {% if h.rewi_can_download(res.id) %}{{ super() }}{% endif %}
+{% endblock %}
+
+{% block resource_view_content %}
+  {% if h.rewi_can_download(res.id) %}
+    {{ super() }}
+  {% else %}
+    <div class="resource-view rewi-no-preview" data-testid="no-preview">
+      <p class="text-muted">{{ _('A preview is shown to people who can download this file.') }}</p>
+    </div>
+  {% endif %}
+{% endblock %}

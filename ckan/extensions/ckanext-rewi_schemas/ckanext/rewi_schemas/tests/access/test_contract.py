@@ -1,0 +1,156 @@
+# encoding: utf-8
+"""The configuration and schema contract of component access, checked as
+plain files (no CKAN needed): 20-access.ini sets every key architecture.md
+section 6 requires, licenses.json carries the REWI licence, and the dataset
+schema names exactly the validators rewi_access provides."""
+import configparser
+import json
+import os
+
+import pytest
+
+from . import schema_fixture
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EXT_ROOT = os.path.dirname(os.path.dirname(HERE))
+REPO_CKAN = os.path.abspath(os.path.join(EXT_ROOT, '..', '..', '..', '..'))
+INI = os.path.join(REPO_CKAN, 'config', 'ckan.ini.d', '20-access.ini')
+LICENSES = os.path.join(REPO_CKAN, 'config', 'licenses.json')
+
+#: architecture.md 6.3, 6.4 (E6, E9, E11, E12), R17; build-plan spec.
+REQUIRED = {
+    'ckan.auth.create_user_via_web': 'true',
+    'ckan.auth.create_user_via_api': 'false',
+    'ckan.auth.create_unowned_dataset': 'false',
+    'ckan.auth.create_dataset_if_not_in_organization': 'false',
+    'ckan.auth.anon_create_dataset': 'false',
+    'ckan.auth.user_create_organizations': 'false',
+    'ckan.auth.user_delete_organizations': 'false',
+    'ckan.auth.user_create_groups': 'false',
+    'ckan.auth.roles_that_cascade_to_sub_groups': '',
+    'ckan.auth.allow_dataset_collaborators': 'false',
+    'ckan.auth.public_activity_stream_detail': 'false',
+    'ckan.auth.reveal_private_datasets': 'false',
+    'ckan.auth.public_user_details': 'false',
+    'ckan.csrf_protection.ignore_extensions': 'false',
+    'ckan.datastore.sqlsearch.enabled': 'false',
+    'licenses_group_url': 'file:///srv/app/config/licenses.json',
+    'ckan.recaptcha.publickey': '%(CKAN_RECAPTCHA_PUBLICKEY)s',
+    'ckan.recaptcha.privatekey': '%(CKAN_RECAPTCHA_PRIVATEKEY)s',
+    'rewi.access.default_grant_days': '90',
+    'rewi.access.max_grant_days': '365',
+    'rewi.governance.allow_activity_purge': 'false',
+    'rewi.access.public_license_id': 'cc-by',
+    'rewi.access.meta_only_license_id': 'rewi-restricted-grant',
+}
+
+
+@pytest.fixture(scope='module')
+def ini():
+    if not os.path.exists(INI):
+        pytest.skip('not running from the monorepo')
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.optionxform = str
+    parser.read(INI, encoding='utf-8')
+    return dict(parser['app:main'])
+
+
+@pytest.mark.parametrize('key,value', sorted(REQUIRED.items()))
+def test_ini_sets(ini, key, value):
+    assert ini.get(key) == value, key
+
+
+def test_ini_defaults_match_the_plugin(ini):
+    from ckanext.rewi_schemas.access import config as cfg
+    for key, default in cfg.DEFAULTS.items():
+        if key in ini and ini[key] != '':
+            assert str(ini[key]).lower() == str(default).lower(), key
+
+
+@pytest.fixture(scope='module')
+def licenses():
+    if not os.path.exists(LICENSES):
+        pytest.skip('not running from the monorepo')
+    with open(LICENSES, encoding='utf-8') as fh:
+        return json.load(fh)
+
+
+def test_licences(licenses):
+    assert isinstance(licenses, list)
+    ids = [lic['id'] for lic in licenses]
+    assert len(ids) == len(set(ids))
+    # CKAN's default list is kept, and the REWI licence is added
+    for expected in ('cc-by', 'cc-zero', 'cc-by-sa', 'odc-by', 'notspecified',
+                     'other-closed', 'rewi-restricted-grant'):
+        assert expected in ids
+    for lic in licenses:
+        assert lic.get('title') and lic.get('status') == 'active', lic['id']
+    restricted = next(lic for lic in licenses
+                      if lic['id'] == 'rewi-restricted-grant')
+    assert restricted['title'] == 'Restricted – access by owner grant'
+    assert restricted['od_conformance'] == 'not reviewed'
+
+
+@pytest.fixture(scope='module')
+def schema():
+    return schema_fixture.load(schema_fixture.DATASET_SCHEMA)
+
+
+class TestDatasetSchema(object):
+
+    def _field(self, schema, name):
+        return next(f for f in schema['dataset_fields']
+                    if f['field_name'] == name)
+
+    def test_access_validators_are_wired(self, schema):
+        tier = self._field(schema, 'rewi_access_tier')
+        assert tier['default'] == 'meta_only'
+        names = tier['validators'].split()
+        assert names.index('rewi_tier_to_private') < \
+            names.index('rewi_tier_license')
+        assert 'rewi_aggregate_default' in self._field(
+            schema, 'rewi_allow_aggregate_use')['validators']
+        precision = self._field(schema, 'rewi_location_precision')
+        assert precision['default'] == 'county'
+        assert 'rewi_generalize_spatial' in precision['validators']
+        url = next(f for f in schema['resource_fields']
+                   if f['field_name'] == 'url')
+        assert 'rewi_require_upload_for_restricted' in url['validators']
+
+    def test_no_visibility_field(self, schema):
+        """The tier decides ``private`` (E1); the form must not offer it."""
+        names = {f['field_name'] for f in schema['dataset_fields']}
+        assert 'private' not in names
+
+    def test_every_access_validator_is_provided(self):
+        pytest.importorskip('ckan')
+        from ckanext.rewi_schemas.access import validators
+        provided = set(validators.get_validators())
+        assert schema_fixture.ACCESS_VALIDATORS <= provided
+        used = schema_fixture.validator_names(
+            schema_fixture.load(schema_fixture.DATASET_SCHEMA))
+        used |= schema_fixture.validator_names(
+            schema_fixture.load(schema_fixture.PRESETS))
+        assert schema_fixture.ACCESS_VALIDATORS <= used
+
+
+def test_config_helpers_without_ckan_config():
+    from ckanext.rewi_schemas.access import config as cfg
+    assert cfg.default_grant_days() == 90
+    assert cfg.max_grant_days() == 365
+    assert cfg.public_license_id() == 'cc-by'
+    assert cfg.allow_activity_purge() is False
+    assert cfg.TIERS == ('public', 'meta_only', 'private')
+    assert cfg.DEFAULT_TIER == 'meta_only'
+    assert cfg.ROLE_LABELS == {'admin': 'Administrator',
+                               'editor': 'Data Manager',
+                               'member': 'Viewer'}
+
+
+def test_search_extra_fields_never_allow_locations(monkeypatch):
+    from ckanext.rewi_schemas.access import config as cfg
+    monkeypatch.setitem(cfg.DEFAULTS, 'rewi.access.search_extra_fields',
+                        'res_url my_field data_dict rewi_spatial_exact '
+                        'validated_data_dict')
+    monkeypatch.setattr(cfg, '_get', lambda key: cfg.DEFAULTS[key])
+    assert cfg.search_extra_fields() == {'my_field'}

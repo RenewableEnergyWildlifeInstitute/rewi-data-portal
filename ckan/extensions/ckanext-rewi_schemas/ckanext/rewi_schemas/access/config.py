@@ -1,0 +1,116 @@
+# encoding: utf-8
+"""Names and settings shared by every rewi_access module.
+
+The option values are declared (with their defaults) in
+``plugin.RewiAccessPlugin.declare_config_options`` and set in
+``ckan/config/ckan.ini.d/20-access.ini``. Reading them through these small
+functions keeps the defaults in one place and lets the pure-Python tests run
+without a CKAN config.
+"""
+from typing import Any
+
+#: ``rewi_access_tier`` values (R21).
+PUBLIC = 'public'
+META_ONLY = 'meta_only'
+PRIVATE = 'private'
+TIERS = (PUBLIC, META_ONLY, PRIVATE)
+#: The conservative default for records that have no tier (architecture.md
+#: 6.1): metadata stays visible, files need a grant.
+DEFAULT_TIER = META_ONLY
+
+TIER_FIELD = 'rewi_access_tier'
+AGGREGATE_FIELD = 'rewi_allow_aggregate_use'
+TYPE_FIELD = 'rewi_package_type'
+HARVEST_FIELD = 'rewi_harvest_source'
+EXACT_FIELD = 'rewi_spatial_exact'
+PRECISION_FIELD = 'rewi_location_precision'
+
+#: CKAN role names and their REWI labels (R22). The msgids are untouched, so
+#: "Member" is not renamed anywhere else on the site.
+ROLE_LABELS = {
+    'admin': 'Administrator',
+    'editor': 'Data Manager',
+    'member': 'Viewer',
+}
+
+#: Download-event channels (architecture.md 6.5).
+CHANNELS = ('filestore', 'redirect', 'datastore', 'datastore_dump')
+
+DEFAULTS = {
+    'rewi.access.default_grant_days': 90,
+    'rewi.access.max_grant_days': 365,
+    'rewi.access.request_expiry_days': 30,
+    'rewi.access.reminder_days': 7,
+    # Client question 1 (architecture.md 15): "CC-A" is read as CC BY 4.0.
+    'rewi.access.public_license_id': 'cc-by',
+    'rewi.access.meta_only_license_id': 'rewi-restricted-grant',
+    'rewi.governance.allow_activity_purge': False,
+    'rewi.access.search_extra_fields': '',
+}
+
+#: Roles a membership request may ask for. Administrator is only ever given
+#: by an existing Administrator's choice on approval (R27).
+REQUESTABLE_ROLES = ('member', 'editor')
+ROLES = ('admin', 'editor', 'member')
+
+
+def _get(key: str) -> Any:
+    try:
+        from ckan.plugins import toolkit
+        value = toolkit.config.get(key)
+    except Exception:  # no CKAN config (pure-Python tests)
+        value = None
+    return DEFAULTS[key] if value in (None, '') else value
+
+
+def _int(key: str) -> int:
+    try:
+        return int(_get(key))
+    except (TypeError, ValueError):
+        return int(DEFAULTS[key])
+
+
+def default_grant_days() -> int:
+    return _int('rewi.access.default_grant_days')
+
+
+def max_grant_days() -> int:
+    return _int('rewi.access.max_grant_days')
+
+
+def request_expiry_days() -> int:
+    return _int('rewi.access.request_expiry_days')
+
+
+def reminder_days() -> int:
+    return _int('rewi.access.reminder_days')
+
+
+def public_license_id() -> str:
+    return str(_get('rewi.access.public_license_id'))
+
+
+def meta_only_license_id() -> str:
+    return str(_get('rewi.access.meta_only_license_id'))
+
+
+def search_extra_fields() -> set:
+    """Extra Solr fields non-sysadmins may request through ``fl`` and
+    ``facet.field`` (space-separated), for index keys added by future
+    plugins. Never list ``res_url``, ``data_dict``, ``validated_data_dict``
+    or ``rewi_spatial_exact``: those are what the whitelist protects."""
+    value = _get('rewi.access.search_extra_fields')
+    if isinstance(value, (list, tuple)):
+        names = value
+    else:
+        names = str(value or '').split()
+    forbidden = {'res_url', 'urls', 'data_dict', 'validated_data_dict',
+                 EXACT_FIELD, 'extras_' + EXACT_FIELD}
+    return {n for n in names if n not in forbidden}
+
+
+def allow_activity_purge() -> bool:
+    value = _get('rewi.governance.allow_activity_purge')
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in ('true', '1', 'yes', 'on')

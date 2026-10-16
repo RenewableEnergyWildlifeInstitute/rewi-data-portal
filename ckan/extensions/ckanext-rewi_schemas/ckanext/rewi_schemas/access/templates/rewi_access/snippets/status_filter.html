@@ -1,0 +1,14 @@
+{#
+  Status tabs for a queue page.
+
+  statuses - status values ('all' last)
+  status   - the selected one
+  endpoint - route name; id - organization name
+#}
+<ul class="nav nav-pills mb-3" data-testid="status-filter">
+  {% for s in statuses %}
+    <li class="nav-item">
+      <a class="nav-link{% if s == status %} active{% endif %}" href="{{ h.url_for(endpoint, id=id, status=s) }}">{{ _(s|capitalize) }}</a>
+    </li>
+  {% endfor %}
+</ul>
