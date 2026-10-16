@@ -1,0 +1,72 @@
+{#
+  Paper page (architecture.md 7.2): citation, links, authors, abstract,
+  then the linked projects and datasets (in the details table, through the
+  rewi_package_links display snippet, which counts rather than names the
+  records the viewer cannot see).
+
+  The citation is generated from the current fields (h.rewi_paper_citation)
+  rather than read from the stored ``citation``, so it can never be stale.
+#}
+{% extends "package/read.html" %}
+
+{%- set schema = h.scheming_get_dataset_schema(dataset_type) -%}
+{%- set citation = h.rewi_paper_citation(pkg_dict) -%}
+
+{% block package_notes %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  {% if citation %}
+    <div class="rewi-citation-box" data-testid="paper-citation">
+      <p class="mb-0">{{ citation }}</p>
+    </div>
+  {% endif %}
+
+  <p class="rewi-paper-links">
+    {% if pkg.doi %}
+      <a class="btn btn-default" href="{{ h.rewi_doi_url(pkg.doi) }}" rel="noopener noreferrer" target="_blank" data-testid="paper-doi-link">
+        <i class="fa fa-external-link" aria-hidden="true"></i> {{ _('DOI') }}: {{ pkg.doi }}
+      </a>
+    {% endif %}
+    {% if pkg.url %}
+      <a class="btn btn-default" href="{{ pkg.url }}" rel="noopener noreferrer" target="_blank">
+        <i class="fa fa-external-link" aria-hidden="true"></i> {{ _('Article') }}
+      </a>
+    {% endif %}
+    {% if pkg.open_access %}
+      <span class="rewi-badge rewi-badge--open-access">{{ _('OPEN ACCESS') }}</span>
+    {% endif %}
+  </p>
+
+  {% set authors = pkg.authors if pkg.authors is iterable and pkg.authors is not string else [] %}
+  {% if authors %}
+    <h2 class="h4">{{ _('Authors') }}</h2>
+    <ul class="rewi-authors" data-testid="paper-authors">
+      {% for author in authors if author.name %}
+        <li>
+          {{ author.name }}
+          {%- if author.orcid %} <a href="https://orcid.org/{{ author.orcid }}" rel="noopener noreferrer" target="_blank" title="ORCID {{ author.orcid }}">(ORCID)</a>{% endif -%}
+          {%- if author.affiliation %} <span class="text-muted">&ndash; {{ author.affiliation }}</span>{% endif -%}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if pkg.notes %}
+    <h2 class="h4">{{ _('Abstract') }}</h2>
+    <div class="notes embedded-content">
+      {{ h.render_markdown(h.get_translated(pkg, 'notes')) }}
+    </div>
+  {% endif %}
+{% endblock %}
+
+{# Papers carry at most an open-access PDF; editors still get the
+   "add file" prompt. #}
+{% block package_resources %}
+  {% if pkg.resources or h.check_access('package_update', {'id': pkg.id}) %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block package_additional_info %}
+  {% snippet "scheming/package/snippets/additional_info.html",
+    pkg_dict=pkg, dataset_type=dataset_type, schema=schema %}
+{% endblock %}

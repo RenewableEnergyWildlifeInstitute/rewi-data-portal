@@ -1,0 +1,11 @@
+{#
+  Unified-search card for a paper: the generated citation is the summary.
+
+  package - a package dict from package_search
+#}
+{%- set url = h.url_for('paper.read', id=package.name) -%}
+<li class="rewi-search-item rewi-search-item--paper" data-testid="search-item" data-type="paper">
+  <div class="rewi-badges">{{ h.rewi_search_badges(package) }}</div>
+  <h3><a href="{{ url }}">{{ h.truncate(package.title or package.name, 160) }}</a></h3>
+  <p class="rewi-meta rewi-citation">{{ h.rewi_paper_citation(package) }}</p>
+</li>

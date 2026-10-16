@@ -1,0 +1,16 @@
+{#
+  Linked projects or datasets (a paper's research_projects and
+  related_datasets): titles of the records the viewer can see, linked, and
+  a count of the rest. Hidden records are never named (architecture.md 7.3).
+#}
+{%- set linked = h.rewi_linked_packages(data[field.field_name]) -%}
+{%- if linked.visible -%}
+  <ul class="list-unstyled mb-0">
+    {%- for item in linked.visible %}
+      <li><a href="{{ h.url_for(item.type ~ '.read', id=item.name) }}">{{ item.title or item.name }}</a></li>
+    {%- endfor %}
+  </ul>
+{%- endif -%}
+{%- if linked.restricted -%}
+  <span class="rewi-restricted-note">{{ ungettext('{num} restricted record', '{num} restricted records', linked.restricted).format(num=linked.restricted) }}</span>
+{%- endif -%}

@@ -1,0 +1,193 @@
+{
+  "scheming_version": 1,
+  "dataset_type": "paper",
+  "about": "REWI published paper: bibliographic metadata linked to research projects and datasets (R5, R16). Always public metadata; a PDF may be attached only for open-access articles.",
+  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "after_validators": "rewi_drop_blank_records",
+  "dataset_fields": [
+    {
+      "field_name": "doi",
+      "label": "DOI",
+      "form_snippet": "rewi_doi.html",
+      "display_snippet": "rewi_doi.html",
+      "validators": "ignore_missing unicode_safe rewi_doi_normalize_unique",
+      "form_placeholder": "10.1002/jwmg.22001",
+      "help_text": "Paste the DOI (or its https://doi.org/ link) and press \"Fill in from DOI\" to copy the title, authors, journal and abstract from Crossref. Each DOI can be in the portal once."
+    },
+    {
+      "field_name": "title",
+      "label": "Title",
+      "preset": "title",
+      "form_placeholder": "eg. Grassland bird displacement at utility-scale solar facilities"
+    },
+    {
+      "field_name": "name",
+      "label": "URL",
+      "preset": "dataset_slug",
+      "form_placeholder": "eg. grassland-bird-displacement-2021"
+    },
+    {
+      "field_name": "authors",
+      "label": "Authors",
+      "repeating_label": "Author",
+      "form_blanks": 1,
+      "display_snippet": null,
+      "help_text": "In the order they appear on the paper.",
+      "repeating_subfields": [
+        {
+          "field_name": "name",
+          "label": "Name",
+          "validators": "ignore_missing unicode_safe strip_value",
+          "form_placeholder": "Jane Doe"
+        },
+        {
+          "field_name": "orcid",
+          "label": "ORCID iD",
+          "validators": "ignore_missing unicode_safe rewi_orcid",
+          "form_placeholder": "0000-0002-1825-0097"
+        },
+        {
+          "field_name": "affiliation",
+          "label": "Affiliation",
+          "validators": "ignore_missing unicode_safe strip_value",
+          "form_placeholder": "Renewable Energy Wildlife Institute"
+        }
+      ]
+    },
+    {
+      "field_name": "journal",
+      "label": "Journal",
+      "validators": "ignore_missing unicode_safe strip_value",
+      "form_placeholder": "eg. Journal of Wildlife Management"
+    },
+    {
+      "field_name": "year",
+      "label": "Year",
+      "validators": "ignore_missing unicode_safe rewi_year",
+      "form_placeholder": "2021"
+    },
+    {
+      "field_name": "volume",
+      "label": "Volume",
+      "validators": "ignore_missing unicode_safe strip_value",
+      "form_placeholder": "85"
+    },
+    {
+      "field_name": "pages",
+      "label": "Pages",
+      "validators": "ignore_missing unicode_safe strip_value",
+      "form_placeholder": "1234-1245"
+    },
+    {
+      "field_name": "notes",
+      "label": "Abstract",
+      "form_snippet": "markdown.html",
+      "form_placeholder": "The paper's abstract"
+    },
+    {
+      "field_name": "citation",
+      "label": "Citation",
+      "form_snippet": null,
+      "validators": "rewi_paper_citation",
+      "help_text": "Generated from the fields above."
+    },
+    {
+      "field_name": "url",
+      "label": "Article link",
+      "validators": "ignore_missing unicode_safe remove_whitespace url_validator",
+      "form_placeholder": "https://publisher.example.org/article",
+      "display_snippet": "link.html",
+      "help_text": "The publisher's page for the article, if it is not reached through the DOI."
+    },
+    {
+      "field_name": "open_access",
+      "label": "Open access",
+      "form_snippet": "rewi_checkbox.html",
+      "display_snippet": "rewi_bool.html",
+      "validators": "boolean_validator rewi_paper_resources_open_access",
+      "output_validators": "boolean_validator",
+      "help_text": "Tick if the article is openly licensed. Only then can its PDF be attached here."
+    },
+    {
+      "field_name": "license_id",
+      "label": "Article licence",
+      "form_snippet": "license.html",
+      "help_text": "The licence the publisher gives the article."
+    },
+    {
+      "field_name": "research_projects",
+      "label": "Research projects",
+      "form_snippet": "multiple_select.html",
+      "display_snippet": "rewi_package_links.html",
+      "choices_helper": "rewi_project_choices",
+      "select_size": 6,
+      "sorted_choices": true,
+      "validators": "ignore_missing rewi_can_link_projects",
+      "output_validators": "scheming_load_json",
+      "help_text": "The projects this paper reports on. You can link projects your organization leads or partners on, or that list you as a member."
+    },
+    {
+      "field_name": "related_datasets",
+      "label": "Datasets used",
+      "form_snippet": "rewi_package_refs.html",
+      "display_snippet": "rewi_package_links.html",
+      "validators": "ignore_missing rewi_dataset_refs",
+      "output_validators": "scheming_load_json",
+      "form_placeholder": "one dataset name or link per line",
+      "help_text": "Portal datasets the paper analyses, one per line: the dataset's name (the last part of its URL) or its full link."
+    },
+    {
+      "field_name": "rewi_facilities",
+      "label": "Facilities",
+      "preset": "rewi_facility_codes",
+      "form_snippet": "rewi_facility_codes.html",
+      "help_text": "Codes of the energy facilities the paper studies, e.g. SOL-TX-0042."
+    },
+    {
+      "field_name": "rewi_taxa",
+      "label": "Taxa",
+      "preset": "multiple_text",
+      "validators": "ignore_missing scheming_multiple_text",
+      "form_placeholder": "Tympanuchus cupido",
+      "help_text": "Scientific names of the species the paper covers."
+    },
+    {
+      "field_name": "owner_org",
+      "label": "Contributing organization",
+      "preset": "dataset_organization",
+      "form_snippet": "rewi_organization.html",
+      "help_text": "The organization adding this paper. Papers imported in bulk belong to the REWI Library organization."
+    },
+    {
+      "field_name": "rewi_access_tier",
+      "label": "Access",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "rewi_force_public rewi_tier_to_private",
+      "help_text": "Paper metadata is always public."
+    }
+  ],
+  "resource_fields": [
+    {
+      "field_name": "url",
+      "label": "File",
+      "preset": "resource_url_upload",
+      "help_text": "The open-access PDF of the article."
+    },
+    {
+      "field_name": "name",
+      "label": "Name",
+      "form_placeholder": "eg. Article PDF"
+    },
+    {
+      "field_name": "description",
+      "label": "Description",
+      "form_snippet": "markdown.html"
+    },
+    {
+      "field_name": "format",
+      "label": "Format",
+      "preset": "resource_format_autocomplete"
+    }
+  ]
+}

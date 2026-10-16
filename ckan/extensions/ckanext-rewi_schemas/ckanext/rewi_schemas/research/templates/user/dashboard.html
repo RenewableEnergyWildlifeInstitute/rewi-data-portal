@@ -1,0 +1,7 @@
+{% ckan_extends %}
+
+{# Adds the "My projects" tab (rewi_research, architecture.md 7.3). #}
+{% block dashboard_nav_links %}
+  {{ super() }}
+  {{ h.build_nav_icon('rewi_research.dashboard_projects', _('My Projects'), icon='flask') }}
+{% endblock %}

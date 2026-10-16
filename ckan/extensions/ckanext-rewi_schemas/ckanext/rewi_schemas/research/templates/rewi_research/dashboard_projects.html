@@ -1,0 +1,23 @@
+{#
+  "My projects" (/dashboard/projects): the projects that list the current
+  user in project_members. Being listed lets a person link datasets and
+  papers to the project; it gives no access to data.
+#}
+{% extends "user/dashboard.html" %}
+
+{% block primary_content_inner %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  <h2 class="hide-heading">{{ _('My Projects') }}</h2>
+  {% if projects %}
+    <ul class="rewi-search-results" data-testid="my-projects">
+      {% for package in projects %}
+        {% snippet 'rewi/snippets/search_item_project.html', package=package %}
+      {% endfor %}
+    </ul>
+    {{ page.pager() }}
+  {% else %}
+    <p class="empty">
+      {{ _('No project lists you as a member yet. A project editor can add you under People on the project form.') }}
+    </p>
+  {% endif %}
+{% endblock %}

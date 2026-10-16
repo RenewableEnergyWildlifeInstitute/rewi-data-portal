@@ -1,0 +1,24 @@
+{#
+  Unified-search card for a dataset: type, tier and validation badges
+  (h.rewi_search_badges: rewi_theme's badges, or plain text without it),
+  title, organization, project and a short description. Unvalidated
+  datasets carry the one-line R9 warning from rewi_schemas.
+
+  package - a package dict from package_search
+#}
+{%- set url = h.url_for('dataset.read', id=package.name) -%}
+<li class="rewi-search-item rewi-search-item--dataset" data-testid="search-item" data-type="dataset">
+  <div class="rewi-badges">{{ h.rewi_search_badges(package) }}</div>
+  <h3><a href="{{ url }}">{{ h.truncate(package.title or package.name, 120) }}</a></h3>
+  <p class="rewi-meta">
+    {%- if package.organization %}{{ package.organization.title or package.organization.name }}{% endif -%}
+    {%- if package.temporal_start %} &middot; {{ package.temporal_start[:4] }}{% if package.temporal_end and package.temporal_end[:4] != package.temporal_start[:4] %}&ndash;{{ package.temporal_end[:4] }}{% endif %}{% endif -%}
+    {%- if package.rewi_package_type %} &middot; {{ h.rewi_facet_label('rewi_package_type', package.rewi_package_type) }}{% endif -%}
+  </p>
+  {% if package.notes %}
+    <p>{{ h.markdown_extract(package.notes, extract_length=200) }}</p>
+  {% endif %}
+  {% if h.get('rewi_is_unvalidated') %}
+    {% snippet 'rewi/snippets/unvalidated_warning.html', pkg=package, compact=true %}
+  {% endif %}
+</li>

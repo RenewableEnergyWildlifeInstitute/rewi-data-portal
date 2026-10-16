@@ -1,0 +1,17 @@
+{#
+  CKAN's search form with a result line that speaks of "results" rather
+  than "datasets": unified search returns three kinds of record.
+#}
+{% extends 'snippets/search_form.html' %}
+
+{% block search_title %}
+  <h1 class="h3" data-testid="search-count">
+    {% if error %}
+      {{ _('Error') }}
+    {% elif query %}
+      {{ ungettext('{number} result found for "{query}"', '{number} results found for "{query}"', count).format(number=h.localised_number(count), query=query) }}
+    {% else %}
+      {{ ungettext('{number} result found', '{number} results found', count).format(number=h.localised_number(count)) }}
+    {% endif %}
+  </h1>
+{% endblock %}

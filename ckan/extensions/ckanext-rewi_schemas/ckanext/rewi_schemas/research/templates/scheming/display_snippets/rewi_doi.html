@@ -1,0 +1,5 @@
+{# A DOI as a doi.org link. #}
+{%- set doi = data[field.field_name] -%}
+{%- if doi -%}
+  <a href="{{ h.rewi_doi_url(doi) }}" rel="noopener noreferrer" target="_blank">{{ doi }}</a>
+{%- endif -%}

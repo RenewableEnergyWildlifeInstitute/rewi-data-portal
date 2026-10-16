@@ -1,0 +1,32 @@
+{
+  "status": "ok",
+  "message-type": "work",
+  "message": {
+    "DOI": "10.1002/JWMG.22001",
+    "URL": "http://dx.doi.org/10.1002/jwmg.22001",
+    "title": ["Grassland bird displacement at <i>utility-scale</i> solar facilities"],
+    "subtitle": ["A before-after control-impact study"],
+    "container-title": ["The Journal of Wildlife Management"],
+    "volume": "85",
+    "page": "1234-1245",
+    "issued": {"date-parts": [[2021, 3, 2]]},
+    "created": {"date-parts": [[2020, 11, 30]]},
+    "abstract": "<jats:title>Abstract</jats:title><jats:p>Utility-scale solar &amp; grassland birds.</jats:p>",
+    "author": [
+      {"given": "Jane", "family": "Doe", "sequence": "first",
+       "ORCID": "http://orcid.org/0000-0002-1825-0097",
+       "affiliation": [{"name": "Renewable Energy Wildlife Institute"}]},
+      {"given": "Alex", "family": "Smith", "sequence": "additional",
+       "ORCID": "https://orcid.org/0000-0002-1825-0098",
+       "affiliation": []},
+      {"name": "Prairie Consortium", "sequence": "additional"}
+    ],
+    "license": [
+      {"URL": "http://onlinelibrary.wiley.com/termsAndConditions#vor",
+       "content-version": "tdm"},
+      {"URL": "http://creativecommons.org/licenses/by/4.0/",
+       "content-version": "vor"}
+    ],
+    "resource": {"primary": {"URL": "https://wildlife.onlinelibrary.wiley.com/doi/10.1002/jwmg.22001"}}
+  }
+}

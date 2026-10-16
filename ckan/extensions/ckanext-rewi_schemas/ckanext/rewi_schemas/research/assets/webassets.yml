@@ -1,0 +1,44 @@
+# rewi_research front-end, registered by RewiResearchPlugin as the
+# "rewi_research" library.
+#
+# rewi-doi-prefill-js: the "Fill in from DOI" button on the paper form
+#   (included by templates/scheming/form_snippets/rewi_doi.html).
+# rewi-facility-map-js: the Facilities map on project pages. It draws with
+#   ckanext-spatial's Leaflet build (ckan.commonLeafletMap), which the
+#   template includes first ({% asset 'ckanext-spatial/dataset_map_js' %}).
+# rewi-facility-codes-js: facility-code suggestions on the project and
+#   paper forms (templates/scheming/form_snippets/rewi_facility_codes.html),
+#   from warehouse's rewi_facility_autocomplete action when it is loaded.
+# rewi-research-css: layout of /search, project and paper pages; colours
+#   come from rewi_theme's tokens (var(--rewi-*)) with fallbacks.
+rewi-doi-prefill-js:
+  filters: rjsmin
+  output: rewi_research/%(version)s_rewi-doi-prefill.js
+  extra:
+    preload:
+      - base/main
+  contents:
+    - js/rewi-doi-prefill.js
+
+rewi-facility-map-js:
+  filters: rjsmin
+  output: rewi_research/%(version)s_rewi-facility-map.js
+  extra:
+    preload:
+      - base/main
+  contents:
+    - js/rewi-facility-map.js
+
+rewi-facility-codes-js:
+  filters: rjsmin
+  output: rewi_research/%(version)s_rewi-facility-codes.js
+  extra:
+    preload:
+      - base/main
+  contents:
+    - js/rewi-facility-codes.js
+
+rewi-research-css:
+  output: rewi_research/%(version)s_rewi-research.css
+  contents:
+    - css/rewi-research.css

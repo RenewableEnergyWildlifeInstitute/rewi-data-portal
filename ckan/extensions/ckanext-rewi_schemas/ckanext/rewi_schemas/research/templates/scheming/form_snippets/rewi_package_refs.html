@@ -1,0 +1,20 @@
+{#
+  Dataset links typed one per line (a paper's related_datasets). Stored as
+  dataset ids; shown here as names (h.rewi_package_ref_lines), which the
+  validator rewi_dataset_refs turns back into ids.
+#}
+{% import 'macros/form.html' as form %}
+{% call form.textarea(
+    field.field_name,
+    id='field-' + field.field_name,
+    label=h.scheming_language_text(field.label),
+    placeholder=h.scheming_language_text(field.form_placeholder),
+    value=h.rewi_package_ref_lines(data[field.field_name]),
+    error=errors[field.field_name],
+    classes=field.classes if 'classes' in field else ['control-medium'],
+    attrs=dict({"class": "form-control"}, **(field.get('form_attrs', {}))),
+    rows=4,
+    is_required=h.scheming_field_required(field)
+    ) %}
+  {%- snippet 'scheming/form_snippets/help_text.html', field=field -%}
+{% endcall %}

@@ -1,0 +1,84 @@
+{#
+  Unified search (architecture.md 8, R16): one relevance-ranked list of
+  datasets, projects and papers, with type tabs and the facets of section
+  8 in the sidebar. Rendered by rewi_research.search from the rewi_search
+  action.
+#}
+{% extends "page.html" %}
+
+{% block subtitle %}{{ _('Search') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active"><a href="{{ h.url_for('rewi_research.search') }}">{{ _('Search') }}</a></li>
+{% endblock %}
+
+{% block primary_content %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  <section class="module">
+    <div class="module-content">
+      {% block search_form %}
+        {% set facets = {
+          'fields': fields_grouped,
+          'search': search_facets,
+          'titles': facet_titles,
+          'translated_fields': {},
+          'remove_field': remove_field } %}
+        {% set sorting = [] %}
+        {% for value, label in sort_options %}{% do sorting.append((_(label), value)) %}{% endfor %}
+        {% snippet 'rewi_research/snippets/search_form.html', form_id='rewi-search-form',
+          query=q, sorting=sorting, sorting_selected=sort_by_selected, count=count,
+          placeholder=_('Search projects, datasets and papers'), facets=facets,
+          show_empty=request.args, error=query_error, fields=fields %}
+      {% endblock %}
+
+      {% block search_tabs %}
+        <ul class="rewi-search-tabs" role="list" data-testid="search-tabs">
+          {% for key, _type in tabs %}
+            {% set label = {'all': _('All'), 'datasets': _('Datasets'), 'projects': _('Projects'), 'papers': _('Papers')}[key] %}
+            <li>
+              <a href="{{ h.add_url_param(alternative_url=h.url_for('rewi_research.search'), new_params={'tab': key}) if key != 'all' else h.remove_url_param('tab', alternative_url=h.url_for('rewi_research.search')) }}"
+                 {% if tab == key %}aria-current="page"{% endif %} data-tab="{{ key }}">
+                {{ label }}<span class="rewi-count">({{ type_counts.get(key, 0) }})</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endblock %}
+
+      {% block search_results %}
+        {% if results %}
+          <ul class="rewi-search-results" data-testid="search-results">
+            {% for package in results %}
+              {% set item_type = package.type if package.type in ('project', 'paper') else 'dataset' %}
+              {% snippet 'rewi/snippets/search_item_' ~ item_type ~ '.html', package=package %}
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endblock %}
+    </div>
+    {% block page_pagination %}
+      {{ page.pager(q=q) }}
+    {% endblock %}
+  </section>
+
+  <section class="module">
+    <div class="module-content">
+      <small>
+        {% set api_link = h.link_to(_('API'), h.url_for('api.action', ver=3, logic_function='rewi_search')) %}
+        {% trans %}The same search is available from the {{ api_link }} (action rewi_search).{% endtrans %}
+      </small>
+    </div>
+  </section>
+{% endblock %}
+
+{% block secondary_content %}
+  <div class="filters">
+    <div>
+      {% for facet in facet_fields %}
+        {% snippet 'snippets/facet_list.html', title=facet_titles[facet], name=facet, search_facets=search_facets,
+           alternative_url=h.url_for('rewi_research.search') %}
+      {% endfor %}
+    </div>
+    <a class="close no-text hide-filters"><i class="fa fa-times-circle"></i><span class="text">{{ _('close') }}</span></a>
+  </div>
+{% endblock %}

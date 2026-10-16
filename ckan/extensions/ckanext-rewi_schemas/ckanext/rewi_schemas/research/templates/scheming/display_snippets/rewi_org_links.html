@@ -1,0 +1,5 @@
+{# A project's partner organizations, linked by title. #}
+{%- set orgs = h.rewi_org_list(data[field.field_name]) -%}
+{%- for org in orgs -%}
+  <a href="{{ h.url_for('organization.read', id=org.name) }}">{{ org.title }}</a>{% if not loop.last %}, {% endif %}
+{%- endfor -%}

@@ -1,0 +1,12 @@
+{#
+  Dataset-type dispatch for the read page (rewi_research).
+
+  ckanext-scheming's read_template() returns scheming/package/read.html for
+  every type, so this override sends projects and papers to their own pages
+  (project/read.html, paper/read.html). Plain datasets get
+  rewi_research/dataset_read.html, which is scheming's original read page.
+  All three extend package/read.html, so the overrides of rewi_theme
+  (badges) and rewi_schemas (unvalidated warning, validation module) apply
+  to every type.
+#}
+{% extends {'project': 'project/read.html', 'paper': 'paper/read.html'}.get(dataset_type or pkg_dict.type, 'rewi_research/dataset_read.html') %}

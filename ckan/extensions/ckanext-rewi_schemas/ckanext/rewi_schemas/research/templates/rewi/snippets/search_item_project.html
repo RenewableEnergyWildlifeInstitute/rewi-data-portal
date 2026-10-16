@@ -1,0 +1,18 @@
+{#
+  Unified-search card for a research project.
+
+  package - a package dict from package_search
+#}
+{%- set url = h.url_for('project.read', id=package.name) -%}
+<li class="rewi-search-item rewi-search-item--project" data-testid="search-item" data-type="project">
+  <div class="rewi-badges">{{ h.rewi_search_badges(package) }}</div>
+  <h3><a href="{{ url }}">{{ h.truncate(package.title or package.name, 120) }}</a></h3>
+  <p class="rewi-meta">
+    {%- if package.organization %}{{ package.organization.title or package.organization.name }}{% endif -%}
+    {%- if package.principal_investigator %} &middot; {{ _('PI') }}: {{ package.principal_investigator }}{% endif -%}
+    {%- if package.start_date %} &middot; {{ package.start_date[:4] }}{% if package.end_date %}&ndash;{{ package.end_date[:4] }}{% else %}&ndash;{{ _('ongoing') }}{% endif %}{% endif -%}
+  </p>
+  {% if package.notes %}
+    <p>{{ h.markdown_extract(package.notes, extract_length=200) }}</p>
+  {% endif %}
+</li>

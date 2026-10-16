@@ -1,0 +1,143 @@
+# encoding: utf-8
+"""``ckan rewi-papers import --csv FILE --org NAME``: add papers from a CSV.
+
+The CSV format is described in papers_csv.py. Every row is checked first;
+with any bad row nothing is created unless ``--skip-invalid`` is given, so a
+half-imported file never has to be untangled by hand.
+
+A row whose DOI is already in the portal is skipped (reported, not an
+error), so the same file can be run again after fixing a few rows.
+
+Papers are created as the site user, owned by ``--org`` (architecture.md
+7.2: the sysadmin-owned "REWI Library" organization for imported papers).
+Each still goes through package_create's full validation, including DOI
+normalisation and the project and dataset link checks.
+"""
+import sys
+from typing import Any, Dict, List
+
+import ckan.model as model
+import click
+from ckan.plugins import toolkit
+
+from ckanext.rewi_schemas.research import config as cfg
+from ckanext.rewi_schemas.research import links, papers_csv
+
+
+@click.group(name='rewi-papers', short_help='REWI papers')
+def rewi_papers():
+    pass
+
+
+def _site_context() -> Dict[str, Any]:
+    site_user = toolkit.get_action('get_site_user')({'ignore_auth': True}, {})
+    return {'model': model, 'session': model.Session,
+            'user': site_user['name'], 'ignore_auth': True}
+
+
+def unique_name(title: str, year: str) -> str:
+    """A free dataset name for a paper: slug of title and year, with -2,
+    -3, ... appended while the name is taken."""
+    base = papers_csv.slugify(title, year)
+    name, suffix = base, 1
+    while model.Package.get(name) is not None:
+        suffix += 1
+        name = '{}-{}'.format(base[:95], suffix)
+    return name
+
+
+def _resolve(refs: List[str], getter, label: str, errors: List[str]
+             ) -> List[str]:
+    ids = []
+    for ref in refs:
+        pkg = getter(ref)
+        if pkg is None:
+            errors.append('unknown {}: {}'.format(label, ref))
+        elif pkg.id not in ids:
+            ids.append(pkg.id)
+    return ids
+
+
+def prepare(row: papers_csv.Row, org_id: str) -> papers_csv.Row:
+    """Resolve the row's project and dataset references to ids."""
+    paper = dict(row.paper)
+    errors = list(row.errors)
+    paper['research_projects'] = _resolve(
+        paper.get('research_projects', []), links.get_project, 'project',
+        errors)
+    paper['related_datasets'] = _resolve(
+        paper.get('related_datasets', []), links.get_dataset, 'dataset',
+        errors)
+    paper.update({'type': cfg.PAPER, 'owner_org': org_id,
+                  'rewi_access_tier': 'public'})
+    return row._replace(paper=paper, errors=errors)
+
+
+@rewi_papers.command(name='import')
+@click.option('--csv', 'csv_path', required=True,
+              type=click.Path(exists=True, dir_okay=False),
+              help='CSV with columns ' + ', '.join(papers_csv.COLUMNS))
+@click.option('--org', 'org_ref', required=True,
+              help='Organization (name or id) that will own the papers')
+@click.option('--dry-run', is_flag=True,
+              help='Check the file and report; create nothing')
+@click.option('--skip-invalid', is_flag=True,
+              help='Create the valid rows even if some rows are invalid')
+def import_papers(csv_path, org_ref, dry_run, skip_invalid):
+    """Create papers from a CSV file."""
+    org = links.get_organization(org_ref)
+    if org is None:
+        raise click.ClickException('No organization {!r}'.format(org_ref))
+    try:
+        with open(csv_path, encoding='utf-8-sig', newline='') as stream:
+            rows = [prepare(row, org.id)
+                    for row in papers_csv.read_rows(stream)]
+    except papers_csv.CsvFormatError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    invalid = [row for row in rows if row.errors]
+    for row in invalid:
+        click.secho('line {}: {}'.format(row.line, '; '.join(row.errors)),
+                    fg='red', err=True)
+    if invalid and not skip_invalid:
+        raise click.ClickException(
+            '{} of {} rows are invalid; nothing was created. Fix them or '
+            'use --skip-invalid.'.format(len(invalid), len(rows)))
+
+    created = skipped = failed = 0
+    context = _site_context()
+    for row in rows:
+        if row.errors:
+            continue
+        doi = row.paper.get('doi')
+        existing = links.paper_with_doi(doi, None) if doi else None
+        if existing is not None:
+            click.echo('line {}: skipped, DOI {} is already /paper/{}'.format(
+                row.line, doi, existing.name))
+            skipped += 1
+            continue
+        if dry_run:
+            click.echo('line {}: ok ({})'.format(row.line, row.paper['title']))
+            continue
+        paper = dict(row.paper, name=unique_name(
+            row.paper['title'], row.paper.get('year', '')))
+        try:
+            toolkit.get_action('package_create')(dict(context), paper)
+        except toolkit.ValidationError as exc:
+            click.secho('line {}: {}'.format(row.line, exc.error_summary),
+                        fg='red', err=True)
+            failed += 1
+            continue
+        click.echo('line {}: created /paper/{}'.format(row.line,
+                                                       paper['name']))
+        created += 1
+
+    click.echo('{} created, {} skipped (DOI already present), {} failed, '
+               '{} invalid{}.'.format(created, skipped, failed, len(invalid),
+                                       ' (dry run)' if dry_run else ''))
+    if failed:
+        sys.exit(1)
+
+
+def get_commands():
+    return [rewi_papers]

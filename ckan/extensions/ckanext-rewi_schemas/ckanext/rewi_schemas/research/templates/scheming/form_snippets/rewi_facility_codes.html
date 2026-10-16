@@ -1,0 +1,16 @@
+{#
+  Facility codes (``rewi_facilities``) with suggestions from warehouse's
+  rewi_facility_autocomplete action (architecture.md 7.2).
+
+  scheming's multiple_text.html draws the inputs, unchanged; the wrapper's
+  rewi-facility-codes module offers matching codes in a <datalist> as the
+  user types. Without JavaScript, or when the warehouse plugin is not
+  loaded (the action then answers 404/400), the field is a plain list of
+  text inputs and rewi_facility_codes_normalize still checks each code.
+#}
+{% asset 'rewi_research/rewi-facility-codes-js' %}
+<div class="rewi-facility-codes" data-module="rewi-facility-codes"
+     data-module-field="{{ field.field_name }}"
+     data-module-api_url="{{ h.url_for('api.action', ver=3, logic_function='rewi_facility_autocomplete') }}">
+  {% include 'scheming/form_snippets/multiple_text.html' %}
+</div>

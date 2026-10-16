@@ -1,0 +1,148 @@
+/* Layout for unified search, project and paper pages (rewi_research).
+ * Colours and fonts come from rewi_theme's tokens; each var() has a
+ * fallback so the pages still read correctly without rewi_theme. */
+
+/* -- /search tabs ------------------------------------------------------- */
+.rewi-search-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  border-bottom: 2px solid var(--rewi-divider, #d6dbde);
+}
+.rewi-search-tabs a {
+  display: inline-block;
+  padding: .5rem 1rem;
+  color: var(--rewi-navy-text, #32394e);
+  text-decoration: none;
+  font-weight: var(--rewi-weight-bold, 700);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+}
+.rewi-search-tabs a:hover,
+.rewi-search-tabs a:focus {
+  border-bottom-color: var(--rewi-border, #adb7bd);
+}
+.rewi-search-tabs a[aria-current="page"] {
+  border-bottom-color: var(--rewi-orange, #dd7527);
+}
+.rewi-search-tabs .rewi-count {
+  font-weight: var(--rewi-weight-light, 300);
+  margin-left: .25rem;
+}
+
+/* -- result cards ------------------------------------------------------- */
+.rewi-search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rewi-search-item {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rewi-divider, #d6dbde);
+}
+.rewi-search-item h3 {
+  margin: .25rem 0;
+  font-size: 1.15rem;
+}
+.rewi-search-item .rewi-meta {
+  color: var(--rewi-slate, #5c6f7c);
+  font-size: .9rem;
+  margin: .25rem 0;
+}
+.rewi-search-item .rewi-citation {
+  font-size: .95rem;
+}
+.rewi-badge + .rewi-badge {
+  margin-left: .25rem;
+}
+
+/* -- project page --------------------------------------------------------- */
+.rewi-project-image {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  margin: 0 0 1rem;
+}
+.rewi-project-meta {
+  color: var(--rewi-slate, #5c6f7c);
+}
+.rewi-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  margin: 1.5rem 0 .5rem;
+  padding: .5rem 0;
+  border-top: 1px solid var(--rewi-divider, #d6dbde);
+  border-bottom: 1px solid var(--rewi-divider, #d6dbde);
+}
+.rewi-section-nav a {
+  font-weight: var(--rewi-weight-bold, 700);
+}
+.rewi-section {
+  margin: 1.5rem 0;
+}
+.rewi-section > h2 {
+  font-size: 1.35rem;
+  border-left: var(--rewi-accent-border, 5px) solid var(--rewi-orange, #dd7527);
+  padding-left: .5rem;
+}
+.rewi-restricted-note {
+  color: var(--rewi-slate, #5c6f7c);
+  font-style: italic;
+}
+.rewi-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rewi-people li {
+  padding: .25rem 0;
+}
+.rewi-people .rewi-role {
+  color: var(--rewi-slate, #5c6f7c);
+  margin-left: .5rem;
+}
+.rewi-facility-map {
+  height: 360px;
+  margin-bottom: 1rem;
+  border: 1px solid var(--rewi-border, #adb7bd);
+}
+
+/* -- paper page ------------------------------------------------------------ */
+.rewi-citation-box {
+  background: var(--rewi-off-white, #f7f8f8);
+  border-left: var(--rewi-accent-border, 5px) solid var(--rewi-slate, #5c6f7c);
+  padding: .75rem 1rem;
+  margin: 1rem 0;
+}
+.rewi-paper-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 0 0 1rem;
+}
+.rewi-authors {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.rewi-authors li {
+  display: inline;
+}
+.rewi-authors li + li::before {
+  content: "; ";
+}
+
+/* -- paper form: DOI lookup ------------------------------------------------ */
+.rewi-doi-lookup .input-group {
+  max-width: 40rem;
+}
+.rewi-doi-status {
+  display: block;
+  min-height: 1.5em;
+  margin-top: .25rem;
+}
