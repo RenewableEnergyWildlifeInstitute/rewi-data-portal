@@ -1,0 +1,6 @@
+# End-to-end suite (pip install -r tests/e2e/requirements.txt;
+# then `python -m playwright install --with-deps chromium` for test_a11y).
+pytest==8.4.2
+requests==2.32.5
+PyYAML==6.0.3
+playwright==1.55.0

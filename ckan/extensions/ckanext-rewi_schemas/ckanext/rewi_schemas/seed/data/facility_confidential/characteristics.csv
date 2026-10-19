@@ -1,0 +1,2 @@
+facility_code,valid_from,valid_to,panel_mount,panel_height_min_m,row_spacing_m,ground_cover_ratio,fence_type,fence_height_m,wildlife_permeable_fence,vegetation_cover,total_area_ha,lighting,turbine_count,hub_height_m,rotor_diameter_m
+SOL-CA-0103,2022-05-01,,fixed_tilt,0.9,5.5,0.42,woven_wire,2.4,false,gravel,190,none,,,

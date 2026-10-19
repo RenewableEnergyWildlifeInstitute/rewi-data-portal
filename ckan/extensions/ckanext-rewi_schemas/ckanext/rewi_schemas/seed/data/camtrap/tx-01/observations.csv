@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+tx-01-obs-0001,tx-01-dep-01,,tx-01-evt-01-01,2024-05-05T16:17:46-06:00,2024-05-05T16:17:48-06:00,event,animal,,Dasypus novemcinctus,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0002,tx-01-dep-01,,tx-01-evt-01-02,2024-05-04T09:06:18-06:00,2024-05-04T09:06:20-06:00,event,animal,,Dasypus novemcinctus,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0003,tx-01-dep-01,,tx-01-evt-01-03,2024-04-17T04:15:34-06:00,2024-04-17T04:15:36-06:00,event,animal,,Procyon lotor,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0004,tx-01-dep-01,,tx-01-evt-01-04,2024-05-08T04:38:41-06:00,2024-05-08T04:38:43-06:00,event,animal,,Dasypus novemcinctus,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0005,tx-01-dep-02,,tx-01-evt-02-01,2024-04-26T12:40:38-06:00,2024-04-26T12:40:40-06:00,event,animal,,Odocoileus virginianus,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0006,tx-01-dep-02,,tx-01-evt-02-02,2024-04-15T04:47:10-06:00,2024-04-15T04:47:12-06:00,event,animal,,Canis latrans,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0007,tx-01-dep-02,,tx-01-evt-02-03,2024-05-14T23:35:33-06:00,2024-05-14T23:35:35-06:00,event,animal,,Sus scrofa,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0008,tx-01-dep-02,,tx-01-evt-02-04,2024-04-25T01:20:11-06:00,2024-04-25T01:20:13-06:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0009,tx-01-dep-03,,tx-01-evt-03-01,2024-04-12T05:49:22-06:00,2024-04-12T05:49:24-06:00,event,animal,,Sylvilagus floridanus,2,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0010,tx-01-dep-03,,tx-01-evt-03-02,2024-05-03T10:34:37-06:00,2024-05-03T10:34:39-06:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0011,tx-01-dep-03,,tx-01-evt-03-03,2024-05-04T20:25:25-06:00,2024-05-04T20:25:27-06:00,event,animal,,Sus scrofa,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+tx-01-obs-0012,tx-01-dep-03,,tx-01-evt-03-04,2024-04-13T05:47:56-06:00,2024-04-13T05:47:58-06:00,event,animal,,Sylvilagus floridanus,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,

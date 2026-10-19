@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+co-06-obs-0001,co-06-dep-01,,co-06-evt-01-01,2024-04-26T15:23:10-07:00,2024-04-26T15:23:12-07:00,event,animal,,Odocoileus hemionus,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0002,co-06-dep-01,,co-06-evt-01-02,2024-05-03T05:13:42-07:00,2024-05-03T05:13:44-07:00,event,animal,,Puma concolor,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0003,co-06-dep-01,,co-06-evt-01-03,2024-05-14T12:54:42-07:00,2024-05-14T12:54:44-07:00,event,animal,,Puma concolor,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0004,co-06-dep-01,,co-06-evt-01-04,2024-05-01T17:16:43-07:00,2024-05-01T17:16:45-07:00,event,animal,,Odocoileus hemionus,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0005,co-06-dep-02,,co-06-evt-02-01,2024-04-24T04:09:09-07:00,2024-04-24T04:09:11-07:00,event,animal,,Cervus canadensis,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0006,co-06-dep-02,,co-06-evt-02-02,2024-04-13T17:39:31-07:00,2024-04-13T17:39:33-07:00,event,animal,,Cervus canadensis,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0007,co-06-dep-02,,co-06-evt-02-03,2024-04-29T07:53:00-07:00,2024-04-29T07:53:02-07:00,event,animal,,Cervus canadensis,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0008,co-06-dep-02,,co-06-evt-02-04,2024-04-29T19:54:00-07:00,2024-04-29T19:54:02-07:00,event,animal,,Cervus canadensis,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0009,co-06-dep-03,,co-06-evt-03-01,2024-04-27T20:28:51-07:00,2024-04-27T20:28:53-07:00,event,animal,,Odocoileus hemionus,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0010,co-06-dep-03,,co-06-evt-03-02,2024-05-11T11:46:57-07:00,2024-05-11T11:46:59-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0011,co-06-dep-03,,co-06-evt-03-03,2024-04-29T22:32:57-07:00,2024-04-29T22:32:59-07:00,event,animal,,Odocoileus hemionus,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+co-06-obs-0012,co-06-dep-03,,co-06-evt-03-04,2024-04-27T06:52:51-07:00,2024-04-27T06:52:53-07:00,event,animal,,Odocoileus hemionus,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,

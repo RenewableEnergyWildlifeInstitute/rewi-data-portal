@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+co-03-obs-0001,co-03-dep-01,,co-03-evt-01-01,2024-04-30T22:54:16-07:00,2024-04-30T22:54:18-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0002,co-03-dep-01,,co-03-evt-01-02,2024-05-04T18:19:53-07:00,2024-05-04T18:19:55-07:00,event,animal,,Canis latrans,2,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0003,co-03-dep-01,,co-03-evt-01-03,2024-05-05T06:26:28-07:00,2024-05-05T06:26:30-07:00,event,animal,,Odocoileus hemionus,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0004,co-03-dep-01,,co-03-evt-01-04,2024-05-04T22:26:35-07:00,2024-05-04T22:26:37-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0005,co-03-dep-02,,co-03-evt-02-01,2024-05-14T17:44:04-07:00,2024-05-14T17:44:06-07:00,event,animal,,Canis latrans,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0006,co-03-dep-02,,co-03-evt-02-02,2024-04-26T02:11:16-07:00,2024-04-26T02:11:18-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0007,co-03-dep-02,,co-03-evt-02-03,2024-04-26T10:06:55-07:00,2024-04-26T10:06:57-07:00,event,animal,,Ursus americanus,1,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0008,co-03-dep-02,,co-03-evt-02-04,2024-04-03T19:32:06-07:00,2024-04-03T19:32:08-07:00,event,animal,,Cervus canadensis,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0009,co-03-dep-03,,co-03-evt-03-01,2024-04-15T01:34:53-07:00,2024-04-15T01:34:55-07:00,event,animal,,Canis latrans,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0010,co-03-dep-03,,co-03-evt-03-02,2024-04-06T18:36:24-07:00,2024-04-06T18:36:26-07:00,event,animal,,Ursus americanus,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0011,co-03-dep-03,,co-03-evt-03-03,2024-04-06T22:09:19-07:00,2024-04-06T22:09:21-07:00,event,animal,,Cervus canadensis,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+co-03-obs-0012,co-03-dep-03,,co-03-evt-03-04,2024-04-11T03:20:01-07:00,2024-04-11T03:20:03-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,

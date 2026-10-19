@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+az-03-obs-0001,az-03-dep-01,,az-03-evt-01-01,2024-04-20T02:13:44-07:00,2024-04-20T02:13:46-07:00,event,animal,,Canis latrans,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0002,az-03-dep-01,,az-03-evt-01-02,2024-05-01T19:47:48-07:00,2024-05-01T19:47:50-07:00,event,animal,,Pecari tajacu,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0003,az-03-dep-01,,az-03-evt-01-03,2024-05-08T01:52:39-07:00,2024-05-08T01:52:41-07:00,event,animal,,Canis latrans,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0004,az-03-dep-01,,az-03-evt-01-04,2024-05-04T08:06:42-07:00,2024-05-04T08:06:44-07:00,event,animal,,Lynx rufus,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0005,az-03-dep-02,,az-03-evt-02-01,2024-04-12T15:35:29-07:00,2024-04-12T15:35:31-07:00,event,animal,,Pecari tajacu,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0006,az-03-dep-02,,az-03-evt-02-02,2024-05-05T01:10:09-07:00,2024-05-05T01:10:11-07:00,event,animal,,Odocoileus hemionus,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0007,az-03-dep-02,,az-03-evt-02-03,2024-05-08T16:03:34-07:00,2024-05-08T16:03:36-07:00,event,animal,,Canis latrans,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0008,az-03-dep-02,,az-03-evt-02-04,2024-05-06T00:48:20-07:00,2024-05-06T00:48:22-07:00,event,animal,,Odocoileus hemionus,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0009,az-03-dep-03,,az-03-evt-03-01,2024-05-20T08:34:50-07:00,2024-05-20T08:34:52-07:00,event,animal,,Odocoileus hemionus,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0010,az-03-dep-03,,az-03-evt-03-02,2024-04-15T03:09:13-07:00,2024-04-15T03:09:15-07:00,event,animal,,Canis latrans,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0011,az-03-dep-03,,az-03-evt-03-03,2024-04-25T15:10:00-07:00,2024-04-25T15:10:02-07:00,event,animal,,Pecari tajacu,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+az-03-obs-0012,az-03-dep-03,,az-03-evt-03-04,2024-04-19T05:41:01-07:00,2024-04-19T05:41:03-07:00,event,animal,,Odocoileus hemionus,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,

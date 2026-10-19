@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+tx-05-obs-0001,tx-05-dep-01,,tx-05-evt-01-01,2024-05-01T05:04:14-06:00,2024-05-01T05:04:16-06:00,event,animal,,Procyon lotor,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0002,tx-05-dep-01,,tx-05-evt-01-02,2024-04-30T12:41:51-06:00,2024-04-30T12:41:53-06:00,event,animal,,Odocoileus virginianus,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0003,tx-05-dep-01,,tx-05-evt-01-03,2024-05-04T15:39:00-06:00,2024-05-04T15:39:02-06:00,event,animal,,Sylvilagus floridanus,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0004,tx-05-dep-01,,tx-05-evt-01-04,2024-04-16T01:18:04-06:00,2024-04-16T01:18:06-06:00,event,animal,,Sus scrofa,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0005,tx-05-dep-02,,tx-05-evt-02-01,2024-04-26T13:24:06-06:00,2024-04-26T13:24:08-06:00,event,animal,,Sus scrofa,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0006,tx-05-dep-02,,tx-05-evt-02-02,2024-04-11T18:06:21-06:00,2024-04-11T18:06:23-06:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0007,tx-05-dep-02,,tx-05-evt-02-03,2024-05-10T21:30:36-06:00,2024-05-10T21:30:38-06:00,event,animal,,Dasypus novemcinctus,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0008,tx-05-dep-02,,tx-05-evt-02-04,2024-05-09T00:24:43-06:00,2024-05-09T00:24:45-06:00,event,animal,,Odocoileus virginianus,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0009,tx-05-dep-03,,tx-05-evt-03-01,2024-05-09T02:44:15-06:00,2024-05-09T02:44:17-06:00,event,animal,,Dasypus novemcinctus,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0010,tx-05-dep-03,,tx-05-evt-03-02,2024-05-05T14:23:49-06:00,2024-05-05T14:23:51-06:00,event,animal,,Dasypus novemcinctus,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0011,tx-05-dep-03,,tx-05-evt-03-03,2024-04-17T08:36:01-06:00,2024-04-17T08:36:03-06:00,event,animal,,Odocoileus virginianus,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+tx-05-obs-0012,tx-05-dep-03,,tx-05-evt-03-04,2024-04-19T12:40:55-06:00,2024-04-19T12:40:57-06:00,event,animal,,Odocoileus virginianus,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,

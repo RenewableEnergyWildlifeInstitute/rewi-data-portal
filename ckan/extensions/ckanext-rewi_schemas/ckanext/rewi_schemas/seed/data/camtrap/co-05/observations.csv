@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+co-05-obs-0001,co-05-dep-01,,co-05-evt-01-01,2024-04-25T19:21:44-07:00,2024-04-25T19:21:46-07:00,event,animal,,Puma concolor,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0002,co-05-dep-01,,co-05-evt-01-02,2024-05-15T19:42:35-07:00,2024-05-15T19:42:37-07:00,event,animal,,Canis latrans,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0003,co-05-dep-01,,co-05-evt-01-03,2024-04-22T06:43:28-07:00,2024-04-22T06:43:30-07:00,event,animal,,Ursus americanus,1,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0004,co-05-dep-01,,co-05-evt-01-04,2024-04-13T19:26:51-07:00,2024-04-13T19:26:53-07:00,event,animal,,Canis latrans,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0005,co-05-dep-02,,co-05-evt-02-01,2024-04-18T17:16:38-07:00,2024-04-18T17:16:40-07:00,event,animal,,Puma concolor,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0006,co-05-dep-02,,co-05-evt-02-02,2024-04-07T12:09:57-07:00,2024-04-07T12:09:59-07:00,event,animal,,Ursus americanus,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0007,co-05-dep-02,,co-05-evt-02-03,2024-04-30T16:25:36-07:00,2024-04-30T16:25:38-07:00,event,animal,,Puma concolor,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0008,co-05-dep-02,,co-05-evt-02-04,2024-04-11T08:27:42-07:00,2024-04-11T08:27:44-07:00,event,animal,,Ursus americanus,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0009,co-05-dep-03,,co-05-evt-03-01,2024-04-25T08:10:24-07:00,2024-04-25T08:10:26-07:00,event,animal,,Ursus americanus,1,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0010,co-05-dep-03,,co-05-evt-03-02,2024-04-11T18:22:19-07:00,2024-04-11T18:22:21-07:00,event,animal,,Ursus americanus,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0011,co-05-dep-03,,co-05-evt-03-03,2024-05-05T13:24:09-07:00,2024-05-05T13:24:11-07:00,event,animal,,Puma concolor,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+co-05-obs-0012,co-05-dep-03,,co-05-evt-03-04,2024-05-08T08:28:07-07:00,2024-05-08T08:28:09-07:00,event,animal,,Ursus americanus,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,

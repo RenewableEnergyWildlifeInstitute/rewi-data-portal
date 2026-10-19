@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+wy-04-obs-0001,wy-04-dep-01,,wy-04-evt-01-01,2024-05-08T19:33:19-07:00,2024-05-08T19:33:21-07:00,event,animal,,Canis latrans,2,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0002,wy-04-dep-01,,wy-04-evt-01-02,2024-04-20T12:30:08-07:00,2024-04-20T12:30:10-07:00,event,animal,,Taxidea taxus,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0003,wy-04-dep-01,,wy-04-evt-01-03,2024-04-23T10:51:30-07:00,2024-04-23T10:51:32-07:00,event,animal,,Lepus townsendii,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0004,wy-04-dep-01,,wy-04-evt-01-04,2024-04-20T06:15:59-07:00,2024-04-20T06:16:01-07:00,event,animal,,Lepus townsendii,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0005,wy-04-dep-02,,wy-04-evt-02-01,2024-05-09T00:59:57-07:00,2024-05-09T00:59:59-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0006,wy-04-dep-02,,wy-04-evt-02-02,2024-05-10T04:25:01-07:00,2024-05-10T04:25:03-07:00,event,animal,,Taxidea taxus,2,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0007,wy-04-dep-02,,wy-04-evt-02-03,2024-04-12T06:45:29-07:00,2024-04-12T06:45:31-07:00,event,animal,,Canis latrans,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0008,wy-04-dep-02,,wy-04-evt-02-04,2024-04-14T01:02:16-07:00,2024-04-14T01:02:18-07:00,event,animal,,Antilocapra americana,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0009,wy-04-dep-03,,wy-04-evt-03-01,2024-04-14T02:16:38-07:00,2024-04-14T02:16:40-07:00,event,animal,,Antilocapra americana,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0010,wy-04-dep-03,,wy-04-evt-03-02,2024-04-24T21:15:10-07:00,2024-04-24T21:15:12-07:00,event,animal,,Odocoileus hemionus,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0011,wy-04-dep-03,,wy-04-evt-03-03,2024-04-09T18:51:12-07:00,2024-04-09T18:51:14-07:00,event,animal,,Taxidea taxus,1,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+wy-04-obs-0012,wy-04-dep-03,,wy-04-evt-03-04,2024-04-23T15:23:08-07:00,2024-04-23T15:23:10-07:00,event,animal,,Antilocapra americana,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,

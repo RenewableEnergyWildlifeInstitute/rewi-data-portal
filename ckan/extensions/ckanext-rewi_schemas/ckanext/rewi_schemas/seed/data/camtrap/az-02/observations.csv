@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+az-02-obs-0001,az-02-dep-01,,az-02-evt-01-01,2024-05-07T05:56:32-07:00,2024-05-07T05:56:34-07:00,event,animal,,Pecari tajacu,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0002,az-02-dep-01,,az-02-evt-01-02,2024-05-01T19:43:45-07:00,2024-05-01T19:43:47-07:00,event,animal,,Odocoileus hemionus,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0003,az-02-dep-01,,az-02-evt-01-03,2024-04-14T01:16:02-07:00,2024-04-14T01:16:04-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0004,az-02-dep-01,,az-02-evt-01-04,2024-05-02T23:51:26-07:00,2024-05-02T23:51:28-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0005,az-02-dep-02,,az-02-evt-02-01,2024-05-04T00:47:48-07:00,2024-05-04T00:47:50-07:00,event,animal,,Sylvilagus audubonii,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0006,az-02-dep-02,,az-02-evt-02-02,2024-04-12T23:28:56-07:00,2024-04-12T23:28:58-07:00,event,animal,,Lynx rufus,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0007,az-02-dep-02,,az-02-evt-02-03,2024-04-24T21:56:47-07:00,2024-04-24T21:56:49-07:00,event,animal,,Lynx rufus,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0008,az-02-dep-02,,az-02-evt-02-04,2024-04-07T06:25:32-07:00,2024-04-07T06:25:34-07:00,event,animal,,Canis latrans,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0009,az-02-dep-03,,az-02-evt-03-01,2024-04-13T03:31:05-07:00,2024-04-13T03:31:07-07:00,event,animal,,Canis latrans,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0010,az-02-dep-03,,az-02-evt-03-02,2024-04-30T09:44:54-07:00,2024-04-30T09:44:56-07:00,event,animal,,Lynx rufus,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0011,az-02-dep-03,,az-02-evt-03-03,2024-04-10T18:59:29-07:00,2024-04-10T18:59:31-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+az-02-obs-0012,az-02-dep-03,,az-02-evt-03-04,2024-05-02T10:08:33-07:00,2024-05-02T10:08:35-07:00,event,animal,,Pecari tajacu,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,

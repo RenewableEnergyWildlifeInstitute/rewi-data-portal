@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+wy-01-obs-0001,wy-01-dep-01,,wy-01-evt-01-01,2024-04-06T21:40:13-07:00,2024-04-06T21:40:15-07:00,event,animal,,Canis latrans,2,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0002,wy-01-dep-01,,wy-01-evt-01-02,2024-04-11T23:15:17-07:00,2024-04-11T23:15:19-07:00,event,animal,,Lepus townsendii,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0003,wy-01-dep-01,,wy-01-evt-01-03,2024-04-24T22:51:54-07:00,2024-04-24T22:51:56-07:00,event,animal,,Antilocapra americana,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0004,wy-01-dep-01,,wy-01-evt-01-04,2024-04-24T08:20:36-07:00,2024-04-24T08:20:38-07:00,event,animal,,Odocoileus hemionus,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0005,wy-01-dep-02,,wy-01-evt-02-01,2024-04-23T11:13:58-07:00,2024-04-23T11:14:00-07:00,event,animal,,Odocoileus hemionus,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0006,wy-01-dep-02,,wy-01-evt-02-02,2024-04-26T00:15:22-07:00,2024-04-26T00:15:24-07:00,event,animal,,Lepus townsendii,3,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0007,wy-01-dep-02,,wy-01-evt-02-03,2024-04-13T11:38:52-07:00,2024-04-13T11:38:54-07:00,event,animal,,Lepus townsendii,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0008,wy-01-dep-02,,wy-01-evt-02-04,2024-04-17T17:53:42-07:00,2024-04-17T17:53:44-07:00,event,animal,,Canis latrans,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0009,wy-01-dep-03,,wy-01-evt-03-01,2024-04-28T22:46:10-07:00,2024-04-28T22:46:12-07:00,event,animal,,Taxidea taxus,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0010,wy-01-dep-03,,wy-01-evt-03-02,2024-05-14T06:54:41-07:00,2024-05-14T06:54:43-07:00,event,animal,,Taxidea taxus,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0011,wy-01-dep-03,,wy-01-evt-03-03,2024-04-23T13:29:41-07:00,2024-04-23T13:29:43-07:00,event,animal,,Lepus townsendii,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+wy-01-obs-0012,wy-01-dep-03,,wy-01-evt-03-04,2024-05-06T05:06:58-07:00,2024-05-06T05:07:00-07:00,event,animal,,Odocoileus hemionus,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,

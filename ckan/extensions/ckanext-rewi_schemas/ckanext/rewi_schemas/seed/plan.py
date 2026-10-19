@@ -1,0 +1,662 @@
+# encoding: utf-8
+"""What ``ckan rewi-seed demo`` creates: the demo portal as plain data.
+
+This module imports nothing from CKAN on purpose. Three consumers read it:
+
+- ``seed.builder`` turns it into organizations, users, projects, papers,
+  datasets, grants and requests (inside CKAN);
+- ``tests/fixtures/generate_camtrap.py`` reads :data:`SYNTHETIC_STUDIES` to
+  write the synthetic Camtrap DP files under ``seed/data/camtrap/``;
+- the end-to-end suite (``tests/e2e``) loads this file by path to know the
+  user names, the tier of every object and which states the 5/3 rule must
+  release, so the expected outcomes and the seed can never drift apart.
+
+Everything here is the release gate's world (architecture.md 15, risk 2):
+one organization (alpha-energy) owns one object per tier through every
+channel, and the matrix users stand in every relation to it: anonymous,
+logged-in non-member, grantee, expired grantee, Viewer, Data Manager,
+Administrator and sysadmin.
+"""
+from dataclasses import dataclass, field
+from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
+
+PUBLIC = 'public'
+META_ONLY = 'meta_only'
+PRIVATE = 'private'
+TIERS = (PUBLIC, META_ONLY, PRIVATE)
+
+#: Client-question 1 default (architecture.md 15), decided by the lead:
+#: "CC-A" is CC BY 4.0. Configurable in the portal as
+#: rewi.access.public_license_id; the seed must use the same id, so change
+#: both together.
+PUBLIC_LICENSE = 'cc-by'
+#: The restricted-grant licence of META-ONLY data (ckan/config/licenses.json).
+META_ONLY_LICENSE = 'rewi-restricted-grant'
+PRIVATE_LICENSE = 'other-closed'
+
+#: The 5/3 disclosure rule (rewi.insights.min_studies / min_owners). The
+#: synthetic studies below are laid out for these values; :func:`released`
+#: recomputes the outcome for any others.
+MIN_STUDIES = 5
+MIN_OWNERS = 3
+
+CAMTRAP = 'camtrap_dp_1_0_2'
+MOVEMENT = 'rewi_movement_v1'
+FACILITY = 'rewi_facility_v1'
+OPERATIONS = 'rewi_operations_v1'
+EFFORT = 'rewi_effort_v1'
+LEGACY = 'legacy_table_v1'
+UNVALIDATED = 'unvalidated'
+#: Every package type shipped in v1 (architecture.md 4.4); each one's
+#: example/ data is seeded at least once.
+SHIPPED_TYPES = (CAMTRAP, MOVEMENT, FACILITY, OPERATIONS, EFFORT, LEGACY)
+
+
+@dataclass(frozen=True)
+class Org:
+    name: str
+    title: str
+    description: str
+
+
+@dataclass(frozen=True)
+class User:
+    name: str
+    fullname: str
+    #: org name -> CKAN capacity (admin = Administrator, editor = Data
+    #: Manager, member = Viewer; architecture.md 6.2)
+    memberships: Tuple[Tuple[str, str], ...] = ()
+    sysadmin: bool = False
+
+    @property
+    def email(self) -> str:
+        # example.org is reserved (RFC 2606): demo mail never reaches anyone.
+        return '{}@example.org'.format(self.name.replace('_', '.'))
+
+    def role_in(self, org: str) -> Optional[str]:
+        return dict(self.memberships).get(org)
+
+
+@dataclass(frozen=True)
+class Resource:
+    """One file. ``source`` says where its bytes come from:
+
+    - ``example:<type_key>/<file>``: the shipped package type's example/;
+    - ``data:<path>``: a file under ``seed/data/`` (synthetic studies, the
+      confidential facility register);
+    - ``pdf:<title>``: a small generated PDF;
+    - ``link:<url>``: no file, an external link (harvested records only).
+    """
+    name: str
+    source: str
+    role: Optional[str] = None
+    format: str = 'CSV'
+    description: str = ''
+
+    @property
+    def is_link(self) -> bool:
+        return self.source.startswith('link:')
+
+
+@dataclass(frozen=True)
+class Project:
+    name: str
+    title: str
+    org: str
+    tier: str = PUBLIC
+    notes: str = ''
+    partner_orgs: Tuple[str, ...] = ()
+    #: (user name, project role)
+    members: Tuple[Tuple[str, str], ...] = ()
+    facilities: Tuple[str, ...] = ()
+    resources: Tuple[Resource, ...] = ()
+    status: str = 'active'
+    start_date: str = '2023-01-01'
+    principal_investigator: str = ''
+
+
+@dataclass(frozen=True)
+class Paper:
+    name: str
+    title: str
+    org: str
+    doi: str
+    year: str
+    journal: str
+    authors: Tuple[Tuple[str, str], ...]  # (name, affiliation)
+    notes: str = ''
+    open_access: bool = False
+    projects: Tuple[str, ...] = ()
+    datasets: Tuple[str, ...] = ()
+    taxa: Tuple[str, ...] = ()
+    resources: Tuple[Resource, ...] = ()
+
+
+@dataclass(frozen=True)
+class Dataset:
+    name: str
+    title: str
+    org: str
+    tier: str
+    package_type: str
+    project: Optional[str]
+    states: Tuple[str, ...]
+    resources: Tuple[Resource, ...]
+    notes: str = ''
+    allow_aggregate_use: bool = False
+    facilities: Tuple[str, ...] = ()
+    taxa: Tuple[str, ...] = ()
+    temporal: Tuple[str, str] = ('2024-03-01', '2024-04-30')
+    harvest_source: Optional[str] = None
+    #: Facility technology the dataset ends up with once the Warehouse has
+    #: resolved its facilities ('unknown' when it has none). The mart cells
+    #: of the 5/3 rule are state x package type x technology.
+    technology_after_load: str = 'unknown'
+    #: Part of the access matrix (tests/e2e/expected_matrix.yaml).
+    matrix: bool = False
+
+    @property
+    def license_id(self) -> str:
+        if self.harvest_source:
+            # Harvested records keep the source's licence (architecture.md 9).
+            return 'notspecified'
+        return {PUBLIC: PUBLIC_LICENSE, META_ONLY: META_ONLY_LICENSE,
+                PRIVATE: PRIVATE_LICENSE}[self.tier]
+
+    @property
+    def aggregate_ok(self) -> bool:
+        """Contributes to logged-in aggregates and the model (architecture.md
+        6.1: PUBLIC always; META-ONLY and PRIVATE only after opting in;
+        client-question 3 default, decided by the lead)."""
+        return self.tier == PUBLIC or self.allow_aggregate_use
+
+    @property
+    def study_id(self) -> str:
+        """Client-question 2 default, decided by the lead: a study is the
+        dataset's research project, or the dataset when it has none."""
+        return self.project or self.name
+
+
+@dataclass(frozen=True)
+class Grant:
+    """A META-ONLY grant, approved by ``decided_by``. ``expired`` grants are
+    approved normally and then moved into the past (the API refuses an
+    expiry date that is not in the future)."""
+    user: str
+    package: str
+    decided_by: str
+    expired: bool = False
+    days: int = 90
+
+
+@dataclass(frozen=True)
+class AccessRequest:
+    user: str
+    package: str
+    intended_use: str
+
+
+@dataclass(frozen=True)
+class MembershipRequest:
+    user: str
+    org: str
+    role: str
+    message: str
+
+
+@dataclass(frozen=True)
+class Study:
+    """One synthetic camera-trap study (one dataset, one project)."""
+    key: str
+    state: str
+    org: str
+    tier: str = PUBLIC
+    allow_aggregate_use: bool = False
+
+    @property
+    def dataset_name(self) -> str:
+        return 'synthetic-camtrap-{}'.format(self.key)
+
+    @property
+    def aggregate_ok(self) -> bool:
+        return self.tier == PUBLIC or self.allow_aggregate_use
+
+    @property
+    def project_name(self) -> str:
+        return 'synthetic-study-{}'.format(self.key)
+
+
+# -- organizations and people -----------------------------------------------
+
+ALPHA, BETA, GAMMA, LIBRARY = ('alpha-energy', 'beta-wildlife',
+                               'gamma-consulting', 'rewi-library')
+
+ORGS = (
+    Org(ALPHA, 'Alpha Energy',
+        'Demo utility-scale solar and wind developer. Owns one object of '
+        'every access tier, used by the access-matrix tests.'),
+    Org(BETA, 'Beta Wildlife',
+        'Demo wildlife research group: movement and survey-effort data.'),
+    Org(GAMMA, 'Gamma Consulting',
+        'Demo environmental consultancy contributing camera-trap studies.'),
+    Org(LIBRARY, 'REWI Library',
+        'Sysadmin-owned organization for papers imported into the portal '
+        '(architecture.md 7.2), and the demo harvested record.'),
+)
+
+SYSADMIN = 'sysadmin_rewi'
+ADMIN_ALPHA, MANAGER_ALPHA, VIEWER_ALPHA = ('admin_alpha', 'manager_alpha',
+                                            'viewer_alpha')
+ADMIN_BETA, MANAGER_BETA = 'admin_beta', 'manager_beta'
+OUTSIDER = 'outsider'
+
+USERS = (
+    User(SYSADMIN, 'REWI Sysadmin (demo)', sysadmin=True),
+    User(ADMIN_ALPHA, 'Avery Admin (Alpha)', ((ALPHA, 'admin'),)),
+    User(MANAGER_ALPHA, 'Morgan Manager (Alpha)', ((ALPHA, 'editor'),)),
+    User(VIEWER_ALPHA, 'Val Viewer (Alpha)', ((ALPHA, 'member'),)),
+    User(ADMIN_BETA, 'Blake Admin (Beta)', ((BETA, 'admin'),)),
+    User(MANAGER_BETA, 'Bailey Manager (Beta)', ((BETA, 'editor'),)),
+    User(OUTSIDER, 'Olive Outsider', ()),
+)
+
+
+# -- showcase projects and papers -------------------------------------------
+
+PROJECT_PUBLIC = 'demo-project-public'
+PROJECT_META_ONLY = 'demo-project-meta-only'
+PROJECT_PRIVATE = 'demo-project-private'
+
+SHOWCASE_PROJECTS = (
+    Project(PROJECT_PUBLIC, 'Concho Valley solar wildlife monitoring (demo)',
+            ALPHA, PUBLIC,
+            notes='Camera traps inside and around a fenced solar array in '
+                  'west Texas, with facility characteristics and an '
+                  'operations schedule. Demo project.',
+            partner_orgs=(GAMMA,),
+            members=((ADMIN_ALPHA, 'PI'), (MANAGER_ALPHA, 'Data Manager')),
+            facilities=('SOL-TX-0042',),
+            resources=(Resource('Field protocol', 'pdf:Concho Valley field '
+                                'protocol', format='PDF'),),
+            principal_investigator='Avery Admin'),
+    Project(PROJECT_META_ONLY, 'Shirley Basin wind and pronghorn (demo)',
+            ALPHA, META_ONLY,
+            notes='Pronghorn GPS collars, carcass searches and bat acoustic '
+                  'effort at a Wyoming wind facility. Demo project.',
+            partner_orgs=(BETA,),
+            members=((ADMIN_BETA, 'Co-I'), (MANAGER_BETA, 'Field Lead')),
+            facilities=('WND-WY-0007',),
+            resources=(Resource('Collaring protocol', 'pdf:Shirley Basin '
+                                'collaring protocol', format='PDF'),),
+            principal_investigator='Blake Admin'),
+    Project(PROJECT_PRIVATE, 'Alpha internal siting study (demo)', ALPHA,
+            PRIVATE,
+            notes='Pre-construction surveys for a proposed site. Visible to '
+                  'Alpha Energy only. Demo project.',
+            members=((MANAGER_ALPHA, 'PI'),),
+            resources=(Resource('Siting memo', 'pdf:Alpha siting memo',
+                                format='PDF'),),
+            status='planned', principal_investigator='Morgan Manager'),
+)
+
+PAPER_OPEN_ACCESS = 'demo-paper-open-access'
+
+PAPERS = (
+    Paper(PAPER_OPEN_ACCESS,
+          'Wildlife use of a fenced solar facility in west Texas (demo)',
+          LIBRARY, doi='10.5555/rewi.demo.0001', year='2025',
+          journal='Journal of Demo Ecology',
+          authors=(('Avery Admin', 'Alpha Energy'),
+                   ('Grace Gamma', 'Gamma Consulting')),
+          notes='Open-access demo paper with its PDF attached.',
+          open_access=True, projects=(PROJECT_PUBLIC,),
+          datasets=('demo-camtrap-public',),
+          taxa=('Sylvilagus floridanus', 'Canis latrans'),
+          resources=(Resource('Article PDF', 'pdf:Wildlife use of a fenced '
+                              'solar facility', format='PDF'),)),
+    Paper('demo-paper-pronghorn-wind',
+          'Pronghorn movement around wind turbines (demo)', BETA,
+          doi='10.5555/rewi.demo.0002', year='2024',
+          journal='Demo Wildlife Management',
+          authors=(('Blake Admin', 'Beta Wildlife'),),
+          projects=(PROJECT_META_ONLY,), datasets=('demo-movement',),
+          taxa=('Antilocapra americana',)),
+    Paper('demo-paper-solar-review',
+          'A review of wildlife interactions with solar energy (demo)',
+          LIBRARY, doi='10.5555/rewi.demo.0003', year='2023',
+          journal='Demo Reviews in Energy and Environment',
+          authors=(('Robin Reviewer', 'Renewable Energy Wildlife '
+                    'Institute'),)),
+    Paper('demo-paper-synthesis',
+          'Camera-trap synthesis across six states (demo)', GAMMA,
+          doi='10.5555/rewi.demo.0004', year='2026',
+          journal='Journal of Demo Ecology',
+          authors=(('Grace Gamma', 'Gamma Consulting'),
+                   ('Avery Admin', 'Alpha Energy')),
+          projects=('synthetic-study-tx-01', 'synthetic-study-ca-01'),
+          datasets=('synthetic-camtrap-tx-01', 'synthetic-camtrap-ca-01')),
+)
+
+
+# -- datasets: one per tier, every shipped type, plus the R9 cases ----------
+
+def _example(type_key: str, *roles_files: Tuple[str, str]) -> Tuple[
+        Resource, ...]:
+    return tuple(Resource(role, 'example:{}/{}'.format(type_key, filename),
+                          role=role)
+                 for role, filename in roles_files)
+
+
+CAMTRAP_EXAMPLE = _example(CAMTRAP, ('deployments', 'deployments.csv'),
+                           ('media', 'media.csv'),
+                           ('observations', 'observations.csv'))
+
+#: The access-matrix datasets: the Camtrap DP example in each tier, all owned
+#: by alpha-energy (architecture.md 15, risk 2).
+MATRIX_DATASETS = {
+    PUBLIC: 'demo-camtrap-public',
+    META_ONLY: 'demo-camtrap-meta-only',
+    PRIVATE: 'demo-camtrap-private',
+}
+MATRIX_PROJECTS = {
+    PUBLIC: PROJECT_PUBLIC,
+    META_ONLY: PROJECT_META_ONLY,
+    PRIVATE: PROJECT_PRIVATE,
+}
+UNVALIDATED_DATASET = 'demo-unvalidated-pdf'
+HARVESTED_DATASET = 'demo-harvested-record'
+HARVEST_SOURCE = 'https://data.example.gov/data.json'
+
+SHOWCASE_DATASETS = (
+    Dataset(MATRIX_DATASETS[PUBLIC],
+            'Concho Valley camera traps, spring 2024 (demo, public)', ALPHA,
+            PUBLIC, CAMTRAP, PROJECT_PUBLIC, ('TX',), CAMTRAP_EXAMPLE,
+            notes='The Camtrap DP 1.0.2 example, published openly.',
+            taxa=('Sylvilagus floridanus', 'Odocoileus virginianus',
+                  'Canis latrans'),
+            technology_after_load='solar_pv', matrix=True),
+    Dataset(MATRIX_DATASETS[META_ONLY],
+            'Concho Valley camera traps, spring 2024 (demo, metadata only)',
+            ALPHA, META_ONLY, CAMTRAP, PROJECT_PUBLIC, ('TX',),
+            CAMTRAP_EXAMPLE,
+            notes='The Camtrap DP example as META-ONLY data: files on '
+                  'request to Alpha Energy. outsider holds an active grant, '
+                  'manager_beta an expired one, admin_beta a pending '
+                  'request.',
+            technology_after_load='solar_pv', matrix=True),
+    Dataset(MATRIX_DATASETS[PRIVATE],
+            'Concho Valley camera traps, spring 2024 (demo, private)', ALPHA,
+            PRIVATE, CAMTRAP, PROJECT_PRIVATE, ('TX',), CAMTRAP_EXAMPLE,
+            notes='The Camtrap DP example kept private to Alpha Energy.',
+            technology_after_load='solar_pv', matrix=True),
+    Dataset('demo-facilities', 'Facility register (demo)', ALPHA, PUBLIC,
+            FACILITY, PROJECT_PUBLIC, ('TX', 'WY'),
+            _example(FACILITY, ('facilities', 'facilities.csv'),
+                     ('characteristics', 'characteristics.csv'),
+                     ('infrastructure', 'infrastructure.csv')),
+            notes='Two public facilities: SOL-TX-0042 and WND-WY-0007.',
+            facilities=('SOL-TX-0042', 'WND-WY-0007'),
+            temporal=('2019-11-01', '2024-12-31'),
+            technology_after_load='mixed'),
+    Dataset('demo-facility-confidential',
+            'Confidential facility register (demo)', BETA, META_ONLY,
+            FACILITY, PROJECT_META_ONLY, ('CA',),
+            (Resource('facilities', 'data:facility_confidential/'
+                      'facilities.csv', role='facilities'),
+             Resource('characteristics', 'data:facility_confidential/'
+                      'characteristics.csv', role='characteristics')),
+            notes='One facility loaded from META-ONLY data, so the '
+                  'Warehouse marks it location_confidential '
+                  '(architecture.md 6.6).',
+            facilities=('SOL-CA-0103',),
+            temporal=('2022-05-01', '2024-12-31'),
+            technology_after_load='solar_pv'),
+    Dataset('demo-movement', 'Pronghorn GPS collars, Shirley Basin (demo)',
+            BETA, META_ONLY, MOVEMENT, PROJECT_META_ONLY, ('WY',),
+            _example(MOVEMENT, ('reference-data', 'reference-data.csv'),
+                     ('gps', 'gps.csv')),
+            notes='The movement example, as META-ONLY data.',
+            facilities=('WND-WY-0007',), taxa=('Antilocapra americana',),
+            temporal=('2023-02-14', '2023-09-30'),
+            technology_after_load='wind_onshore'),
+    Dataset('demo-operations', 'Operations schedule (demo)', ALPHA, PUBLIC,
+            OPERATIONS, PROJECT_PUBLIC, ('TX', 'WY'),
+            _example(OPERATIONS, ('schedule', 'schedule.csv')),
+            notes='Curtailment, mowing and maintenance events.',
+            facilities=('SOL-TX-0042', 'WND-WY-0007'),
+            temporal=('2023-05-02', '2023-09-30'),
+            technology_after_load='mixed'),
+    Dataset('demo-effort', 'Carcass search and acoustic effort (demo)', BETA,
+            PRIVATE, EFFORT, PROJECT_META_ONLY, ('WY',),
+            _example(EFFORT, ('effort', 'effort.csv')),
+            notes='The survey-effort example, kept private to Beta.',
+            facilities=('WND-WY-0007',),
+            temporal=('2023-07-01', '2023-08-01'),
+            technology_after_load='wind_onshore'),
+    Dataset('demo-legacy-tables', 'Water quality starter tables (demo)',
+            GAMMA, PUBLIC, LEGACY, PROJECT_PUBLIC, ('TX',),
+            _example(LEGACY, ('site_metadata_v1', 'site_metadata_v1.csv'),
+                     ('water_quality_sample_v1',
+                      'water_quality_sample_v1.csv')),
+            notes='Validated against the legacy starter templates; not '
+                  'loaded into the Warehouse.',
+            temporal=('2022-04-01', '2023-06-01')),
+    Dataset(UNVALIDATED_DATASET, 'Site photographs and field notes (demo, '
+            'unvalidated)', GAMMA, PUBLIC, UNVALIDATED, PROJECT_PUBLIC,
+            ('CA',),
+            (Resource('Field notes', 'pdf:Field notes', format='PDF',
+                      description='A scanned notebook: not a data '
+                                  'package.'),),
+            notes='Not a data package: shown with the R9 warning, stored '
+                  'as a file only (R10).',
+            temporal=('2024-05-01', '2024-05-31')),
+    Dataset(HARVESTED_DATASET, 'Bat acoustic survey 2022 (demo, harvested)',
+            LIBRARY, PUBLIC, UNVALIDATED, None, ('NM',),
+            (Resource('Survey results', 'link:https://data.example.gov/'
+                      'files/bat-acoustic-2022.csv'),),
+            notes='A record shaped like one the DCAT harvester creates: '
+                  'metadata only, link-only resource, source licence.',
+            harvest_source=HARVEST_SOURCE,
+            temporal=('2022-06-01', '2022-09-30')),
+)
+
+
+# -- synthetic camera-trap studies: the 5/3 rule ----------------------------
+
+def _studies(state: str, *owners: Tuple[str, str, bool]) -> List[Study]:
+    return [Study('{}-{:02d}'.format(state.lower(), i + 1), state, org, tier,
+                  aggregate)
+            for i, (org, tier, aggregate) in enumerate(owners)]
+
+
+_PUB = PUBLIC
+#: 28 studies in 6 states from 4 owners. Exactly two states are released at
+#: 5 studies / 3 owners (see :data:`EXPECTED_RELEASED`); each suppressed
+#: state fails for a different reason.
+SYNTHETIC_STUDIES: Tuple[Study, ...] = tuple(
+    # TX: 6 studies, 3 owners -> released.
+    _studies('TX', (ALPHA, _PUB, False), (ALPHA, _PUB, False),
+             (BETA, _PUB, False), (BETA, _PUB, False),
+             (GAMMA, _PUB, False), (GAMMA, _PUB, False))
+    # CA: 5 studies, 4 owners -> released, but only because Alpha opted its
+    # META-ONLY study in to aggregate use.
+    + _studies('CA', (ALPHA, META_ONLY, True), (BETA, _PUB, False),
+               (GAMMA, _PUB, False), (LIBRARY, _PUB, False),
+               (BETA, _PUB, False))
+    # WY: 4 studies, 4 owners -> suppressed (too few studies).
+    + _studies('WY', (ALPHA, _PUB, False), (BETA, _PUB, False),
+               (GAMMA, _PUB, False), (LIBRARY, _PUB, False))
+    # CO: 6 studies, 2 owners -> suppressed (too few owners).
+    + _studies('CO', (ALPHA, _PUB, False), (ALPHA, _PUB, False),
+               (ALPHA, _PUB, False), (BETA, _PUB, False),
+               (BETA, _PUB, False), (BETA, _PUB, False))
+    # AZ: 5 studies, 4 owners, but two are META-ONLY / PRIVATE without
+    # opt-in, leaving 3 studies -> suppressed (owners did not opt in).
+    + _studies('AZ', (ALPHA, _PUB, False), (BETA, _PUB, False),
+               (GAMMA, _PUB, False), (BETA, META_ONLY, False),
+               (LIBRARY, PRIVATE, False))
+    # NM: 2 studies, 2 owners -> suppressed.
+    + _studies('NM', (GAMMA, _PUB, False), (LIBRARY, _PUB, False))
+)
+
+SYNTHETIC_STATES = ('TX', 'CA', 'WY', 'CO', 'AZ', 'NM')
+EXPECTED_RELEASED: FrozenSet[str] = frozenset({'TX', 'CA'})
+EXPECTED_SUPPRESSED: FrozenSet[str] = frozenset(SYNTHETIC_STATES) - \
+    EXPECTED_RELEASED
+
+CAMTRAP_ROLES = ('deployments', 'media', 'observations')
+
+
+def synthetic_project(study: Study) -> Project:
+    return Project(study.project_name,
+                   'Synthetic camera-trap study {} (demo)'.format(
+                       study.key.upper()), study.org, PUBLIC,
+                   notes='Generated by tests/fixtures/generate_camtrap.py '
+                         '(seed "{}"). Demo data.'.format(study.key),
+                   start_date='2024-04-01', status='complete')
+
+
+def synthetic_dataset(study: Study) -> Dataset:
+    resources = tuple(
+        Resource(role, 'data:camtrap/{}/{}.csv'.format(study.key, role),
+                 role=role) for role in CAMTRAP_ROLES)
+    tier_note = {PUBLIC: 'published openly',
+                 META_ONLY: 'metadata only',
+                 PRIVATE: 'private'}[study.tier]
+    return Dataset(study.dataset_name,
+                   'Synthetic camera traps {} (demo, {})'.format(
+                       study.key.upper(), tier_note),
+                   study.org, study.tier, CAMTRAP, study.project_name,
+                   (study.state,), resources,
+                   notes='Synthetic Camtrap DP study for the 5/3 '
+                         'disclosure rule. Aggregate use: {}.'.format(
+                             'allowed' if study.aggregate_ok else
+                             'not allowed'),
+                   allow_aggregate_use=study.allow_aggregate_use,
+                   temporal=('2024-04-01', '2024-06-30'))
+
+
+# -- access state -----------------------------------------------------------
+
+GRANTS = (
+    Grant(OUTSIDER, MATRIX_DATASETS[META_ONLY], MANAGER_ALPHA),
+    Grant(MANAGER_BETA, MATRIX_DATASETS[META_ONLY], ADMIN_ALPHA,
+          expired=True),
+)
+ACCESS_REQUESTS = (
+    AccessRequest(ADMIN_BETA, MATRIX_DATASETS[META_ONLY],
+                  'Comparing wildlife use of solar arrays with our wind '
+                  'sites (demo request).'),
+)
+MEMBERSHIP_REQUESTS = (
+    MembershipRequest(OUTSIDER, BETA, 'member',
+                      'I would like to help with the pronghorn analysis '
+                      '(demo request).'),
+)
+
+#: Expected facilities in core.facility: code -> location_confidential.
+FACILITIES = {'SOL-TX-0042': False, 'WND-WY-0007': False,
+              'SOL-CA-0103': True}
+
+
+# -- the whole plan ---------------------------------------------------------
+
+def projects() -> Tuple[Project, ...]:
+    return SHOWCASE_PROJECTS + tuple(synthetic_project(s)
+                                     for s in SYNTHETIC_STUDIES)
+
+
+def datasets() -> Tuple[Dataset, ...]:
+    return SHOWCASE_DATASETS + tuple(synthetic_dataset(s)
+                                     for s in SYNTHETIC_STUDIES)
+
+
+def package_names() -> List[str]:
+    """Every package the seed owns, in creation order (projects first:
+    datasets and papers link to them)."""
+    return ([p.name for p in projects()] + [d.name for d in datasets()]
+            + [p.name for p in PAPERS])
+
+
+def user(name: str) -> User:
+    return next(u for u in USERS if u.name == name)
+
+
+def dataset(name: str) -> Dataset:
+    return next(d for d in datasets() if d.name == name)
+
+
+# -- the 5/3 rule, written out independently of the mart SQL ----------------
+
+Cell = Tuple[str, str, str]  # (state, package type, technology)
+
+
+def cells(items: Iterable[Dataset], after_load: bool = True
+          ) -> Dict[Cell, Tuple[Set[str], Set[str]]]:
+    """``{(state, package_type, technology): (studies, owners)}`` over the
+    datasets that count for logged-in aggregates (mart
+    state_summary_registered). ``after_load=False`` is the state before
+    the Warehouse resolved any facility (every technology 'unknown')."""
+    out: Dict[Cell, Tuple[Set[str], Set[str]]] = {}
+    for item in items:
+        if not item.aggregate_ok:
+            continue
+        technology = item.technology_after_load if after_load else 'unknown'
+        for state in item.states:
+            studies, owners = out.setdefault(
+                (state, item.package_type, technology), (set(), set()))
+            studies.add(item.study_id)
+            owners.add(item.org)
+    return out
+
+
+def released(items: Iterable[Dataset], min_studies: int = MIN_STUDIES,
+             min_owners: int = MIN_OWNERS, after_load: bool = True
+             ) -> Set[str]:
+    """States with at least one released cell."""
+    return {cell[0] for cell, (studies, owners) in
+            cells(items, after_load).items()
+            if len(studies) >= min_studies and len(owners) >= min_owners}
+
+
+@dataclass(frozen=True)
+class MatrixObject:
+    """One object of the access matrix and the resource the channels use."""
+    name: str
+    kind: str  # dataset | project | paper
+    tier: str
+    org: str
+    resource: str
+    grants: Tuple[str, ...] = field(default=())
+    expired_grants: Tuple[str, ...] = field(default=())
+
+
+def matrix_objects() -> Tuple[MatrixObject, ...]:
+    """Datasets, projects and the paper of every tier owned by alpha-energy
+    (the paper is PUBLIC by definition), with who holds which grant."""
+    def grants_on(name: str, expired: bool) -> Tuple[str, ...]:
+        return tuple(g.user for g in GRANTS
+                     if g.package == name and g.expired is expired)
+
+    out: List[MatrixObject] = []
+    for tier in TIERS:
+        name = MATRIX_DATASETS[tier]
+        out.append(MatrixObject(name, 'dataset', tier, ALPHA, 'deployments',
+                                grants_on(name, False),
+                                grants_on(name, True)))
+    for tier in TIERS:
+        project = next(p for p in SHOWCASE_PROJECTS
+                       if p.name == MATRIX_PROJECTS[tier])
+        out.append(MatrixObject(project.name, 'project', tier, project.org,
+                                project.resources[0].name,
+                                grants_on(project.name, False),
+                                grants_on(project.name, True)))
+    paper = next(p for p in PAPERS if p.name == PAPER_OPEN_ACCESS)
+    out.append(MatrixObject(paper.name, 'paper', PUBLIC, paper.org,
+                            paper.resources[0].name))
+    return tuple(out)
+
+
+#: The users of the matrix, in the order the expected table lists them.
+MATRIX_USERS = ('anonymous', OUTSIDER, MANAGER_BETA, ADMIN_BETA,
+                VIEWER_ALPHA, MANAGER_ALPHA, ADMIN_ALPHA, SYSADMIN)

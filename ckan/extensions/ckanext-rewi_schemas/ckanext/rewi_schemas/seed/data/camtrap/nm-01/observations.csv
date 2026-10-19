@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+nm-01-obs-0001,nm-01-dep-01,,nm-01-evt-01-01,2024-04-27T22:45:08-07:00,2024-04-27T22:45:10-07:00,event,animal,,Antilocapra americana,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0002,nm-01-dep-01,,nm-01-evt-01-02,2024-05-02T08:29:02-07:00,2024-05-02T08:29:04-07:00,event,animal,,Antilocapra americana,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0003,nm-01-dep-01,,nm-01-evt-01-03,2024-04-28T21:10:50-07:00,2024-04-28T21:10:52-07:00,event,animal,,Antilocapra americana,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0004,nm-01-dep-01,,nm-01-evt-01-04,2024-05-01T05:48:19-07:00,2024-05-01T05:48:21-07:00,event,animal,,Canis latrans,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0005,nm-01-dep-02,,nm-01-evt-02-01,2024-04-10T01:35:13-07:00,2024-04-10T01:35:15-07:00,event,animal,,Vulpes macrotis,1,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0006,nm-01-dep-02,,nm-01-evt-02-02,2024-04-22T04:27:52-07:00,2024-04-22T04:27:54-07:00,event,animal,,Lepus californicus,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0007,nm-01-dep-02,,nm-01-evt-02-03,2024-04-21T02:23:36-07:00,2024-04-21T02:23:38-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0008,nm-01-dep-02,,nm-01-evt-02-04,2024-04-25T06:10:11-07:00,2024-04-25T06:10:13-07:00,event,animal,,Lepus californicus,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0009,nm-01-dep-03,,nm-01-evt-03-01,2024-04-11T16:33:07-07:00,2024-04-11T16:33:09-07:00,event,animal,,Lepus californicus,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0010,nm-01-dep-03,,nm-01-evt-03-02,2024-05-10T07:18:20-07:00,2024-05-10T07:18:22-07:00,event,animal,,Canis latrans,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0011,nm-01-dep-03,,nm-01-evt-03-03,2024-04-21T11:15:43-07:00,2024-04-21T11:15:45-07:00,event,animal,,Antilocapra americana,3,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+nm-01-obs-0012,nm-01-dep-03,,nm-01-evt-03-04,2024-04-24T22:17:56-07:00,2024-04-24T22:17:58-07:00,event,animal,,Antilocapra americana,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,

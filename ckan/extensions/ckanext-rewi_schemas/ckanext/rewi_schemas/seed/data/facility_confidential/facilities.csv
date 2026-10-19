@@ -1,0 +1,2 @@
+facility_code,name,technology,capacity_mw,status,commercial_operation_date,latitude,longitude,footprint_wkt,aliases
+SOL-CA-0103,Antelope Flats Solar (demo; confidential),solar_pv,80,operating,2022-05-01,35.0510,-117.6480,"POLYGON((-117.6560 35.0460,-117.6400 35.0460,-117.6400 35.0560,-117.6560 35.0560,-117.6560 35.0460))",Antelope Flats PV

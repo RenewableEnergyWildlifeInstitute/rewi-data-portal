@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+az-01-obs-0001,az-01-dep-01,,az-01-evt-01-01,2024-04-09T03:07:47-07:00,2024-04-09T03:07:49-07:00,event,animal,,Odocoileus hemionus,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0002,az-01-dep-01,,az-01-evt-01-02,2024-04-26T23:57:27-07:00,2024-04-26T23:57:29-07:00,event,animal,,Canis latrans,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0003,az-01-dep-01,,az-01-evt-01-03,2024-04-21T16:10:49-07:00,2024-04-21T16:10:51-07:00,event,animal,,Canis latrans,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0004,az-01-dep-01,,az-01-evt-01-04,2024-04-23T12:50:54-07:00,2024-04-23T12:50:56-07:00,event,animal,,Pecari tajacu,1,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0005,az-01-dep-02,,az-01-evt-02-01,2024-04-05T01:14:09-07:00,2024-04-05T01:14:11-07:00,event,animal,,Sylvilagus audubonii,3,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0006,az-01-dep-02,,az-01-evt-02-02,2024-04-08T18:00:26-07:00,2024-04-08T18:00:28-07:00,event,animal,,Pecari tajacu,1,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0007,az-01-dep-02,,az-01-evt-02-03,2024-04-19T14:03:43-07:00,2024-04-19T14:03:45-07:00,event,animal,,Canis latrans,1,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0008,az-01-dep-02,,az-01-evt-02-04,2024-04-30T03:23:28-07:00,2024-04-30T03:23:30-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0009,az-01-dep-03,,az-01-evt-03-01,2024-05-02T06:04:32-07:00,2024-05-02T06:04:34-07:00,event,animal,,Odocoileus hemionus,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0010,az-01-dep-03,,az-01-evt-03-02,2024-04-13T07:31:48-07:00,2024-04-13T07:31:50-07:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0011,az-01-dep-03,,az-01-evt-03-03,2024-04-17T05:40:14-07:00,2024-04-17T05:40:16-07:00,event,animal,,Canis latrans,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+az-01-obs-0012,az-01-dep-03,,az-01-evt-03-04,2024-05-11T12:38:19-07:00,2024-05-11T12:38:21-07:00,event,animal,,Sylvilagus audubonii,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,

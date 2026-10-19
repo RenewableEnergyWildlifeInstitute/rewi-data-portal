@@ -1,0 +1,13 @@
+observationID,deploymentID,mediaID,eventID,eventStart,eventEnd,observationLevel,observationType,cameraSetupType,scientificName,count,lifeStage,sex,behavior,individualID,individualPositionRadius,individualPositionAngle,individualSpeed,bboxX,bboxY,bboxWidth,bboxHeight,classificationMethod,classifiedBy,classificationTimestamp,classificationProbability,observationTags,observationComments
+ca-04-obs-0001,ca-04-dep-01,,ca-04-evt-01-01,2024-04-12T16:49:09-08:00,2024-04-12T16:49:11-08:00,event,animal,,Sylvilagus audubonii,3,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0002,ca-04-dep-01,,ca-04-evt-01-02,2024-04-23T10:20:58-08:00,2024-04-23T10:21:00-08:00,event,animal,,Canis latrans,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0003,ca-04-dep-01,,ca-04-evt-01-03,2024-04-25T05:10:35-08:00,2024-04-25T05:10:37-08:00,event,animal,,Lynx rufus,2,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0004,ca-04-dep-01,,ca-04-evt-01-04,2024-05-06T15:42:56-08:00,2024-05-06T15:42:58-08:00,event,animal,,Urocyon cinereoargenteus,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0005,ca-04-dep-02,,ca-04-evt-02-01,2024-05-07T00:33:03-08:00,2024-05-07T00:33:05-08:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0006,ca-04-dep-02,,ca-04-evt-02-02,2024-05-10T07:11:01-08:00,2024-05-10T07:11:03-08:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0007,ca-04-dep-02,,ca-04-evt-02-03,2024-04-05T16:26:50-08:00,2024-04-05T16:26:52-08:00,event,animal,,Canis latrans,1,adult,,resting,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0008,ca-04-dep-02,,ca-04-evt-02-04,2024-05-04T03:10:51-08:00,2024-05-04T03:10:53-08:00,event,animal,,Odocoileus hemionus,1,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0009,ca-04-dep-03,,ca-04-evt-03-01,2024-05-08T21:29:01-08:00,2024-05-08T21:29:03-08:00,event,blank,,,,,,,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0010,ca-04-dep-03,,ca-04-evt-03-02,2024-04-07T05:45:06-08:00,2024-04-07T05:45:08-08:00,event,animal,,Sylvilagus audubonii,2,adult,,foraging,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0011,ca-04-dep-03,,ca-04-evt-03-03,2024-04-24T10:20:31-08:00,2024-04-24T10:20:33-08:00,event,animal,,Sylvilagus audubonii,2,adult,,vigilance,,,,,,,,,human,Synthetic technician,,1,,
+ca-04-obs-0012,ca-04-dep-03,,ca-04-evt-03-04,2024-04-22T11:47:02-08:00,2024-04-22T11:47:04-08:00,event,animal,,Lynx rufus,1,adult,,travelling,,,,,,,,,human,Synthetic technician,,1,,
