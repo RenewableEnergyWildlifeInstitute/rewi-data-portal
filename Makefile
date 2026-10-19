@@ -161,6 +161,8 @@ test: deploy/.env ## Run the CKAN extension tests in ckan-dev against *_test dat
 	$(DEV_COMPOSE) exec -T -e REWI_CREATE_TEST_DBS=true db \
 	  psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
 	  -f /docker-entrypoint-initdb.d/40_test_databases.sql
+	@# DataStore grants and populate_full_text_trigger() in datastore_test.
+	REWI_ENV=dev deploy/bin/datastore-permissions.sh --test
 	$(DEV_COMPOSE) run --rm --no-deps ckan rewi-test $(PYTEST_ARGS)
 
 .PHONY: test-infra

@@ -1,0 +1,4 @@
+detector_id,facility_code,site_role,latitude,longitude,height_m,mount,detector_model,deployment_start,deployment_end,detector_nights
+det-01,WND-WY-0007,inside,41.7481,-107.2250,80,nacelle,Wildlife Acoustics SM4BAT,2023-07-01,2023-07-31,31
+det-02,WND-WY-0007,inside,41.7512,-107.2198,2,ground_pole,Wildlife Acoustics SM4BAT,2023-07-01,2023-07-31,29
+det-03,,control,41.7800,-107.3100,2,ground_pole,Wildlife Acoustics SM4BAT,2023-07-01,2023-07-31,31

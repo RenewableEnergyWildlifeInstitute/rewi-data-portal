@@ -190,7 +190,7 @@ def test_r_batch_release_rule_matches_insights(services):
     """fit_sim_model.R must release a species exactly when the dashboards
     would show its cell (architecture.md 10.2 and 10.6)."""
     ini = (FRAGMENT_DIR / '70-insights.ini').read_text()
-    values = dict(re.findall(r'^rewi\.insights\.(min_\w+)\s*=\s*(\d+)', ini, re.M))
+    values = dict(re.findall(r'^rewi\.insights\.(min_\w+)\s*=\s*(\d+)', ini, re.MULTILINE))
     env = services['r-batch']['environment']
     assert env['REWI_MIN_STUDIES'] == values['min_studies']
     assert env['REWI_MIN_OWNERS'] == values['min_owners']

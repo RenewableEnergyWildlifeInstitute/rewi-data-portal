@@ -1,0 +1,19 @@
+stateDiagram-v2
+%% META-ONLY access request and grant states (architecture.md 6.5).
+  [*] --> pending: rewi_access_request_create\n(logged-in non-member, tier meta_only)
+  pending --> withdrawn: requester withdraws
+  pending --> denied: owner decides deny (note)
+  pending --> approved: owner decides approve\n(scope, expires_at <= max_grant_days)
+  pending --> expired: no decision within 30 days (cron)
+  approved --> grant_active: rewi_access_grant created
+  state grant_active {
+    [*] --> downloadable
+    downloadable --> downloadable: download via E2/E3\n(rewi_download_event.grant_id)
+  }
+  grant_active --> grant_expired: expires_at passed (E3 checks now())
+  grant_active --> grant_revoked: rewi_access_grant_revoke
+  denied --> [*]
+  withdrawn --> [*]
+  expired --> [*]
+  grant_expired --> [*]
+  grant_revoked --> [*]

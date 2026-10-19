@@ -1,0 +1,33 @@
+sequenceDiagram
+%% How a file download is gated (enforcement points E2, E3, E4;
+%% ext/access/middleware.py and ext/access/auth.py).
+  autonumber
+  actor B as Browser
+  participant P as Caddy
+  participant M as rewi_access middleware (E2)
+  participant A as auth rewi_resource_download (E3)
+  participant DB as ckan DB (Resource, grants)
+  participant V as ckan.views.resource.download
+  participant L as rewi_download_event
+  B->>P: GET /dataset/ID/resource/RID/download/FILE
+  P->>M: proxied request (X-Rewi-* stripped)
+  M->>A: check_access('rewi_resource_download', {id: rid})
+  A->>DB: Resource row -> real package_id, tier, owner_org
+  alt sysadmin or org member (any role)
+    A-->>M: allow
+  else tier public and logged in (R20)
+    A-->>M: allow
+  else tier meta_only and active grant (revoked_at IS NULL, expires_at > now())
+    A-->>M: allow (grant_id)
+  else anonymous
+    A-->>M: NotAuthorized
+    M-->>B: 302 /user/login?came_from=...
+  else otherwise (private, no grant, expired grant)
+    A-->>M: NotAuthorized
+    M-->>B: 403
+  end
+  M->>V: call the wrapped core view
+  V-->>M: 200 file, or 302 to the external URL
+  M->>L: on success: write (channel filestore|redirect, tier, grant_id)
+  M-->>B: the core view's response
+  Note over M,V: package_show / package_search (E4) replace resource.url<br/>with this gated URL whenever E3 would deny

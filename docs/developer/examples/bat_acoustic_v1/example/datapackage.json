@@ -1,0 +1,11 @@
+{
+  "name": "rewi-example-bat-acoustic",
+  "profile": "tabular-data-package",
+  "title": "Example bat acoustic monitoring",
+  "created": "2024-01-15T00:00:00Z",
+  "licenses": [{"name": "CC-BY-4.0"}],
+  "resources": [
+    {"name": "detectors", "path": "detectors.csv", "profile": "tabular-data-resource", "format": "csv", "schema": "../schemas/detectors.json"},
+    {"name": "passes", "path": "passes.csv", "profile": "tabular-data-resource", "format": "csv", "schema": "../schemas/passes.json"}
+  ]
+}

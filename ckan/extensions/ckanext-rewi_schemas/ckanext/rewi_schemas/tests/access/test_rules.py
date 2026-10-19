@@ -33,9 +33,19 @@ def org(org_admin):
         {'name': org_admin['name'], 'capacity': 'admin'}])
 
 
-def _create(user, org, tier, **kwargs):
-    return helpers.call_action('package_create', ctx(user),
+def _create(user, org, tier, context=None, **kwargs):
+    context = dict(ctx(user), **(context or {}))
+    return helpers.call_action('package_create', context,
                                **dataset_data(org['id'], tier, **kwargs))
+
+
+def _harvest_context():
+    """The context dcat.actions gives ckanext-harvest imports. Only such
+    a call may set ``rewi_harvest_source`` (dcat/validators.py
+    rewi_harvest_source_guard); a plain user setting it is refused, or it
+    would be a way round the licence rule."""
+    from ckanext.rewi_schemas.dcat.validators import HARVEST_CONTEXT_FLAG
+    return {HARVEST_CONTEXT_FLAG: True}
 
 
 class TestTierValidators(object):
@@ -68,8 +78,17 @@ class TestTierValidators(object):
 
     def test_harvested_records_keep_their_licence(self, org_admin, org):
         harvested = _create(org_admin, org, 'public', license_id='cc-zero',
-                            rewi_harvest_source='https://example.org/dcat')
+                            rewi_harvest_source='https://example.org/dcat',
+                            context=_harvest_context())
         assert harvested['license_id'] == 'cc-zero'
+
+    def test_users_cannot_claim_a_harvest_to_dodge_the_licence(self,
+                                                               org_admin,
+                                                               org):
+        with pytest.raises(tk.ValidationError) as err:
+            _create(org_admin, org, 'public', license_id='cc-zero',
+                    rewi_harvest_source='https://example.org/dcat')
+        assert 'rewi_harvest_source' in err.value.error_dict
 
     def test_aggregate_use(self, org_admin, org):
         public = _create(org_admin, org, 'public',

@@ -12,11 +12,14 @@ never fail a harvest: when the engine cannot be obtained, or the table does
 not exist yet, the write is logged and skipped and ``ckan rewi-warehouse
 sync-catalog --full`` can recreate the rows later from CKAN.
 """
+import importlib
 import logging
 from typing import Dict, Iterable, List, Optional
 
 log = logging.getLogger(__name__)
 
+# Where component ``warehouse`` keeps its engine accessors.
+WAREHOUSE_DB_MODULE = 'ckanext.rewi_schemas.warehouse.db'
 TABLE = 'lineage.external_identifier'
 #: The schemes architecture.md section 1.3 allows.
 SCHEMES = frozenset(['doi', 'dct_identifier', 'harvest_guid',
@@ -36,8 +39,12 @@ def loader_engine():
     ``loader_engine()``, ``get_loader_engine()``, ``get_engine('loader')``
     or ``engine('loader')``.
     """
+    # import_module resolves through sys.modules by full dotted name. A
+    # ``from package import db`` would instead read the attribute off an
+    # already-imported warehouse package, so a module that was unloaded or
+    # blocked (sys.modules entry None) would still be returned.
     try:
-        from ckanext.rewi_schemas.warehouse import db
+        db = importlib.import_module(WAREHOUSE_DB_MODULE)
     except Exception as exc:  # ImportError, or a config error at import
         log.debug('Warehouse db module unavailable: %s', exc)
         return None

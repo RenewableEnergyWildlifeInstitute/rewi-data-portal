@@ -1,0 +1,13 @@
+flowchart LR
+%% DCAT harvesting (maintainer/harvesting.md; architecture.md 9).
+  src[(External catalog<br/>DCAT RDF or DCAT-US data.json)] --> gather
+  cron[[ckan-cron: ckan harvester run<br/>every 15 minutes]] --> q[(Redis db 1<br/>harvest queues)]
+  q --> gather[harvest-gather<br/>gather-consumer]
+  gather --> q
+  q --> fetch[harvest-fetch<br/>fetch-consumer]
+  fetch --> hook["rewi_dcat before_create / before_update / after_parsing:<br/>tier public, type unvalidated,<br/>rewi_harvest_source, states, taxa"]
+  hook --> ds[CKAN dataset owned by<br/>org Harvested - source]
+  ds --> warn["R9 warning: Harvested from source"]
+  ds --> cat[(catalog.package mirror<br/>metadata only, never promoted)]
+  ds --> xw["lineage.external_identifier<br/>DOI, dct:identifier, harvest GUID"]
+  xw --> rc["rewi_crosswalk_show:<br/>matches with local datasets and papers"]

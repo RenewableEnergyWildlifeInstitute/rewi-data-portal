@@ -43,12 +43,58 @@ def test_front_matter_is_required():
     assert (page.title, page.order, page.content) == ('T', '3', 'Body\n')
 
 
+#: The column ckanext-pages' newest migration (1725892d1d94) adds. Its model
+#: has it too, so a table that create_all() made already has it.
+_PAGES_HEAD_COLUMN = 'revisions'
+
+
+def _adopt_create_all_pages_table():
+    """Stamp the pages migrations as applied when create_all() made the table.
+
+    ckanext-pages declares ``Page`` on CKAN's shared ``toolkit.BaseModel``
+    metadata. Any earlier fixture in the session that calls
+    ``metadata.create_all()`` (ckanext-validation's ``create_tables()``, used
+    by the access, research, warehouse and seed fixtures) therefore creates
+    ``ckanext_pages`` at the model's current shape, with no
+    ``pages_alembic_version`` row. ``clean_db`` only empties tables once they
+    exist, so the table survives into this test. The first pages migration
+    checks whether the table exists, but the second one
+    (``ADD COLUMN revisions``) does not, so ``migrate_db_for('pages')`` fails
+    with DuplicateColumn.
+
+    Production is unaffected: the entrypoint runs ``ckan db upgrade`` before
+    ``validation init-db``. Here a table that already has the head column is
+    the head schema, so it is stamped rather than migrated. A missing table,
+    or one without the column, still goes through the real migrations.
+    """
+    import sqlalchemy as sa
+    from alembic import command
+    from ckan import model
+    from ckan.cli import db as ckan_db
+
+    inspector = sa.inspect(model.meta.engine)
+    if not inspector.has_table('ckanext_pages'):
+        return
+    columns = {c['name'] for c in inspector.get_columns('ckanext_pages')}
+    if _PAGES_HEAD_COLUMN not in columns:
+        return
+    if (ckan_db.current_revision('pages') or '').endswith('(head)'):
+        return
+    # ckan.cli.db has no public "stamp" command. _repo_for_plugin is the
+    # helper its own upgrade/downgrade commands use to point the repo at a
+    # plugin's alembic.ini.
+    with ckan_db._repo_for_plugin('pages') as repo:
+        repo.setup_migration_version_control()
+        command.stamp(repo.alembic_config, 'head')
+
+
 @pytest.mark.ckan_config('ckan.plugins', 'rewi_theme pages')
 @pytest.mark.usefixtures('with_plugins', 'clean_db')
 class TestEnsurePages:
 
     @pytest.fixture(autouse=True)
     def _pages_tables(self, with_plugins, clean_db, migrate_db_for):
+        _adopt_create_all_pages_table()
         migrate_db_for('pages')
 
     def test_creates_missing_then_keeps_edits(self, app):

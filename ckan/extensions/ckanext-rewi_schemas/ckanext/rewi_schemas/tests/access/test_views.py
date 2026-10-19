@@ -8,6 +8,7 @@ exactly as for a real session. Requests authenticated with an API token
 are CSRF-exempt in CKAN, so they would not test E12.
 """
 import re
+import time
 
 import pytest
 
@@ -25,6 +26,14 @@ pytestmark = ckan_markers()
 TOKEN_RE = re.compile(r'name="_csrf_token" value="([^"]+)"')
 FORM_RE = re.compile(r'<form[^>]*method="post"[^>]*>(.*?)</form>',
                      re.IGNORECASE | re.DOTALL)
+#: Flask-WTF's message for a token whose itsdangerous timestamp fails
+#: ``max_age``. A negative age (token "from the future") raises the same
+#: SignatureExpired, so this is also what a wall clock stepping backwards
+#: between the GET and the POST looks like.
+CSRF_EXPIRED = 'The CSRF token has expired'
+#: A token this young cannot really have expired (WTF_CSRF_TIME_LIMIT is a
+#: year); an "expired" rejection of it is the clock, not the portal.
+FRESH_TOKEN_SECONDS = 30
 
 
 class Browser(object):
@@ -35,6 +44,7 @@ class Browser(object):
         self.client = app.test_client(use_cookies=True)
         self.environ = {'REMOTE_USER': user['name']} if user else {}
         self.token = None
+        self.token_at = None  # time.monotonic() when the token was read
 
     def get(self, url, **kwargs):
         kwargs.setdefault('follow_redirects', False)
@@ -42,6 +52,7 @@ class Browser(object):
         match = TOKEN_RE.search(response.get_data(as_text=True))
         if match:
             self.token = match.group(1)
+            self.token_at = time.monotonic()
         return response
 
     def post(self, url, data=None, token=True, **kwargs):
@@ -50,8 +61,32 @@ class Browser(object):
             assert self.token, 'GET a page with a form first'
             data['_csrf_token'] = self.token
         kwargs.setdefault('follow_redirects', False)
-        return self.client.post(url, data=data, extra_environ=self.environ,
-                                **kwargs)
+        response = self.client.post(url, data=data,
+                                    extra_environ=self.environ, **kwargs)
+        if token and self._clock_stepped_back(response):
+            # Rejected by the CSRF check, before any view ran, so sending
+            # the same request again has no side effect. Once the wall
+            # clock is past the token's timestamp again it is accepted.
+            time.sleep(1.5)
+            response = self.client.post(url, data=data,
+                                        extra_environ=self.environ, **kwargs)
+        return response
+
+    def _clock_stepped_back(self, response) -> bool:
+        """Whether a POST with a token read moments ago was refused as
+        "expired".
+
+        itsdangerous refuses a token whose age is negative with the same
+        SignatureExpired as a stale one. Time-synced VMs (the WSL2 dev
+        hosts step the clock back ~0.6 s about every 30 s) therefore make
+        a valid token fail when the step crosses a second boundary between
+        GET and POST; in the full suite that turned random POSTs into 400s.
+        Only that case is retried: a missing, invalid or mismatched token
+        has a different message and still fails the test."""
+        return (response.status_code == 400
+                and self.token_at is not None
+                and time.monotonic() - self.token_at < FRESH_TOKEN_SECONDS
+                and CSRF_EXPIRED in response.get_data(as_text=True))
 
 
 def text(response):
@@ -181,7 +216,7 @@ class TestOwnerQueue(object):
         browser.token = browser.token or _token_from(browser, world)
         response = browser.post('/access-request/{}/decide'.format(req['id']),
                                 {'decision': 'approve'})
-        assert response.status_code == 403
+        assert response.status_code == 403, text(response)[:500]
         model.Session.expire_all()
         assert model.Session.query(am.AccessRequest).get(
             req['id']).status == 'pending'

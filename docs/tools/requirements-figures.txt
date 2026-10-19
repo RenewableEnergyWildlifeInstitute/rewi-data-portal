@@ -1,0 +1,10 @@
+# Figure generators (not needed for `make docs`): run against a seeded stack.
+#   docs/tools/screenshots.py  Playwright (Python) -> docs/assets/screenshots/
+#   docs/tools/erd.py          eralchemy2 + graphviz -> docs/assets/erd/
+# eralchemy2 needs Graphviz with its development headers (pygraphviz), e.g.
+# `apt-get install graphviz libgraphviz-dev` on Debian/Ubuntu.
+playwright==1.48.0
+eralchemy2==1.4.1
+SQLAlchemy==2.0.36
+psycopg2-binary==2.9.10
+GeoAlchemy2==0.15.2

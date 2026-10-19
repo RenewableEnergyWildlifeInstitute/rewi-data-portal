@@ -1,0 +1,25 @@
+sequenceDiagram
+%% Upload -> validate -> promote, by actor (admin/index.md; architecture.md 5).
+  autonumber
+  actor DM as Data Manager
+  participant Portal as Portal (CKAN)
+  participant Worker as Validation workers
+  participant WH as Evidence Warehouse
+  actor Admin as Org Administrator
+  DM->>Portal: create dataset: package type, tier, project
+  DM->>Portal: add each file with its role (template)
+  alt small file (<= 10 MB)
+    Portal-->>DM: report on the form, fix and re-upload on failure
+  else large file
+    Portal->>Worker: validate in the background (status pending)
+    Worker-->>Portal: success or failure badge on the resource
+  end
+  Portal->>Worker: package validation (profile, foreign keys, required roles)
+  Worker-->>Portal: Package validation success | failure
+  alt success and type is warehoused
+    Worker->>WH: promote: archive inputs, load rows, resolve facilities
+    WH-->>Portal: states, taxa, dates, extent written back
+  else failure
+    Worker-->>Portal: previous good load stays current
+  end
+  Admin->>Portal: org dashboard: failing reports, load status, unresolved facilities

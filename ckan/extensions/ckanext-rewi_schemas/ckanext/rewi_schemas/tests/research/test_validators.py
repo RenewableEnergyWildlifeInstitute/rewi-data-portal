@@ -12,7 +12,7 @@ pytest.importorskip('ckan.tests.factories')
 import ckan.model as model  # noqa: E402
 import ckan.plugins.toolkit as tk  # noqa: E402
 
-from .conftest import ckan_markers  # noqa: E402
+from .conftest import ckan_markers, context_for, unique  # noqa: E402
 
 pytestmark = ckan_markers()
 
@@ -117,9 +117,26 @@ class TestProjectRequired(object):
         assert not ds.get('research_project')
 
     def test_harvested_dataset_skips_the_link_check(self, world):
-        ds = world.make_dataset(world.gamma_editor, world.gamma,
-                                rewi_harvest_source='https://example.org/')
+        """gamma_editor may not link world.project (see TestLinkRule), but
+        a harvest import may: the record's link came from the source
+        catalogue. Only harvest imports may set rewi_harvest_source
+        (dcat.validators.rewi_harvest_source_guard), so the call carries the
+        flag dcat.actions sets for them."""
+        from ckan.tests import helpers
+
+        from ckanext.rewi_schemas.dcat.validators import HARVEST_CONTEXT_FLAG
+        context = context_for(world.gamma_editor)
+        context[HARVEST_CONTEXT_FLAG] = True
+        data = {'name': unique('dataset'), 'title': 'A harvested dataset',
+                'owner_org': world.gamma['id'],
+                'rewi_package_type': 'unvalidated',
+                'rewi_unvalidated_ack': 'true', 'rewi_access_tier': 'public',
+                'rewi_location_precision': 'county',
+                'research_project': world.project['id'],
+                'rewi_harvest_source': 'https://example.org/'}
+        ds = helpers.call_action('package_create', context, **data)
         assert ds['research_project'] == world.project['id']
+        assert ds['rewi_harvest_source'] == 'https://example.org/'
 
     def test_pipeline_writes_are_exempt(self, world):
         """rewi_schemas' own status writes (rewi_internal) never fail on a

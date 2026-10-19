@@ -1,0 +1,7 @@
+detector_id,night,scientificName,passes,classifier,vetted
+det-01,2023-07-01,Lasiurus cinereus,4,Kaleidoscope Pro 5.6,true
+det-01,2023-07-01,Lasionycteris noctivagans,2,Kaleidoscope Pro 5.6,true
+det-01,2023-07-02,Lasiurus cinereus,1,Kaleidoscope Pro 5.6,false
+det-02,2023-07-01,Myotis,7,Kaleidoscope Pro 5.6,false
+det-02,2023-07-01,Eptesicus fuscus,3,Kaleidoscope Pro 5.6,true
+det-03,2023-07-01,Eptesicus fuscus,5,Kaleidoscope Pro 5.6,true

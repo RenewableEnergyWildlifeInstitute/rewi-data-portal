@@ -1097,7 +1097,7 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 3. Add the CSRF snippet to all forms. The `ignore_extensions` option is removed in 2.12, and our forms already follow E12.
 4. Apply the search-template split: move overrides into `package/snippets/search_results.html`.
 5. Workers: pass `--no-scheduler` to every worker except one, and consider moving `ckan-cron` jobs to the scheduler *(verify)*.
-6. Restrict `activity_delete` and `ckan clean activities` (§5.4).
+6. Restrict `activity_delete` and `ckan clean activities` (§5.4). CKAN 2.11 has neither, so nothing guards them yet: add a `@toolkit.chained_auth_function` on `activity_delete` in `ext/access/auth.py` that denies unless `rewi.governance.allow_activity_purge` (already declared, default false) is true and the user is a sysadmin.
 7. Optionally adopt 2.12 file storages with S3 presigned URLs *(verify)*.
 
 ---

@@ -1,0 +1,14 @@
+stateDiagram-v2
+%% Organization membership requests (admin/membership.md; architecture.md 6.3).
+  [*] --> pending: user asks at /organization/ID/request-membership
+  pending --> approved: Administrator approves and chooses the role
+  pending --> denied: Administrator denies (note)
+  pending --> withdrawn: user withdraws
+  approved --> member: organization_member_create (needs membership permission)
+  member --> [*]
+  denied --> [*]
+  withdrawn --> [*]
+  note right of pending
+    The request itself grants nothing (R26).
+    Only org Administrators and sysadmins add members (R27).
+  end note

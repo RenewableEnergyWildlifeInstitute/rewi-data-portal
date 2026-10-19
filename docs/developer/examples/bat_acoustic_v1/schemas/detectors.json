@@ -1,0 +1,20 @@
+{
+  "name": "detectors",
+  "title": "Acoustic detector deployments (one row per deployment)",
+  "description": "Where and when each acoustic detector recorded. A detector moved to a new position is a new deployment.",
+  "missingValues": [""],
+  "primaryKey": ["detector_id"],
+  "fields": [
+    {"name": "detector_id", "type": "string", "title": "Deployment ID", "description": "Unique within the package.", "constraints": {"required": true, "unique": true}},
+    {"name": "facility_code", "type": "string", "title": "Facility code", "description": "REWI facility code such as WND-WY-0007. Blank for control sites away from a facility.", "constraints": {"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$"}},
+    {"name": "site_role", "type": "string", "title": "Site role", "constraints": {"enum": ["inside", "edge", "control", "reference"]}},
+    {"name": "latitude", "type": "number", "title": "Latitude (WGS84)", "constraints": {"required": true, "minimum": -90, "maximum": 90}},
+    {"name": "longitude", "type": "number", "title": "Longitude (WGS84)", "constraints": {"required": true, "minimum": -180, "maximum": 180}},
+    {"name": "height_m", "type": "number", "title": "Microphone height (m)", "description": "Height above ground; nacelle-mounted detectors give the hub height.", "constraints": {"minimum": 0}},
+    {"name": "mount", "type": "string", "title": "Mount", "constraints": {"required": true, "enum": ["ground_pole", "met_tower", "nacelle", "tree", "other"]}},
+    {"name": "detector_model", "type": "string", "title": "Detector model"},
+    {"name": "deployment_start", "type": "date", "title": "First night", "constraints": {"required": true}},
+    {"name": "deployment_end", "type": "date", "title": "Last night", "constraints": {"required": true}},
+    {"name": "detector_nights", "type": "integer", "title": "Detector nights", "description": "Nights the detector actually recorded (excluding failures).", "constraints": {"required": true, "minimum": 0}}
+  ]
+}

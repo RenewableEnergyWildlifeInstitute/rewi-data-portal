@@ -1,0 +1,123 @@
+/* REWI design tokens for the documentation site (R7, architecture.md 11).
+ *
+ * The values are the portal's own tokens (ckanext/rewi_schemas/theme/assets/
+ * css/tokens.css, also served at /rewi/tokens.css). They are repeated here
+ * rather than linked because the docs are a static site that must render
+ * without CKAN running (CI builds it on a bare runner). Keep the two in step
+ * when the theme changes.
+ */
+:root {
+  --rewi-navy: #33394c;
+  --rewi-navy-text: #32394e;
+  --rewi-navy-deep: #394153;
+  --rewi-orange: #dd7527;
+  --rewi-orange-text: #a95510;   /* 5.26:1 on white: links and small text */
+  --rewi-slate: #5c6f7c;
+  --rewi-slate-alt: #425563;
+  --rewi-off-white: #f7f8f8;
+  --rewi-panel-light: #e7eaeb;
+  --rewi-border: #adb7bd;
+  --rewi-divider: #d6dbde;
+  --rewi-focus: #1565c0;
+  --rewi-shadow-card: 0 2px 7px 3px rgba(92, 111, 124, .15);
+  --rewi-font: "URW Form", "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --rewi-font-condensed: "URW Form Condensed", "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+
+/* Material palette "custom" reads these. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--rewi-navy);
+  --md-primary-fg-color--light: var(--rewi-navy-deep);
+  --md-primary-fg-color--dark: #252a39;
+  --md-primary-bg-color: #ffffff;
+  --md-accent-fg-color: var(--rewi-orange-text);
+  --md-typeset-a-color: var(--rewi-orange-text);
+  --md-default-fg-color: var(--rewi-navy-text);
+  --md-code-bg-color: var(--rewi-off-white);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: var(--rewi-navy-deep);
+  --md-primary-fg-color--light: var(--rewi-slate);
+  --md-primary-fg-color--dark: #1f2330;
+  --md-accent-fg-color: var(--rewi-orange);
+  /* The orange fill reads at 5.6:1 on the slate background. */
+  --md-typeset-a-color: #f0a25f;
+}
+
+body, input, .md-typeset {
+  font-family: var(--rewi-font);
+}
+
+.md-typeset h1, .md-typeset h2, .md-typeset h3 {
+  font-weight: 300;
+  color: inherit;
+}
+
+.md-typeset h1 {
+  border-left: 5px solid var(--rewi-orange);
+  padding-left: .5em;
+}
+
+.md-header, .md-tabs {
+  font-family: var(--rewi-font-condensed);
+  font-weight: 700;
+}
+
+/* Body links are underlined (contrast rule, architecture.md 11). */
+.md-typeset a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+.md-typeset a.headerlink, .md-typeset .md-button { text-decoration: none; }
+
+:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
+}
+
+/* Square corners and the 5 px accent border used on rewi.org cards. */
+.md-typeset .admonition, .md-typeset details {
+  border-radius: 0;
+  box-shadow: var(--rewi-shadow-card);
+}
+
+.md-typeset table:not([class]) {
+  border-radius: 0;
+  font-size: .72rem;
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--rewi-panel-light);
+  color: var(--rewi-navy-text);
+}
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) th {
+  background: var(--rewi-navy-deep);
+  color: #ffffff;
+}
+
+/* Screenshots: a thin frame so white pages do not melt into the page. */
+.md-typeset img.screenshot, .md-typeset figure img {
+  border: 1px solid var(--rewi-border);
+  box-shadow: var(--rewi-shadow-card);
+}
+
+.md-typeset figure figcaption {
+  font-size: .7rem;
+  color: var(--rewi-slate);
+  max-width: 48rem;
+}
+
+/* Mermaid diagrams scroll sideways on narrow screens instead of shrinking. */
+.md-typeset .mermaid {
+  overflow-x: auto;
+}
+
+/* Wide ERD images: scroll inside the page instead of overflowing it. */
+.md-typeset .erd {
+  overflow-x: auto;
+  border: 1px solid var(--rewi-divider);
+  padding: .5rem;
+  background: #ffffff;
+}
+.md-typeset .erd img { max-width: none; border: 0; box-shadow: none; }

@@ -1,0 +1,16 @@
+flowchart TD
+%% Choosing an access tier (user/tiers.md; architecture.md 6.1).
+  q0([I am about to publish a dataset]) --> q1{"May anyone<br/>download the files<br/>under CC BY 4.0?"}
+  q1 -->|yes| pub[PUBLIC<br/>metadata and files open to every logged-in user<br/>licence cc-by required]
+  q1 -->|no| q2{"May the world know<br/>this dataset exists?<br/>title, description, extent"}
+  q2 -->|yes| meta["META-ONLY<br/>metadata public; files on request,<br/>owners grant time-limited downloads"]
+  q2 -->|no| priv[PRIVATE<br/>only your organization and sysadmins<br/>see that it exists]
+  meta --> agg{"Allow aggregate use?<br/>counts in logged-in dashboards<br/>and simulation training"}
+  priv --> agg
+  agg -->|opt in| yes["rewi_allow_aggregate_use = true"]
+  agg -->|default| no["rewi_allow_aggregate_use = false"]
+  pub --> forced[aggregate use is always on for PUBLIC]
+  pub & meta & priv --> loc{"Location precision"}
+  loc --> exact["exact: PUBLIC only"]
+  loc --> county["county: default"]
+  loc --> state[state]

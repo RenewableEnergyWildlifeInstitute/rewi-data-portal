@@ -1,0 +1,18 @@
+{
+  "name": "passes",
+  "title": "Bat passes (one row per detector, night and species group)",
+  "description": "Counts of bat passes after classification. Use the species group when calls were not identified to species.",
+  "missingValues": [""],
+  "primaryKey": ["detector_id", "night", "scientificName"],
+  "foreignKeys": [
+    {"fields": ["detector_id"], "reference": {"resource": "detectors", "fields": ["detector_id"]}}
+  ],
+  "fields": [
+    {"name": "detector_id", "type": "string", "title": "Deployment ID", "constraints": {"required": true}},
+    {"name": "night", "type": "date", "title": "Night", "description": "Date of the evening the night began.", "constraints": {"required": true}},
+    {"name": "scientificName", "type": "string", "title": "Scientific name or species group", "description": "For example Lasiurus cinereus, or a group such as Myotis.", "constraints": {"required": true}},
+    {"name": "passes", "type": "integer", "title": "Passes", "constraints": {"required": true, "minimum": 0}},
+    {"name": "classifier", "type": "string", "title": "Classifier", "description": "Software and version, or 'manual'."},
+    {"name": "vetted", "type": "boolean", "title": "Manually vetted"}
+  ]
+}

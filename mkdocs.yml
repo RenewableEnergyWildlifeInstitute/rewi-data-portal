@@ -1,0 +1,161 @@
+# MkDocs site for the REWI Wildlife Data Portal (architecture.md section 14,
+# R31). Built by `make docs` (mkdocs build --strict --site-dir site) in CI and
+# on the server; Caddy serves site/ at /docs/ (deploy/caddy/Caddyfile).
+#
+# Toolchain pins: docs/tools/requirements.txt (the Makefile installs it).
+# Figures:
+#   - Mermaid sources live in docs/diagrams/*.mmd and are pulled into pages
+#     with pymdownx.snippets (`--8<-- "docs/diagrams/<name>.mmd"` inside a
+#     ```mermaid fence), so each diagram has exactly one source;
+#   - screenshots: docs/tools/screenshots.py (Playwright) -> docs/assets/screenshots/;
+#   - Warehouse ERD: docs/tools/erd.py (eralchemy2) -> docs/assets/erd/.
+# docs/tools/hooks.py renders each package type's README.md and manifest
+# into developer/package-types/ at build time, so those pages can never go
+# stale against ckanext/rewi_schemas/package_types/.
+
+site_name: REWI Wildlife Data Portal documentation
+site_description: >-
+  How to use, administer, operate and extend the REWI Wildlife Data Portal.
+# Served under /docs/ on the portal's own domain. Relative links keep the
+# site working on every host (production, staging, localhost), so no
+# absolute site_url is set; use_directory_urls stays on (pages are
+# /docs/<section>/<page>/, which apps/registry.yaml and REWI_SIM_DOCS_URL use).
+use_directory_urls: true
+repo_url: https://github.com/rewi/rewi-data-portal
+edit_uri: edit/main/docs/
+copyright: Renewable Energy Wildlife Institute
+
+docs_dir: docs
+strict: true
+
+# Tooling (scripts, tests, pins), not pages. build-plan.json stays: the
+# architecture page links to it.
+exclude_docs: |
+  tools/
+
+validation:
+  nav:
+    omitted_files: info
+    not_found: warn
+  links:
+    not_found: warn
+    absolute_links: info
+    unrecognized_links: warn
+
+hooks:
+  - docs/tools/hooks.py
+
+theme:
+  name: material
+  language: en
+  # No Google Fonts request: the portal itself self-hosts Barlow (R7,
+  # architecture.md 11), and docs/assets/rewi.css sets the same stack.
+  font: false
+  logo: assets/rewi-mark.svg
+  favicon: assets/rewi-mark.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+extra_css:
+  - assets/rewi.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.snippets:
+      # Paths are relative to the repo root (this file's directory), and a
+      # missing snippet fails the build instead of rendering nothing.
+      base_path:
+        - !relative $config_dir
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+nav:
+  - Home: index.md
+  - Users:
+      - user/index.md
+      - Getting started: user/getting-started.md
+      - Searching: user/search.md
+      - Access tiers: user/tiers.md
+      - Requesting access: user/request-access.md
+      - Downloading data: user/downloading.md
+      - Projects and papers: user/projects-and-papers.md
+      - Uploading data: user/uploading.md
+      - Dashboards and maps: user/dashboards.md
+      - Simulation app: user/simulation.md
+      - Covariate extractor: user/covariates.md
+  - Org Admins & Data Managers:
+      - admin/index.md
+      - Roles and permissions: admin/roles.md
+      - Membership: admin/membership.md
+      - Access requests and grants: admin/access-requests.md
+      - Organization dashboard: admin/org-dashboard.md
+      - Tiers and aggregate use: admin/tiers-and-aggregate-use.md
+      - Facility review: admin/facility-review.md
+  - Maintainers:
+      - maintainer/index.md
+      - Installation: maintainer/install.md
+      - Configuration reference: maintainer/config-reference.md
+      - Backups and restore: maintainer/backups.md
+      - Upgrades: maintainer/upgrades.md
+      - Harvesting: maintainer/harvesting.md
+      - Evidence Warehouse: maintainer/warehouse.md
+      - Insights marts: maintainer/insights.md
+      - Monitoring and incidents: maintainer/monitoring.md
+      - Hosting costs: maintainer/costs.md
+      - Verification log: maintainer/verification-log.md
+  - Developers:
+      - developer/index.md
+      - Repository map: developer/repo-map.md
+      - Plugins and hooks: developer/plugins-and-hooks.md
+      - Package types: developer/package-types.md
+      - Built-in package types: developer/package-types/index.md
+      - "Example: bat_acoustic_v1": developer/examples/bat_acoustic_v1/README.md
+      - Apps: developer/apps.md
+      - DCAT crosswalk: developer/dcat-crosswalk.md
+      - Warehouse schema: developer/warehouse-schema.md
+      - Testing: developer/testing.md
+      - Documentation: developer/docs.md
+  - Architecture: architecture.md
+  - Requirements: requirements.md

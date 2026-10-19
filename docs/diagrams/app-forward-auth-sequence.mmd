@@ -1,0 +1,29 @@
+sequenceDiagram
+%% Container app authentication (E16; apps/registry.yaml,
+%% ext/apps/views.py app_auth, apps/generated/apps.caddy).
+  autonumber
+  actor B as Browser
+  participant P as Caddy
+  participant C as CKAN /rewi/app-auth/SLUG
+  participant R as apps/registry.yaml
+  participant S as Shiny app (app-solar-sim)
+  B->>P: GET /apps/solar-camtrap-sim/ (CKAN session cookie)
+  P->>P: request_header -X-Rewi-* (strip client copies)
+  P->>C: forward_auth GET /rewi/app-auth/solar-camtrap-sim
+  C->>R: entry for slug (enabled, audience)
+  alt unknown or disabled slug
+    C-->>P: 404
+    P-->>B: 404
+  else not logged in and audience is not public
+    C-->>P: 401
+    P-->>B: 302 /user/login?came_from=/apps/solar-camtrap-sim/
+  else logged in but audience org_member and no membership
+    C-->>P: 403
+    P-->>B: 403
+  else allowed
+    C-->>P: 200 + X-Rewi-User-Id, X-Rewi-User-Name, X-Rewi-Sysadmin
+    P->>S: proxied request with copied X-Rewi-* headers
+    S->>S: read identity only from these headers
+    S-->>B: app page (styled with /rewi/tokens.css)
+  end
+  Note over P,S: /apps/SLUG/healthz is proxied without forward_auth

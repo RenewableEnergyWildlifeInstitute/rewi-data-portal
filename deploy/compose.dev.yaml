@@ -27,6 +27,12 @@ x-dev-ckan: &dev-ckan
     - ./config/dev:/srv/app/config/ckan.ini.local.d:ro
 
 x-test-env: &test-env
+  # CKAN core lets CKAN_SITE_URL override ckan.site_url, so without this the
+  # suite would see the dev portal's https://localhost: URL assertions break
+  # and the session cookie turns Secure, so the http test client loses it and
+  # every CSRF-protected POST answers 400. rewi-test.sh promotes it to
+  # CKAN_SITE_URL; http://test.ckan.net is CKAN's own test-core.ini value.
+  CKAN_TEST_SITE_URL: http://test.ckan.net
   CKAN_TEST_SQLALCHEMY_URL: postgresql://ckan:${CKAN_DB_PASSWORD}@db:5432/ckan_test
   CKAN_TEST_DATASTORE_RW_URL: postgresql://datastore_rw:${DATASTORE_RW_PASSWORD}@db:5432/datastore_test
   CKAN_TEST_DATASTORE_RO_URL: postgresql://datastore_ro:${DATASTORE_RO_PASSWORD}@db:5432/datastore_test

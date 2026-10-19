@@ -1,0 +1,34 @@
+sequenceDiagram
+%% Ingest, validation and promotion pipeline (architecture.md 5.2).
+  autonumber
+  actor U as Data Manager
+  participant C as CKAN web (rewi_schemas)
+  participant V as ckanext-validation
+  participant Q as Redis queue
+  participant W1 as ckan-worker
+  participant W2 as ckan-worker-evidence
+  participant FS as filestore / evidence_archive
+  participant EV as rewi_evidence
+  U->>C: resource_create (type role key, file)
+  C->>C: _apply_template -> schema, rewi_resource_role
+  C->>V: set_create_mode(size)
+  alt size <= sync_validation_max_bytes
+    V-->>C: sync report (ValidationError blocks save on failure)
+  else large file
+    C->>Q: validation job (default)
+    Q->>W1: run resource validation
+    W1-->>C: validation_status success|failure
+  end
+  C->>C: fingerprint changed?
+  C->>Q: validate_package(pkg, fp) [queue evidence, debounced]
+  Q->>W2: validate_package
+  W2->>W2: frictionless Package.validate (profile + FKs)
+  W2->>C: package_patch rewi_package_validation_status (rewi_internal)
+  W2->>W2: after_package_validation -> success
+  W2->>FS: copy inputs to evidence_archive/pkg/load_id (+sha256)
+  W2->>EV: COPY into staging.rLOAD_ROLE
+  W2->>EV: mapping.load(): resolve facility, site, taxon
+  W2->>EV: one transaction: DELETE pkg slice, INSERT, old load superseded
+  W2->>C: package_patch rewi_states, rewi_taxa, temporal, spatial, rewi_warehouse_load_id
+  W2->>C: write_audit(warehouse.load)
+  W2->>Q: refresh marts (debounced)

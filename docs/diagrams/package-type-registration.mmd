@@ -1,0 +1,23 @@
+flowchart TD
+%% How package types are discovered and registered (architecture.md 4.2;
+%% ext/registry.py).
+  start([CKAN start, or ckan rewi-types reload]) --> s1
+  subgraph sources [Sources, in this order: first key wins]
+    s1["built-in<br/>ckanext/rewi_schemas/package_types/*/"]
+    s2[rewi.package_types.extra_paths<br/>space-separated directories]
+    s3[IRewiPackageType.rewi_package_type_paths<br/>pip-installed ckanext-rewi_pt_x]
+  end
+  s1 --> s2 --> s3 --> each
+  each[for each directory holding package_type.yaml] --> m{"manifest valid against<br/>manifest.schema.json?"}
+  m -->|no| skip[log error, skip type<br/>CKAN keeps running]
+  m -->|yes| t{"every Table Schema valid<br/>and profile sha256 matches?"}
+  t -->|no| skip
+  t -->|yes| dup{"key already registered?"}
+  dup -->|yes| skip
+  dup -->|no| reg[(REGISTRY<br/>key -> PackageType)]
+  reg --> f1["dataset form: rewi_package_type choices"]
+  reg --> f2["resource form: validation_template choices<br/>type_key/role + supplementary"]
+  reg --> f3["/package-types and /package-types/KEY pages"]
+  reg --> f4["package validation: profile + package_checks<br/>IRewiPackageType.rewi_package_checks"]
+  reg --> f5["promotion: warehouse.mapping load function"]
+  ci["CI only: ckan rewi-types validate-examples"] -.-> reg
