@@ -18,6 +18,12 @@ handle_path /apps/members-only/* {
 		forward_auth ckan:5000 {
 			uri /rewi/app-auth/members-only
 			copy_headers X-Rewi-User-Id X-Rewi-User-Name X-Rewi-Sysadmin
+			header_up -Connection
+			header_up -Upgrade
+			header_up -Sec-WebSocket-Key
+			header_up -Sec-WebSocket-Version
+			header_up -Sec-WebSocket-Extensions
+			header_up -Sec-WebSocket-Protocol
 			@unauth status 401
 			handle_response @unauth {
 				redir * /user/login?came_from=/apps/members-only/ 302
@@ -68,6 +74,12 @@ handle_path /apps/registered/* {
 		forward_auth ckan:5000 {
 			uri /rewi/app-auth/registered
 			copy_headers X-Rewi-User-Id X-Rewi-User-Name X-Rewi-Sysadmin
+			header_up -Connection
+			header_up -Upgrade
+			header_up -Sec-WebSocket-Key
+			header_up -Sec-WebSocket-Version
+			header_up -Sec-WebSocket-Extensions
+			header_up -Sec-WebSocket-Protocol
 			@unauth status 401
 			handle_response @unauth {
 				redir * /user/login?came_from=/apps/registered/ 302

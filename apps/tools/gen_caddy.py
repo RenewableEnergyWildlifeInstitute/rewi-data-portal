@@ -49,6 +49,11 @@ REGISTRY_MODULE = os.path.join(
 CKAN_UPSTREAM = 'ckan:5000'
 IDENTITY_HEADERS = ('X-Rewi-User-Id', 'X-Rewi-User-Name', 'X-Rewi-Sysadmin')
 
+#: Handshake headers kept off the forward_auth subrequest (see render_app).
+WEBSOCKET_HEADERS = ('Connection', 'Upgrade', 'Sec-WebSocket-Key',
+                     'Sec-WebSocket-Version', 'Sec-WebSocket-Extensions',
+                     'Sec-WebSocket-Protocol')
+
 #: How long Caddy keeps an open WebSocket alive after a config reload before
 #: closing it. Shiny sessions lose their state when the socket drops, so a
 #: proxy reload should not kick every user out mid-analysis.
@@ -107,6 +112,15 @@ def render_app(app):
         route += _block([
             'uri /rewi/app-auth/{}'.format(slug),
             'copy_headers {}'.format(' '.join(IDENTITY_HEADERS)),
+            # The auth subrequest copies the client's headers, so Shiny's
+            # WebSocket handshake would reach CKAN as an upgrade request, and
+            # CKAN answers that with a 400, which kills the socket and leaves
+            # every server-rendered output (the map included) blank.
+            # Strip the upgrade headers here only; the real reverse_proxy
+            # below still receives them.
+        ] + [
+            'header_up -{}'.format(h) for h in WEBSOCKET_HEADERS
+        ] + [
             '@unauth status 401',
             'handle_response @unauth {',
             INDENT + 'redir * /user/login?came_from={}/ 302'.format(prefix),

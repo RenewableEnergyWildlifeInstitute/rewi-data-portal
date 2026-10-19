@@ -67,6 +67,33 @@ def test_spoofed_identity_header_is_ignored_by_ckan(portal):
     assert 'no-store' in response.headers.get('Cache-Control', '')
 
 
+WEBSOCKET_HANDSHAKE = {'Connection': 'Upgrade', 'Upgrade': 'websocket',
+                       'Sec-WebSocket-Version': '13',
+                       'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ=='}
+
+
+def test_websocket_handshake_passes_forward_auth(portal):
+    """Shiny renders nothing (no map, no tables) without its WebSocket.
+
+    forward_auth copies the client's headers onto the CKAN subrequest; CKAN
+    answers an upgrade request with 400, so the proxy must strip the
+    handshake headers from that subrequest (apps/tools/gen_caddy.py).
+    """
+    response = portal.get(PLAN.VIEWER_ALPHA, APP + 'websocket/',
+                          headers=WEBSOCKET_HANDSHAKE, stream=True)
+    try:
+        assert response.status_code == 101, response.status_code
+    finally:
+        response.close()
+
+    response = portal.get(ANONYMOUS, APP + 'websocket/',
+                          headers=WEBSOCKET_HANDSHAKE, stream=True)
+    try:
+        assert is_login_redirect(response), response.status_code
+    finally:
+        response.close()
+
+
 def test_unknown_app_is_404(portal):
     response = portal.get(PLAN.OUTSIDER, '/rewi/app-auth/no-such-app')
     assert response.status_code == 404

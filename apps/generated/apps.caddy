@@ -18,6 +18,12 @@ handle_path /apps/solar-camtrap-sim/* {
 		forward_auth ckan:5000 {
 			uri /rewi/app-auth/solar-camtrap-sim
 			copy_headers X-Rewi-User-Id X-Rewi-User-Name X-Rewi-Sysadmin
+			header_up -Connection
+			header_up -Upgrade
+			header_up -Sec-WebSocket-Key
+			header_up -Sec-WebSocket-Version
+			header_up -Sec-WebSocket-Extensions
+			header_up -Sec-WebSocket-Protocol
 			@unauth status 401
 			handle_response @unauth {
 				redir * /user/login?came_from=/apps/solar-camtrap-sim/ 302
