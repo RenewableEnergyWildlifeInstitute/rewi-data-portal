@@ -82,14 +82,18 @@ def ckan_markers(*extra_markers):
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+#: ckanext/rewi_schemas/migration/rewi_access: where CKAN 2.11's
+#: _resolve_alembic_config looks for ``-p rewi_access`` (it trims the plugin
+#: path back to ckanext/rewi_schemas/).
 ACCESS_MIGRATIONS = os.path.join(
-    os.path.dirname(os.path.dirname(HERE)), 'access', 'migration',
+    os.path.dirname(os.path.dirname(HERE)), 'migration',
     'rewi_access', 'alembic.ini')
 
 
 def access_alembic_ini():
-    """Where ``ckan db upgrade -p rewi_access`` looks, if the revision is
-    there; otherwise the copy kept next to the plugin in access/."""
+    """Where ``ckan db upgrade -p rewi_access`` looks (falls back to the
+    path in this source tree if CKAN resolves somewhere that does not
+    exist, e.g. an unusual install layout)."""
     from ckan.cli.db import _resolve_alembic_config
     resolved = _resolve_alembic_config('rewi_access')
     return resolved if os.path.exists(resolved) else ACCESS_MIGRATIONS

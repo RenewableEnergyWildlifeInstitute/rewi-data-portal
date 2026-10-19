@@ -9,13 +9,21 @@ plugins (and by ckanext-tracking, which also extends
 import ckan.plugins.toolkit as tk
 from ckan import plugins
 
-from ckanext.rewi_schemas.theme import helpers
+from ckanext.rewi_schemas.theme import cli, helpers
 
 
 class RewiThemePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.IConfigDeclaration)
     plugins.implements(plugins.ITemplateHelpers)
+    plugins.implements(plugins.IClick)
+
+    # IClick
+
+    def get_commands(self):
+        # `ckan rewi-theme ensure-pages`: the /pages/about and /pages/tiers
+        # pages the header and footer link to (theme/pages.py).
+        return cli.get_commands()
 
     # IConfigurer
 

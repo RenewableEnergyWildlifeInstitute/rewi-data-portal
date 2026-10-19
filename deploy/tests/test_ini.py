@@ -10,7 +10,7 @@ import importlib.util
 import re
 
 import pytest
-from conftest import FRAGMENT_DIR, REPO, read_fragment
+from conftest import DEPLOY, FRAGMENT_DIR, REPO, read_fragment
 
 LIB = REPO / 'ckan' / 'docker-entrypoint.d' / 'lib'
 
@@ -169,3 +169,18 @@ class TestCheckDeclarations:
 
     def test_extension_root_requires_ckanext(self):
         assert check_declarations._extension_root('json.decoder') is None
+
+
+@pytest.mark.parametrize('overlay', ['dev/90-dev.ini', 'staging/90-staging.ini'])
+def test_seed_overlays_enable_both_switches(overlay):
+    """`make seed` needs the rewi_seed plugin AND rewi.seed.enabled = true;
+    only the dev and staging overlays set them (never the image)."""
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read(DEPLOY / 'config' / overlay)
+    assert 'rewi_seed' in parser.get('app:main', 'ckan.plugins').split()
+    assert parser.get('app:main', 'rewi.seed.enabled') == 'true'
+
+
+def test_seed_not_enabled_by_image_fragments():
+    for fragment in FRAGMENT_DIR.glob('*.ini'):
+        assert 'rewi.seed.enabled' not in fragment.read_text(), fragment.name

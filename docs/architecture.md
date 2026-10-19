@@ -546,7 +546,7 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 
 ### 6.5 META-ONLY request and grant workflow (R21)
 
-**Tables** (CKAN DB; alembic in `ckanext/rewi_schemas/access/migration/rewi_access/`, which is where CKAN looks: next to the plugin class file; applied with `ckan db upgrade -p rewi_access`):
+**Tables** (CKAN DB; alembic in `ckanext/rewi_schemas/migration/rewi_access/`, which is where CKAN 2.11 looks: `_resolve_alembic_config` trims the plugin class's directory back to the first package below `ckanext/` and appends `migration/<plugin>/`; applied with `ckan db upgrade -p rewi_access`):
 - `rewi_access_request`: `id`, `package_id`, `resource_id` NULL, `org_id`, `requester_id`, `intended_use`, `message`, `requested_days`, `terms_accepted bool`, `status`, `created`, `decided_by`, `decided_at`, `decision_note`.
   - Partial unique index: one `pending` request per (requester, package).
 - `rewi_access_grant`: `id`, `request_id`, `package_id`, `resource_id` NULL (NULL = whole dataset), `user_id`, `granted_by`, `granted_at`, `expires_at NOT NULL`, `revoked_at`, `revoked_by`.

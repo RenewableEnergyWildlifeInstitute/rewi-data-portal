@@ -336,3 +336,53 @@ def test_migration_creates_the_history_table_and_index():
     indexes = {i['name'] for i in inspector.get_indexes(
         'rewi_package_validation')}
     assert 'rewi_package_validation_package_created_idx' in indexes
+
+
+class TestResourceValidationShow(object):
+    """The fork records a passed *sync* validation with report NULL; the
+    chained resource_validation_show must return it, not fail."""
+
+    def _record(self, resource_id, report):
+        from ckanext.validation.validation_status_helper import (
+            StatusTypes, ValidationStatusHelper)
+        vsh = ValidationStatusHelper()
+        record = vsh.createValidationJob(model.Session, resource_id)
+        vsh.updateValidationJobStatus(
+            session=model.Session, resource_id=resource_id,
+            status=StatusTypes.success, report=report,
+            validationRecord=record)
+
+    def test_null_report_is_an_empty_dict(self, make_dataset, enqueued):
+        dataset = make_dataset('unvalidated')
+        res = helpers.call_action('resource_create', package_id=dataset['id'],
+                                  url='http://example.com/a.pdf',
+                                  format='PDF')
+        self._record(res['id'], None)
+        result = helpers.call_action('resource_validation_show',
+                                     resource_id=res['id'])
+        assert result['status'] == 'success'
+        assert result['report'] == {}
+        assert result['resource_id'] == res['id']
+        assert result['finished']
+
+    def test_stored_report_goes_through_the_original(self, make_dataset,
+                                                     enqueued):
+        dataset = make_dataset('unvalidated')
+        res = helpers.call_action('resource_create', package_id=dataset['id'],
+                                  url='http://example.com/a.pdf',
+                                  format='PDF')
+        self._record(res['id'], json.dumps({'valid': True, 'tasks': []}))
+        result = helpers.call_action('resource_validation_show',
+                                     resource_id=res['id'])
+        assert result['report'] == {'valid': True, 'tasks': []}
+
+    def test_missing_record_is_not_found(self, make_dataset, enqueued):
+        dataset = make_dataset('unvalidated')
+        res = helpers.call_action('resource_create', package_id=dataset['id'],
+                                  url='http://example.com/a.pdf',
+                                  format='PDF')
+        # Unvalidated datasets are never validated (can_validate False), so
+        # there is no row and the original's ObjectNotFound comes through.
+        with pytest.raises(tk.ObjectNotFound):
+            helpers.call_action('resource_validation_show',
+                                resource_id=res['id'])

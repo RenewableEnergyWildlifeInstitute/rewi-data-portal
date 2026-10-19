@@ -26,20 +26,27 @@ import ckan.plugins as plugins
 from ckanext.dcat.interfaces import IDCATRDFHarvester, IDCATURIGenerator
 
 from ckanext.rewi_schemas.dcat import (actions, auth, cli, crosswalk, harvest,
-                                       validators)
+                                       paging)
 from ckanext.rewi_schemas.dcat.lookups import PAPER_TYPE, PROJECT_TYPE
 
 log = logging.getLogger(__name__)
 
 
 class RewiDcatPlugin(plugins.SingletonPlugin):
+    plugins.implements(plugins.IConfigurable)
     plugins.implements(plugins.IConfigDeclaration)
     plugins.implements(plugins.IActions)
     plugins.implements(plugins.IAuthFunctions)
     plugins.implements(plugins.IClick)
-    plugins.implements(plugins.IValidators)
     plugins.implements(IDCATRDFHarvester, inherit=True)
     plugins.implements(IDCATURIGenerator, inherit=True)
+
+    # IConfigurable
+
+    def configure(self, config):
+        # ckanext-dcat 2.4.4 puts q/fq into the catalog paging URIs
+        # unencoded, so /catalog.ttl?fq=name:(a OR b) is a 500 (paging.py).
+        paging.install()
 
     # IConfigDeclaration
 
@@ -79,13 +86,10 @@ class RewiDcatPlugin(plugins.SingletonPlugin):
             'dcat_dataset_show': auth.dcat_dataset_show,
         }
 
-    # IValidators
-
-    def get_validators(self):
-        return {
-            'rewi_harvest_source_guard':
-                validators.rewi_harvest_source_guard,
-        }
+    # rewi_harvest_source_guard (dcat/validators.py) is registered by
+    # rewi_schemas (ext/validators.py), not here: rewi_dataset.json names it,
+    # so the schema needs it wherever rewi_schemas is loaded, with or without
+    # rewi_dcat, and CKAN refuses a validator name two plugins register.
 
     # IClick
 

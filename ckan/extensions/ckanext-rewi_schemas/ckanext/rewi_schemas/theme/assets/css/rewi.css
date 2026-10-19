@@ -982,6 +982,46 @@ a:focus {
   color: var(--rewi-white);
 }
 
+/* ckanext-validation's resource badge (validation/helpers.py:
+   <a class="validation-badge"><span class="prefix">data</span><span
+   class="status success|invalid|error|unknown">). Its own CSS puts white
+   text on #97ca00 (1.95:1) and #e05d44 (3.3:1), which fails WCAG AA for
+   this 14px text. These fills keep white text at >= 4.5:1
+   (tests/theme/test_contrast.py recomputes them). `body` raises the
+   specificity above validation.css, which may load after this file. */
+body .validation-badge {
+  border-radius: 0;
+}
+
+body .validation-badge .prefix {
+  background-color: #555555;  /* 7.46:1 */
+  color: #ffffff;
+}
+
+body .status.success {
+  background-color: #2e7d32;  /* 5.13:1 */
+  color: #ffffff;
+}
+
+body .status.failure,
+body .status.invalid {
+  background-color: #b02a37;  /* --rewi-danger, 6.50:1 */
+  color: #ffffff;
+}
+
+body .status.error,
+body .status.unknown {
+  background-color: #5c6f7c;  /* --rewi-slate, 5.22:1 */
+  color: #ffffff;
+}
+
+body .status.created,
+body .status.running,
+body .status.pending {
+  background-color: #425563;  /* --rewi-slate-alt, 7.75:1 */
+  color: #ffffff;
+}
+
 /* The R9 warning snippet shipped by rewi_schemas
    (templates/rewi/snippets/unvalidated_warning.html). */
 .rewi-unvalidated-warning {

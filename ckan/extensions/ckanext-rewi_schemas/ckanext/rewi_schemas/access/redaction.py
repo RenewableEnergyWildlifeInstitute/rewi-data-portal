@@ -62,6 +62,14 @@ REWI_INDEX_KEYS = frozenset([
     'rewi_package_validation_status', 'research_project',
     'research_projects', 'rewi_taxa', 'rewi_states', 'year', 'paper_doi',
     'validation_status', 'rewi_facilities',
+    # ckanext-validation's resource-status key (its before_index writes the
+    # resource validation_status list as vocab_validation_status); lets the
+    # org dashboard facet on it instead of counting fetched datasets.
+    'vocab_validation_status',
+    # rewi_research indexes its list fields with rewi.research.
+    # solr_list_prefix (default 'vocab_', no Solr schema change), so the
+    # field actually holding a paper's research_projects is this one.
+    'vocab_research_projects',
 ])
 
 #: Solr keys removed before indexing (E5, 6.6).

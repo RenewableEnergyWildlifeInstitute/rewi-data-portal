@@ -169,8 +169,17 @@ def rewi_package_validation_latest(package_id: Optional[str]
     return row.as_dict(include_report=False) if row else None
 
 
+def rewi_plugin_loaded(name: str) -> bool:
+    """Whether CKAN plugin ``name`` is loaded (CKAN 2.11 has no template
+    helper for it). Lets a template use another component's snippet or
+    asset only when that component is there."""
+    from ckan import plugins
+    return plugins.plugin_loaded(name)
+
+
 def get_helpers():
     return {
+        'rewi_plugin_loaded': rewi_plugin_loaded,
         'rewi_validation_template_choices': rewi_validation_template_choices,
         'rewi_package_type_choices': rewi_package_type_choices,
         'rewi_package_type_show': rewi_package_type_show,

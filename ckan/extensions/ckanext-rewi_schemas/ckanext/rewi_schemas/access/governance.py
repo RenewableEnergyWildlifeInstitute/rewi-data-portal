@@ -132,6 +132,10 @@ AUDIT_TITLES = {
     'rewi_access_request_expire': 'Access request expired',
     'rewi_access_grant_revoke': 'Access grant revoked',
     'rewi_access_grant_expire': 'Access grant expired',
+    # Written by component warehouse (warehouse/jobs.py) on promotion.
+    'warehouse.load': 'Warehouse load',
+    'warehouse.fail': 'Warehouse load failed',
+    'warehouse.retract': 'Warehouse data retracted',
 }
 
 

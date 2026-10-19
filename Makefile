@@ -58,14 +58,28 @@ config: deploy/.env ## Validate the compose configuration for REWI_ENV
 
 # --- lifecycle -----------------------------------------------------------------
 
+# rewi/r-geo:4.3.3 is the local-only base of every R image (apps/r-geo).
+# Compose cannot order builds, and `build --pull` would look for it on a
+# registry, so it is built here first with plain docker; the R images are
+# then built WITHOUT --pull (their FROM is this local image) and the
+# registry-based images (ckan, backup) WITH it.
+R_GEO_IMAGE := rewi/r-geo:4.3.3
+R_IMAGES := app-solar-sim app-spatcovext r-batch
+PULLED_IMAGES := ckan backup
+
+.PHONY: r-geo
+r-geo: ## Build the shared R base image rewi/r-geo:4.3.3 (PULL=1 refreshes rocker)
+	docker build $(if $(filter 1,$(PULL)),--pull) -t $(R_GEO_IMAGE) apps/r-geo
+
 .PHONY: build
 build: deploy/.env ## Build all images (base R image first, then everything else)
-	$(COMPOSE) --profile batch build r-batch
-	$(COMPOSE) --profile batch --profile apps-extra build --pull
+	$(MAKE) r-geo PULL=1
+	$(COMPOSE) --profile batch build --pull $(PULLED_IMAGES)
+	$(COMPOSE) --profile batch --profile apps-extra build $(R_IMAGES)
 
 .PHONY: up
 up: deploy/.env ## Build, start every service, wait for healthy, smoke-test
-	$(COMPOSE) --profile batch build r-batch
+	$(MAKE) r-geo
 	$(COMPOSE) up -d --build --wait --remove-orphans
 	deploy/bin/datastore-permissions.sh
 	deploy/bin/smoke.sh
@@ -95,10 +109,12 @@ upgrade: deploy/.env ## Back up, rebuild with fresh base images, migrate, smoke-
 ifneq ($(SKIP_BACKUP),1)
 	$(MAKE) backup
 endif
-	$(COMPOSE) --profile batch build --pull r-batch
-	$(COMPOSE) --profile batch --profile apps-extra build --pull
-	@# The ckan service runs `ckan db upgrade`, `-p rewi_schemas`, `-p rewi_access`
-	@# and `ckan rewi-warehouse upgrade` on start (CKAN_RUN_MIGRATIONS=true).
+	$(MAKE) r-geo PULL=1
+	$(COMPOSE) --profile batch build --pull $(PULLED_IMAGES)
+	$(COMPOSE) --profile batch --profile apps-extra build $(R_IMAGES)
+	@# The ckan service runs `ckan db upgrade`, `-p rewi_schemas`, `-p rewi_access`,
+	@# `ckan rewi-warehouse upgrade` and builds stale insights marts on start
+	@# (CKAN_RUN_MIGRATIONS=true).
 	$(COMPOSE) up -d --wait --remove-orphans
 	deploy/bin/datastore-permissions.sh
 	deploy/bin/smoke.sh
@@ -162,10 +178,33 @@ lint: ## Lint shell scripts (shellcheck) and Python (ruff) owned by infra
 	  ckan/docker-entrypoint.d/10-rewi-config.sh ckan/docker-entrypoint.d/lib/*.sh
 	uvx ruff check deploy/tests ckan/docker-entrypoint.d/lib
 
+# API tokens of the demo users, written by `make e2e` (mode 600, git-ignored).
+E2E_TOKENS := .cache/e2e-tokens.json
+
+.PHONY: e2e-deps
+e2e-deps: ## Install the e2e dependencies (pytest, requests, Playwright + Chromium)
+	$(PYTHON) -m pip install -r tests/e2e/requirements.txt
+	$(PYTHON) -m playwright install --with-deps chromium
+
 .PHONY: e2e
-e2e: ## Run tests/e2e against the running stack (after `make up` and `make seed`)
-	REWI_E2E_BASE_URL=$${REWI_E2E_BASE_URL:-https://$$(grep -E '^PORTAL_DOMAIN=' deploy/.env | cut -d= -f2)} \
+e2e: deploy/.env ## Run tests/e2e against the running stack (after `make up` and `make seed`)
+	@# One API token per demo user (`ckan rewi-seed tokens`, needs the seed).
+	@mkdir -p "$(dir $(E2E_TOKENS))"
+	umask 077; $(COMPOSE) exec -T ckan ckan -c /srv/app/ckan.ini rewi-seed tokens > "$(E2E_TOKENS)"
+	@# localhost = Caddy's internal CA, which the test client cannot verify.
+	domain="$$(sed -n 's/^PORTAL_DOMAIN=//p' deploy/.env)"; \
+	verify=true; [ "$$domain" != localhost ] || verify=false; \
+	REWI_E2E_BASE_URL="$${REWI_E2E_BASE_URL:-https://$$domain}" \
+	REWI_E2E_VERIFY_TLS="$${REWI_E2E_VERIFY_TLS:-$$verify}" \
+	REWI_E2E_TOKENS="$(CURDIR)/$(E2E_TOKENS)" \
+	REWI_SEED_PASSWORD="$${REWI_SEED_PASSWORD:-$$(sed -n 's/^REWI_SEED_PASSWORD=//p' deploy/.env)}" \
 	  $(PYTHON) -m pytest tests/e2e $(PYTEST_ARGS)
+
+.PHONY: check-generated
+check-generated: ## Fail if generated files are stale (Caddy routes, camtrap fixtures, e2e matrix)
+	$(PYTHON) apps/tools/gen_caddy.py --check
+	$(PYTHON) tests/fixtures/generate_camtrap.py --check
+	$(PYTHON) tests/e2e/matrix_rule.py --check
 
 $(DOCS_VENV)/bin/mkdocs:
 	$(PYTHON) -m venv $(DOCS_VENV)

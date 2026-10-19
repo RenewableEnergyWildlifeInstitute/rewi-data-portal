@@ -1,0 +1,13 @@
+{#
+  Facility codes (rewi_facilities) on the dataset form. With component
+  research loaded, its rewi_facility_codes.html adds code suggestions from
+  rewi_facility_autocomplete (the same snippet the project form uses);
+  without it -- the form must still render when only rewi_schemas is
+  loaded -- this is scheming's plain list of text inputs.
+  rewi_facility_codes_normalize checks every code either way.
+#}
+{% if h.rewi_plugin_loaded('rewi_research') %}
+  {% include 'scheming/form_snippets/rewi_facility_codes.html' %}
+{% else %}
+  {% include 'scheming/form_snippets/multiple_text.html' %}
+{% endif %}

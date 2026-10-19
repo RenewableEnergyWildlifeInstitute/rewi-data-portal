@@ -3,7 +3,8 @@
 #     make up REWI_ENV=staging
 #
 # The production images and settings, plus deploy/config/staging/ merged into
-# ckan.ini (it enables the rewi_seed plugin for `make seed`). Use
+# ckan.ini (it enables the rewi_seed plugin and rewi.seed.enabled for
+# `make seed`). Use
 # ACME_CA=https://acme-staging-v02.api.letsencrypt.org/directory in the
 # staging .env until the certificate flow has been proven, so experiments
 # cannot exhaust Let's Encrypt production rate limits.
@@ -15,6 +16,9 @@ x-staging-overlay: &staging-overlay
 services:
   ckan:
     <<: *staging-overlay
+    environment:
+      # Known passwords for the demo users of `make seed` (deploy/.env).
+      REWI_SEED_PASSWORD: ${REWI_SEED_PASSWORD:-}
   ckan-worker:
     <<: *staging-overlay
   ckan-worker-evidence:

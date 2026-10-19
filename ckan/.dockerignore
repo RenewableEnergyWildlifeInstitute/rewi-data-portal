@@ -1,0 +1,11 @@
+# Build context of rewi/ckan (deploy/compose.yaml: context ../ckan). Keep
+# local caches and build artefacts out of the image: the extension is COPYed
+# whole and installed in editable mode.
+**/__pycache__
+**/*.pyc
+**/.ruff_cache
+**/.pytest_cache
+**/.mypy_cache
+**/*.egg-info
+**/build
+**/dist

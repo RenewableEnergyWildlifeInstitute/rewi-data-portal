@@ -7,6 +7,7 @@ anyone can see which formats the portal accepts (R32) before signing up.
 its auth function is deliberately registered under the same name so
 component ``access`` can chain it with the download rule (E7).
 """
+import json
 from typing import Any, Dict
 
 from ckan.plugins import toolkit
@@ -147,13 +148,74 @@ def rewi_package_validation_show(context, data_dict):
     return result
 
 
-def get_actions():
+def _report_dict(report: Any) -> Dict[str, Any]:
+    """A validation row's ``report`` column as a dict: ``{}`` for none."""
+    if isinstance(report, dict):
+        return report
+    if report in (None, '', 'null', 'None'):
+        return {}
+    try:
+        value = json.loads(report if isinstance(report, str) else str(report))
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _validation_dictize(validation) -> Dict[str, Any]:
+    """The fork's ``validation_dictize`` output, tolerating a null report."""
     return {
+        'id': validation.id,
+        'resource_id': validation.resource_id,
+        'status': validation.status,
+        'report': _report_dict(validation.report),
+        'error': validation.error,
+        'created': (validation.created.isoformat()
+                    if validation.created else None),
+        'finished': (validation.finished.isoformat()
+                     if validation.finished else None),
+    }
+
+
+@toolkit.side_effect_free
+@toolkit.chained_action
+def resource_validation_show(original_action, context, data_dict):
+    """ckanext-validation's ``resource_validation_show``, but a row without a
+    report is returned with ``report: {}`` instead of failing.
+
+    After a *synchronous* validation passes, the fork (qld-gov-au @
+    ea14c1cbab50, ``utils.create_success_validation_job``) records the
+    success with ``report = NULL``; its ``validation_dictize`` then runs
+    ``json.loads(str(None))`` and every such resource answered HTTP 500
+    (and ``packages.jobs`` logged a failure per resource). The auth check
+    (chained by component access, E7) runs first, exactly as in the
+    original; rows that do have a report go through the original action.
+    """
+    toolkit.check_access('resource_validation_show', context, data_dict)
+    resource_id = data_dict.get('resource_id')
+    if resource_id:
+        from ckan import model
+        from ckanext.validation.validation_status_helper import \
+            ValidationStatusHelper
+        validation = ValidationStatusHelper().getValidationJob(
+            model.Session, resource_id)
+        if validation is not None and validation.report is None:
+            return _validation_dictize(validation)
+    return original_action(context, data_dict)
+
+
+def get_actions():
+    actions = {
         'rewi_package_type_list': rewi_package_type_list,
         'rewi_package_type_show': rewi_package_type_show,
         'rewi_package_import': rewi_package_import,
         'rewi_package_validation_show': rewi_package_validation_show,
     }
+    # A chained action needs the action it wraps: only when ckanext-
+    # validation is loaded (always in production; some unit tests omit it).
+    from ckan import plugins
+    if plugins.plugin_loaded('validation'):
+        actions['resource_validation_show'] = resource_validation_show
+    return actions
 
 
 # -- auth --------------------------------------------------------------------

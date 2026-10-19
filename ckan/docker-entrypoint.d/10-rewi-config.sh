@@ -81,6 +81,16 @@ rewi_apply_dir() {
     done < <(find "$dir" -maxdepth 1 -type f -name '*.ini' | LC_ALL=C sort)
 }
 
+# The stock ckan.ini ships `SESSION_COOKIE_DOMAIN =` (empty). CKAN then sends
+# `Domain=` on the session cookie: browsers ignore it, but Python cookie jars
+# (requests, the e2e client, API scripts) never send the cookie back. Unset,
+# Flask scopes the cookie to the exact host, which is what we want. A
+# fragment that sets a real domain is left alone.
+rewi_drop_empty_cookie_domain() {
+    sed -i -E '/^[[:space:]]*SESSION_COOKIE_DOMAIN[[:space:]]*=[[:space:]]*$/d' "$CKAN_INI" \
+        || rewi_die "cannot edit $CKAN_INI"
+}
+
 # Every %(CKAN_X)s placeholder in ckan.ini must have a CKAN_X variable, or CKAN
 # dies at load time with an InterpolationMissingOptionError that does not say
 # which container is misconfigured. Skipped at build time (no env there).
@@ -123,6 +133,34 @@ rewi_run_migrations() {
     rewi_migrate db upgrade -p rewi_access
     # The Evidence Warehouse (a separate alembic environment, run as wh_owner).
     rewi_migrate rewi-warehouse upgrade
+    rewi_build_stale_marts
+    rewi_ensure_static_pages
+}
+
+# The header and footer link /pages/about and /pages/tiers (ckanext-pages).
+# Create them from the theme's shipped text when missing; pages a sysadmin
+# has edited are kept. Not fatal: a missing page is a 404, not an outage.
+rewi_ensure_static_pages() {
+    rewi_log "pages: ckan rewi-theme ensure-pages"
+    ckan -c "$CKAN_INI" rewi-theme ensure-pages \
+        || rewi_log "WARNING: could not create the static pages (/pages/about, /pages/tiers)"
+}
+
+# Build the insights marts when they are missing or were built from other SQL
+# or thresholds (a fresh deployment, an upgrade that changed a mart, a new
+# rewi.insights.min_* value), so the dashboards do not say "being prepared"
+# until the 03:00 cron refresh. Up-to-date marts are left alone. Not fatal:
+# the portal serves without marts, and cron retries every night.
+# REWI_BUILD_MARTS_ON_START=false skips it (e.g. a huge Warehouse whose
+# rebuild should not delay the start).
+rewi_build_stale_marts() {
+    if [ "${REWI_BUILD_MARTS_ON_START:-true}" != "true" ]; then
+        rewi_log "REWI_BUILD_MARTS_ON_START is not true: not building marts"
+        return 0
+    fi
+    rewi_log "marts: ckan rewi-insights refresh-marts --if-stale"
+    ckan -c "$CKAN_INI" rewi-insights refresh-marts --if-stale \
+        || rewi_log "WARNING: building the insights marts failed; the nightly refresh-marts will retry"
 }
 
 # ckanext-xloader 2.x will not submit a job until ckanext.xloader.api_token
@@ -169,6 +207,7 @@ rewi_main() {
 
     rewi_apply_dir "$REWI_CONFIG_DIR"
     rewi_apply_dir "$REWI_EXTRA_INI_DIR"
+    rewi_drop_empty_cookie_domain
 
     if [ "${REWI_BUILD_TIME:-false}" = "true" ]; then
         rewi_log "build time: configuration baked, skipping checks and migrations"
@@ -190,7 +229,9 @@ rewi_main() {
 rewi_main
 
 unset -f rewi_log rewi_die rewi_check_no_scheming_envvars rewi_apply_fragment \
-    rewi_apply_dir rewi_check_placeholders rewi_migrate rewi_run_migrations \
+    rewi_apply_dir rewi_drop_empty_cookie_domain rewi_check_placeholders \
+    rewi_migrate rewi_run_migrations rewi_build_stale_marts \
+    rewi_ensure_static_pages \
     rewi_ensure_xloader_token rewi_apply_xloader_token rewi_main
 unset REWI_CONFIG_DIR REWI_EXTRA_INI_DIR REWI_FLATTEN REWI_XLOADER_TOKEN_FILE \
     REWI_SITE_USER_TOKEN

@@ -26,7 +26,14 @@
 set -euo pipefail
 
 TEST_INI="${REWI_TEST_INI:-/tmp/rewi-test.ini}"
-TEST_PATH_DEFAULT="/srv/app/src_extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/tests"
+REWI_TEST_STORAGE_PATH="${REWI_TEST_STORAGE_PATH:-/tmp/rewi-test-storage}"
+REWI_EXT_DIR="/srv/app/src_extensions/ckanext-rewi_schemas/ckanext/rewi_schemas"
+# The shared suite (ext/tests/<component>/) plus the seed's own tests, which
+# live beside the seed plugin in ext/seed/tests/.
+TEST_PATHS_DEFAULT=(
+    "$REWI_EXT_DIR/tests"
+    "$REWI_EXT_DIR/seed/tests"
+)
 
 die() {
     echo "[rewi-test] FATAL: $*" >&2
@@ -73,6 +80,48 @@ debug = false
 ckan.site_id = rewi_test
 # Mail in tests goes nowhere.
 smtp.test_server = localhost:6675
+# Uploads and the evidence archive of tests stay out of the portal's
+# filestore (the ckan_storage volume is mounted in the test container too).
+ckan.storage_path = ${REWI_TEST_STORAGE_PATH}
+# The harvest queues (dcat tests run real gather/fetch) use their own Redis
+# database, never the portal's (00-base.ini: redis_db 1).
+ckan.harvest.mq.redis_db = 3
+
+# CKAN's load_config runs logging.config.fileConfig() on *this* file; the
+# chained ckan.ini's logging sections are not inherited, and without them
+# pytest-ckan aborts with KeyError: 'formatters'. Same shape as CKAN's
+# test-core.ini.
+[loggers]
+keys = root, ckan, sqlalchemy
+
+[handlers]
+keys = console
+
+[formatters]
+keys = generic
+
+[logger_root]
+level = WARN
+handlers = console
+
+[logger_ckan]
+qualname = ckan
+handlers =
+level = INFO
+
+[logger_sqlalchemy]
+handlers =
+qualname = sqlalchemy.engine
+level = WARN
+
+[handler_console]
+class = StreamHandler
+args = (sys.stdout,)
+level = NOTSET
+formatter = generic
+
+[formatter_generic]
+format = %(asctime)s %(levelname)-5.5s [%(name)s] %(message)s
 EOF
 }
 
@@ -89,11 +138,12 @@ main() {
     CKAN_RUN_MIGRATIONS=false . "${REWI_CONFIG_SCRIPT:-/docker-entrypoint.d/10-rewi-config.sh}"
     set -e -o pipefail
 
+    mkdir -p "$REWI_TEST_STORAGE_PATH"
     write_test_ini
     cd /srv/app/src_extensions/ckanext-rewi_schemas
 
     if [ "$#" -eq 0 ]; then
-        set -- "$TEST_PATH_DEFAULT"
+        set -- "${TEST_PATHS_DEFAULT[@]}"
     fi
     echo "[rewi-test] pytest --ckan-ini=$TEST_INI $*"
     exec python3 -m pytest --ckan-ini="$TEST_INI" -p no:cacheprovider "$@"

@@ -207,4 +207,15 @@ def get_validators():
         'rewi_internal_only': rewi_internal_only,
         'rewi_validation_template_valid': rewi_validation_template_valid,
         'rewi_facility_codes_normalize': rewi_facility_codes_normalize,
+        # Owned by component dcat (dcat/validators.py) but registered here,
+        # next to the schema that names it: rewi_dataset.json puts it first
+        # on rewi_harvest_source, so the schema needs it wherever
+        # rewi_schemas is loaded, even without rewi_dcat.
+        'rewi_harvest_source_guard': _harvest_source_guard(),
     }
+
+
+def _harvest_source_guard():
+    from ckanext.rewi_schemas.dcat.validators import \
+        rewi_harvest_source_guard
+    return rewi_harvest_source_guard

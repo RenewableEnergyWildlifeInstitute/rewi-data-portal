@@ -120,7 +120,8 @@
     {
       "field_name": "rewi_facilities",
       "label": "Facilities",
-      "preset": "rewi_facility_codes"
+      "preset": "rewi_facility_codes",
+      "form_snippet": "rewi_dataset_facility_codes.html"
     },
     {
       "field_name": "rewi_taxa",
@@ -205,7 +206,7 @@
       "label": "Harvested from",
       "form_snippet": null,
       "display_snippet": "link.html",
-      "validators": "ignore_missing unicode_safe"
+      "validators": "rewi_harvest_source_guard ignore_missing unicode_safe"
     },
     {
       "field_name": "rewi_package_validation_status",

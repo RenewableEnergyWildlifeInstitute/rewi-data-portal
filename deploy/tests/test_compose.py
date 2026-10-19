@@ -176,7 +176,9 @@ def test_profiles(services):
 
 def test_r_batch(services):
     batch = services['r-batch']
-    assert batch['image'] == 'rewi/r-geo:4.3.3'
+    assert batch['image'] == 'rewi/r-batch:${REWI_IMAGE_TAG:-local}'
+    assert batch['build']['context'] == '../apps/jobs'
+    assert batch['build']['additional_contexts'] == {'rewicov': '../apps/spatcovext'}
     assert batch['entrypoint'] == ['Rscript']
     targets = _volume_targets(batch)
     assert targets['/cache'] == 'r_cache'
@@ -184,9 +186,20 @@ def test_r_batch(services):
     assert batch['environment']['PGUSER'] == 'wh_trainer'
 
 
+def test_r_batch_release_rule_matches_insights(services):
+    """fit_sim_model.R must release a species exactly when the dashboards
+    would show its cell (architecture.md 10.2 and 10.6)."""
+    ini = (FRAGMENT_DIR / '70-insights.ini').read_text()
+    values = dict(re.findall(r'^rewi\.insights\.(min_\w+)\s*=\s*(\d+)', ini, re.M))
+    env = services['r-batch']['environment']
+    assert env['REWI_MIN_STUDIES'] == values['min_studies']
+    assert env['REWI_MIN_OWNERS'] == values['min_owners']
+
+
 def test_apps(services):
     sim = services['app-solar-sim']
     assert sim['build']['context'] == '../apps/solar-camtrap-sim'
+    assert sim['build']['additional_contexts'] == {'rewicov': '../apps/spatcovext'}
     assert sim['image'].startswith('rewi/solar-camtrap-sim:')
     # Apps read the Warehouse only as wh_app (architecture.md 1.4).
     assert sim['environment']['PGUSER'] == 'wh_app'
@@ -294,7 +307,17 @@ class TestDevOverlay:
 
 
 def test_staging_overlay_only_adds_config_mount():
+    """Staging is production plus the seed overlay: a config mount, and the
+    demo-user password for `make seed` on the ckan service only."""
     staging = load_yaml(DEPLOY / 'compose.staging.yaml')
     for name, svc in staging['services'].items():
-        assert set(svc) == {'volumes'}, name
+        expected = {'volumes', 'environment'} if name == 'ckan' else {'volumes'}
+        assert set(svc) == expected, name
         assert svc['volumes'] == ['./config/staging:/srv/app/config/ckan.ini.local.d:ro']
+    assert staging['services']['ckan']['environment'] == {
+        'REWI_SEED_PASSWORD': '${REWI_SEED_PASSWORD:-}'}
+
+
+def test_seed_password_never_reaches_production(compose):
+    for name, svc in compose['services'].items():
+        assert 'REWI_SEED_PASSWORD' not in (svc.get('environment') or {}), name

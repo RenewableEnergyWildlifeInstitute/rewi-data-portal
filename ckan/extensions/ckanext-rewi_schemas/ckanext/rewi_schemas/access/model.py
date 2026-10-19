@@ -2,7 +2,7 @@
 """Tables of the rewi_access plugin (architecture.md sections 5.4, 6.3, 6.5).
 
 The tables are created by the alembic revision in
-``migration/rewi_access/versions`` (``ckan db upgrade -p rewi_access``);
+``ckanext/rewi_schemas/migration/rewi_access/versions`` (``ckan db upgrade -p rewi_access``);
 these mappings only read and write them. Every index is also declared here,
 because the models share CKAN's metadata: anything that runs
 ``metadata.create_all()`` before the migration (ckanext-validation's

@@ -326,11 +326,16 @@ services:
   # Plain shiny::runApp on 3838 behind Caddy forward_auth; read the Warehouse
   # only as wh_app (aggregates, sim.*, covariates.*), via libpq PG* variables.
   app-solar-sim:
-    # FROM rewi/r-geo:4.3.3, the local image r-batch builds: `make build` /
-    # `make up` build r-batch first (compose cannot order builds across
-    # profiles, and the image is not on any registry).
+    # FROM rewi/r-geo:4.3.3, a local-only base image (apps/r-geo): `make
+    # build` / `make up` build it with plain `docker build` first, because
+    # compose cannot order builds and the image is on no registry.
     build:
       context: ../apps/solar-camtrap-sim
+      # The Dockerfile COPYs the rewicov package source from this named
+      # context; the app's own directory stays the build context.
+      additional_contexts:
+        rewicov: ../apps/spatcovext
+      target: runtime
     image: rewi/solar-camtrap-sim:${REWI_IMAGE_TAG:-local}
     restart: unless-stopped
     logging: *logging
@@ -346,6 +351,9 @@ services:
       REWICOV_CACHE_DIR: /cache
       REWI_MODELS_DIR: /models
       REWI_PORTAL_URL: ${CKAN_SITE_URL:-https://${PORTAL_DOMAIN}}
+      # NLCD year of the user's landscape covariates; must equal r-batch's,
+      # which computed the training covariates.
+      REWI_SIM_NLCD_YEAR: ${REWI_SIM_NLCD_YEAR:-2021}
     volumes:
       # Per-geometry covariate cache (the app writes, never the database).
       - r_cache:/cache
@@ -391,9 +399,13 @@ services:
   # --- transient jobs (host systemd timers, deploy/systemd/) ---------------
   r-batch:
     profiles: ["batch"]
+    # rewi/r-geo:4.3.3 plus rewicov, glmmTMB and RPostgres (apps/jobs/
+    # Dockerfile); the bare base image cannot run the jobs.
     build:
-      context: ../apps/r-geo
-    image: rewi/r-geo:4.3.3
+      context: ../apps/jobs
+      additional_contexts:
+        rewicov: ../apps/spatcovext
+    image: rewi/r-batch:${REWI_IMAGE_TAG:-local}
     # `docker compose run --rm r-batch jobs/covariates_refresh.R`
     entrypoint: ["Rscript"]
     working_dir: /srv
@@ -410,6 +422,13 @@ services:
       REWI_WH_TRAINER_URL: postgresql://wh_trainer:${WH_TRAINER_PASSWORD}@db:5432/rewi_evidence
       REWICOV_CACHE_DIR: /cache
       REWI_MODELS_DIR: /models
+      # The species release rule of fit_sim_model.R. MUST equal
+      # rewi.insights.min_studies / min_owners in
+      # ckan/config/ckan.ini.d/70-insights.ini, so the simulator releases a
+      # species exactly when the dashboards would (deploy/tests checks).
+      REWI_MIN_STUDIES: "5"
+      REWI_MIN_OWNERS: "3"
+      REWI_SIM_NLCD_YEAR: ${REWI_SIM_NLCD_YEAR:-2021}
     volumes:
       - ../apps/jobs:/srv/jobs:ro
       - r_cache:/cache

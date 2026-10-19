@@ -12,7 +12,7 @@
 #     the workers with `make restart-workers`). New entry points in setup.py
 #     still need `make build REWI_ENV=dev`.
 #   * deploy/config/dev/ is merged after the image's ckan.ini.d fragments
-#     (it adds the rewi_seed plugin for `make seed`).
+#     (it adds the rewi_seed plugin and rewi.seed.enabled for `make seed`).
 #   * The db container also creates ckan_test, datastore_test and
 #     rewi_evidence_test, and the CKAN_TEST_* variables below point the test
 #     runner (rewi-test, `make test`) at them -- never at the dev databases.
@@ -35,6 +35,10 @@ x-test-env: &test-env
   CKAN_TEST_REWI_WH_LOADER_URL: postgresql://wh_loader:${WH_LOADER_PASSWORD}@db:5432/rewi_evidence_test
   CKAN_TEST_REWI_WH_MART_URL: postgresql://wh_mart:${WH_MART_PASSWORD}@db:5432/rewi_evidence_test
   CKAN_TEST_REWI_WH_DOSSIER_URL: postgresql://wh_dossier:${WH_DOSSIER_PASSWORD}@db:5432/rewi_evidence_test
+  # Not used by CKAN itself: the warehouse and insights tests connect as
+  # wh_app to prove it cannot read fact tables or mart.sim_training_set
+  # (otherwise they fall back to wh_mart / has_table_privilege).
+  CKAN_TEST_REWI_WH_APP_URL: postgresql://wh_app:${WH_APP_PASSWORD}@db:5432/rewi_evidence_test
   # ckan-dev's start script writes these into CKAN core's test-core.ini.
   TEST_CKAN_SQLALCHEMY_URL: postgresql://ckan:${CKAN_DB_PASSWORD}@db:5432/ckan_test
   TEST_CKAN_DATASTORE_WRITE_URL: postgresql://datastore_rw:${DATASTORE_RW_PASSWORD}@db:5432/datastore_test
@@ -51,6 +55,8 @@ services:
     environment:
       <<: *test-env
       CKAN_SITE_URL: ${CKAN_SITE_URL:-https://${PORTAL_DOMAIN:-localhost}}
+      # Known passwords for the demo users of `make seed` (deploy/.env).
+      REWI_SEED_PASSWORD: ${REWI_SEED_PASSWORD:-}
     volumes:
       - ckan_storage:/var/lib/ckan
       - ../apps/registry.yaml:/srv/app/apps/registry.yaml:ro

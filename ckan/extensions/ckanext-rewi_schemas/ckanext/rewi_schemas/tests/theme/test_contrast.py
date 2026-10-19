@@ -124,3 +124,33 @@ def test_ratio_extremes():
         pytest.approx(21.0)
     assert contrast.contrast_ratio('#777777', '#777777') == \
         pytest.approx(1.0)
+
+
+def _status_rules():
+    """``{selector: (background, color)}`` for the validation badge
+    overrides in rewi.css."""
+    import os
+    import re
+    path = os.path.join(os.path.dirname(contrast.TOKENS_CSS), 'rewi.css')
+    with open(path, encoding='utf-8') as fh:
+        css = re.sub(r'/\*.*?\*/', '', fh.read(), flags=re.DOTALL)
+    rules = {}
+    for selectors, body in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
+        bg = re.search(r'background-color:\s*(#[0-9a-fA-F]{6})', body)
+        fg = re.search(r'(?<!-)color:\s*(#[0-9a-fA-F]{6})', body)
+        for selector in selectors.split(','):
+            selector = ' '.join(selector.split())
+            if '.status.' in selector and bg and fg:
+                rules[selector] = (bg.group(1), fg.group(1))
+    return rules
+
+
+@pytest.mark.parametrize('state', ['success', 'failure', 'invalid', 'error',
+                                   'unknown', 'created', 'running',
+                                   'pending'])
+def test_validation_badge_states_pass_aa(state):
+    """ckanext-validation's badge (white on #97ca00 = 1.95:1 upstream) is
+    overridden for every state with an AA fill."""
+    rules = _status_rules()
+    bg, fg = rules['body .status.{}'.format(state)]
+    assert contrast.contrast_ratio(fg, bg) >= AA_TEXT
