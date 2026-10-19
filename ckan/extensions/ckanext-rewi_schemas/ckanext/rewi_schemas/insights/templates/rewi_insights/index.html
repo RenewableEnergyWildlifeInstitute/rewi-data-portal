@@ -1,0 +1,68 @@
+{% extends "rewi_insights/base.html" %}
+
+{#
+  /insights: public statistics (R24). Variables: stats (rewi_stats_public).
+  Species, trap-days, deployments and GPS fixes count PUBLIC data only;
+  dataset numbers count PUBLIC and META-ONLY datasets.
+#}
+
+{% block subtitle %}{{ _('Portal statistics') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active"><a href="{{ h.url_for('rewi_insights.index') }}">{{ _('Insights') }}</a></li>
+{% endblock %}
+
+{% block insights_content %}
+  <h1 class="page-heading">{{ _('Portal statistics') }}</h1>
+  <p class="rewi-lede">{{ _('What the REWI Wildlife Data Portal holds today. Dataset counts include every dataset whose description is public; species, survey effort and GPS fixes count openly published data only.') }}</p>
+
+  {% if not stats.available %}
+    <div class="alert alert-info" role="status" data-testid="insights-unavailable">
+      {{ _('Detailed statistics are being prepared and will appear here after the next nightly update.') }}
+    </div>
+  {% endif %}
+
+  <ul class="rewi-stat-grid" data-testid="insights-stats">
+    {% for key, label, note in [
+        ('datasets', _('Datasets'), _('public descriptions')),
+        ('projects', _('Research projects'), ''),
+        ('papers', _('Papers'), ''),
+        ('organizations', _('Contributing organizations'), ''),
+        ('states', _('States covered'), ''),
+        ('facilities', _('Facilities'), ''),
+        ('species', _('Species detected'), _('open data')),
+        ('trap_days', _('Camera-trap days'), _('open data')),
+        ('deployments', _('Camera deployments'), _('open data')),
+        ('gps_fixes', _('GPS fixes'), _('open data')),
+      ] %}
+      {% if stats[key] is not none and stats[key] is defined %}
+        <li class="rewi-stat" data-testid="stat-{{ key }}">
+          <span class="rewi-stat__value">{{ h.rewi_insights_number(stats[key]) }}</span>
+          <span class="rewi-stat__label">{{ label }}</span>
+          {% if note %}<span class="rewi-stat__note">{{ note }}</span>{% endif %}
+        </li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+  {% snippet 'rewi_insights/snippets/freshness.html', refreshed_at=stats.refreshed_at %}
+
+  {% if stats.available %}
+    <div class="rewi-panel-grid">
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_tier, title=_('Datasets by access tier'), testid='chart-tier' %}
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_type, title=_('Discoverable datasets by package type'), testid='chart-type' %}
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_validation, title=_('Discoverable datasets by validation'), testid='chart-validation' %}
+    </div>
+  {% endif %}
+
+  <section class="rewi-panel">
+    <h2 class="h3">{{ _('More insights') }}</h2>
+    <ul>
+      <li><a href="{{ h.url_for('rewi_insights.coverage') }}">{{ _('US data coverage map') }}</a> &mdash; {{ _('where the portal has data, by state and on a 50 km grid.') }}</li>
+      <li><a href="{{ h.url_for('rewi_insights.explore') }}">{{ _('Explore by state and species') }}</a> &mdash; {{ _('studies, owners, survey effort and species per region, for registered users.') }}</li>
+    </ul>
+  </section>
+{% endblock %}
+
+{% block insights_scripts %}
+  {% if stats.available %}{% asset 'rewi_insights/charts-js' %}{% endif %}
+{% endblock %}

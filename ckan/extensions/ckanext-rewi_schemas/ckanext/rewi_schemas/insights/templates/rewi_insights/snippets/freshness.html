@@ -1,0 +1,4 @@
+{# "Data as of ..." from a stats/coverage result (refreshed_at, ISO text). #}
+{% if refreshed_at %}
+  <p class="rewi-muted small" data-testid="insights-freshness">{{ _('Data as of') }} {{ refreshed_at[:16]|replace('T', ' ') }} UTC</p>
+{% endif %}

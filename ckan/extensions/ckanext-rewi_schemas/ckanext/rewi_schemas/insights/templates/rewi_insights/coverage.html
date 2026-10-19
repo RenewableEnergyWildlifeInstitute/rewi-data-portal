@@ -1,0 +1,91 @@
+{% extends "rewi_insights/base.html" %}
+
+{#
+  /insights/coverage: data coverage across the United States (R15).
+  Variables: filters (level, package_type, technology, year from the query
+  string). The map and the table are filled by js/rewi-coverage.js from
+  rewi_stats_coverage.
+#}
+
+{% block subtitle %}{{ _('US data coverage') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for('rewi_insights.index') }}">{{ _('Insights') }}</a></li>
+  <li class="active"><a href="{{ h.url_for('rewi_insights.coverage') }}">{{ _('Coverage') }}</a></li>
+{% endblock %}
+
+{% block styles %}
+  {{ super() }}
+  {% asset 'rewi_insights/leaflet-css' %}
+{% endblock %}
+
+{% block insights_content %}
+  {% set measure = request.args.get('measure') or 'n_datasets' %}
+  <div id="rewi-coverage" data-testid="coverage-page"
+       data-filters="{{ filters|tojson|forceescape }}"
+       data-loading-text="{{ _('Loading…') }}"
+       data-error-text="{{ _('The map could not be loaded:') }}"
+       data-unavailable-text="{{ _('Coverage data is being prepared and will appear after the next nightly update.') }}"
+       data-empty-text="{{ _('No data for this selection.') }}"
+       data-hex-text="{{ _('Data in this 50 km area') }}"
+       data-freshness-text="{{ _('Data as of') }}">
+    <h1 class="page-heading">{{ _('Data coverage across the United States') }}</h1>
+    <p class="rewi-lede">{{ _('Where the portal holds wildlife and renewable energy data. Datasets, projects and organizations count every dataset whose description is public (locations are generalised to counties or states); deployments, camera-trap days and species count openly published data only.') }}</p>
+
+    <form class="rewi-filters" data-rewi-filters aria-label="{{ _('Map filters') }}">
+      <label>{{ _('Show') }}
+        <select name="measure" class="form-select form-select-sm">
+          {% for key, label in [('n_datasets', _('Datasets')), ('n_projects', _('Research projects')), ('n_organizations', _('Organizations')), ('n_facilities', _('Facilities')), ('n_deployments', _('Camera deployments')), ('camera_days', _('Camera-trap days')), ('n_species', _('Species detected'))] %}
+            <option value="{{ key }}" {% if key == measure %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>{{ _('Package type') }}
+        <select name="package_type" class="form-select form-select-sm"><option value="all">{{ _('All') }}</option></select>
+      </label>
+      <label>{{ _('Technology') }}
+        <select name="technology" class="form-select form-select-sm"><option value="all">{{ _('All') }}</option></select>
+      </label>
+      <label>{{ _('Year') }}
+        <select name="year" class="form-select form-select-sm"><option value="">{{ _('All years') }}</option></select>
+      </label>
+      <label class="rewi-filters__check">
+        <input type="checkbox" name="hexes" value="1" {% if request.args.get('hexes') %}checked{% endif %}>
+        {{ _('Show 50 km hexagons with data') }}
+      </label>
+      <noscript><p>{{ _('The map needs JavaScript; the same data is available from the API action rewi_stats_coverage.') }}</p></noscript>
+    </form>
+    <p class="rewi-insights-status" data-rewi-status role="status" hidden></p>
+
+    <div class="rewi-map" data-rewi-map data-testid="coverage-map"
+         data-leaflet-images="{{ h.url_for_static('/rewi-insights/leaflet/images/') }}"
+         role="img" aria-label="{{ _('Map of the United States shaded by the selected measure; the table below lists the same numbers.') }}"></div>
+    <p class="rewi-muted small" data-rewi-freshness></p>
+    <p class="rewi-muted small">{{ _('Facilities are counted only when no package type or year is selected. Filtering by year counts datasets whose time range covers it and deployments that started in it.') }}</p>
+
+    <section class="rewi-panel">
+      <h2 class="h3">{{ _('By state') }}</h2>
+      <div class="rewi-table-wrap">
+        <table class="table table-sm table-striped" data-rewi-table data-testid="coverage-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ _('State') }}</th>
+              <th scope="col" class="rewi-num">{{ _('Datasets') }}</th>
+              <th scope="col" class="rewi-num">{{ _('Projects') }}</th>
+              <th scope="col" class="rewi-num">{{ _('Organizations') }}</th>
+              <th scope="col" class="rewi-num">{{ _('Facilities') }}</th>
+              <th scope="col" class="rewi-num">{{ _('Deployments') }}</th>
+              <th scope="col" class="rewi-num">{{ _('Camera-trap days') }}</th>
+              <th scope="col" class="rewi-num">{{ _('Species') }}</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+{% endblock %}
+
+{% block insights_scripts %}
+  {% asset 'rewi_insights/coverage-js' %}
+{% endblock %}

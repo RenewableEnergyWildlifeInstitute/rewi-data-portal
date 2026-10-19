@@ -1,0 +1,29 @@
+{#
+  A ranked bar chart of counts by category with the same numbers as a table
+  (colour is never the only channel).
+
+  counts   {key: number}
+  title    chart title / table caption
+  testid   data-testid of the panel
+#}
+{% set rows = h.rewi_insights_counts(counts) %}
+<section class="rewi-panel" data-testid="{{ testid }}">
+  <h3 class="h4">{{ title }}</h3>
+  {% if rows %}
+    <div class="rewi-chart" data-rewi-chart="bar" data-title="{{ title }}" aria-hidden="true"></div>
+    <script type="application/json">{{ rows|tojson }}</script>
+    <div class="rewi-table-wrap">
+      <table class="table table-sm">
+        <caption class="visually-hidden">{{ title }}</caption>
+        <thead><tr><th scope="col">{{ _('Category') }}</th><th scope="col" class="rewi-num">{{ _('Count') }}</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr><th scope="row">{{ row.label }}</th><td class="rewi-num">{{ h.rewi_insights_number(row.value) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">{{ _('Nothing to show yet.') }}</p>
+  {% endif %}
+</section>

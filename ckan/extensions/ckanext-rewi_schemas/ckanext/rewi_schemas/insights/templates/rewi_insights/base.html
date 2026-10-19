@@ -1,0 +1,30 @@
+{% extends "page.html" %}
+
+{#
+  Base of the insight pages: full width, the insights stylesheet and the
+  data the page scripts read (snippets/page_data.html). Pages fill
+  block insights_content and add their bundle in block insights_scripts.
+#}
+
+{% block styles %}
+  {{ super() }}
+  {% asset 'rewi_insights/insights-css' %}
+{% endblock %}
+
+{% block secondary %}{% endblock %}
+
+{% block primary %}
+  <div class="primary col-12 rewi-insights" role="main">
+    <article class="module">
+      <div class="module-content">
+        {% snippet 'rewi_insights/snippets/page_data.html' %}
+        {% block insights_content %}{% endblock %}
+      </div>
+    </article>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  {% block insights_scripts %}{% endblock %}
+{% endblock %}

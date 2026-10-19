@@ -1,0 +1,125 @@
+{% extends "rewi_insights/base.html" %}
+
+{#
+  /insights/explore (R25; logged-in users only, views.explore redirects
+  everyone else to the login form). Filled by js/rewi-explore.js from
+  rewi_stats_registered. Variables: region_type (state|bcr).
+#}
+
+{% block subtitle %}{{ _('Explore by state and species') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for('rewi_insights.index') }}">{{ _('Insights') }}</a></li>
+  <li class="active"><a href="{{ h.url_for('rewi_insights.explore') }}">{{ _('Explore') }}</a></li>
+{% endblock %}
+
+{% block styles %}
+  {{ super() }}
+  {% asset 'rewi_insights/leaflet-css' %}
+{% endblock %}
+
+{% block insights_content %}
+  <div id="rewi-explore" data-testid="explore-page"
+       data-loading-text="{{ _('Loading…') }}"
+       data-error-text="{{ _('The data could not be loaded:') }}"
+       data-unavailable-text="{{ _('These dashboards are being prepared and will appear after the next nightly update.') }}"
+       data-empty-text="{{ _('No state has enough studies yet.') }}"
+       data-species-empty-text="{{ _('No species has enough studies in this selection yet.') }}"
+       data-national-text="{{ _('United States (released cells only)') }}">
+    <h1 class="page-heading">{{ _('Where are the data?') }}</h1>
+    <p class="rewi-lede">
+      {{ _('Studies, owners and survey effort by state, from openly published data and from data whose owners allow aggregate use. A study is a research project, or a dataset that belongs to none.') }}
+      {{ _('To protect contributors, a number is shown only when it comes from enough studies and owners:') }}
+      <strong data-rewi-threshold>{{ _('Fewer than 5 studies from 3 owners') }}</strong>
+      {{ _('marks the states and cells that do not reach that. Totals add up the cells that are shown, never hidden ones.') }}
+    </p>
+
+    <form class="rewi-filters" data-rewi-filters aria-label="{{ _('Map options') }}">
+      <label>{{ _('Shade states by') }}
+        <select name="measure" class="form-select form-select-sm">
+          <option value="n_studies">{{ _('Studies') }}</option>
+          <option value="n_owners">{{ _('Owning organizations') }}</option>
+          <option value="n_datasets">{{ _('Datasets') }}</option>
+          <option value="n_deployments">{{ _('Camera deployments') }}</option>
+          <option value="camera_days">{{ _('Camera-trap days') }}</option>
+        </select>
+      </label>
+    </form>
+    <p class="rewi-insights-status" data-rewi-status role="status" hidden></p>
+    <div class="rewi-map" data-rewi-map data-testid="explore-map"
+         data-leaflet-images="{{ h.url_for_static('/rewi-insights/leaflet/images/') }}"
+         role="img" aria-label="{{ _('Map of the states: shaded states have enough studies; hatched states do not. The tables below list the same numbers.') }}"></div>
+    <p class="rewi-muted small"><span class="rewi-hatch-sample" aria-hidden="true"></span> {{ _('Hatched: fewer studies or owners than the threshold, or no data.') }}</p>
+
+    <section class="rewi-panel">
+      <h2 class="h3">{{ _('States') }}</h2>
+      <div class="rewi-table-wrap">
+        <table class="table table-sm table-striped" data-rewi-states data-testid="explore-states">
+          <thead><tr>
+            <th scope="col">{{ _('State') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Studies') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Owners') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Datasets') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Deployments') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Camera-trap days') }}</th>
+          </tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="rewi-panel">
+      <h2 class="h3">{{ _('By package type and technology') }}</h2>
+      <div class="rewi-table-wrap">
+        <table class="table table-sm" data-rewi-details data-testid="explore-details">
+          <thead><tr>
+            <th scope="col">{{ _('State') }}</th>
+            <th scope="col">{{ _('Package type') }}</th>
+            <th scope="col">{{ _('Technology') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Studies') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Owners') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Datasets') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Deployments') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Camera-trap days') }}</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rewi-panel">
+      <h2 class="h3">{{ _('Species by region') }}</h2>
+      <form class="rewi-filters" data-rewi-species-filters aria-label="{{ _('Species filters') }}">
+        <label>{{ _('Regions') }}
+          <select name="region_type" class="form-select form-select-sm">
+            <option value="state" {% if region_type == 'state' %}selected{% endif %}>{{ _('States') }}</option>
+            <option value="bcr" {% if region_type == 'bcr' %}selected{% endif %}>{{ _('Bird Conservation Regions') }}</option>
+          </select>
+        </label>
+        <label>{{ _('State') }}
+          <select name="region_id" class="form-select form-select-sm"><option value="">{{ _('All states') }}</option></select>
+        </label>
+      </form>
+      <p class="rewi-insights-status" data-rewi-species-status role="status" hidden></p>
+      <div class="rewi-table-wrap">
+        <table class="table table-sm table-striped" data-rewi-species data-testid="explore-species">
+          <thead><tr>
+            <th scope="col">{{ _('Region') }}</th>
+            <th scope="col">{{ _('Species') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Studies') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Owners') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Deployments') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Detections') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Per 100 camera-days') }}</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+{% endblock %}
+
+{% block insights_scripts %}
+  {% asset 'rewi_insights/explore-js' %}
+{% endblock %}

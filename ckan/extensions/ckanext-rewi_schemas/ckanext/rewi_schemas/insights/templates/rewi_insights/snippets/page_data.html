@@ -1,0 +1,6 @@
+{#
+  Data every insight page's JavaScript reads: the API base (honours
+  ckan.root_path) and the labels of mart keys. Included once per page.
+#}
+<div hidden data-rewi-api-base="{{ h.url_for('/') }}"></div>
+<script type="application/json" id="rewi-insights-labels">{{ h.rewi_insights_labels()|tojson }}</script>

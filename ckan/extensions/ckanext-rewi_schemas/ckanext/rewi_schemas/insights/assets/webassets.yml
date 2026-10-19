@@ -1,0 +1,64 @@
+# rewi_insights front-end, registered by RewiInsightsPlugin as the
+# "rewi_insights" library (architecture.md 10.1). Vendored libraries are
+# pinned exactly (vendor/README.md) and served without filters: they are
+# already minified.
+#
+# leaflet-css / leaflet-js: Leaflet 1.9.4 (maps).
+# vega-js: Vega 5.33.0 + Vega-Lite 5.23.0 + vega-embed 6.29.0 (charts).
+# insights-css: layout of the insight pages and the org dashboard; colours
+#   come from rewi_theme's tokens (var(--rewi-*)) with fallbacks.
+# coverage-js: /insights/coverage (state choropleth + hexagon layer).
+# explore-js: /insights/explore (released / suppressed states, tables).
+# charts-js: the Vega-Lite charts of /insights and the org dashboard.
+
+leaflet-css:
+  output: rewi_insights/%(version)s_leaflet.css
+  contents:
+    - vendor/leaflet-1.9.4/leaflet.css
+
+leaflet-js:
+  output: rewi_insights/%(version)s_leaflet.js
+  contents:
+    - vendor/leaflet-1.9.4/leaflet.js
+
+vega-js:
+  output: rewi_insights/%(version)s_vega.js
+  contents:
+    - vendor/vega-5.33.0/vega.min.js
+    - vendor/vega-lite-5.23.0/vega-lite.min.js
+    - vendor/vega-embed-6.29.0/vega-embed.min.js
+
+insights-css:
+  output: rewi_insights/%(version)s_rewi-insights.css
+  contents:
+    - css/insights.css
+
+coverage-js:
+  filters: rjsmin
+  output: rewi_insights/%(version)s_rewi-coverage.js
+  extra:
+    preload:
+      - rewi_insights/leaflet-js
+  contents:
+    - js/rewi-insights-common.js
+    - js/rewi-coverage.js
+
+explore-js:
+  filters: rjsmin
+  output: rewi_insights/%(version)s_rewi-explore.js
+  extra:
+    preload:
+      - rewi_insights/leaflet-js
+  contents:
+    - js/rewi-insights-common.js
+    - js/rewi-explore.js
+
+charts-js:
+  filters: rjsmin
+  output: rewi_insights/%(version)s_rewi-charts.js
+  extra:
+    preload:
+      - rewi_insights/vega-js
+  contents:
+    - js/rewi-insights-common.js
+    - js/rewi-charts.js

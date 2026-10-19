@@ -1,0 +1,245 @@
+{% extends "organization/read_base.html" %}
+
+{#
+  /organization/<id>/dashboard (R23; members in any role and sysadmins).
+  Variables: group_dict, group_type, board (rewi_org_dashboard; see
+  insights/dashboard.py for its keys). Panels a role may not see (request
+  queues and grants for Viewers) are None and not shown.
+#}
+
+{% block subtitle %}{{ _('Dashboard') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block styles %}
+  {{ super() }}
+  {% asset 'rewi_insights/insights-css' %}
+{% endblock %}
+
+{% block primary_content_inner %}
+{% set ds = board.datasets %}
+{% set wh = board.warehouse %}
+<div class="rewi-insights rewi-dashboard" data-testid="org-dashboard">
+  {% snippet 'rewi_insights/snippets/page_data.html' %}
+  <h1 class="page-heading">{{ _('Dashboard') }}</h1>
+  <p class="rewi-lede">{{ _('The status of this organization\'s data contributions and how often they are used.') }}</p>
+  <p>
+    <a class="btn btn-default btn-sm" href="{{ h.url_for('rewi_insights.org_dashboard_csv', id=group_dict.name) }}" data-testid="dashboard-csv"><i class="fa fa-download"></i> {{ _('Download as CSV') }}</a>
+    <span class="rewi-muted small">{{ _('Generated') }} {{ board.generated_at[:16]|replace('T', ' ') }} UTC</span>
+  </p>
+
+  {% if board.nudge and board.nudge.count %}
+    <div class="rewi-nudge" role="note" data-testid="aggregate-nudge">
+      <strong>{% trans count=board.nudge.count %}{{ count }} metadata-only or private dataset does not contribute to the portal's aggregate dashboards and simulation.{% pluralize %}{{ count }} metadata-only or private datasets do not contribute to the portal's aggregate dashboards and simulation.{% endtrans %}</strong>
+      {{ _('Allowing aggregate use shares only summary numbers (shown when at least 5 studies from 3 owners contribute) and model results, never your rows or files. You can turn it on in each dataset\'s settings:') }}
+      <ul class="mb-0">
+        {% for d in board.nudge.datasets %}
+          <li><a href="{{ h.url_for('dataset.edit', id=d.name) }}">{{ d.title }}</a> <span class="rewi-muted">({{ h.rewi_insights_label(d.access_tier) }})</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {# -- datasets ------------------------------------------------------------ #}
+  <section class="rewi-panel" data-testid="panel-datasets">
+    <h2 class="h3">{{ _('Datasets') }} <span class="rewi-badge-count">{{ ds.count }}</span></h2>
+    {% if ds.truncated %}<p class="rewi-muted small">{{ _('Validation counts and the list below cover the most recently changed datasets only.') }}</p>{% endif %}
+    <div class="rewi-panel-grid">
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=ds.by_tier, title=_('By access tier'), testid='dash-tier' %}
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=ds.by_type, title=_('By package type'), testid='dash-type' %}
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=ds.by_package_validation, title=_('Package validation'), testid='dash-package-validation' %}
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=ds.by_resource_validation, title=_('Resource validation (files)'), testid='dash-resource-validation' %}
+    </div>
+    <h3 class="h4">{{ _('Needing attention') }}</h3>
+    {% if ds.failing %}
+      <ul data-testid="failing-datasets">
+        {% for d in ds.failing %}
+          <li>
+            <a href="{{ h.url_for('dataset.read', id=d.name) }}">{{ d.title }}</a>
+            {% if d.package_validation_status == 'failure' %}
+              &mdash; <span class="rewi-status--failure"><i class="fa fa-circle-xmark rewi-status-icon" aria-hidden="true"></i>{{ _('package validation failed') }}</span>
+              (<a href="{{ h.url_for('/dataset/' ~ d.name ~ '/package-validation') }}">{{ _('report') }}</a>)
+            {% endif %}
+            {% for r in d.failing_resources %}
+              &mdash; <span class="rewi-status--failure"><i class="fa fa-circle-xmark rewi-status-icon" aria-hidden="true"></i>{{ r.name }}</span>
+              (<a href="{{ h.url_for('/dataset/' ~ d.name ~ '/resource/' ~ r.id ~ '/validation') }}">{{ _('validation report') }}</a>)
+            {% endfor %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">{{ _('No failing validations.') }}</p>
+    {% endif %}
+  </section>
+
+  {# -- Warehouse ----------------------------------------------------------- #}
+  <section class="rewi-panel" data-testid="panel-warehouse">
+    <h2 class="h3">{{ _('Wildlife Evidence Warehouse') }}</h2>
+    {% if not wh.available %}
+      <p class="empty">{{ _('Load status is not available right now.') }}</p>
+    {% else %}
+      <p>
+        {% for status, n in wh.by_status.items() %}
+          <span class="me-3 rewi-status--{{ status }}">{{ h.rewi_insights_label(status) }}: <strong>{{ n }}</strong></span>
+        {% endfor %}
+      </p>
+      <div class="rewi-table-wrap">
+        <table class="table table-sm" data-testid="warehouse-loads">
+          <caption>{{ _('Latest load per dataset') }}</caption>
+          <thead><tr>
+            <th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Latest load') }}</th>
+            <th scope="col">{{ _('Current data loaded') }}</th><th scope="col" class="rewi-num">{{ _('Rows') }}</th>
+            <th scope="col" class="rewi-num">{{ _('Warnings') }}</th><th scope="col" class="rewi-num">{{ _('Facility keys to review') }}</th>
+          </tr></thead>
+          <tbody>
+            {% for load in wh.loads %}
+              {% set rows = wh.rows_by_package.get(load.package_id, {}) %}
+              <tr>
+                <th scope="row"><a href="{{ h.url_for('dataset.read', id=load.package_name) }}">{{ load.title or load.package_name }}</a></th>
+                <td class="rewi-status--{{ load.status or 'not_loaded' }}">{{ h.rewi_insights_label(load.status or ('unvalidated' if load.package_type == 'unvalidated' else 'not_loaded')) }}</td>
+                <td>{{ (load.current_loaded_at or '')[:16]|replace('T', ' ') }}</td>
+                <td class="rewi-num">{{ h.rewi_insights_number(rows.values()|sum - rows.get('unvalidated_files', 0)) if rows else '' }}</td>
+                <td class="rewi-num">{{ load.n_warnings or '' }}</td>
+                <td class="rewi-num">{{ wh.unresolved_by_package.get(load.package_id, '') }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if wh.row_totals %}
+        <h3 class="h4">{{ _('Rows in the Warehouse') }}</h3>
+        <table class="table table-sm w-auto" data-testid="warehouse-rows">
+          <tbody>
+            {% for table, n in wh.row_totals.items() %}
+              <tr><th scope="row"><code>{{ table }}</code></th><td class="rewi-num">{{ h.rewi_insights_number(n) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+      <h3 class="h4">{{ _('Facility keys to review') }} <span class="rewi-badge-count">{{ wh.unresolved_count }}</span></h3>
+      {% if wh.unresolved %}
+        <p class="rewi-muted small">{{ _('Values in your files that did not match a registered facility. Add the facility code to the dataset\'s facilities, or ask a portal administrator to register the facility.') }}</p>
+        <table class="table table-sm" data-testid="unresolved-facilities">
+          <thead><tr><th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('File') }}</th><th scope="col">{{ _('Value') }}</th><th scope="col" class="rewi-num">{{ _('Rows') }}</th><th scope="col">{{ _('Suggested facility') }}</th></tr></thead>
+          <tbody>
+            {% for u in wh.unresolved %}
+              <tr><td><a href="{{ h.url_for('dataset.read', id=u.package_name) }}">{{ u.package_name }}</a></td><td>{{ u.role }}</td><td><code>{{ u.value }}</code></td><td class="rewi-num">{{ u.n_rows }}</td><td>{{ u.suggested_facility_code or '' }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty">{{ _('Nothing to review.') }}</p>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {# -- requests and grants (Data Managers, Administrators) ------------------ #}
+  {% set req = board.requests %}
+  {% if req.access_pending is not none or req.membership_pending is not none or board.grants is not none %}
+    <section class="rewi-panel" data-testid="panel-requests">
+      <h2 class="h3">{{ _('Requests and grants') }}</h2>
+      <div class="rewi-panel-grid">
+        {% if req.access_pending is not none %}
+          <div>
+            <h3 class="h4">{{ _('Pending access requests') }} <span class="rewi-badge-count" data-testid="pending-access-count">{{ req.access_pending_count }}</span></h3>
+            {% for r in req.access_pending[:10] %}
+              <p class="mb-1">{{ (r.package or {}).title or r.package_id }} &mdash; {{ (r.requester or {}).display_name or '' }}</p>
+            {% endfor %}
+            <a href="{{ h.url_for('/organization/' ~ group_dict.name ~ '/access-requests') }}">{{ _('Open the access requests') }}</a>
+          </div>
+        {% endif %}
+        {% if req.membership_pending is not none %}
+          <div>
+            <h3 class="h4">{{ _('Pending membership requests') }} <span class="rewi-badge-count" data-testid="pending-membership-count">{{ req.membership_pending_count }}</span></h3>
+            <a href="{{ h.url_for('/organization/' ~ group_dict.name ~ '/membership-requests') }}">{{ _('Open the membership requests') }}</a>
+          </div>
+        {% endif %}
+        {% if board.grants is not none %}
+          <div>
+            <h3 class="h4">{{ _('Active download grants') }} <span class="rewi-badge-count">{{ board.grants|length }}</span></h3>
+            {% if board.grants %}
+              <table class="table table-sm" data-testid="active-grants">
+                <thead><tr><th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Granted to') }}</th><th scope="col">{{ _('Expires') }}</th></tr></thead>
+                <tbody>
+                  {% for g_ in board.grants %}
+                    <tr><td>{{ (g_.package or {}).title or g_.package_id }}{% if g_.resource %} <small>({{ g_.resource.name }})</small>{% endif %}</td><td>{{ (g_.user or {}).display_name or '' }}</td><td>{{ (g_.expires_at or '')[:10] }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% else %}
+              <p class="empty">{{ _('No active grants.') }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+
+  {# -- downloads ------------------------------------------------------------ #}
+  {% set dl = board.downloads %}
+  {% if dl is not none %}
+    <section class="rewi-panel" data-testid="panel-downloads">
+      <h2 class="h3">{{ _('Downloads') }}</h2>
+      <p>{{ _('Distinct people who downloaded:') }} <strong data-testid="distinct-downloaders">{{ h.rewi_insights_number(dl.distinct_users) }}</strong></p>
+      {% set monthly = h.rewi_insights_monthly(dl.by_month, 'tier') %}
+      {% if monthly['values'] %}
+        <div class="rewi-chart" data-rewi-chart="monthly" data-title="{{ _('Downloads per month by access tier') }}" data-series="{{ monthly.series|tojson|forceescape }}" aria-hidden="true"></div>
+        <script type="application/json">{{ monthly['values']|tojson }}</script>
+        <div class="rewi-table-wrap">
+          <table class="table table-sm">
+            <caption>{{ _('Downloads per month by access tier and channel') }}</caption>
+            <thead><tr><th scope="col">{{ _('Month') }}</th><th scope="col">{{ _('Tier') }}</th><th scope="col">{{ _('Channel') }}</th><th scope="col" class="rewi-num">{{ _('Downloads') }}</th></tr></thead>
+            <tbody>
+              {% for row in dl.by_month %}
+                <tr><td>{{ row.month[:7] }}</td><td>{{ h.rewi_insights_label(row.tier) }}</td><td>{{ row.channel }}</td><td class="rewi-num">{{ h.rewi_insights_number(row.n) }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty">{{ _('No downloads yet.') }}</p>
+      {% endif %}
+      {% if dl.top_resources %}
+        <h3 class="h4">{{ _('Most downloaded files') }}</h3>
+        <ol>{% for r in dl.top_resources %}<li>{{ r.name }} &mdash; {{ h.rewi_insights_number(r.n) }}</li>{% endfor %}</ol>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {# -- page views --------------------------------------------------------- #}
+  {% set pv = board.page_views %}
+  <section class="rewi-panel" data-testid="panel-page-views">
+    <h2 class="h3">{{ _('Page views') }}</h2>
+    {% if pv.available %}
+      <p>{{ _('Dataset page views:') }} <strong>{{ h.rewi_insights_number(pv.total) }}</strong> &middot; {{ _('last 30 days:') }} <strong>{{ h.rewi_insights_number(pv.last_30_days) }}</strong></p>
+      {% set views_monthly = h.rewi_insights_monthly(pv.by_month, none) %}
+      {% if views_monthly['values'] %}
+        <div class="rewi-chart" data-rewi-chart="monthly" data-title="{{ _('Dataset page views per month') }}" data-series="{{ views_monthly.series|tojson|forceescape }}" aria-hidden="true"></div>
+        <script type="application/json">{{ views_monthly['values']|tojson }}</script>
+      {% endif %}
+      {% if pv.top %}
+        <h3 class="h4">{{ _('Most viewed datasets') }}</h3>
+        <ol>{% for row in pv.top %}<li>{% if row.name %}<a href="{{ h.url_for('dataset.read', id=row.name) }}">{{ row.name }}</a>{% else %}{{ row.package_id }}{% endif %} &mdash; {{ h.rewi_insights_number(row.total) }}</li>{% endfor %}</ol>
+      {% endif %}
+      <p class="rewi-muted small">{{ _('Page views are counted nightly.') }}</p>
+    {% else %}
+      <p class="empty">{{ _('Page views are not available.') }}</p>
+    {% endif %}
+  </section>
+
+  {# -- recent activity ------------------------------------------------------ #}
+  {% if board.activity %}
+    <section class="rewi-panel" data-testid="panel-activity">
+      <h2 class="h3">{{ _('Recent activity') }}</h2>
+      <ul>
+        {% for a in board.activity %}
+          <li>{{ (a.timestamp or '')[:16]|replace('T', ' ') }} &mdash; {{ a.activity_type|replace('_', ' ') }}{% if a.data and a.data.package %}: {{ a.data.package.title or a.data.package.name }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  {% asset 'rewi_insights/charts-js' %}
+{% endblock %}
