@@ -1,87 +1,152 @@
 # Evidence Warehouse
 
-## Name and design decision (R3, R4)
+The REWI Wildlife Evidence Warehouse, or "the Warehouse", is the PostgreSQL
+database `rewi_evidence`. It holds camera-trap observations, movement
+tracks, survey effort, facility characteristics, operations schedules and
+papers, loaded only from validated packages. This page describes how data
+gets in, the database roles, analyst access, rebuilds and the
+`rewi-warehouse` commands.
 
-The requirements call it the "cumulative database". Here it is the **REWI
-Wildlife Evidence Warehouse**, or "the Warehouse": the PostgreSQL database
-`rewi_evidence`.
+Commands on this page that start with `ckan` run inside the `ckan`
+container, as
+`deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini <command>`.
 
-- **Wildlife evidence**, because it holds camera-trap observations,
-  movement tracks, survey effort, facility characteristics, operations
-  schedules and papers. All of these are evidence about how wildlife and
-  renewable energy interact.
-- **Warehouse**, because it is a conformed, typed, read-optimised store,
-  loaded only from validated packages. Nobody authors data in it. CKAN and
-  the archived input files are the system of record, and the Warehouse can
-  be rebuilt from them at any time.
+## Databases and schemas
 
-**Should it be several databases?** No. The portal uses **one PostgreSQL/PostGIS
-cluster with three databases** (`ckan`, `datastore`, `rewi_evidence`),
-and the Warehouse is **one database split into domain schemas**:
+`rewi_evidence` is one of three databases in the portal's PostGIS
+cluster, next to `ckan` and `datastore`. Inside it, each domain has its own
+schema. The [Warehouse schema](../developer/warehouse-schema.md) page
+describes the schemas and tables. The architecture's section on the
+[cumulative database](../architecture.md#1-the-cumulative-database-r3-r4)
+explains why the Warehouse is one database with a schema per domain.
 
-| Option | Verdict | Why |
-|---|---|---|
-| Everything in the CKAN database | Rejected | R3 asks for CKAN to have its own database, and analytic tables would put `ckan db upgrade` at risk |
-| The CKAN DataStore as the Warehouse | Rejected | One table per file, inferred types, no cross-package keys; it stays the preview store |
-| One database per domain | Rejected | R3's central question, "everything for facility X", joins every domain. Postgres cannot join across databases without fragile `postgres_fdw` or dblink. |
-| **One cluster; `rewi_evidence` with a schema per domain** | **Chosen** | Cross-domain joins are plain SQL; per-schema grants, migrations and `pg_dump -n`; one memory budget and one backup job (R30) |
+Nobody edits data in the Warehouse. CKAN and the archived input files are
+the system of record, so the Warehouse can be rebuilt from them at any
+time.
 
 If the Warehouse grows past about 200 GB, or competes with CKAN for CPU,
-move `rewi_evidence` to its own cluster with a dump and restore. The
-application only knows the `rewi.warehouse.*_url` settings.
+move `rewi_evidence` to its own cluster with a dump and restore. CKAN
+finds it only through the `rewi.warehouse.*_url` settings, and the apps and
+`r-batch` through their connection variables in `deploy/compose.yaml`.
 
-The schemas and tables are described in
-[Warehouse schema](../developer/warehouse-schema.md), with diagrams.
+## Promotion
+
+Data gets into the Warehouse only through the promotion of a validated
+package. After each successful package validation, `ckan-worker-evidence`
+does the following:
+
+1. It records a `lineage.load_run`.
+2. It copies every input file, with its sha256, to
+   `<storage>/evidence_archive/<package_id>/<load_id>/`.
+3. It loads the files into `staging.r<load_id>_<role>`, maps them into the
+   domain tables, and resolves facilities, sites and taxa. Taxa are matched
+   against the GBIF backbone.
+4. It swaps the package's rows in one transaction, so that readers see
+   either the old load or the new one, never a mix.
+5. It writes the derived states, taxa, dates and extent back to CKAN, and
+   refreshes the marts.
+
+A failed load leaves the previous load current. Deleting a dataset
+retracts its rows. Unvalidated datasets are never loaded, and a `CHECK`
+constraint on `lineage.load_run` enforces this. For them, the Warehouse
+keeps only a hash record in `lineage.unvalidated_blob`.
+
+The input archive keeps the current and the previous load of each package,
+because `rewi.warehouse.archive_keep_loads` is 2. Its size is therefore
+about twice the active data. `ckan rewi-warehouse prune-archive` deletes
+older loads every night.
 
 ## Roles
 
-Created by `deploy/postgres/initdb/30_evidence.sql`, with their grants
-applied by the Warehouse migrations:
+`deploy/postgres/initdb/30_evidence.sql` creates the roles, and the
+Warehouse migrations apply their grants:
 
 | Role | Rights | Used by |
 |---|---|---|
-| `wh_owner` | Owns all DDL | `ckan rewi-warehouse upgrade` (alembic), mart builds |
-| `wh_loader` | DML on `catalog`, `core`, the domain schemas, `lineage`, `staging`, `covariates` | `ckan-worker-evidence` (promotion); the catalog mirror |
-| `wh_mart` | `SELECT` on `mart.*` (except `mart.sim_training_set`) and `core.v_facility_public`; `EXECUTE` on `mart.org_*` | CKAN web: insights, org dashboard, autocomplete |
+| `wh_owner` | Owns all DDL | The alembic migrations of `ckan rewi-warehouse upgrade`, and the mart builds |
+| `wh_loader` | DML on `catalog`, `core`, the domain schemas, `lineage`, `staging` and `covariates` | `ckan-worker-evidence` for promotion, and the catalog mirror |
+| `wh_mart` | `SELECT` on `mart.*` except `mart.sim_training_set`, and on `core.v_facility_public`. `EXECUTE` on `mart.org_*`. | CKAN web: insights, the organization dashboard and autocomplete |
 | `wh_dossier` | `EXECUTE` on `core.facility_dossier` and `core.facility_dossier_detail` only | CKAN web: the sysadmin dossier page |
-| `wh_app` | `SELECT` on `mart.*` (except the training set), `sim.*`, `covariates.*` and the boundary tables. **No fact tables.** | Shiny apps |
-| `wh_trainer` | `SELECT` on `mart.sim_training_set` and `covariates.*`; writes `sim.*` and `covariates.*` | `r-batch` |
-| `wh_analyst` (group, no login) | `SELECT` on every schema | Named analysts, through an SSH tunnel |
+| `wh_app` | `SELECT` on `mart.*` except the training set, and on `sim.*`, `covariates.*` and the boundary tables. No fact tables. | The Shiny apps |
+| `wh_trainer` | `SELECT` on `mart.sim_training_set` and `covariates.*`. Writes `sim.*` and `covariates.*`. | `r-batch` |
+| `wh_analyst`, a group with no login | `SELECT` on every schema | Named analysts, through an SSH tunnel |
 
 Every domain fact table has `FORCE ROW LEVEL SECURITY` with only two
-policies, one for `wh_loader` and one for `wh_analyst`. A role granted a
-fact table by mistake therefore still reads zero rows. Web processes never
-hold `wh_analyst` or `wh_owner` credentials for queries.
+policies, one for `wh_loader` and one for `wh_analyst`. A role that is
+granted a fact table by mistake therefore still reads zero rows. Web
+processes never hold `wh_analyst` or `wh_owner` credentials for queries.
 
-## Analyst access (R3)
+## Loading reference data
 
-R3's "superuser query", such as everything about one facility across every
-domain, is done by **named analysts** with read access to every schema.
+After the first start, load the reference boundaries: states, counties,
+EPA ecoregions and, when configured, Bird Conservation Regions. You can
+also register facilities from the USGS wind-turbine and solar databases,
+which are public domain.
 
 ```sh
-# Create a login (the password is printed once)
-deploy/bin/add-analyst.sh jdoe --valid-until 2027-06-30
+ckan rewi-warehouse load-boundaries                     # states, counties, ecoregions
+ckan rewi-warehouse seed-facilities --uswtdb --uspvdb   # optional
+```
+
+`load-boundaries` checks the sha256 of each download. The Census and EPA
+URLs and their sha256 are pinned in
+`ckanext/rewi_schemas/warehouse/boundaries.py`.
+
+!!! note
+    The NABCI Bird Conservation Region boundaries have no stable public
+    URL. Until you load them, `core.bcr` stays empty, and so does the
+    simulator's **Bird Conservation Region** choice. Load them in one of
+    two ways:
+
+    - Set `rewi.warehouse.bcr_url` and `rewi.warehouse.bcr_sha256` in
+      `40-warehouse.ini`, and run `load-boundaries --layer bcr`.
+    - Download the shapefile zip yourself, and copy it into the container
+      or onto the `ckan_storage` volume. Then run
+      `ckan rewi-warehouse load-boundaries --layer bcr --file /path/to/bcr.zip`.
+
+## Giving analysts access
+
+A named analyst can read every schema, for example to see everything about
+one facility across every domain. PostgreSQL has no published port, so the
+analyst connects through an SSH tunnel to the `db` container. The analyst
+needs an SSH account on the server, with no shell, because `ssh -N` runs no
+command.
+
+To give an analyst access:
+
+1. Create the login. The script prints the password once.
+
+    ```sh
+    deploy/bin/add-analyst.sh jdoe --valid-until 2027-06-30
+    ```
+
+    This creates the role `wha_jdoe`, a member of `wh_analyst`.
+
+2. Find the `db` container's address on the Docker network:
+
+    ```sh
+    docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' rewi-db-1
+    ```
+
+3. Give the analyst the password and the address. On their own machine,
+   the analyst opens the tunnel and connects:
+
+    ```sh
+    ssh -N -L 15432:<db-address>:5432 analyst@data.rewi.org
+    psql "postgresql://wha_jdoe@localhost:15432/rewi_evidence"
+    ```
+
+    DBeaver or any other client works the same way through the tunnel.
+
+To list or revoke analyst logins:
+
+```sh
 deploy/bin/add-analyst.sh --list
 deploy/bin/add-analyst.sh --revoke jdoe
 ```
 
-This creates `wha_jdoe`, a member of `wh_analyst`. Postgres has no
-published port, so the analyst connects through an SSH tunnel to the `db`
-container's address on the Docker network:
-
-```sh
-# On the server: the db container's address
-docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' rewi-db-1
-
-# On the analyst's machine
-ssh -N -L 15432:<db-address>:5432 analyst@data.rewi.org
-psql "postgresql://wha_jdoe@localhost:15432/rewi_evidence"
-```
-
-DBeaver or any other client works the same way through the tunnel. The
-analyst's account on the server needs no shell (`ssh -N`).
-
-The canonical cross-domain question is a function:
+An analyst asks for everything about one facility with the dossier
+functions:
 
 ```sql
 SELECT * FROM core.facility_dossier(
@@ -90,81 +155,17 @@ SELECT * FROM core.facility_dossier(
 SELECT * FROM core.facility_dossier_detail(<facility_id>, 'camtrap_observations');
 ```
 
-Sysadmins can see the same dossier in the web interface at
-`/ckan-admin/warehouse/facility/<facility_code>`, which runs as
-`wh_dossier` with a 30-second statement timeout.
+Sysadmins see the same dossier in the portal at
+`/ckan-admin/warehouse/facility/<facility_code>`. The page runs as
+`wh_dossier`, with a 30-second statement timeout.
 
 ![The sysadmin Warehouse page](../assets/screenshots/warehouse-admin.png){ .screenshot }
 
-## Commands
+## Rebuilding the Warehouse
 
-All of these run inside the `ckan` container:
-`deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini rewi-warehouse <command>`.
-
-| Command | What it does |
-|---|---|
-| `upgrade [--revision heads]` | Apply the alembic migrations as `wh_owner`. Run automatically on start. |
-| `downgrade REVISION` | Revert migrations |
-| `status` | Migration revision (says when an upgrade is due), load counts by status, and the row counts of the boundary and facility tables |
-| `load-boundaries [--layer L ...] [--file F] [--url U --sha256 H] [--srid N]` | Download (sha256-checked) and load the reference boundaries: states, counties, EPA ecoregions and, when configured, BCR. `--file` and `--url` need exactly one `--layer`. |
-| `seed-facilities --uswtdb and/or --uspvdb [--state XX ...] [--file SOURCE PATH ...]` | Register facilities from the USGS wind-turbine and solar databases (public domain). Facilities registered by a REWI package are kept. |
-| `promote PACKAGE_ID` | Promote one dataset now, at its current files. It needs a successful package validation of those files. |
-| `rebuild [--package ID]` | Replay the latest succeeded load of every package (or one) from the input archive |
-| `sync-catalog [--full] [--package ID ...]` | Re-copy CKAN metadata into `catalog.*`. `--full` covers every record and retracts what CKAN no longer has. Runs nightly with `--full`. |
-| `prune-archive [--dry-run]` | Keep only the current and the previous archived load per package. Runs nightly. |
-
-## Reference data
-
-After the first start, load the boundaries and, optionally, the public
-facility databases:
-
-```sh
-ckan rewi-warehouse load-boundaries                 # states, counties, ecoregions
-ckan rewi-warehouse seed-facilities --uswtdb --uspvdb   # check the licences first
-```
-
-!!! warning "Bird Conservation Regions need a file"
-    The NABCI Bird Conservation Region boundaries have **no stable public
-    URL**. `core.bcr` stays empty, and the simulator's "Bird Conservation
-    Region" choice stays empty with it, until you either:
-
-    - set `rewi.warehouse.bcr_url` **and** `rewi.warehouse.bcr_sha256` in
-      `40-warehouse.ini` and run `load-boundaries --layer bcr`; or
-    - download the shapefile zip yourself and run
-      `ckan rewi-warehouse load-boundaries --layer bcr --file /path/to/bcr.zip`
-      (copy the file into the container, or onto the `ckan_storage` volume,
-      first).
-
-The Census and EPA URLs and their sha256 are pinned in
-`ckanext/rewi_schemas/warehouse/boundaries.py`.
-
-## How data gets in
-
-Only through **promotion** of a validated package (see
-[Plugins and hooks](../developer/plugins-and-hooks.md) for the full
-sequence). For each successful package validation, `ckan-worker-evidence`:
-
-1. records a `lineage.load_run`;
-2. copies every input file to
-   `<storage>/evidence_archive/<package_id>/<load_id>/` with its sha256;
-3. loads the files into `staging.r<load_id>_<role>`, maps them into the
-   domain tables, and resolves facilities, sites and taxa (GBIF backbone);
-4. swaps the package's rows in **one transaction**, so readers see either
-   the old load or the new one, never a mix;
-5. writes the derived states, taxa, dates and extent back to CKAN, and
-   refreshes the marts.
-
-A failed load leaves the previous load current. Deleting a dataset retracts
-its rows. Unvalidated datasets are never loaded: a `CHECK` constraint on
-`lineage.load_run` forbids it. Only a hash record in
-`lineage.unvalidated_blob` is kept for them.
-
-## Rebuilding
-
-Because CKAN and the archive are the system of record, the Warehouse can
-be rebuilt at any time, for example after a mapping fix. `rebuild` replays
-each package's latest succeeded load from its archived input files, so it
-does not depend on the files still being in the CKAN filestore:
+You can rebuild the Warehouse at any time, for example after a mapping
+fix. `rebuild` replays each package's latest successful load from its
+archived input files, so it does not need the files in the CKAN filestore.
 
 ```sh
 ckan rewi-warehouse rebuild --package <dataset-name>   # one dataset
@@ -172,15 +173,29 @@ ckan rewi-warehouse rebuild                            # everything
 ckan rewi-insights refresh-marts                       # then refresh the marts
 ```
 
-The archive keeps the current and previous load of each package
-(`rewi.warehouse.archive_keep_loads = 2`), which caps its size at about
-twice the active data.
+## Commands
+
+Each command runs as
+`deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini rewi-warehouse <command>`.
+
+| Command | What it does |
+|---|---|
+| `upgrade [--revision heads]` | Applies the alembic migrations as `wh_owner`. The `ckan` service runs it on start. |
+| `downgrade REVISION` | Reverts migrations |
+| `status` | Shows the migration revision and whether an upgrade is due, the load counts by status, and the row counts of the boundary and facility tables |
+| `load-boundaries [--layer L ...] [--file F] [--url U --sha256 H] [--srid N]` | Downloads and loads the reference boundaries: states, counties, EPA ecoregions and, when configured, BCR. `--file` and `--url` need exactly one `--layer`. |
+| `seed-facilities --uswtdb and/or --uspvdb [--state XX ...] [--file SOURCE PATH ...]` | Registers facilities from the USGS wind-turbine and solar databases. Facilities that a REWI package registered are kept. |
+| `promote PACKAGE_ID` | Promotes one dataset now, at its current files. It needs a successful package validation of those files. |
+| `rebuild [--package ID]` | Replays the latest successful load of every package, or of one, from the input archive |
+| `sync-catalog [--full] [--package ID ...]` | Copies the CKAN metadata into `catalog.*` again. `--full` covers every record and retracts what CKAN no longer has. Runs nightly with `--full`. |
+| `prune-archive [--dry-run]` | Keeps only the current and the previous archived load of each package. Runs nightly. |
 
 ## Troubleshooting
 
-| Symptom | Look at |
-|---|---|
-| A dataset passed validation but was never loaded | `deploy/bin/compose.sh logs ckan-worker-evidence`; the org dashboard's Recent loads; `SELECT * FROM lineage.load_run WHERE package_id = ...` |
-| Loads fail with GBIF timeouts | `rewi.warehouse.gbif_timeout`; set `rewi.warehouse.gbif_enabled = false` to load without taxon matching |
-| Facilities not matched | [Facility review](../admin/facility-review.md); `lineage.unresolved_facility` |
-| A load is stuck in `running` | A worker was killed mid-load (for example by the job timeout, `rewi.warehouse.promote_job_timeout`). Run `ckan rewi-warehouse promote <dataset>` to load it again. |
+| Symptom | Cause | Fix |
+|---|---|---|
+| A dataset passed validation but was never loaded | The promotion job failed or did not run | Read `deploy/bin/compose.sh logs ckan-worker-evidence`, the **Wildlife Evidence Warehouse** panel of the organization dashboard, and `SELECT * FROM lineage.load_run WHERE package_id = ...` |
+| Loads fail with GBIF timeouts | GBIF answers too slowly | Raise `rewi.warehouse.gbif_timeout`, or set `rewi.warehouse.gbif_enabled = false` to load without taxon matching |
+| Facilities are not matched | The Warehouse could not match the rows to a registered facility | The dataset's Administrators or Data Managers fix the codes, as in [Facility review](../admin/facility-review.md). The rows are listed in `lineage.unresolved_facility`. |
+| Facility keys stay unmatched after the codes were fixed | Changing a dataset's **Facilities** field, or registering a new facility, does not load the dataset again. Only a change to its files does. | Run `ckan rewi-warehouse promote <dataset>` to load it again with the current facilities. |
+| A load is stuck in `running` | A worker was killed during the load, for example by the job timeout `rewi.warehouse.promote_job_timeout` | Run `ckan rewi-warehouse promote <dataset>` to load it again |

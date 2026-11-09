@@ -522,7 +522,7 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 
 | # | Point | Hook / key | Rule |
 |---|---|---|---|
-| E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private` | public and meta_only are anonymous (R2); private is org-only |
+| E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, plus a chained `package_show` / `resource_show` / `package_activity_list` that turn the unauthorized case into `ObjectNotFound` | public and meta_only are anonymous (R2); private is org-only, and indistinguishable from a non-existent dataset to a non-member — these reads answer 404, never a 403 that names the private dataset's id (R21) |
 | E2 | File and redirect download | `IMiddleware.make_middleware` wraps every `app.view_functions[ep]` that `is ckan.views.resource.download`: `resource.download`, `dataset_resource.download`, and `<type>_resource.download` for `project` and `paper`. Confirmed: `make_middleware` runs after `register_package_blueprints`. | `check_access('rewi_resource_download')`. Anonymous users are redirected to `/user/login?came_from=` (R2); others get 403. Writes `rewi_download_event` (`channel = filestore` or `redirect`). |
 | E3 | Auth function `rewi_resource_download` | `IAuthFunctions`, **not** `auth_allow_anonymous_access` | Resolves the real `package_id` from the `Resource` row; never trusts the URL. Sysadmin: allow. Org member, any role: allow. `public`: any logged-in user (R20). `meta_only`: an active grant (`revoked_at IS NULL AND expires_at > now()`, for the whole dataset or this resource). `private`: deny. |
 | E4 | URL redaction | `IPackageController.after_dataset_show` (mutate in place; skipped when `context['ignore_auth']`) and `after_dataset_search` | Replaces `resource.url` with the gated `/download` URL whenever E3 would deny |
@@ -532,7 +532,7 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 | E8 | Previews | `ckan.views.default_views = datatables_view`; `package/resource_read.html` hides view iframes when `not h.rewi_can_download(res.id)` | Anonymous users never see previews (R2) |
 | E9 | Upload only by org editors and admins (R19) | `ckan.auth.create_unowned_dataset=false`, `create_dataset_if_not_in_organization=false`, `anon_create_dataset=false`, `user_create_organizations=false` | `package_create` needs `create_dataset` on some org |
 | E10 | Tier desync | Chained `bulk_update_public` and `bulk_update_private` auth return `{'success': False}` | The tier changes only through validators |
-| E11 | Side doors | `allow_dataset_collaborators=false`, `reveal_private_datasets=false`, `public_activity_stream_detail=false`, `public_user_details=false`, `user_create_groups=false` | |
+| E11 | Side doors | `allow_dataset_collaborators=false`, `reveal_private_datasets=false`, `public_activity_stream_detail=false`, `public_user_details=false`, `user_create_groups=false` | URL redaction also drops `creator_user_id` (an account id, not dataset metadata, which `public_user_details=false` does not strip from package dicts) for non-members, so it cannot be harvested to forge a session for that account |
 | E12 | CSRF | `ckan.csrf_protection.ignore_extensions = false`; `{{ h.csrf_input() }}` in every rewi form | |
 | E13 | Gated tiers require uploads | Validator `rewi_require_upload_for_restricted`: `meta_only` and `private` resources must be `url_type == 'upload'` (an external URL cannot be gated). Exempt when a sysadmin sets `context['rewi_allow_links']`. | |
 | E14 | Warehouse | Roles and FORCE RLS (§1.4). Apps read aggregates only; marts filter by tier and `allow_aggregate_use` (§10.2). | |
@@ -935,17 +935,19 @@ Bootstrap 5 mapping: `--bs-primary:#dd7527; --bs-body-color:#32394e; --bs-link-c
 
 **Template overrides:**
 - **`header.html`** blocks:
-  - `header_wrapper`: the `site-header` structure, with the light fixed bar by default;
+  - `header_wrapper`: the `site-header` structure, with the light fixed bar by default, one row from 1024 px (the nav takes a second row only where translated labels do not fit);
   - `header_logo`: `https://rewi.org/wp-content/uploads/2022/01/rewi-logo.svg`, alt "REWI";
   - `header_site_navigation_tabs`: Search, Projects, Datasets, Papers, Explore (insights and apps), About;
   - `header_site_search`: slide-down search to `/search`;
-  - `header_account`: the CTA slot with "Log in" or "Add dataset".
+  - `header_account`: the account slot: "Log in" for visitors; for logged-in users a "Logged in: NAME" dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for sysadmins, Log out) plus "Add dataset" when the user can create datasets.
 - **`footer.html`:**
   - CTA band;
   - navy site-info band with the address and two-column links, plus API docs, Data sharing tiers, Docs and Contact;
   - copyright strip with "Powered by CKAN".
-- **`home/index.html`:** a photo hero with the scrim, an overlapping card (−120 px) holding the unified search, and stat cards from `rewi_stats_public`.
+- **`home/index.html`:** a photo hero with the scrim, an overlapping card (−120 px) holding the unified search, and stat cards from `rewi_stats_public`, followed by a "More statistics and maps" button to `/insights`.
 - **`package/snippets/package_item.html`:** news-item card style with tier, type and validation badges.
+- **`ckanext_pages/page.html`** adds the "Home / page title" breadcrumb to ckanext-pages pages; **`user/login.html`** and **`user/snippets/login_form.html`** say "Log in", **`user/edit.html`** "Profile settings" and **`user/dashboard.html`** "Dashboard", matching the header's labels; **`user/read_base.html`** names the profile page's action "Profile settings" and **`admin/base.html`** titles the sysadmin pages "Sysadmin settings".
+- **`package/resource_read.html`** keeps the resource page sidebar to the resource list; **`user/logout.html`** gives the logged-out page its "Home / Logged out" breadcrumb; **`organization/confirm_delete.html`** and **`group/confirm_delete.html`** make Cancel a link to the edit page, because CKAN's Cancel submitted the delete form.
 - **Buttons:** square corners, a 5 px coloured left border and a slide-fill hover.
 - **Static pages** (About, Terms, Tiers) are managed with ckanext-pages.
 

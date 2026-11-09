@@ -1,59 +1,76 @@
 # Downloading data
 
-Downloading always needs an account (R2). Whether you may download a
-particular file depends on the dataset's tier and on who you are:
+This page explains who can download the files of a dataset, and how to
+download them on the web and through the API. Downloading always needs an
+account.
+
+## Who can download
+
+Whether you can download a file depends on the dataset's tier and on your
+relation to the organization that owns it:
 
 | You are | PUBLIC | META-ONLY | PRIVATE |
 |---|---|---|---|
-| Not logged in | Redirected to log in | Redirected to log in | Not visible |
-| Logged in, no relation to the owner | Download (R20) | Request access | Not visible |
+| Not logged in | Asked to log in | Asked to log in | Not visible |
+| Logged in, with no relation to the owner | Download | [Request access](request-access.md) | Not visible |
 | Holder of an active grant | Download | Download until the grant ends | Not visible |
 | Holder of an expired or revoked grant | Download | Request again | Not visible |
 | Viewer, Data Manager or Administrator of the owning organization | Download | Download | Download |
 | Sysadmin | Download | Download | Download |
 
-The same rule applies on every route to the data: the file download link,
-external links, the table preview, the DataStore API (`datastore_search`
-and `/datastore/dump/<id>`), validation reports (which contain cell values)
-and the DCAT feed. Where you may not download, the portal shows the gated
-`/download` link instead of the file's real address, so the address cannot
-be copied from the page or from the API.
+The same rules apply to every way of reaching the data:
 
-## From the dataset page
+- the download link of a file, and links to files on other sites
+- the table preview
+- the DataStore API
+- validation reports, because they contain cell values
+- the DCAT catalog feed
 
-Open a file (a *resource*) and select **Download**. Tabular files you may
-download also get a **preview** table. Nobody else sees the preview.
+If you may not download a file, pages and API results show the portal's
+own download link in place of the file's address. That link checks your
+access every time, so the real address cannot be copied.
 
-![A META-ONLY dataset seen by a logged-in user without a grant: the files are listed, the download is replaced by the request button](../assets/screenshots/dataset-meta-only.png){ .screenshot }
+## Downloading from the dataset page
 
-## With the API
+On the dataset page, select a file in the list of files, and then select
+**Download**. If you can download a tabular file, its page also shows a
+preview table. People who cannot download the file do not see the preview.
 
-Send your API token (see [Getting started](getting-started.md#api-tokens)):
+![A META-ONLY dataset seen by a logged-in user without a grant: the access notice and request button (1), and the list of files (2)](../assets/screenshots/dataset-meta-only.png){ .screenshot }
+
+## Downloading with the API
+
+Send your [API token](getting-started.md#creating-an-api-token) with each
+request:
 
 ```sh
-# Metadata, including the resource URLs you may use
+# The dataset's description, with the addresses of the files you may download
 curl -H "Authorization: $CKAN_TOKEN" \
   "https://<portal>/api/3/action/package_show?id=<dataset-name>"
 
-# Rows of a tabular file that was loaded into the DataStore
+# The first 100 rows of a tabular file
 curl -H "Authorization: $CKAN_TOKEN" \
-  "https://<portal>/api/3/action/datastore_search?resource_id=<id>&limit=100"
+  "https://<portal>/api/3/action/datastore_search?resource_id=<file-id>&limit=100"
 ```
 
-Free SQL against the DataStore (`datastore_search_sql`) is switched off,
-because it could join across tables and get around the tier rules.
+The `id` of each file is in the result of `package_show`. Rows are
+available for the tabular files that the portal has loaded into its
+DataStore. SQL queries with `datastore_search_sql` are switched off,
+because a query could join tables and get around the tier rules.
 
-## Large and linked files
+## Files stored elsewhere
 
-- Uploaded files can be up to 1 GB each (`ckan.max_resource_size`).
-- Camera-trap **media** (photos and videos) are not hosted. A Camtrap DP
-  `media` table links to wherever the uploader keeps them.
-- Files of META-ONLY and PRIVATE datasets must be uploaded: an external link
-  could not be gated. PUBLIC datasets may link to external files. Following
-  such a link is counted as a download and redirects you to the source.
+Not every file is stored on the portal:
 
-## What the owners see
+- The portal does not store camera-trap photos and videos. The `media`
+  table of a Camtrap DP dataset links to wherever the uploader keeps them.
+- A PUBLIC dataset may link to a file on another site. Following the link
+  counts as a download and takes you to the source.
+- A META-ONLY or PRIVATE dataset cannot link to files on other sites,
+  because the portal could not control access to them.
 
-Owners see download counts per month, by tier and by channel, and the
-number of distinct people who downloaded. They do not see a list of
-names. The counts are part of the organization dashboard (R23).
+## Download statistics
+
+The portal records every download. The owning organization's dashboard
+shows the downloads per month, by tier and by channel, and the number of
+distinct people who downloaded. It does not list who downloaded.

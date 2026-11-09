@@ -1,64 +1,74 @@
 # Dashboards and maps
 
-The portal summarises where data exists and what it holds without exposing
-anyone's rows (R15, R24, R25).
+The portal summarises where wildlife data exists and what it holds,
+without showing anyone's rows. This page describes the statistics pages
+and maps, who can see them, and when their numbers change.
 
 | Page | Address | Who can see it |
 |---|---|---|
 | Home-page statistics | `/` | Everyone |
 | Portal statistics | `/insights` | Everyone |
-| US data coverage map | `/insights/coverage` | Everyone |
+| US data coverage | `/insights/coverage` | Everyone |
 | Explore by state and species | `/insights/explore` | Logged-in users |
-| Apps and insights gallery | `/apps` (also `/insights/apps`) | Everyone; each app has its own audience |
-| Organization dashboard | `/organization/<name>/dashboard` | Members of that organization, see [Organization dashboard](../admin/org-dashboard.md) |
+| Apps and tools | `/apps` | Everyone, but each app sets who can open it |
+| Organization dashboard | `/organization/<name>/dashboard` | Members of the organization, as described in [Organization dashboard](../admin/org-dashboard.md) |
 
-## Portal statistics (R24)
+All of these pages except the organization dashboard are in the
+**Explore** menu.
 
-`/insights` and the home page show the number of datasets by access tier,
-package type and validation state; organizations, projects and papers;
-states covered; species detected, camera-trap days and GPS fixes.
+## Portal statistics
 
-Counts of **datasets** include PUBLIC and META-ONLY records, because their
-metadata is public anyway. **Measures** taken from the data itself (species,
-camera-trap days, GPS fixes) come from PUBLIC data only.
+The **Portal statistics** page and the home page count datasets by access
+tier, package type and validation status. They also count organizations,
+research projects, papers, states covered, species detected, camera-trap
+days and GPS fixes.
 
-## US data coverage map (R15)
+Dataset counts include PUBLIC and META-ONLY datasets, because their
+descriptions are public. Measures taken from the data itself, such as
+species, camera-trap days and GPS fixes, come from PUBLIC data only.
 
-`/insights/coverage` shades each state by the number of datasets, projects,
-facilities or deployments, filtered by package type and technology. A
-**50 km hexagon** layer shows where data exists, as presence only, never
-counts. It uses the same generalised locations as search, so no exact site
-appears.
+## US data coverage
 
-![The US coverage map, shaded by datasets per state, with the 50 km hexagon layer](../assets/screenshots/coverage.png){ .screenshot }
+The **US data coverage** map shades each state by the measure you choose
+in **Show**: datasets, research projects, organizations, facilities,
+camera deployments, camera-trap days or species detected. You can filter
+it by **Package type**, **Technology** and **Year**. The measures count
+the same data as the portal statistics.
 
-The same data is available to scripts from the API action
-`rewi_stats_coverage`.
+**Show 50 km hexagons with data** marks where data exists, as presence
+only, never counts. The map uses the same generalised locations as search,
+so it never shows an exact site. Scripts can read the same data through
+the API action `rewi_stats_coverage`.
 
-## Explore by state and species (R25)
+![The US data coverage map, shaded by datasets per state, with the 50 km hexagon layer](../assets/screenshots/coverage.png){ .screenshot }
 
-Logged-in users see two tables on `/insights/explore`: studies, owners,
-survey effort and package types per state, and species detections per
-state or Bird Conservation Region. These use PUBLIC data plus data whose
-owners allow [aggregate use](tiers.md#aggregate-use).
+## Explore by state and species
+
+The **Explore by state and species** page is for logged-in users. A map
+and a table show the studies, owners, datasets, deployments and
+camera-trap days of each state. The **Species by region** table shows
+species detections per state or per Bird Conservation Region. These
+numbers come from PUBLIC data and from data whose owners allow
+[aggregate use](tiers.md#aggregate-use).
 
 ### The 5 studies from 3 owners rule
 
-To protect contributors, a number is shown only when it comes from **at
-least 5 studies owned by at least 3 organizations**. A study is a research
-project, or a dataset that has no project. States and cells below the
-threshold are drawn **hatched** and labelled *Fewer than 5 studies from 3
-owners*.
+To protect contributors, a number is shown only when it comes from at
+least 5 studies owned by at least 3 organizations. A *study* is a research
+project, or a dataset that belongs to no project. States below the
+threshold are hatched on the map and marked **Fewer than 5 studies from 3
+owners**.
 
-National and regional totals add up only the cells that are shown. The
-portal never puts a total next to a hidden cell, because the hidden number
-could then be worked out by subtraction.
+Totals add up only the numbers that are shown. The portal never shows a
+total beside a hidden number, because the hidden number could then be
+worked out by subtraction.
 
-![The logged-in explore page, with released states and hatched suppressed states](../assets/screenshots/explore.png){ .screenshot }
+![The Explore by state and species page, with the map (1) and the states table (2); hatched states are below the threshold](../assets/screenshots/explore.png){ .screenshot }
 
-## When the numbers change
+## Updates
 
-The dashboards read summary tables that are rebuilt after every Warehouse
-load and every night at 03:00 UTC. Results are cached for 10 minutes. A
-brand-new portal shows *These dashboards are being prepared and will appear
-after the next nightly update* until the first build has run.
+The dashboards read summary tables that the portal rebuilds after every
+Warehouse load and every night at 03:00 UTC. A page can show results up
+to 10 minutes older than the tables. The statistics and coverage pages
+give the time of their data after **Data as of**. On a new portal, the
+pages say that they are being prepared until the first nightly update.

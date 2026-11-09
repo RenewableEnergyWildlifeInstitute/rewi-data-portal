@@ -1,22 +1,32 @@
 # Verification log
 
-The architecture marks some assumptions *(verify)*: things that had to be
-confirmed in a test container before anyone relied on them
-(architecture.md 15, risk 11). This page records each check: what was
-checked, its outcome and its source. It is also where later checks are
-recorded, such as upgrade spikes, restore drills and assumptions that an
-incident disproved.
+The architecture marks some assumptions for verification: things that had
+to be confirmed in a test container before anyone relied on them. Risk 11 in
+the architecture's
+[risks and open questions](../architecture.md#15-risks-and-open-questions)
+covers them. This page records each check: what was checked, its outcome
+and its source. It also records later checks, such as upgrade spikes,
+restore drills and assumptions that an incident disproved.
 
-**How to add an entry:** append a row by pull request. Give the date, the
-component (the build-plan id, or `ops` for operations), what was checked
-and how, and the outcome. Do not edit old rows. If something changes, add
-a new row that supersedes the old one, and say so in it.
+## Statuses
 
-Status: **verified** (confirmed as designed), **verified, differs** (it
-works, but not as first assumed; the notes say how), **open** (not yet
-checked), **failed** (the fallback applies).
+Each check has one of these statuses:
 
-## Architecture *(verify)* items
+| Status | Meaning |
+|---|---|
+| verified | Confirmed as designed |
+| verified, differs | It works, but not as first assumed. The notes say how. |
+| open | Not yet checked |
+| failed | The fallback applies |
+
+## Adding an entry
+
+Append a row by pull request. Give the date, the component, what was
+checked and how, and the outcome. The component is the build-plan id, or
+`ops` for operations. Do not edit old rows. If something changes, add a
+new row that supersedes the old one, and say so in it.
+
+## Architecture assumptions
 
 | Item | Status | Date | Component | Result and source |
 |---|---|---|---|---|
@@ -30,7 +40,7 @@ checked), **failed** (the fallback applies).
 | ckanext-dcat 2.4.4 catalog paging URIs | verified, differs | 2026-10 | dcat | ckanext-dcat 2.4.4 puts q/fq into catalog paging URIs unencoded; rewi_dcat wraps ckanext.dcat.logic._pagination_info (dcat/paging.py) - re-check on every ckanext-dcat bump. |
 | `IXloader.can_upload` exists in xloader 2.6.0 | verified | 2026-10-14 | packages | Confirmed in the architecture review (architecture.md 4.6). It is the R10 guard that keeps unvalidated files out of the DataStore. |
 | `IMiddleware.make_middleware` runs after `register_package_blueprints` | verified | 2026-10-14 | access | Confirmed in the architecture review (architecture.md 6.4, E2). The download middleware can therefore wrap the `project` and `paper` resource-download endpoints too. |
-| CKAN 2.12 scheduler and `--no-scheduler` | open | | infra | Taken from the 2.12 changelog. Check on the 2.12 branch ([upgrade checklist](upgrades.md#the-ckan-212-checklist-deferred), step 5). |
+| CKAN 2.12 scheduler and `--no-scheduler` | open | | infra | Taken from the 2.12 changelog. Check on the 2.12 branch ([upgrade checklist](upgrades.md#upgrading-to-ckan-212), step 5). |
 | CKAN 2.12 file storages with S3 presigned URLs | open | | infra | Optional for 2.12. Downloads must still pass the E2 middleware. |
 | CKAN's own test suite on PostgreSQL 17 | open | | infra | Not yet run. Until it passes, `postgis/postgis:16-3.5` stays the documented fallback (architecture.md 1.2). |
 

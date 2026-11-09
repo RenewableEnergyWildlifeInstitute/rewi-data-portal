@@ -1,13 +1,52 @@
 # Harvesting
 
-The portal harvests metadata from other catalogs using DCAT (R14), with
-ckanext-harvest 1.6.3 and ckanext-dcat 2.4.4.
+The portal harvests metadata from other catalogs with DCAT, using
+ckanext-harvest 1.6.3 and ckanext-dcat 2.4.4. This page describes how
+harvesting runs, what harvested records look like, and how to add, run and
+remove a harvest source.
+
+## How harvesting works
+
+Every 15 minutes, `ckan-cron` runs `ckan harvester run`, which starts the
+harvest jobs that are due. The `harvest-gather` and `harvest-fetch`
+consumers do the work through queues in Redis db 1. The harvester then
+sets the portal's fields on each record, as the next section describes.
 
 ```mermaid
 --8<-- "docs/diagrams/harvest-flow.mmd"
 ```
 
+Every source has its own organization, named `Harvested – <title>`. Its
+records are therefore easy to find, and to remove together.
+
+Harvested resources are links only. The portal never downloads, validates
+or loads them into the Warehouse.
+
+## Harvested records
+
+`rewi_dcat`'s harvester sets these values on every harvested record:
+
+| Field | Value |
+|---|---|
+| `rewi_access_tier` | `public`. The portal republishes only the metadata, never the source's data. |
+| `rewi_package_type` | `unvalidated`, so the record shows the unvalidated-data warning, with **Harvested from** and the source. Harvested records do not need the unvalidated acknowledgement. |
+| `rewi_harvest_source` | The harvest source |
+| `rewi_states` | The states from `dct:spatial` |
+| `rewi_taxa` | Species names from the keywords |
+| Licence | The source's licence. The CC BY rule applies only to data uploaded to the portal. A record whose source gives no licence gets `rewi.dcat.harvest.default_license`, which is `notspecified`. |
+| Locations | Exact, because they are already public at the source. `rewi.dcat.harvest.location_precision` is `exact`. |
+| Other required fields | Defaults. A harvested record needs no research project. |
+
+The portal stores the identifiers of harvested records, such as the DOI,
+`dct:identifier` and the harvest GUID, in `lineage.external_identifier`.
+The `rewi_crosswalk_show` action lists the harvested records that match a
+local dataset or paper. The [DCAT crosswalk](../developer/dcat-crosswalk.md)
+maps the fields between REWI, DCAT-US 3, DCAT-AP 3 and schema.org.
+
 ## Adding a source
+
+To add a harvest source, run `rewi-dcat add-source` with the catalog's URL
+and a title:
 
 ```sh
 deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini \
@@ -15,66 +54,46 @@ deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini \
   --type dcat_json --frequency WEEKLY
 ```
 
+The command creates the harvest source and its organization. A sysadmin
+can also manage sources in the web interface at `/harvest`.
+
 | Option | Values |
 |---|---|
-| `--type` | `dcat_rdf` (DCAT-AP or DCAT-US 3 in RDF; the default) or `dcat_json` (DCAT-US 1.1 `data.json`) |
-| `--frequency` | `MANUAL`, `MONTHLY`, `WEEKLY` (default), `BIWEEKLY`, `DAILY`, `ALWAYS` |
-| `--rdf-format` | Force `turtle`, `xml`, `json-ld` and so on, for `dcat_rdf` sources that send a wrong `Content-Type` |
+| `--type` | `dcat_rdf` for DCAT-AP or DCAT-US 3 in RDF, the default. `dcat_json` for a DCAT-US 1.1 `data.json`. |
+| `--frequency` | `MANUAL`, `MONTHLY`, `WEEKLY`, `BIWEEKLY`, `DAILY` or `ALWAYS`. The default is `WEEKLY`. |
+| `--rdf-format` | `turtle`, `xml`, `json-ld` and so on. Use it for a `dcat_rdf` source that sends a wrong `Content-Type`. |
 
-The command creates the harvest source **and** its owning organization,
-"Harvested – *title*". Every source has its own organization, so its
-records are easy to find, and to remove together.
+## Running a harvest now
 
-`ckan-cron` runs `ckan harvester run` every 15 minutes, which starts the jobs
-that are due. To start one now:
+To start a source's harvest job now instead of at its next due time:
 
 ```sh
 deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini harvester job <source-name>
-# or in the foreground, with output, for testing a new source:
+```
+
+To test a new source, run the harvest in the foreground, with its output:
+
+```sh
 deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini harvester run-test <source-name>
 ```
 
-Sources can also be managed in the web interface at `/harvest`, as a
-sysadmin.
+## Removing a source
 
-## What harvested records look like
+To remove a source and all its records:
 
-`rewi_dcat`'s harvester hooks set, on every harvested record:
+1. Clear the source's records:
 
-- `rewi_access_tier = public`. Only metadata is republished, never the
-  source's data;
-- `rewi_package_type = unvalidated`, so the R9 warning appears with
-  "Harvested from *source*". The unvalidated acknowledgement is not
-  required for harvested records;
-- `rewi_harvest_source`;
-- `rewi_states` from `dct:spatial`, and species names from the keywords
-  into `rewi_taxa`;
-- defaults for the other required fields (no research project is needed).
+    ```sh
+    deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini harvester clearsource <source-name>
+    ```
 
-**Licences.** Harvested records keep the **source's licence**. The CC BY
-rule applies only to data uploaded here. A record whose source gives no
-licence gets `rewi.dcat.harvest.default_license` (`notspecified`).
+2. Delete the source and its organization.
 
-**Locations** are kept exact (`rewi.dcat.harvest.location_precision =
-exact`), because they are already public at the source.
+## Limits
 
-Harvested resources are links only. They are never downloaded, validated
-or loaded into the Warehouse (R10). Loading remote data into the validation
-pipeline is planned as phase 2, and not in v1.
+The harvester works within these limits:
 
-## Crosswalk and de-duplication
-
-Identifiers from harvested records (DOI, `dct:identifier`, harvest GUID) are
-stored in `lineage.external_identifier`. The `rewi_crosswalk_show` action
-lists harvested records that match a local dataset or paper. The field
-mapping between REWI, DCAT-US 3, DCAT-AP 3 and schema.org is in the
-[DCAT crosswalk](../developer/dcat-crosswalk.md).
-
-## Limits and safety
-
-- Remote catalogs larger than 50 MB are refused
-  (`ckanext.dcat.max_file_size`).
-- The harvest queues live in Redis **db 1**, so `ckan jobs clear` can never
+- It refuses remote catalogs larger than 50 MB. The setting is
+  `ckanext.dcat.max_file_size`.
+- The harvest queues are in Redis db 1, so `ckan jobs clear` can never
   drop harvest messages.
-- To remove a source and all its records: `ckan harvester clearsource
-  <source-name>`, then delete the source and its organization.

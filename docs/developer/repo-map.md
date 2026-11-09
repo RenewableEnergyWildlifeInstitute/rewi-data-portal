@@ -1,6 +1,7 @@
 # Repository map
 
-`ext/` below abbreviates
+This page shows where everything lives, and which build-plan component
+owns it. `ext/` abbreviates
 `ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/`.
 
 ```text
@@ -47,7 +48,7 @@ rewi-data-portal/
 │           ├── apps/             rewi_apps: /apps gallery, forward_auth endpoint, IRewiInsight
 │           ├── theme/            rewi_theme: templates, tokens, fonts, static pages
 │           ├── seed/             rewi_seed: demo data (dev and staging only)
-│           ├── migration/        CKAN-db alembic: rewi_schemas/, rewi_access/ (`ckan db upgrade -p ...`)
+│           ├── migration/        CKAN-db alembic: rewi_schemas/, rewi_access/
 │           └── tests/<component>/  pytest-ckan tests
 ├── apps/                         R and Shiny (components apps-platform, simapp)
 │   ├── registry.yaml             container-app registry
@@ -62,17 +63,17 @@ rewi-data-portal/
 │   ├── e2e/                      tier matrix and flows against a running stack
 │   └── fixtures/                 synthetic Camtrap DP generator
 └── docs/
-    ├── requirements.md, architecture.md, build-plan.json   (design; not edited here)
+    ├── requirements.md, architecture.md, build-plan.json   design documents, not edited here
     ├── index.md, user/, admin/, maintainer/, developer/      pages
     ├── diagrams/*.mmd            Mermaid sources
     ├── assets/                   rewi.css, screenshots/, erd/
     └── tools/                    hooks.py, screenshots.py, erd.py, requirements*.txt, tests/
 ```
 
-## Who owns what
+## Component ownership
 
-The build plan (`docs/build-plan.json`) splits the code into components.
-Each one owns its paths and its configuration fragment:
+The build plan, `docs/build-plan.json`, splits the code into components.
+Each one owns its paths and its configuration fragment, if it has one.
 
 | Component | Main paths | Fragment |
 |---|---|---|
@@ -85,6 +86,6 @@ Each one owns its paths and its configuration fragment:
 | theme | `ext/theme/` | `60-theme.ini` |
 | insights | `ext/insights/` | `70-insights.ini` |
 | apps-platform | `ext/apps/`, `apps/registry.yaml`, `apps/tools/`, `apps/_template/` | `80-apps.ini` |
-| simapp | `apps/spatcovext/`, `apps/solar-camtrap-sim/`, `apps/jobs/`, `apps/r-geo/` | |
-| testing | `ext/seed/`, `tests/` | |
-| docs | `mkdocs.yml`, `docs/` (except the design files) | |
+| simapp | `apps/spatcovext/`, `apps/solar-camtrap-sim/`, `apps/jobs/`, `apps/r-geo/` | None |
+| testing | `ext/seed/`, `tests/` | None |
+| docs | `mkdocs.yml`, `docs/` except the design documents | None |

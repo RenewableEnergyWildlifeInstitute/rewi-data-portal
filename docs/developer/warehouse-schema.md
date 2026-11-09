@@ -1,64 +1,59 @@
 # Warehouse schema
 
 The REWI Wildlife Evidence Warehouse is the database `rewi_evidence`, with
-one schema per domain (architecture.md 1.3). Why it is one database and not
-several is explained in
-[Evidence Warehouse](../maintainer/warehouse.md#name-and-design-decision-r3-r4).
-The DDL lives in alembic revisions under `ext/warehouse/alembic/versions/`
-and is applied by `ckan rewi-warehouse upgrade` as `wh_owner`.
+one schema per domain. The architecture's
+[cumulative database](../architecture.md#1-the-cumulative-database-r3-r4)
+section explains why it is one database split into schemas, and
+[Evidence Warehouse](../maintainer/warehouse.md#roles) describes its
+roles. The DDL is plain
+SQL in `ext/warehouse/sql/`, applied by the alembic revisions in
+`ext/warehouse/alembic/versions/` when `ckan rewi-warehouse upgrade` runs
+as `wh_owner`.
 
-The diagrams below are drawn from the live database by `docs/tools/erd.py`
-(see [Documentation](docs.md#warehouse-erd)), so they show the migrations as
-they are. Regenerate them after every migration.
+The per-schema diagrams are drawn from the live database by `docs/tools/erd.py`,
+so they show the migrations as they are.
+[Regenerate them](docs.md#regenerating-the-warehouse-erd) after every
+migration.
 
 ## Conventions
 
-- **Lineage columns** on every row-level domain table: `package_id uuid NOT
-  NULL`, `resource_id uuid`, `owner_org_id uuid`, `load_id bigint NOT
-  NULL`, `src_row int`. `load_id` points at `lineage.load_run`. The loader
-  replaces a package's slice of every target table in one transaction, keyed
-  on `package_id`.
-- **Keys:** a surrogate `bigint` primary key plus `UNIQUE (package_id,
-  <source key>)`, because source identifiers such as a Camtrap
-  `deploymentID` are unique only within one package.
-- **`facility_id`** (`core.facility`) is the cross-domain join key. It is set
-  at deployment and tag-deployment level, with `facility_match` (`explicit`,
-  `alias`, `spatial`, `none`) recording how it was found.
-- **Taxa** resolve to `core.taxon` against the GBIF backbone. Unresolved
-  names keep `taxon_id NULL` and their verbatim name.
-- **Geometry**: 4326 for points, 5070 (CONUS Albers) for areas and
-  distances.
-- **Row security:** every domain fact table has `ENABLE` + `FORCE ROW LEVEL
-  SECURITY` with exactly two policies, `loader_all` (`wh_loader`) and
-  `analyst_read` (`wh_analyst`, `SELECT`). Roles are described in
-  [Evidence Warehouse → Roles](../maintainer/warehouse.md#roles).
+| Topic | Convention |
+|---|---|
+| Lineage columns | Every row-level domain table has `package_id uuid NOT NULL`, `resource_id uuid`, `owner_org_id uuid`, `load_id bigint NOT NULL` and `src_row int`. `load_id` points at `lineage.load_run`. The loader replaces a package's slice of every target table in one transaction, keyed on `package_id`. |
+| Keys | A surrogate `bigint` primary key, plus `UNIQUE (package_id, <source key>)`. Source identifiers, such as a Camtrap `deploymentID`, are unique only within one package. |
+| Facilities | `facility_id` (`core.facility`) is the cross-domain join key. It is set on deployments and tag deployments, and `facility_match` records how it was found: `explicit`, `alias`, `spatial` or `none`. |
+| Taxa | Names resolve to `core.taxon` against the GBIF backbone. An unresolved name keeps `taxon_id NULL` and its verbatim name. |
+| Geometry | 4326 for points, and 5070 (CONUS Albers) for areas and distances. |
+| Row security | Every domain fact table has `ENABLE` and `FORCE ROW LEVEL SECURITY`, with exactly two policies: `loader_all` for `wh_loader`, and `analyst_read` for `SELECT` by `wh_analyst` and `wh_owner`. `core.protect_fact_table('<schema>.<table>')` sets them up. |
+| Grants | `wh_loader` has `SELECT`, `INSERT`, `UPDATE` and `DELETE` on every fact table, and `wh_analyst` has `SELECT`. |
 
 ## Schemas
 
 | Schema | Tables | Notes |
 |---|---|---|
-| `catalog` | `package`, `organization`, `project`, `paper` | Metadata mirror of **every** CKAN dataset, including unvalidated and harvested ones; no content (R10). `package.study_id` is the study of the 5/3 rule. |
-| `core` | `facility`, `facility_alias`, `site`, `taxon`, `taxon_match`, `us_state`, `us_county`, `bcr`, `ecoregion_l3`; view `v_facility_public` | Shared dimensions. `v_facility_public` shows non-confidential facilities and `geom_public` only. |
-| `camtrap` | `deployment`, `media`, `observation` | Camtrap DP 1.0.2 columns plus `site_id`, `facility_id`, `facility_match`. Media files are never stored. |
+| `catalog` | `package`, `organization`, `project`, `paper` | Metadata mirror of every CKAN dataset, including unvalidated and harvested ones, with no content (R10). `package.study_id` is the study of the 5/3 rule. |
+| `core` | `facility`, `facility_alias`, `site`, `taxon`, `taxon_match`, `us_state`, `us_county`, `bcr`, `ecoregion_l3`, and the view `v_facility_public` | Shared dimensions. `v_facility_public` shows non-confidential facilities and `geom_public` only. |
+| `camtrap` | `deployment`, `media`, `observation` | Camtrap DP 1.0.2 columns, plus `site_id`, `facility_id` and `facility_match`. Media files are never stored. |
 | `movement` | `animal`, `tag`, `tag_deployment`, `gps_fix` | Movebank attribute names. `gps_fix` is partitioned by year (`gps_fix_2023`, ...) with a BRIN index. |
-| `facility` | `characteristics` (dated versions), `infrastructure_unit` | The simulator's "Y" vocabulary |
-| `operations` | `schedule` | Curtailment, mowing, grazing, ... with optional `rrule` |
-| `effort` | `survey_effort`; views `v_camtrap_effort`, `v_all_effort` | Camera-trap effort is derived from deployments |
-| `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Link tables synced from CKAN papers |
-| `lineage` | `load_run`, `resource_version`, `unvalidated_blob`, `external_identifier`, `unresolved_facility` | Loads, archived inputs (sha256), unvalidated file hashes, crosswalk identifiers, the facility review queue |
-| `staging` | `r<load_id>_<role>` | Per-load scratch, dropped after each load |
-| `covariates` | `definition`, `site_covariate`, `cache_index` | Written by `r-batch` |
-| `mart` | materialized views and `SECURITY DEFINER` functions; `build_info` | The only schema the web and the apps read. See [Insights marts](../maintainer/insights.md). |
-| `sim` | `model_run`, `model_species`, `prediction_cache` | Simulator models |
+| `facility` | `characteristics`, in dated versions, and `infrastructure_unit` | The simulator's "Y" vocabulary. |
+| `operations` | `schedule` | Curtailment, mowing, grazing and other operations, with an optional `rrule`. |
+| `effort` | `survey_effort`, and the views `v_camtrap_effort` and `v_all_effort` | Camera-trap effort is derived from deployments. |
+| `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Link tables, synced from CKAN papers. |
+| `lineage` | `load_run`, `resource_version`, `unvalidated_blob`, `external_identifier`, `unresolved_facility` | Loads, archived inputs with sha256, unvalidated file hashes, crosswalk identifiers, the facility review queue. |
+| `staging` | `r<load_id>_<role>` | Scratch tables for one load, dropped after it. |
+| `covariates` | `definition`, `site_covariate`, `cache_index` | Written by `r-batch`. |
+| `mart` | Materialized views, `SECURITY DEFINER` functions, `build_info` | The aggregates the portal's pages and the apps read. See [Insights marts](../maintainer/insights.md). |
+| `sim` | `model_run`, `model_species`, `prediction_cache` | The simulator's models. |
 
-`lineage.load_run` has `CHECK (package_type <> 'unvalidated')`, the third
-of the three guards that keep unvalidated data out of tables (R10).
+`lineage.load_run` has `CHECK (package_type <> 'unvalidated')`. It is the
+third of three guards that keep unvalidated data out of tables (R10),
+after `IXloader.can_upload` and `IDataValidation.can_validate`.
 
-## The canonical R3 query
+## The facility dossier query
 
-`core.facility_dossier(facility_id uuid)` returns one count per domain for a
-facility. Each count is an independent sub-select, so there is no join
-fan-out:
+`core.facility_dossier(facility_id uuid)` answers R3: it returns one count
+per domain for a facility. Each count is an independent sub-select, so
+there is no join fan-out:
 
 ```sql
 SELECT 'camtrap_observations', count(*) FROM camtrap.observation o
@@ -73,13 +68,14 @@ UNION ALL SELECT 'papers', count(*) FROM literature.paper_facility WHERE facilit
 UNION ALL SELECT 'unvalidated_blobs', count(*) FROM lineage.unvalidated_blob WHERE :f = ANY(facility_ids);
 ```
 
-`core.facility_dossier_detail(facility_id, domain)` returns the rows.
+`core.facility_dossier_detail(facility_id, domain)` returns the rows
+themselves.
 
 ## How the schemas connect
 
 Cross-schema links are by key, mostly `facility_id`, `site_id`,
-`taxon_id` and `package_id`. They are not drawn in the per-schema
-diagrams below:
+`taxon_id` and `package_id`. The per-schema diagrams below do not draw
+them, so the main ones are shown here:
 
 ```mermaid
 erDiagram
@@ -99,10 +95,10 @@ erDiagram
   CATALOG_PAPER ||--o{ LITERATURE_PAPER_FACILITY : "paper_id"
 ```
 
-## Diagrams per schema
+## Schema diagrams
 
-Generated by eralchemy2. Scroll inside a diagram when it is wider than the
-page.
+eralchemy2 draws one diagram per schema, except `staging` and `mart`.
+Scroll inside a diagram when it is wider than the page.
 
 === "core"
 

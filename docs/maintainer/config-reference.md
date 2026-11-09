@@ -1,66 +1,82 @@
 # Configuration reference
 
-This page lists every `rewi.*` and `ckan.auth.*` setting. See
-[Installation](install.md#how-configuration-works) for how the fragments are
-merged into `ckan.ini`, and why settings must never be passed as
-environment variables.
+This page lists every `rewi.*` and `ckan.auth.*` setting, and the CKAN core
+settings that the portal depends on.
+[Configuration files](install.md#configuration-files) explains how the
+fragments are merged into `ckan.ini`, and why a setting must never be
+passed as an environment variable.
+[Changing a setting](install.md#changing-a-setting) gives the procedure.
 
-- **Where to change a setting:** in its fragment under
-  `ckan/config/ckan.ini.d/` (or, for dev and staging only, in
-  `deploy/config/<env>/90-*.ini`). Then rebuild and restart.
-- **Defaults:** every `rewi.*` key is declared by its plugin
-  (`IConfigDeclaration`). A key missing from `ckan.ini` takes the declared
-  default, and `ckan config declaration rewi_access` (or another plugin
-  name) prints the declarations. A value written `${CKAN_...}` below is a
-  `%(CKAN_...)s` placeholder, filled from `deploy/.env` at run time.
-- **Values you will most likely change:** `rewi.access.public_license_id`,
-  `rewi.access.max_grant_days`, `rewi.insights.min_studies` /
-  `min_owners`, `rewi.warehouse.bcr_url` / `bcr_sha256`,
-  `rewi.crossref.mailto`, `rewi.theme.typekit_enabled`.
+## Defaults and placeholders
 
-!!! warning "Settings that must change together"
-    - `rewi.insights.min_studies` / `rewi.insights.min_owners` and the
-      r-batch environment variables `REWI_MIN_STUDIES` / `REWI_MIN_OWNERS`
-      (default 5 and 3). Otherwise the simulator releases species that the
-      dashboards would hide, or the other way round.
-    - `rewi.access.public_license_id` and the seed's `PUBLIC_LICENSE`
-      (`ckanext/rewi_schemas/seed/plan.py`), in dev and staging.
-    - `scheming.dataset_schemas` in `10-packages.ini` and `30-research.ini`:
-      the later one wins.
+Each setting is in its fragment under `ckan/config/ckan.ini.d/`. In dev
+and staging only, `deploy/config/<env>/90-*.ini` can override it.
+
+Every `rewi.*` key is declared by its plugin through `IConfigDeclaration`.
+A key that is missing from `ckan.ini` takes its declared default. To print
+a plugin's declarations, run `ckan config declaration <plugin>` in the
+`ckan` container, for example `ckan config declaration rewi_access`.
+
+A value written as `${CKAN_...}` in the tables below is a `%(CKAN_...)s`
+placeholder. CKAN fills it from `deploy/.env` at run time.
+
+## Settings most likely to change
+
+These are the settings a deployment is most likely to change:
+
+- `rewi.access.public_license_id`
+- `rewi.access.max_grant_days`
+- `rewi.insights.min_studies` and `rewi.insights.min_owners`
+- `rewi.warehouse.bcr_url` and `rewi.warehouse.bcr_sha256`
+- `rewi.crossref.mailto`
+- `rewi.theme.typekit_enabled`
+
+## Settings that must change together
+
+Some settings must match a value elsewhere. Change both in the same pull
+request:
+
+| Setting | Must match | If they differ |
+|---|---|---|
+| `rewi.insights.min_studies` and `rewi.insights.min_owners`, 5 and 3 by default | `REWI_MIN_STUDIES` and `REWI_MIN_OWNERS` in the `r-batch` service of `deploy/compose.yaml` | The simulator releases species that the dashboards hide, or the other way round. See [Changing the 5/3 rule](insights.md#changing-the-53-rule). |
+| `rewi.access.public_license_id` | `PUBLIC_LICENSE` in `ckanext/rewi_schemas/seed/plan.py`, which dev and staging use | `make seed` fails, because the portal refuses the licence of the demo PUBLIC datasets |
+| `scheming.dataset_schemas` in `10-packages.ini` | `scheming.dataset_schemas` in `30-research.ini` | The later fragment wins, so a schema added only to `10-packages.ini` has no effect |
 
 ## Settings as deployed
 
-These tables are generated from the fragments each time the site is built,
-so they always show the values actually in the repository.
+The docs build generates these tables from the fragments, so they always
+show the values in the repository.
 
 <!-- rewi:config-from-fragments -->
 
 ## Declared settings not set in any fragment
 
-These keep their declared defaults unless you add them to a fragment.
+These settings keep their declared defaults unless you add them to a
+fragment:
 
 | Key | Default | Notes |
 |---|---|---|
-| `rewi.warehouse.archive_path` | *(empty)* = `<ckan.storage_path>/evidence_archive` | Root of the Warehouse input archive |
-| `rewi.warehouse.boundaries_path` | *(empty)* = `<ckan.storage_path>/evidence_boundaries` | Where `load-boundaries` caches downloaded boundary files |
-| `rewi.warehouse.download_max_bytes` | `1073741824` | Largest input a load archives (linked resources are downloaded) |
-| `rewi.seed.password_env` | `REWI_SEED_PASSWORD` | Environment variable holding the demo users' password; `<NAME>_<USER>` overrides it per user |
+| `rewi.warehouse.archive_path` | Empty, meaning `<ckan.storage_path>/evidence_archive` | The root of the Warehouse input archive |
+| `rewi.warehouse.boundaries_path` | Empty, meaning `<ckan.storage_path>/evidence_boundaries` | Where `load-boundaries` caches the boundary files it downloads |
+| `rewi.warehouse.download_max_bytes` | `1073741824` | The largest input a load archives. Linked resources are downloaded. |
+| `rewi.seed.password_env` | `REWI_SEED_PASSWORD` | The environment variable that holds the demo users' password. `REWI_SEED_PASSWORD_<USER>` overrides it for one user. |
 
-`rewi.seed.enabled` (default `false`) is set to `true` only by the dev and
-staging overlays. It is listed with them above. Never set it in production.
+The dev and staging overlays set `rewi.seed.enabled` to `true`, and the
+tables above list it with them. Its default is `false`. Never set it in
+production.
 
 ## CKAN core settings the portal depends on
 
-These are not `rewi.*` or `ckan.auth.*`, but changing them breaks a
-guarantee:
+These settings are not `rewi.*` or `ckan.auth.*` settings, but changing
+one breaks a guarantee:
 
 | Key | Value | Breaks if changed |
 |---|---|---|
-| `ckan.plugins` | see `00-base.ini` | Plugin order: `rewi_theme` first, `rewi_schemas` before `validation` |
-| `ckanext.validation.run_on_create_async` / `run_on_update_async` | `true` | Sync and async validation selection (there are no `run_on_*_sync` keys) |
+| `ckan.plugins` | See `00-base.ini` | The plugin order: `rewi_theme` first, and `rewi_schemas` before `validation` |
+| `ckanext.validation.run_on_create_async`, `run_on_update_async` | `true` | The choice between synchronous and asynchronous validation. There are no `run_on_*_sync` keys. |
 | `ckan.datastore.sqlsearch.enabled` | `false` | E6: free SQL would bypass the tier checks |
-| `ckan.csrf_protection.ignore_extensions` | `false` | E12: CSRF on REWI forms |
+| `ckan.csrf_protection.ignore_extensions` | `false` | E12: CSRF protection on REWI forms |
 | `ckan.views.default_views` | `datatables_view` | E8: previews are gated per file |
 | `licenses_group_url` | `file:///srv/app/config/licenses.json` | The `rewi-restricted-grant` licence |
 | `ckanext.dcat.rdf.profiles` | `dcat_us_3 rewi_dcat` | E15: restricted DCAT distributions |
-| `ckan.max_resource_size` | `1024` | Upload limit in MB; Caddy allows 1100 MB request bodies |
+| `ckan.max_resource_size` | `1024` | The upload limit in MB. Caddy allows request bodies up to 1100 MB. |

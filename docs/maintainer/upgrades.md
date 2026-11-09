@@ -1,99 +1,108 @@
 # Upgrades
 
-## How versions are pinned
+This page describes how the portal's versions are pinned, how to apply the
+monthly updates, and how to roll an upgrade back. It ends with the
+checklist for the deferred move to CKAN 2.12.
 
-| What | Pinned in | Bumped by |
+## Pinned versions
+
+Every version the portal depends on is pinned, and changes only through a
+pull request:
+
+| What | Pinned in | How it is bumped |
 |---|---|---|
-| Docker images (`caddy`, `postgis`, `ckan-solr`, `redis`, `ckan-base`, `rocker/r-ver`, `postgres`) | `deploy/compose.yaml`, Dockerfiles; digests by Renovate | Renovate pull requests |
-| CKAN extensions (scheming, validation fork, dcat, harvest, xloader, spatial, pages) | `ckan/requirements-ext.txt` (versions or git SHAs) | Renovate pull requests |
-| supercronic, restic | `ckan/Dockerfile`, `deploy/backup/Dockerfile` (sha256) | By hand |
-| R packages | `renv.lock` per image | `renv::snapshot()` |
-| Docs toolchain | `docs/tools/requirements.txt` | Renovate pull requests |
+| Docker images: `caddy`, `postgis`, `ckan-solr`, `redis`, `ckan-base`, `rocker/r-ver` and `postgres` | `deploy/compose.yaml` and the Dockerfiles, with digests | Renovate pull request |
+| CKAN extensions: scheming, the validation fork, dcat, harvest, xloader, spatial and pages | `ckan/requirements-ext.txt`, as versions or git SHAs | Renovate pull request |
+| supercronic and restic | `ckan/Dockerfile` and `deploy/backup/Dockerfile`, by sha256 | By hand |
+| R packages | The `renv.lock` of each image | `renv::snapshot()` |
+| Docs toolchain | `docs/tools/requirements.txt` | Renovate pull request |
 
-Every Renovate pull request runs the full CI: Python tests, R tests, the
+Every Renovate pull request runs the full CI: the Python and R tests, the
 docs build and the image builds. The nightly end-to-end suite runs too.
 
-## Monthly: CKAN 2.11.x patches and image updates
+## Applying the monthly updates
+
+Once a month, apply the CKAN 2.11.x patch releases and the image updates:
 
 1. Merge the Renovate pull requests that passed CI.
-2. **Staging first:**
+2. Deploy them with steps 1 to 8 of [Deploying apps](apps.md#deploying):
+   staging first, then production in a quiet hour.
 
-    ```sh
-    git pull
-    make upgrade REWI_ENV=staging
-    make seed REWI_ENV=staging      # if staging was reset
-    make e2e
-    ```
+A monthly update is a deploy like any other. You note the running release,
+pull, run `make upgrade` and pin the image tag. On production, you pull the
+commit that passed on staging. The steps after `make upgrade` matter here
+too:
 
-3. **Production**, in a quiet hour:
+- A pull can change the proxy's files, which `make upgrade` does not
+  load. Steps 5 and 6 check and load them.
+- `make upgrade` does not rebuild the docs. Step 7 does.
+- On staging, step 8 runs `make seed` if staging was reset, and
+  `make e2e`.
 
-    ```sh
-    git pull
-    make upgrade
-    ```
+`make upgrade` does the following:
 
-`make upgrade`:
+1. It takes a backup. `SKIP_BACKUP=1` skips it.
+2. It rebuilds every image against fresh base images.
+3. It restarts the stack. The `ckan` service runs the migrations, as on
+   [every start](install.md#starting-the-portal), and rebuilds stale
+   marts.
+4. It applies the DataStore permissions again and runs the smoke checks.
 
-1. takes a backup (skip with `SKIP_BACKUP=1`);
-2. rebuilds every image against fresh base images;
-3. restarts the stack. The `ckan` service runs `ckan db upgrade`, `ckan db
-   upgrade -p rewi_schemas`, `ckan db upgrade -p rewi_access` and `ckan
-   rewi-warehouse upgrade`, then rebuilds stale marts;
-4. re-applies the DataStore permissions and runs the smoke checks.
+## Rolling back an upgrade
 
-### Rolling back
+Images are tagged with the commit they were built from. To go back to the
+previous release, check out its commit and start its images with
+`--no-build`. [Rolling back](apps.md#rolling-back) in Deploying apps gives
+the commands for the whole release. It also covers a migration that the
+old code cannot read, which needs the backup that `make upgrade` took.
 
-Images are tagged with the commit they were built from. If the old images
-are still on the host:
+!!! warning
+    `REWI_IMAGE_TAG=<previous sha> make up` is not a rollback. `make up`
+    runs `compose up --build`, which rebuilds every image from the files
+    checked out now and stores the result under the old tag.
 
-```sh
-REWI_IMAGE_TAG=<previous sha> make up
-```
+## Extension pins
 
-If a migration ran that the old code cannot read, restore the backup that
-`make upgrade` took: `make restore RUN=<run before the upgrade>`.
+Re-check these pins on every bump of the extension:
 
-### Extension pins to re-check on every bump
+| Extension | Pin and what to check |
+|---|---|
+| ckanext-validation | The qld-gov-au fork, pinned by SHA `ea14c1cbab50`. It reads only `run_on_create_async` and `run_on_update_async`. Do not add `run_on_*_sync` keys. |
+| ckanext-dcat | Version 2.4.4 puts `q` and `fq` into catalog paging URIs unencoded, so `rewi_dcat` wraps `ckanext.dcat.logic._pagination_info` in `dcat/paging.py`. Re-check the wrapper, and run `ckan rewi-dcat crosswalk-doc docs/developer/dcat-crosswalk.md` again. |
+| ckanext-xloader | The guard that keeps unvalidated data out of the DataStore relies on `IXloader.can_upload`. |
 
-- **ckanext-validation** is the qld-gov-au fork, pinned by SHA
-  (`ea14c1cbab50`). It reads only `run_on_create_async` and
-  `run_on_update_async`. Do not add `run_on_*_sync` keys.
-- **ckanext-dcat**: `rewi_dcat` wraps `ckanext.dcat.logic._pagination_info`
-  (in `dcat/paging.py`) because 2.4.4 puts `q` and `fq` into catalog paging
-  URIs unencoded. Re-check the wrapper on every ckanext-dcat bump, and
-  re-run `ckan rewi-dcat crosswalk-doc docs/developer/dcat-crosswalk.md`.
-- **xloader**: the unvalidated-data guard relies on
-  `IXloader.can_upload`.
+## Upgrading to CKAN 2.12
 
-## The CKAN 2.12 checklist (deferred)
+The move to CKAN 2.12 is deferred. Start it only when both of these are
+true:
 
-Move to 2.12 only when **both** are true:
+- [ ] Upstream ckanext-validation has merged PR #121, or the qld fork
+      supports 2.12.
+- [ ] The stack passes on Python 3.14, with frictionless 5.19 or later.
+      Check `tableschema` too.
 
-- [ ] upstream ckanext-validation has merged PR #121 (or the qld fork
-      supports 2.12), and
-- [ ] the stack passes on Python 3.14: frictionless ≥ 5.19, and check
-      `tableschema`.
-
-Then, on a branch, with CI's 2.12 matrix job green:
+Then work on a branch, with CI's 2.12 matrix job green:
 
 1. [ ] Bump `ckan/ckan-base` to 2.12 and rebuild.
-2. [ ] Run `ckan db upgrade`, then `ckan datastore set-permissions`
-       (`deploy/bin/datastore-permissions.sh` applies it as superuser).
-3. [ ] CSRF: 2.12 removes `ckan.csrf_protection.ignore_extensions`. Delete
-       the key from `20-access.ini`. Every REWI form already posts
-       `h.csrf_input()`.
-4. [ ] Search templates: move the theme's search overrides into
+2. [ ] Run `ckan db upgrade`, then `ckan datastore set-permissions`.
+       `deploy/bin/datastore-permissions.sh` applies the permissions as
+       the superuser.
+3. [ ] Delete `ckan.csrf_protection.ignore_extensions` from
+       `20-access.ini`, because 2.12 removes it. Every REWI form already
+       posts `h.csrf_input()`.
+4. [ ] Move the theme's search overrides into
        `package/snippets/search_results.html`.
-5. [ ] Workers: pass `--no-scheduler` to every worker except one, and
-       consider moving the `ckan-cron` jobs to the 2.12 scheduler
-       *(verify)*.
-6. [ ] Activity purge: add a `@toolkit.chained_auth_function` on
-       `activity_delete` in `ext/access/auth.py` that denies unless
+5. [ ] Pass `--no-scheduler` to every worker except one, and consider
+       moving the `ckan-cron` jobs to the 2.12 scheduler. This is not yet
+       verified.
+6. [ ] Add a `@toolkit.chained_auth_function` on `activity_delete` in
+       `ext/access/auth.py`. It denies unless
        `rewi.governance.allow_activity_purge` is true and the user is a
        sysadmin. Restrict `ckan clean activities` the same way.
-7. [ ] Optional: 2.12 file storages with S3 presigned URLs *(verify)*.
-       Downloads must still pass through the E2 middleware.
-8. [ ] Run the end-to-end tier matrix (`make e2e`) on staging before
+7. [ ] Optionally, use the 2.12 file storages with S3 presigned URLs.
+       This is not yet verified. Downloads must still pass through the
+       portal's download access check.
+8. [ ] Run the end-to-end tier matrix, `make e2e`, on staging before the
        release.
 
 Record the outcome in the [verification log](verification-log.md).

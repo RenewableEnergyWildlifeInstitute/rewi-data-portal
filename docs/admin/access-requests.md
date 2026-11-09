@@ -1,57 +1,70 @@
 # Access requests and grants
 
-People outside your organization can ask for the files of your
-**META-ONLY** datasets (R21). Your Data Managers and Administrators decide.
-An approved request becomes a **grant**: time-limited download rights for
-one person, to the whole dataset or to one file.
+People outside your organization can ask for the files of its META-ONLY
+datasets, and its Data Managers and Administrators decide. An approved
+request becomes a *grant*: the right for one person to download one file,
+or the whole dataset, until a date you set. A grant is the only way for a
+non-member to download data that is not PUBLIC. PRIVATE datasets do not
+accept requests.
 
-This is the only way a non-member can download non-PUBLIC data. PRIVATE
-datasets take no requests.
+The requester's side is described in
+[Requesting access](../user/request-access.md). The diagram shows the states
+of a request and of its grant.
 
 ```mermaid
 --8<-- "docs/diagrams/request-state.mmd"
 ```
 
+## Grants
+
+A grant holder can download the granted files from the web pages, through
+the API and from the table preview. The holder does not become a member of
+your organization, cannot see your PRIVATE data and cannot edit anything.
+Each download they make is recorded with its grant.
+
+A grant ends in one of two ways:
+
+- It expires at the end of its last day, UTC, without anyone acting. The
+  holder receives a reminder by email 7 days before.
+- A Data Manager or Administrator revokes it. It ends at once, and the
+  holder receives an email.
+
+A holder who needs access for longer sends a new request.
+
 ## Deciding a request
 
-You get an email for each new request. Open the queue from the dashboard
-(**Open the access requests**) or at `/organization/<name>/access-requests`.
+Data Managers and Administrators receive an email for each new request. A
+request that nobody decides within 30 days expires, and the requester is
+told by email.
 
-Each request shows who is asking, when, the **intended use**, their message
-and how many days they asked for. To decide:
+To decide a request:
 
-1. **Grant**: *This file only* or *The whole dataset*.
-2. **Access until**: a date. The form suggests the requested period, and
-   you cannot go beyond 365 days (`rewi.access.max_grant_days`).
-3. **Note to the requester** (optional). It is sent with the decision.
-4. Select **Approve** or **Deny**.
+1. Select the **Access requests** tab on the organization page, or
+   **Open the access requests** on the organization dashboard.
+2. Read the request: the dataset or file, who is asking and when, how many
+   days they asked for, their **Intended use** and any **Message**.
+3. If the request is for one file, choose under **Grant** between
+   **This file only** and **The whole dataset**.
+4. Under **Access until**, set the last day of access. The form suggests
+   the period asked for. The date can be at most 365 days ahead.
+5. Optionally, write a **Note to the requester**.
+6. Select **Approve** or **Deny**.
 
-The requester is emailed either way. Requests nobody decides expire after
-30 days.
+The requester receives an email with your decision and your note. Earlier
+requests are listed under the **Approved**, **Denied**, **Withdrawn** and
+**Expired** tabs of the queue.
 
-![The access-request queue with the grant scope, end date and note](../assets/screenshots/access-requests.png){ .screenshot }
+![The access-request queue, with the grant scope, end date and note, and the grants in force](../assets/screenshots/access-requests.png){ .screenshot }
 
-## Grants in force
+## Revoking a grant
 
-Below the queue, **Grants in force** lists every active grant: the user,
-the dataset, the scope and the end date. Select **Revoke** to end a grant
-at once.
+**Grants in force**, below the queue, lists the active grants with their
+user, dataset, scope and end date. To end a grant at once, select
+**Revoke** next to it. The holder receives an email.
 
-Grants end on their date without anyone doing anything: every download
-checks the date. The grantee is reminded 7 days before the end. To extend a
-grant, they send a new request.
+## Audit record
 
-## What a grantee can and cannot do
-
-A grantee can download the granted files from the web, through the API and
-from the table preview, for as long as the grant runs. They do **not**
-become a member of your organization. They cannot see your PRIVATE data and
-cannot edit anything. Each download they make is recorded with its grant.
-
-## The record
-
-Every request, decision, revocation and expiry is written to the audit log.
-The dataset's **Governance** tab shows the access decisions to members of
-your organization. Download counts per month by tier, and by channel
-(file, external link, DataStore API, DataStore dump), are on the
+The portal's audit log records every request, decision, revocation and
+expiry. Members of your organization see a dataset's access decisions on
+its **Governance** tab. Downloads by tier and channel are on the
 [organization dashboard](org-dashboard.md).

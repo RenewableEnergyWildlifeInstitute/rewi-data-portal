@@ -1,109 +1,117 @@
-# Solar facility camera-trap simulator
+# Simulation app
 
-The simulator answers the R25 question:
+The simulation app, the Solar facility camera-trap simulator, estimates
+what wildlife camera traps would detect at a planned solar facility. It
+answers this question:
 
-> If I place a solar facility in region **X**, with building and management
-> methods **Y**, in landscape **Z**, what wildlife would I expect camera
-> traps to detect?
+> If I place a solar facility in region X, with building and management
+> methods Y, in landscape Z, what wildlife would I expect camera traps to
+> detect?
 
-It is at **`/apps/solar-camtrap-sim/`** (also on the `/apps` gallery) and
-needs you to be logged in. It is an **exploratory** tool: use it to compare
-designs and find questions worth studying, not to predict impacts at a
-real site.
+The app is at `/apps/solar-camtrap-sim/`, and in the **Apps and tools**
+gallery under **Explore**. You must be logged in to use it. It is a
+screening tool for comparing siting and management options and for finding
+questions worth studying. It does not replace site surveys or regulatory
+assessment.
 
-![The simulator: the region (X), build and management (Y) and landscape (Z) inputs on the left, the map and the results tabs on the right. On this fresh demo portal no model has been fitted yet, so the app says so instead of showing predictions.](../assets/screenshots/simulation.png){ .screenshot }
+![The simulator, with the region (X), building and management (Y) and landscape (Z) inputs on the left, and the map and results on the right. This demo portal has no fitted model yet, so the app says so instead of showing predictions.](../assets/screenshots/simulation.png){ .screenshot }
 
-On a new portal the app says *No fitted model is available yet* until the
-weekly model fit (`fit_sim_model.R`) has run once. That fit needs the nightly
-covariate job to have run first. See [Apps](../developer/apps.md#the-shipped-apps).
+## The model
 
-## Inputs
+The portal fits the model once a week, from PUBLIC data and data whose
+owners allow [aggregate use](tiers.md#aggregate-use). On a new portal, the
+app says that no fitted model is available until the first fit has run.
 
-### X: region
+The app shows a species only when at least 5 studies from 3 owners
+detected it, the same rule as on the
+[dashboards](dashboards.md#the-5-studies-from-3-owners-rule). A missing
+species does not mean that the species is absent, only that the portal
+does not yet hold enough shared data about it. The app never reads
+anyone's rows. It reads only the fitted model, precomputed landscape
+covariates and published summaries.
 
-Under **Pick a region by**, choose **State**, **Bird Conservation Region**
-or **EPA Level III ecoregion**, then the region itself. Then click the map to
-place the facility, or draw its footprint. A point is turned into a polygon
-with the footprint area you entered.
+## Running a simulation
 
-### Y: building and management
+To simulate a facility:
 
-| Input | Meaning |
-|---|---|
-| Capacity (MW) | Nameplate capacity |
-| Footprint (ha) | Fenced area |
-| Panel mount | Fixed tilt, single-axis tracker, dual-axis tracker or other |
-| Minimum panel height (m) | Lowest edge of the panels above the ground |
-| Row spacing (m) | Distance between panel rows |
-| Fence type | None, chain link, woven wire, agricultural, wildlife-friendly or other |
-| Wildlife-permeable fence | Whether the fence has gaps or raised sections for wildlife |
-| Vegetation cover | Bare gravel, turf grass, native grassland, pollinator habitat, cropland or other |
-| Vegetation management | Mow, graze, herbicide, pollinator planting or none |
-| Lighting | None, motion-activated, dusk to dawn or other |
-
-Not every input enters the current model: the **Model card** lists the
-ones that are recorded but not yet used. These inputs use the same vocabulary as the facility characteristics and
-operations schedules that data owners upload, so the model can learn from
-real facilities.
-
-### Z: landscape
-
-Choose one of:
-
-- **Compute for my site**: select **Compute landscape**. The app measures
-  land cover (NLCD), elevation, climate, water and proximity at 400, 1,600,
-  3,000 and 12,000 m around the footprint. This can take a minute the first
-  time. Results are cached, so the same footprint is fast afterwards.
-- **Use a landscape archetype**: a precomputed typical landscape, such as
-  "Mojave desert scrub (NV)" or "Corn Belt cropland (IL)". It is instant and
-  useful for comparisons. The list is maintained in `apps/jobs/archetypes.csv`.
-
-Then select **Simulate**.
+1. Open **Region (X)**. In **Pick a region by**, choose **State**, **Bird
+   Conservation Region** or **EPA Level III ecoregion**, and then the
+   region.
+2. Select a point on the map to place the facility, or draw its outline
+   with the polygon or rectangle tool. If you do neither, the app uses a
+   point inside the region. A point stands for a facility of the size
+   given in **Footprint (ha)**.
+3. Open **Build and management (Y)**, and describe the facility, as
+   explained in [Building and management inputs](#building-and-management-inputs).
+4. Open **Landscape (Z)**, and choose one of:
+    - **Compute for my site**, then select **Compute landscape**. The app
+      measures land cover, terrain, climate, water and proximity at 400,
+      1,600, 3,000 and 12,000 m around the footprint. A new site takes a
+      few minutes, and a site computed before is instant.
+    - **Use a landscape archetype**, then choose an **Archetype**: a
+      precomputed typical landscape, such as Mojave desert scrub (NV). An
+      archetype is instant and useful for comparisons.
+5. Select **Simulate**.
 
 ## Reading the results
 
-- **By species.** Expected detections **per 100 camera-days** for each
-  species, with an **80% interval**. The interval covers both the model's
-  uncertainty and the variation between studies: a new study at a facility
-  like yours would usually land inside it.
-- **Alternative management.** The same facility with "no facility"
-  (the landscape alone) and with other vegetation-management choices, so you
-  can see which inputs matter.
-- **Extrapolation warning.** If your inputs are far from anything in the
-  training data, the app warns that it is extrapolating. Specifically, it
-  warns when the inputs' Mahalanobis distance is beyond the 95th percentile
-  of the training data. Treat those predictions with particular caution.
-- **Caveats** and the **Model card** tabs describe the training data (how
-  many studies, owners and deployments), when the model was fitted, and its
-  known limits.
-- **Download CSV** saves the table.
+The results are expected detections per 100 camera-days, with an 80%
+interval. The interval covers both the model's uncertainty and the
+variation between studies, so a new study at a facility like yours would
+usually fall inside it. The results have three tabs:
 
-## What is hidden, and why
+| Tab | Shows |
+|---|---|
+| **By species** | For each species, the detections for **Your design** and for **No facility**, the same landscape without the facility, and the **Change vs no facility** |
+| **Alternative management** | Your design with one choice changed: each other kind of vegetation management, and the opposite wildlife-permeable fence setting |
+| **Caveats** | The limits of the model, and warnings about your scenario |
 
-The model is trained only on PUBLIC data and data whose owners allow
-aggregate use. A species is shown only when its training data comes from
-**at least 5 studies from 3 owners**, the same rule as the
-[dashboards](dashboards.md#the-5-studies-from-3-owners-rule). If a species
-you expected is missing, there is not yet enough shared data about it. It
-does not mean the species is absent.
+The **Model card** page, in the top bar, describes the training data, the
+date of the fit, the species shown, and the intended use. **Download CSV**
+saves every scenario and species with the inputs that produced them.
 
-The app never reads anyone's rows. It reads only the fitted model,
-precomputed covariates and published summaries.
+If your inputs lie outside the range of the training data, an
+**Extrapolation** warning appears below the map. The app gives it when the
+Mahalanobis distance of your inputs is above the 95th percentile of the
+training sites. Treat such predictions as a guess, not an estimate.
+
+## Building and management inputs
+
+The **Build and management (Y)** inputs are:
+
+| Input | Meaning |
+|---|---|
+| **Capacity (MW)** | The nameplate capacity |
+| **Footprint (ha)** | The fenced area |
+| **Panel mount** | Fixed tilt, single-axis tracker, dual-axis tracker or other |
+| **Minimum panel height (m)** | The height of the lowest edge of the panels above the ground |
+| **Row spacing (m)** | The distance between panel rows |
+| **Fence type** | None, chain link, woven wire, agricultural, wildlife-friendly or other |
+| **Wildlife-permeable fence** | Whether the fence has gaps or raised sections for wildlife |
+| **Vegetation cover** | Bare gravel, turf grass, native grassland, pollinator habitat, cropland or other |
+| **Vegetation management** | Mow, graze, herbicide, pollinator planting or none |
+| **Lighting** | None, motion-activated, dusk to dawn or other |
+
+The current model does not use every input, and the **Caveats** tab lists
+those it ignores. The inputs use the same terms as the facility data that
+owners upload, so that later models can learn from real facilities.
 
 ## Limits
 
-- **Correlational.** The model is a per-species negative-binomial mixed
-  model of detections per camera-day, fitted weekly. It describes patterns
-  in the data, not causes.
-- **Detection, not abundance.** Camera-trap detection rates depend on
-  placement, camera model and settings, as well as on animals.
-- **Coverage.** The model only knows the regions, designs and landscapes
-  its training studies cover. Watch for the extrapolation warning.
-- **Land cover** uses NLCD, so the landscape inputs exist only for the
-  contiguous United States.
-- **Network sources.** Computing a new landscape fetches public rasters. If
-  a source is down, that covariate is reported as unavailable and an
-  archetype may be the better choice.
+Keep these limits in mind:
 
-Questions about the model go to the REWI science team through the contact
-page.
+- The model is correlational: a negative binomial mixed model of
+  detections per camera-day for each species. It describes patterns, not
+  causes.
+- Detection is not abundance. Detection rates depend on camera placement,
+  camera model, settings and season, as well as on the animals.
+- The model knows only the regions, designs and landscapes that its
+  training studies cover.
+- The landscape inputs use NLCD land cover, so they exist only for the
+  contiguous United States.
+- Computing a new landscape downloads public raster data. If a source is
+  down, the app reports that covariate as unavailable, and an archetype
+  may be the better choice.
+
+Send questions about the model to the REWI science team through the
+**Contact** link in the portal's footer.

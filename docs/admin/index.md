@@ -1,27 +1,38 @@
 # Organization Administrators and Data Managers
 
-This section is for the people who run an organization on the portal: its
-**Administrators**, who manage members, and its **Data Managers**, who
-publish data and decide who may download it.
+This section is for the people who run an organization on the portal. Its
+Data Managers publish its data and decide who outside the organization may
+download it. Its Administrators can do the same, and also manage the
+members.
 
-An organization is created by a portal sysadmin. Organizations are flat:
-there are no parent or child organizations (R28). Every dataset, project
-and paper belongs to exactly one organization.
+Only a sysadmin can create an organization. Organizations are flat: no
+organization can be placed inside another. Every dataset, project and paper
+belongs to exactly one organization.
 
-| Task | Who | Read |
-|---|---|---|
-| Know who can do what | everyone | [Roles and permissions](roles.md) |
-| Approve or deny people who ask to join; add and remove members | Administrators | [Membership](membership.md) |
-| Decide META-ONLY access requests; revoke grants | Data Managers, Administrators | [Access requests and grants](access-requests.md) |
-| Follow validation, Warehouse loads, downloads and page views | all members | [Organization dashboard](org-dashboard.md) |
-| Choose and change tiers; opt in to aggregate use | Data Managers, Administrators | [Tiers and aggregate use](tiers-and-aggregate-use.md) |
-| Fix facility codes the Warehouse could not match | Data Managers, Administrators | [Facility review](facility-review.md) |
-| Publish data | Data Managers, Administrators | [Uploading data](../user/uploading.md) |
+| Page | What it covers |
+|---|---|
+| [Roles and permissions](roles.md) | The three roles, and what each role and each kind of outside user may do |
+| [Membership](membership.md) | Deciding requests to join, and adding, changing and removing members |
+| [Access requests and grants](access-requests.md) | Deciding requests for META-ONLY files, and revoking grants |
+| [Organization dashboard](org-dashboard.md) | Validation, Warehouse loads, requests, downloads and page views |
+| [Tiers and aggregate use](tiers-and-aggregate-use.md) | Setting and changing a dataset's tier, and allowing aggregate use |
+| [Facility review](facility-review.md) | Fixing facility codes that the Warehouse could not match |
+
+Publishing data is described in [Uploading data](../user/uploading.md), in
+the Users section.
 
 ## From upload to the Warehouse
+
+The diagram follows a dataset from upload to the Warehouse. The portal
+validates each file and then the whole package, and loads a dataset that
+passes into the Warehouse. If either step fails, the previous successful
+load stays in place.
 
 ```mermaid
 --8<-- "docs/diagrams/upload-swimlane.mmd"
 ```
+
+The [organization dashboard](org-dashboard.md) shows the outcome for each
+of your datasets.
 
 ![The organization dashboard of the demo organization Alpha Energy](../assets/screenshots/org-dashboard.png){ .screenshot }

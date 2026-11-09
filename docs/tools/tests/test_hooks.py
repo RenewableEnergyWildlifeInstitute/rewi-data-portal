@@ -97,10 +97,10 @@ def test_generate_pages_skips_a_broken_type(type_root, caplog):
     write(str(type_root / 'broken_v1' / 'package_type.yaml'), "- not a mapping\n")
     pages = hooks.generate_pages(str(type_root))
     assert set(pages) == {'developer/package-types/demo_type_v1.md',
-                          'developer/package-types/index.md'}
+                          'developer/package-types/built-in.md'}
     assert 'broken_v1' in caplog.text
     assert '[`demo_type_v1`](demo_type_v1.md)' in pages[
-        'developer/package-types/index.md']
+        'developer/package-types/built-in.md']
 
 
 def test_builtin_types_render():
@@ -157,13 +157,13 @@ def test_expand_nav_lists_generated_pages():
     nav = [{'Home': 'index.md'},
            {'Developers': [{'Package types': 'developer/package-types.md'},
                            {'Built-in package types':
-                            'developer/package-types/index.md'}]}]
-    pages = {'developer/package-types/index.md': '',
+                            'developer/package-types/built-in.md'}]}]
+    pages = {'developer/package-types/built-in.md': '',
              'developer/package-types/b_v1.md': '',
              'developer/package-types/a_v1.md': ''}
     assert hooks.expand_nav(nav, pages)
     assert nav[1]['Developers'][1] == {'Built-in package types': [
-        'developer/package-types/index.md',
+        'developer/package-types/built-in.md',
         {'a_v1': 'developer/package-types/a_v1.md'},
         {'b_v1': 'developer/package-types/b_v1.md'}]}
     assert not hooks.expand_nav([{'Home': 'index.md'}], pages)

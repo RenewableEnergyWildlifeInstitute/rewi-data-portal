@@ -1,71 +1,79 @@
 # Tiers and aggregate use
 
-The tier rules for everyone are in [Access tiers](../user/tiers.md). This
-page covers what Data Managers and Administrators need to know when they
-set or change them.
+Data Managers and Administrators set each dataset's access tier and decide
+whether it allows aggregate use. This page gives the rules for setting a
+tier, what a change of tier does, and what aggregate use shares. The tiers
+themselves are described in [Access tiers](../user/tiers.md).
 
-## Setting the tier
+## Tier rules
 
-The **Access** field on the dataset form takes PUBLIC, META-ONLY (the
-default) or PRIVATE. It is the only way to change visibility. CKAN's own
-*Visibility* field is removed, and the bulk "make public / make private"
-buttons on the organization page are switched off, because they would put
-the tier and the visibility out of step.
+You set the tier in the **Access** field of the dataset form. New datasets
+start as META-ONLY. This field is the only way to change who can see a
+dataset. CKAN's own visibility field and its buttons for making many
+datasets public or private at once are switched off. They could make the
+visibility disagree with the tier.
 
-Rules the form enforces:
+The form applies these rules:
 
-| Rule | Why |
+| Rule | Reason |
 |---|---|
-| PUBLIC requires the licence **CC BY 4.0** | R21: public data is shared under "CC-A", read as CC BY 4.0 (`rewi.access.public_license_id`) |
-| META-ONLY defaults to the licence **Restricted – access by owner grant** | The licence says what the grant terms say |
-| META-ONLY and PRIVATE files must be **uploaded**, not linked | An external URL cannot be gated. Sysadmins can make exceptions. |
-| **Exact** location precision is allowed only for PUBLIC | Locations of restricted data are generalised to counties or states |
+| PUBLIC data must use the licence **Creative Commons Attribution 4.0 (CC BY 4.0)** | The requirements share public data under "CC-A", which the portal reads as CC BY 4.0 |
+| META-ONLY data get the licence **Restricted – access by owner grant** unless you choose another | The licence then states the same terms as the grants |
+| META-ONLY and PRIVATE files must be uploaded, not linked | The portal cannot control access to a file stored elsewhere. A sysadmin can make an exception. |
+| **Location precision shown to others** can be **Exact (public data only)** only for PUBLIC data | Non-members see the study area of other data only at county or state level |
+
+When you make a dataset PUBLIC, the form changes an empty or restricted
+licence to CC BY 4.0. It refuses any other licence.
 
 ## Changing the tier
 
-| Change | What happens at once |
-|---|---|
-| META-ONLY → PUBLIC | Every logged-in user can download. Existing grants no longer matter. The dataset's numbers start counting in public statistics. |
-| PUBLIC → META-ONLY | Downloads now need membership or a grant. Anyone who downloaded before keeps their copy, under CC BY. |
-| any → PRIVATE | The dataset disappears from search, the coverage map and DCAT for non-members. Its earlier activity history becomes members-only straight away (a nightly job double-checks). Pending requests can no longer be decided. |
-| PRIVATE → META-ONLY or PUBLIC | The metadata becomes visible to everyone. Check the description and the study area first. |
+A change of tier takes effect when you save the dataset form:
 
-Each tier change is recorded with the old and new values in the audit log
-and the Governance tab (R12). The Warehouse's copy of the tier is updated in
-the same request, and the summary tables are rebuilt straight afterwards,
-so public statistics never use the old tier.
+| Change | What happens |
+|---|---|
+| META-ONLY → PUBLIC | Every logged-in user can download the files, so existing grants no longer matter. The dataset's measures start to count in public statistics. |
+| PUBLIC → META-ONLY | Downloads now need membership or a grant. People who downloaded the files before keep their copies, under CC BY 4.0. |
+| Any tier → PRIVATE | Non-members can no longer find the dataset in search, on the coverage map or in the DCAT feed. Its earlier activity history becomes visible to members only. Grants stop working, and nobody can send a new request. |
+| PRIVATE → META-ONLY or PUBLIC | Everyone can see the metadata, so check the description and the study area before you save. If the dataset becomes META-ONLY, grants that have not ended work again. |
+
+The audit log and the dataset's **Governance** tab record each change, with
+the old and the new tier. The Warehouse and the public statistics follow
+the change straight away.
 
 ## Aggregate use
 
-**Allow these data to contribute to summary statistics and models**
-(`rewi_allow_aggregate_use`):
+The checkbox **Allow these data to contribute to summary statistics and
+models** decides whether a dataset's rows feed the portal's summaries and
+the simulation model. It is always on for PUBLIC data. For META-ONLY and
+PRIVATE data it is off until you select it. This default is one of the
+[provisional decisions](../index.md#provisional-decisions).
 
-- is **always on** for PUBLIC data;
-- is **off by default** for META-ONLY and PRIVATE data. Turn it on to
-  contribute.
+When aggregate use is on, the dataset's rows contribute to:
 
-When it is on, the dataset's rows feed:
+- the state and species summaries that logged-in users see on
+  `/insights/explore`
+- the **Effort** section of its research project's page, as logged-in users
+  see it
+- the training data of the solar camera-trap simulation model
 
-- the logged-in dashboards at `/insights/explore` (state and species
-  summaries);
-- project effort shown to logged-in users;
-- the training data of the solar camera-trap simulation model.
+When it is off, none of the dataset's measures are used anywhere. A
+META-ONLY dataset still counts as one dataset in the public counts of
+datasets.
 
-When it is off, the dataset still counts as one dataset in public counts
-if it is META-ONLY, but none of its measures are used anywhere.
+The portal protects contributors in these ways:
 
-What contributors are protected by:
+- No row is ever shown, and apps cannot read rows.
+- The state and species summaries show a number only when it combines at
+  least 5 studies from 3 owning organizations. They never show a total from
+  which someone could work out a hidden number by subtraction.
+- The simulator shows a species only when it has the same support.
 
-- No row is ever shown. Apps cannot read rows at all.
-- A number is released only when it combines **at least 5 studies from 3
-  owning organizations**, and no total is shown that would let anyone
-  subtract a hidden number.
-- The simulator shows a species only with the same 5-from-3 support.
+The **Effort** section of a project page is not covered by this rule. It
+adds up the project's contributing datasets, so if yours is the only one,
+logged-in users see its own totals, such as camera-days and detections.
 
-Opting in matters: with only PUBLIC data, many states and species stay
-hidden, and the simulator has little to learn from. The organization
-dashboard lists the datasets that have not opted in.
-
-!!! note "Provisional default"
-    "Opt-in" is the current default for META-ONLY and PRIVATE data. The
-    client may change it (architecture.md 15, question 3).
+Opting in makes the summaries and the simulator more useful. With PUBLIC
+data alone, many states and species stay hidden, and the simulator has
+little to learn from. The aggregate-use notice on the
+[organization dashboard](org-dashboard.md) lists the datasets that have not
+opted in.

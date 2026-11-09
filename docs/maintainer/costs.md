@@ -1,39 +1,48 @@
-# Hosting costs (R30)
+# Hosting costs
 
-The requirement is hosting for **under $10,000 per year**. The design meets
-it with one production VM running Docker Compose, a small staging VM, and
-object storage for backups (architecture.md 13), including paid
-maintenance hours.
+Hosting the portal must cost under $10,000 a year, including paid
+maintenance hours. The portal meets this with one production VM running
+Docker Compose, a small staging VM, and object storage for backups. This
+page gives the memory budget that sizes the production VM, the yearly cost
+of two hosting options, and what would make costs grow. The architecture's
+section on [hosting and cost](../architecture.md#13-hosting-and-cost-r30)
+explains the design.
 
 ## Memory budget
 
+Each service has a memory limit in `deploy/compose.yaml`:
+
 | Component | Memory limit |
 |---|---|
-| db | 4.0 GB |
-| solr | 1.5 GB |
-| ckan | 1.5 GB |
-| two workers | 2.5 GB |
-| cron and harvest | 1.0 GB |
-| redis | 0.25 GB |
-| two Shiny apps | 4.0 GB |
-| r-batch (transient) | 4.0 GB |
-| OS and page cache | about 3 GB |
+| `db` | 4.0 GB |
+| `solr` | 1.5 GB |
+| `ckan` | 1.5 GB |
+| The two workers | 2.5 GB |
+| Cron and the harvest consumers | 1.0 GB |
+| `redis` | 0.25 GB |
+| The two Shiny apps | 4.0 GB |
+| `r-batch`, which is transient | 4.0 GB |
+| The operating system and page cache | About 3 GB |
 
-That is about 22 GB at peak. **Use 32 GB.** 16 GB is workable at launch if
+That is about 22 GB at peak, so use 32 GB. 16 GB is workable at launch if
 `app-spatcovext` is off and only one Shiny app runs.
 
 ## Yearly cost
 
-| Item | Option A: AWS Lightsail (prices checked 2026-10-14) | Option B: budget host *(unverified; re-price before purchase)* |
+Option A is AWS Lightsail, with prices checked on 2026-10-14. Option B is a
+budget host. Its prices are not verified, so check them again before you
+buy.
+
+| Item | Option A: AWS Lightsail | Option B: budget host |
 |---|---|---|
-| Production VM, 8 vCPU / 32 GB | $164/mo → $1,968/yr | Hetzner CCX33-class, about $70–100/mo → $840–1,200/yr |
-| Block storage, 256 GB (filestore, archive, PG growth) | $25.60/mo → $307/yr | about $15–25/mo → $180–300/yr |
-| Off-site backup storage (restic, about 250 GB to 1 TB, object lock) | $5–15/mo → $60–180/yr | B2 or Wasabi, $6–15/mo → $72–180/yr |
-| Staging VM (4 GB) | $24/mo → $288/yr | about $10/mo → $120/yr |
-| Transactional email, DNS/domain, monitoring (free tiers) | about $10/mo → $120/yr | about $10/mo → $120/yr |
-| **Infrastructure subtotal** | **about $2,750/yr** | **about $1,350–1,900/yr** |
-| Contracted maintenance (patches, upgrades, restore drills): 40–50 h at about $120/h | $4,800–6,000 | $4,800–6,000 |
-| **All-in** | **about $7,500–8,750/yr** | **about $6,150–7,900/yr** |
+| Production VM, 8 vCPU and 32 GB | $164/mo, $1,968/yr | Hetzner CCX33 class, about $70–100/mo, $840–1,200/yr |
+| Block storage, 256 GB, for the filestore, the archive and database growth | $25.60/mo, $307/yr | About $15–25/mo, $180–300/yr |
+| Off-site backup storage for restic, about 250 GB to 1 TB, with object lock | $5–15/mo, $60–180/yr | B2 or Wasabi, $6–15/mo, $72–180/yr |
+| Staging VM, 4 GB | $24/mo, $288/yr | About $10/mo, $120/yr |
+| Transactional email, DNS and domain, and monitoring on free tiers | About $10/mo, $120/yr | About $10/mo, $120/yr |
+| Infrastructure subtotal | About $2,750/yr | About $1,350–1,900/yr |
+| Contracted maintenance for patches, upgrades and restore drills: 40–50 hours at about $120/h | $4,800–6,000 | $4,800–6,000 |
+| All-in | About $7,500–8,750/yr | About $6,150–7,900/yr |
 
 ```mermaid
 pie showData
@@ -46,23 +55,25 @@ pie showData
   "Maintenance (50 h)" : 6000
 ```
 
-## What keeps it cheap
+## What keeps the cost low
 
-- One Postgres cluster for all three databases.
-- Solr heap capped at 1 GB.
-- Redis instead of RabbitMQ.
-- No DataPusher+ (it needs `qsv`) and no BI server.
-- Camera-trap media are not hosted: Camtrap DP `filePath` links to the
-  uploader's storage.
-- `ckan.max_resource_size = 1024` MB.
-- R jobs run in transient containers.
-- Covariates are precomputed and cached.
-- The Warehouse archive keeps only two loads per package.
+These choices keep the cost down:
+
+- One PostgreSQL cluster for all three databases
+- A Solr heap capped at 1 GB
+- Redis instead of RabbitMQ
+- No DataPusher+, which needs `qsv`, and no BI server
+- No hosting of camera-trap media: Camtrap DP `filePath` links to the
+  uploader's storage
+- An upload limit of 1024 MB, set by `ckan.max_resource_size`
+- R jobs in transient containers
+- Precomputed and cached covariates
+- An input archive that keeps only two loads per package
 
 ## When costs would grow
 
 | Trigger | Response | Rough cost |
 |---|---|---|
-| Warehouse past about 200 GB, or competing with CKAN for CPU | Move `rewi_evidence` to its own VM or a managed Postgres | +$1,000–2,500/yr |
-| Many concurrent simulator users | Increase the app's memory, or run a second replica | +$500–1,000/yr |
-| Object storage past 1 TB | Review the restic retention; look at the media policy | +$100–300/yr per TB |
+| The Warehouse passes about 200 GB, or competes with CKAN for CPU | Move `rewi_evidence` to its own VM or a managed PostgreSQL | +$1,000–2,500/yr |
+| Many concurrent simulator users | Raise the app's memory, or run a second replica | +$500–1,000/yr |
+| Object storage passes 1 TB | Review the restic retention and the media policy | +$100–300/yr per TB |

@@ -1,29 +1,39 @@
 # Access tiers
 
-Every dataset has one access tier, set by its owner in the **Access tier**
-field (`rewi_access_tier`). The tier decides who can find the dataset and
-who can download its files (R1, R2, R20, R21).
+Every dataset has one of three access tiers: PUBLIC, META-ONLY or PRIVATE.
+The tier decides who can find the dataset and who can download its files.
+This page describes the tiers, the two options that go with them, and what
+happens when a tier changes.
+
+## The three tiers
+
+The owning organization sets the tier in the **Access** field of the
+dataset form. A new dataset is META-ONLY unless you choose otherwise. This
+is the cautious choice: people can find the dataset, but the files stay
+with your organization until you decide to share them.
+
+A dataset's *description* is everything except its files: its title,
+summary, study area, dates, project and papers. The tiers differ as
+follows:
 
 | | PUBLIC | META-ONLY | PRIVATE |
 |---|---|---|---|
-| Title, description, extent, project, papers | Everyone | Everyone | Owning organization and sysadmins |
-| Files, previews, API rows | Every logged-in user | Owning organization, plus users with an active grant | Owning organization |
-| Licence | **CC BY 4.0** (required) | "Restricted – access by owner grant" by default | Owner's choice |
-| Counts in public statistics | Yes | Dataset counts only, no measures | No |
-| Counts in logged-in dashboards and the simulation model | Yes | Only if the owner allows aggregate use | Only if the owner allows aggregate use |
-| Exact location allowed | Yes | No (county or state) | No (county or state) |
+| Who can see the description | Everyone | Everyone | The owning organization |
+| Who can download files, previews and API rows | Every logged-in user | The owning organization, and users with an active grant | The owning organization |
+| Licence | CC BY 4.0, required | "Restricted – access by owner grant" by default | The owner's choice |
+| Counted in the public statistics | Yes | Dataset counts only | No |
+| Counted in the logged-in dashboards and the simulation model | Yes | Only with aggregate use | Only with aggregate use |
+| Exact location published | Allowed | No, county or state only | No, county or state only |
 
-New datasets default to **META-ONLY**. It is the cautious choice: people can
-discover the data, but the files stay with you until you decide.
-
-!!! info "Why "CC-A" is CC BY 4.0"
-    The requirements describe PUBLIC data as "CC-A". The portal reads this
-    as Creative Commons Attribution 4.0 (`cc-by`) until the client confirms.
-    The licence a PUBLIC dataset must use is the setting
-    `rewi.access.public_license_id`. Harvested records keep their source's
-    licence.
+Sysadmins can see and download every dataset. CC BY 4.0 is the Creative
+Commons Attribution 4.0 licence. A harvested record keeps the licence of
+its source. The **Data sharing tiers** page, linked in the portal's
+footer, summarises the tiers for visitors.
 
 ## Choosing a tier
+
+The following diagram shows the questions that decide a dataset's tier and
+its two options:
 
 ```mermaid
 --8<-- "docs/diagrams/tier-decision.mmd"
@@ -31,40 +41,40 @@ discover the data, but the files stay with you until you decide.
 
 ### Aggregate use
 
-**Allow aggregate use** (`rewi_allow_aggregate_use`) lets a META-ONLY or
-PRIVATE dataset contribute to the logged-in dashboards
-(`/insights/explore`) and to training the
-[simulation model](simulation.md). Rows are never shown. They only feed
-counts, effort totals and model fits, and only where a number combines at
-least **5 studies from 3 owners**. It is off unless you turn it on, and it
-is always on for PUBLIC data.
+The option **Allow these data to contribute to summary statistics and
+models** lets a META-ONLY or PRIVATE dataset count towards the logged-in
+dashboards and the training of the [simulation model](simulation.md). Its
+rows are never shown. They count only towards totals and model fits, and
+only where a number combines at least 5 studies from 3 owners. The
+**Effort** section of a research project's page is the exception: it shows
+the project's survey effort to logged-in users even when fewer datasets
+contribute. The option is off unless you turn it on. PUBLIC data always
+counts.
 
-Turning it on makes the dashboards and the simulator more useful for
-everyone, because otherwise they can only use PUBLIC data.
+Without this option, the dashboards and the simulator can use only PUBLIC
+data, so turning it on makes them more useful for everyone.
 
 ### Location precision
 
-**Location precision** (`rewi_location_precision`) controls how precisely
-the dataset's spatial extent is published:
+The option **Location precision shown to others** sets how precisely
+people outside your organization see the dataset's study area:
 
-- **county** (default): the envelope of the counties the data touches;
-- **state**: the envelope of the states;
-- **exact**: the geometry as entered. This is allowed only for PUBLIC data.
+| Choice | What others see |
+|---|---|
+| **County** | The bounding box of the counties the study area touches. This is the default. |
+| **State** | The bounding box of the states the study area touches. |
+| **Exact (public data only)** | The study area as entered. Only a PUBLIC dataset can use this choice. |
 
-Members of the owning organization always see the exact geometry. Search,
-the coverage map and the DCAT feed only ever see the generalised one.
-Facilities registered from META-ONLY or PRIVATE data are marked
-confidential, and public maps show only their county centroid.
+Members of the owning organization always see the exact study area.
+Search, the coverage map and the DCAT catalog feed use only the
+generalised one. Public maps show a facility registered from META-ONLY or
+PRIVATE data only at the centre of its county.
 
 ## Changing a tier
 
-The owning organization's Data Managers and Administrators can change the
-tier on the dataset's edit form at any time. The change takes effect
-immediately: a dataset moved to PRIVATE disappears from search, and its
-history becomes members-only. Every change is recorded in the dataset's
-**Governance** tab (R12). See
-[Tiers and aggregate use](../admin/tiers-and-aggregate-use.md) for the
-details administrators need.
-
-The portal's short "Data sharing tiers" page (`/pages/tiers`, linked in the
-footer) summarises these terms for visitors.
+Data Managers and Administrators of the owning organization can change the
+tier on the dataset's edit form at any time. The change takes effect at
+once. For example, a dataset moved to PRIVATE disappears from search. The
+dataset's **Governance** tab records every change.
+[Tiers and aggregate use](../admin/tiers-and-aggregate-use.md) gives the
+details that Data Managers and Administrators need.

@@ -41,6 +41,7 @@ validation:
     not_found: warn
     absolute_links: info
     unrecognized_links: warn
+    anchors: warn
 
 hooks:
   - docs/tools/hooks.py
@@ -139,6 +140,7 @@ nav:
       - Configuration reference: maintainer/config-reference.md
       - Backups and restore: maintainer/backups.md
       - Upgrades: maintainer/upgrades.md
+      - Deploying apps: maintainer/apps.md
       - Harvesting: maintainer/harvesting.md
       - Evidence Warehouse: maintainer/warehouse.md
       - Insights marts: maintainer/insights.md
@@ -150,7 +152,7 @@ nav:
       - Repository map: developer/repo-map.md
       - Plugins and hooks: developer/plugins-and-hooks.md
       - Package types: developer/package-types.md
-      - Built-in package types: developer/package-types/index.md
+      - Built-in package types: developer/package-types/built-in.md
       - "Example: bat_acoustic_v1": developer/examples/bat_acoustic_v1/README.md
       - Apps: developer/apps.md
       - DCAT crosswalk: developer/dcat-crosswalk.md

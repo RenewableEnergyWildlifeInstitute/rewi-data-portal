@@ -1,58 +1,67 @@
-# Requesting access to META-ONLY data
+# Requesting access
 
-The files of a META-ONLY dataset are released by its owners, one person at
-a time and for a limited period (R21). This is the only way a person outside
-the owning organization can download non-public files.
+The files of a META-ONLY dataset are shared on request. You ask the
+organization that owns the dataset, and its Data Managers and
+Administrators decide whether you may download the files, and for how
+long. This is the only way for someone outside the organization to
+download files that are not PUBLIC.
+
+You do not need to request PUBLIC files, which every logged-in user can
+download, and you cannot request PRIVATE ones, which you cannot see.
+Members of the owning organization never need to ask.
 
 ## Sending a request
 
-1. Log in. Anonymous visitors see **Log in to download** instead.
-2. Open the dataset and select **Request access to the files**. The form is
-   at `/dataset/<name>/request-access`.
-3. Fill in the form:
-    - **Files**: *All files of this dataset*, or one file.
-    - **How will you use the data?** (required) The owners decide based on
-      this.
-    - **Message to the owners** (optional).
-    - **For how many days?** The default is 90 days
-      (`rewi.access.default_grant_days`) and the maximum is 365
-      (`rewi.access.max_grant_days`). The owners may grant a shorter period.
-    - Tick the data-sharing terms: you will use the files only for the
-      purpose you stated, not share them further, and delete them when
-      access ends.
-4. Select **Send request**. The organization's Administrators and Data
-   Managers get an email.
+You must be logged in. If you are not, the dataset page shows **Log in to
+download** in place of **Request access**. To request access:
 
-You can have one pending request per dataset at a time. You cannot request
-access to PUBLIC data, because it is already downloadable. You cannot
-request PRIVATE data either, because you cannot see it. Members of the
-owning organization never need to ask.
+1. Open the dataset, and select **Request access**.
+2. In **Files**, choose **All files of this dataset**, or one file.
+3. In **How will you use the data?**, describe your purpose. The owners
+   decide on the basis of this answer.
+4. If you want to, add a note in **Message to the owners (optional)**.
+5. In **For how many days?**, enter the period you need. The default is 90
+   days and the maximum is 365; a sysadmin can change both. The owners may
+   grant a shorter period.
+6. Select the check box that accepts the data-sharing terms: you will use
+   the files only for the stated purpose, not share them further, and
+   delete them when your access ends.
+7. Select **Send request**. The organization's Data Managers and
+   Administrators receive an email.
 
-![The request-access form for a META-ONLY dataset](../assets/screenshots/request-access.png){ .screenshot }
+You can have one pending request per dataset at a time.
+
+![The request-access form of a META-ONLY dataset](../assets/screenshots/request-access.png){ .screenshot }
 
 ## What happens next
+
+The following diagram shows the states of a request, and of the grant that
+an approval creates:
 
 ```mermaid
 --8<-- "docs/diagrams/request-state.mmd"
 ```
 
-- **Approved.** You get an email, and the dataset page says *You have been
-  granted access to these files until* (date). Downloads work at once, from
-  the web and through the API.
-- **Denied.** You get an email with the owners' note.
-- **No decision within 30 days.** The request expires
-  (`rewi.access.request_expiry_days`).
-- **Withdrawn.** You can withdraw a pending request at any time.
-- **Grant ending.** You get a reminder 7 days before a grant ends
-  (`rewi.access.reminder_days`). When the date passes, downloads stop.
-  The check happens on every download, so it never waits for a nightly job.
-  To keep access, send a new request.
-- **Revoked.** The owners can end a grant early.
+A request ends with one of these statuses:
 
-Every step, including each download made under a grant, is recorded for the
-owners' governance trail.
+| Status | What happens |
+|---|---|
+| **Approved** | You receive an email, and the dataset page shows the date your access ends. You can download at once, on the web and through the API. |
+| **Denied** | You receive an email with the owners' note. |
+| **Expired** | No one decided within 30 days. You receive an email. |
+| **Withdrawn** | You withdrew the request. |
 
-## Your requests and grants
+An approval gives you a *grant*, which lasts until its end date. You
+receive an email 7 days before it ends. When the date passes, downloads
+stop at once, and you must send a new request to continue. The owners can
+also revoke a grant early, and you then receive an email.
 
-`/user/<your-name>/access` lists your requests with their status, and your
-grants with their expiry dates.
+The portal records every request, decision and download made under a
+grant.
+
+## Viewing your requests and grants
+
+The **Data access** tab of your profile lists your access requests with
+their status, and your grants with their end dates. To open it, select
+**Logged in:** and your name, then **My profile**, then **Data access**.
+To withdraw a pending request, select **Withdraw** next to it.

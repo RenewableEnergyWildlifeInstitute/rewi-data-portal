@@ -1,159 +1,84 @@
 # Package types
 
-A **package type** is a Frictionless Data Package profile, plus one Table
-Schema per **resource role**, plus an optional mapping into the Warehouse
-(architecture.md 4). Adding one is how the portal grows to new kinds of
-wildlife data (R8, R13, R32). A type that is only validated needs **no code
-at all**: just a directory.
+A *package type* is a Frictionless Data Package profile, plus one Table
+Schema per *resource role*, plus an optional mapping into the Warehouse.
+Adding one is how the portal grows to new kinds of wildlife data (R8, R13,
+R32). A type that is only validated needs no code, just a directory. The
+design is in the architecture's
+[Data-package-type plugin contract](../architecture.md#4-data-package-type-plugin-contract-r8-r9-r10-r13-r32).
+This page explains how types are registered, walks through adding one,
+and ends with the manifest reference.
 
-| Term | Meaning |
-|---|---|
-| `rewi_package_type` (dataset field) | The type the uploader chose. The reserved value `unvalidated` means "not a data package". |
-| `rewi_resource_role` (resource field) | The file's role within the type, such as `deployments`. The reserved role `supplementary` is a file that is never validated or loaded. `blob` is given to every file of an `unvalidated` dataset. |
-| `validation_template` (resource field) | `"<type_key>/<role>"`. Legacy flat stems such as `site_metadata_v1` still resolve, to `legacy_table_v1`. |
+Three fields record a dataset's type and its files' roles:
+
+| Field | On | Meaning |
+|---|---|---|
+| `rewi_package_type` | Dataset | The type the uploader chose. The reserved value `unvalidated` means "not a data package". |
+| `rewi_resource_role` | Resource | The file's role within the type, such as `deployments`. The reserved role `supplementary` is never validated or loaded. Every file of an `unvalidated` dataset gets the role `blob`. |
+| `validation_template` | Resource | `<type_key>/<role>`. Legacy flat stems such as `site_metadata_v1` still resolve, to `legacy_table_v1`. |
 
 ## How types are registered
+
+The registry, `ckanext.rewi_schemas.registry`, reads the built-in types
+first, then `rewi.package_types.extra_paths`, then `IRewiPackageType`
+plugins. The first type with a given key wins. A type that fails any
+check is logged and skipped, and never takes CKAN down.
 
 ```mermaid
 --8<-- "docs/diagrams/package-type-registration.mmd"
 ```
 
-`ckanext.rewi_schemas.registry` is loaded once at start-up and refreshed by
-`ckan rewi-types reload` (or a restart). Template keys are resolved **only
-by dictionary lookup** in the registry, never by turning the key into a
-path, which is what keeps the path-traversal guard intact. A type that
-fails any check is logged and skipped. It never takes CKAN down.
+Each CKAN process loads the registry once, at start-up, so a new or
+changed type reaches the web and worker processes only when they
+restart. Template keys are resolved only by dictionary lookup in the
+registry, never by turning the key into a path. This keeps the
+path-traversal guard intact.
 
-The registry module imports nothing from CKAN, so it can be loaded in plain
-Python. The docs build and its tests do exactly that.
+The registry module imports nothing from CKAN, so it can be loaded in
+plain Python. The docs tooling tests load it that way.
 
 ## Directory layout
 
+A type is one directory, whose name must equal its `key`:
+
 ```text
 <key>/
-  package_type.yaml        the manifest (below)
+  package_type.yaml        the manifest
   schemas/<role>.json      one Table Schema per role
   profile/<name>.json      optional vendored Data Package profile (sha256 in the manifest)
   example/datapackage.json + one file per role   CI fixture, docs, /package-types/<key>/example.zip
   README.md                rendered at /package-types/<key> and in these docs
 ```
 
-The directory name **must** equal `key`. A drop-in type (not built in) must
-keep every file inside its own directory.
-
-## The manifest contract
-
-`package_type.yaml` is validated against
-`ext/package_types/manifest.schema.json`. Every key:
-
-| Key | Required | Type | Meaning |
-|---|---|---|---|
-| `key` | yes | identifier `^[a-z][a-z0-9_]*$`, max 64; not `unvalidated` | Stored in `rewi_package_type`. Never rename a type that has data: add a new key (for example `_v2`) instead. |
-| `title` | yes | string | Shown in the form and on `/package-types` |
-| `description` | no | string | Shown on `/package-types/<key>` |
-| `version` | yes | string | Recorded with every package validation and load (`type_version`) |
-| `spec` | yes | `datapackage-v1` \| `datapackage-v2` | The Data Package spec of the profile |
-| `conforms_to` | no | URI or null | Published as `dct:conformsTo`. Null: the portal's `/package-types/<key>` page is used. |
-| `profile` | no | `{path, sha256}` or null | Vendored profile JSON Schema. A changed file whose sha256 no longer matches is refused. |
-| `resources` | yes | map role → spec | At least one. Role names `^[a-z0-9][a-z0-9._-]*$`, not `supplementary` or `blob`. They are also the Frictionless resource names. |
-| `resources.<role>.schema` | yes | relative path | The Table Schema |
-| `resources.<role>.schema_url` | no | URI | Canonical schema URL, written into exported descriptors |
-| `resources.<role>.title` | no | string | Shown in the role choice |
-| `resources.<role>.required` | no (default true) | bool | Package validation fails while a required role is missing |
-| `resources.<role>.formats` | no (default `[csv]`) | list | Accepted file formats |
-| `supplementary_allowed` | no (default true) | bool | Whether the `supplementary` role is offered |
-| `package_checks` | no (default `[foreign_keys]`) | list | Package-level checks: built-in `foreign_keys` and `profile` (needs a profile), plus any name an `IRewiPackageType.rewi_package_checks()` plugin provides |
-| `warehouse` | no | `{mapping, targets}` or null | Omit or null: validated, never loaded |
-| `warehouse.mapping` | with `warehouse` | `module:function` | The load function (below) |
-| `warehouse.targets` | with `warehouse` | map role → `schema.table` (or a list) | Tables the role's rows go to. Used for retraction and lineage. |
-| `facility_resolution.explicit` | no | `{resource, field, pattern}` | A field holding the facility code. `pattern` is a regex with a `code` group. |
-| `facility_resolution.spatial` | no | `{resource, lat, lon}` | Coordinates for spatial matching |
-| `facility_resolution.spatial_match_m` | no (default 2000) | number | Match radius in metres |
-| `taxon_field` | no | `{resource, field}` or null | Scientific names, resolved against GBIF and written back to `rewi_taxa` |
-| `spatial_extent` | no | `{resource, lat, lon}` or null | Points from which the dataset's `spatial` and `rewi_states` are derived |
-| `temporal_extent` | no | `{resource, start, end?}` or null | Fields for `temporal_start` and `temporal_end` |
-| `stats` | no | `{coverage_points, effort, taxa}`, each a `schema.table` | Lets a type feed the insight marts without code (R13, R29) |
-| `sync_validation_max_bytes` | no | integer or null | Files up to this size validate while the uploader waits. Fallback: `rewi.validation.sync_max_bytes` (10 MiB). |
-
-Every field named in `taxon_field`, `spatial_extent`, `temporal_extent`
-and `facility_resolution` must exist in that role's Table Schema, and every
-foreign key must reference a role of the same type. A typo is therefore
-caught at start-up, not in the loader.
-
-### The load function
-
-A warehoused type names a function with this signature:
-
-```python
-def load(conn, staging: dict[str, str], ctx: LoadContext) -> dict[str, int]:
-    """conn: a SQLAlchemy connection inside the load transaction (wh_loader).
-    staging: role -> name of the typed staging table (staging.r<load_id>_<role>),
-             each row with a _src_row column.
-    ctx: a LoadContext (ext/warehouse/loader.py), the load's identity and helpers:
-         ctx.package_id, ctx.load_id, ctx.params(role) (bind parameters
-         such as package_id, resource_id, owner_org_id, load_id),
-         ctx.resolve_facilities(conn, role, key_column=...) -> a table of
-             (src_row, facility_id, facility_match), recording unmatched keys,
-         ctx.lineage_columns(), ctx.lineage_values(alias), ctx.warn(message).
-    Shared SQL helpers (point(), site_role(), execute()) are in
-    ext/warehouse/mappings/common.py.
-    Returns rows written per target table, e.g. {'effort.survey_effort': 12}."""
-```
-
-The loader deletes the package's previous rows from every target, calls
-`load`, marks the old load superseded and commits, all in one transaction.
-The mapping only inserts. The shipped mappings in
-`ext/warehouse/mappings/` (`camtrap_dp.py`, `movement.py`, `facility.py`,
-`operations.py`, `effort.py`) are the reference.
-
-### Code hooks
-
-```python
-from ckan import plugins
-from ckanext.rewi_schemas.interfaces import IRewiPackageType
-
-
-class BatTypesPlugin(plugins.SingletonPlugin):
-    plugins.implements(IRewiPackageType)
-
-    def rewi_package_type_paths(self):
-        # directories holding package_type.yaml (or whose children do)
-        return [os.path.join(os.path.dirname(__file__), 'package_types')]
-
-    def rewi_package_checks(self):
-        # name -> factory(package_type) returning a frictionless.Check (or a list)
-        return {'bat_nights_match': lambda ptype: NightsMatchCheck()}
-```
-
-This is how a pip-installable `ckanext-rewi_pt_<x>` ships types. The
-`IRewiPackageValidation.after_package_validation(package_id, status,
-fingerprint, report)` hook is called after every package validation that
-reaches a verdict. It is how `rewi_warehouse` triggers promotion.
+A drop-in type, one that is not built in, must keep every file inside its
+own directory.
 
 ## Tutorial: adding `bat_acoustic_v1`
 
-The goal: bat researchers can upload **acoustic detector deployments** and
-the **bat passes** they recorded, validated against REWI schemas. The
-complete type is in this repository, under
+In this tutorial, you add a type for bat acoustic monitoring. Bat
+researchers use it to upload their detector deployments and the bat
+passes the detectors recorded. The complete type is in
 [`docs/developer/examples/bat_acoustic_v1/`](https://github.com/rewi/rewi-data-portal/tree/main/docs/developer/examples/bat_acoustic_v1).
-Its tests (`docs/tools/tests/test_examples.py`) load it with the real
-registry and validate its example with Frictionless.
+Its tests, in `docs/tools/tests/test_examples.py`, load it with the real
+registry and validate its example with Frictionless. Steps 5 and 6 need a
+running dev stack.
 
-### 1. Design the roles
+### 1. Designing the roles
 
-Two files, one per role:
+The type has two roles, one file each:
 
 | Role | One row per | Key |
 |---|---|---|
-| `detectors` | detector deployment (position, mount, nights recorded, facility) | `detector_id` |
-| `passes` | detector × night × species group | (`detector_id`, `night`, `scientificName`); `detector_id` → `detectors` |
+| `detectors` | Detector deployment, with position, mount, nights recorded and facility | `detector_id` |
+| `passes` | Detector, night and species group | `detector_id`, `night`, `scientificName`. `detector_id` references `detectors`. |
 
 Reuse vocabulary the Warehouse already has where you can: `facility_code`,
-`site_role` (`inside`/`edge`/`control`/`reference`), `scientificName`.
+`site_role` (`inside`, `edge`, `control`, `reference`) and
+`scientificName`.
 
-### 2. Write the Table Schemas
+### 2. Writing the Table Schemas
 
-`schemas/detectors.json` (abridged):
+`schemas/detectors.json`, abridged:
 
 ```json
 {
@@ -182,42 +107,45 @@ validation checks it across files, which per-file validation cannot do:
 ]
 ```
 
-### 3. Write the manifest
+### 3. Writing the manifest
+
+[The manifest contract](#the-manifest-contract) describes every key.
 
 ```yaml
 --8<-- "docs/developer/examples/bat_acoustic_v1/package_type.yaml"
 ```
 
-`warehouse: null` makes this a **validated-only** type: uploads are checked
+`warehouse: null` makes this a validated-only type. Uploads are checked
 and the type appears everywhere, but nothing is loaded. The extent and
 taxon blocks are still worth declaring now. They are checked against the
 schemas at start-up, and they are ready for step 6.
 
-### 4. Add an example and a README
+### 4. Adding an example and a README
 
-`example/datapackage.json` lists one resource per role, with `name` equal to
-the role:
+`example/datapackage.json` lists one resource per role, with `name` equal
+to the role:
 
 ```json
 --8<-- "docs/developer/examples/bat_acoustic_v1/example/datapackage.json"
 ```
 
-The example doubles as the CI fixture, as the download on
-`/package-types/bat_acoustic_v1`, and as a template for uploaders. Check it
+The example is also the CI fixture, the download on
+`/package-types/bat_acoustic_v1`, and a template for uploaders. Check it
 locally:
 
 ```sh
-# --trusted: the resources reference ../schemas/, which frictionless
-# otherwise refuses as an unsafe path
 frictionless validate --trusted docs/developer/examples/bat_acoustic_v1/example/datapackage.json
 ```
 
-Write `README.md` for uploaders: what each file holds, and what the
-fields mean that are easy to get wrong. It is rendered on the type's page.
+`--trusted` is needed because the resources reference `../schemas/`, which
+Frictionless otherwise refuses as an unsafe path.
 
-### 5. Install it
+Write `README.md` for uploaders. It says what each file holds, and what
+the easily misread fields mean. The portal renders it on the type's page.
 
-Pick one of these:
+### 5. Installing the type
+
+Install the type in one of three ways:
 
 === "Drop-in directory (no code)"
 
@@ -236,53 +164,56 @@ Pick one of these:
 
     Move the directory to
     `ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/package_types/bat_acoustic_v1/`
-    and rebuild the image. Its README then also appears in these docs
-    under [Built-in package types](package-types/index.md), generated
-    automatically.
+    and rebuild the image. Its README then also appears under
+    [Built-in package types](package-types/built-in.md), with no docs edit.
 
 === "Plugin package"
 
     Ship it in a `ckanext-rewi_pt_bat` distribution whose plugin
-    implements `IRewiPackageType.rewi_package_type_paths()`, as shown
-    above, and add the plugin to `ckan.plugins`.
+    implements `IRewiPackageType.rewi_package_type_paths()`, as shown in
+    [Plugin interfaces](#plugin-interfaces). Add the plugin to
+    `ckan.plugins` and `CKAN__PLUGINS`, as described in
+    [Plugin order](plugins-and-hooks.md#plugin-order).
 
-Then reload and check it:
+Then check the type on your dev stack, and restart the processes that
+use it:
 
 ```sh
-deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini rewi-types reload
-deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini rewi-types list
-deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini rewi-types validate-examples bat_acoustic_v1
+REWI_ENV=dev deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini rewi-types reload
+REWI_ENV=dev deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini rewi-types validate-examples bat_acoustic_v1
+REWI_ENV=dev deploy/bin/compose.sh restart ckan ckan-worker ckan-worker-evidence
 ```
 
-If the type is missing from `list`, the CKAN log says why it was skipped.
+`reload` re-scans the sources and lists every type, followed by each
+skipped directory and the reason. It does not change the running
+processes, which is why they are restarted.
 
-Open `/package-types/bat_acoustic_v1`, then create a dataset with the type
-**Bat acoustic monitoring (REWI bat acoustic v1)** and upload the two
-example files with the roles `detectors` and `passes`. Both files validate
-on upload (they are under 10 MB), and the dataset then shows **Package
-validation: success**. Try breaking the foreign key: change `det-01` to
-`det-99` in `passes.csv` and upload it again. The package report names the
-row and the missing reference.
+Open `/package-types/bat_acoustic_v1`, then create a dataset with the
+type **Bat acoustic monitoring (REWI bat acoustic v1)**. Upload the two
+example files with the roles `detectors` and `passes`. Both validate on
+upload, because they are under 10 MiB, and the dataset's **Data package**
+box shows **Valid data package**. Then change `det-01` to `det-99` in
+`passes.csv` and upload it again. The dataset shows
+**Failed package validation**, and the report names the row and the
+missing reference.
 
-### 6. Optional: load it into the Warehouse
+### 6. Loading the type into the Warehouse
 
-Loading needs three more things, reviewed like any other Warehouse
-change:
+This step is optional. Loading needs three more things, reviewed like any
+other Warehouse change:
 
-1. **Target tables.** Effort fits the existing `effort.survey_effort`
-   (`method = 'acoustic'`, `effort_unit = 'detector_nights'`). Passes need a
-   new table, for example `acoustic.bat_pass`. Add it with an alembic
-   revision in `ext/warehouse/alembic/versions/`: the lineage columns
-   (`package_id`, `resource_id`, `owner_org_id`, `load_id`, `src_row`), a
-   surrogate key, `UNIQUE (package_id, ...)`, `ENABLE` + `FORCE ROW LEVEL
-   SECURITY` with the `loader_all` and `analyst_read` policies, and grants
-   to `wh_loader` and `wh_analyst` (architecture.md 1.3, 1.4).
-2. **A mapping**, for example `ext/warehouse/mappings/bat_acoustic.py`,
-   with `load(conn, staging, ctx)`. Copy the structure of
-   `mappings/effort.py`: resolve facilities from `detectors`, insert
-   `core.site` rows, insert one `effort.survey_effort` row per detector,
-   then one pass row per `passes` row, joining on `detector_id`.
-3. **The manifest block**:
+1. Target tables. Effort fits the existing `effort.survey_effort`, with
+   `method = 'acoustic'` and `effort_unit = 'detector_nights'`. Passes
+   need a new table, such as `acoustic.bat_pass`, added by an alembic
+   revision in `ext/warehouse/alembic/versions/`. Give it the lineage
+   columns, keys, row security and grants listed in
+   [Conventions](warehouse-schema.md#conventions).
+2. A mapping, such as `ext/warehouse/mappings/bat_acoustic.py`, with a
+   [load function](#the-load-function). Copy the structure of
+   `mappings/effort.py`. Resolve facilities from `detectors`, insert
+   `core.site` rows and one `effort.survey_effort` row per detector, then
+   one pass row per `passes` row, joined on `detector_id`.
+3. A `warehouse` block in the manifest, in place of `warehouse: null`:
 
     ```yaml
     warehouse:
@@ -297,12 +228,115 @@ change:
 
 Add a test in `ext/tests/warehouse/` that promotes the example package and
 checks the row counts. Then run `ckan rewi-warehouse rebuild --package <id>`
-on staging for any dataset uploaded before the change.
+on staging for every dataset uploaded before the change.
 
-### 7. Document it
+### 7. Documenting the type
 
-If the type is built in, its page appears under
-[Built-in package types](package-types/index.md) without any docs edit.
+A built-in type's page appears under
+[Built-in package types](package-types/built-in.md) without any docs edit.
 Add a row to the type table in
-[Uploading data](../user/uploading.md#1-choose-a-package-type) so uploaders
-can find it.
+[Uploading data](../user/uploading.md#choosing-a-package-type), so that
+uploaders can find the type.
+
+## The manifest contract
+
+`package_type.yaml` is validated against
+`ext/package_types/manifest.schema.json`.
+
+| Key | Required | Type | Meaning |
+|---|---|---|---|
+| `key` | Yes | Identifier `^[a-z][a-z0-9_]*$`, at most 64 characters, not `unvalidated` | Stored in `rewi_package_type`. Never rename a type that has data. Add a new key, such as `<name>_v2`, instead. |
+| `title` | Yes | String | Shown in the form and on `/package-types`. |
+| `description` | No | String | Shown on `/package-types/<key>`. |
+| `version` | Yes | String | Recorded as `type_version` with every package validation and load. |
+| `spec` | Yes | `datapackage-v1` or `datapackage-v2` | The Data Package spec of the profile. |
+| `conforms_to` | No | URI or null | Published as `dct:conformsTo`. If null, the portal's `/package-types/<key>` page is used. |
+| `profile` | No | `{path, sha256}` or null | The vendored profile JSON Schema. A changed file whose sha256 no longer matches is refused. |
+| `resources` | Yes | Map of role to spec | At least one. Role names match `^[a-z0-9][a-z0-9._-]*$`, are not `supplementary` or `blob`, and are also the Frictionless resource names. |
+| `resources.<role>.schema` | Yes | Relative path | The Table Schema. |
+| `resources.<role>.schema_url` | No | URI | The canonical schema URL, written into exported descriptors. |
+| `resources.<role>.title` | No | String | Shown in the role choice. |
+| `resources.<role>.required` | No, default true | Boolean | Package validation fails while a required role is missing. |
+| `resources.<role>.formats` | No, default `[csv]` | List | The accepted file formats. |
+| `supplementary_allowed` | No, default true | Boolean | Whether the `supplementary` role is offered. |
+| `package_checks` | No, default `[foreign_keys]` | List | Package-level checks: the built-in `foreign_keys` and `profile`, which needs a profile, plus any check an `IRewiPackageType` plugin provides. |
+| `warehouse` | No | `{mapping, targets}` or null | If omitted or null, the type is validated but never loaded. |
+| `warehouse.mapping` | With `warehouse` | `module:function` | The [load function](#the-load-function). |
+| `warehouse.targets` | With `warehouse` | Map of role to `schema.table`, or to a list | The tables the role's rows go to. Retraction and lineage use them. |
+| `facility_resolution.explicit` | No | `{resource, field, pattern}` | A field holding the facility code. `pattern` is a regular expression with a `code` group. |
+| `facility_resolution.spatial` | No | `{resource, lat, lon}` | Coordinates for spatial matching. |
+| `facility_resolution.spatial_match_m` | No, default 2000 | Number | The match radius in metres. |
+| `taxon_field` | No | `{resource, field}` or null | Scientific names, resolved against GBIF and written back to `rewi_taxa`. |
+| `spatial_extent` | No | `{resource, lat, lon}` or null | The points from which the dataset's `spatial` and `rewi_states` are derived. |
+| `temporal_extent` | No | `{resource, start, end}` or null, `end` optional | The fields for `temporal_start` and `temporal_end`. |
+| `stats` | No | `{coverage_points, effort, taxa}`, each a `schema.table` | Lets the type feed the insight marts without code (R13, R29). |
+| `sync_validation_max_bytes` | No | Integer or null | Files up to this size validate while the uploader waits. The fallback is `rewi.validation.sync_max_bytes`, 10 MiB by default. |
+
+Every field named in `taxon_field`, `spatial_extent`, `temporal_extent`
+and `facility_resolution` must exist in that role's Table Schema. Every
+foreign key must reference a role of the same type. A typo is therefore
+caught at start-up, not in the loader.
+
+### The load function
+
+A warehoused type names its load function in `warehouse.mapping`. The
+loader deletes the package's previous rows from every target, calls the
+function, marks the old load superseded, and commits, all in one
+transaction. The function only inserts:
+
+```python
+def load(conn, staging: dict[str, str], ctx: LoadContext) -> dict[str, int]:
+    ...
+```
+
+| Name | Meaning |
+|---|---|
+| `conn` | A SQLAlchemy connection inside the load transaction, as `wh_loader`. |
+| `staging` | Role to typed staging table, `staging.r<load_id>_<role>`, whose rows have a `_src_row` column. |
+| `ctx` | A `LoadContext` (`ext/warehouse/loader.py`). |
+| Return value | Rows written per target table, such as `{'effort.survey_effort': 12}`. |
+
+| `LoadContext` member | Meaning |
+|---|---|
+| `package_id`, `load_id` | The load's identity. |
+| `params(role)` | Bind parameters such as `package_id`, `resource_id`, `owner_org_id` and `load_id`. |
+| `resolve_facilities(conn, role, key_column=...)` | Returns a table of `(src_row, facility_id, facility_match)`, and records unmatched keys. |
+| `taxa_table(conn)` | Returns a temporary table of `(verbatim_name, taxon_id)`. |
+| `lineage_columns()`, `lineage_values(alias)` | SQL fragments for the lineage columns. |
+| `warn(message)` | Records a warning for the load. |
+
+Shared SQL helpers, such as `point()`, `site_role()` and `execute()`, are
+in `ext/warehouse/mappings/common.py`. The shipped mappings in
+`ext/warehouse/mappings/` are the reference: `camtrap_dp.py`,
+`movement.py`, `facility.py`, `operations.py` and `effort.py`.
+
+## Plugin interfaces
+
+A pip-installable `ckanext-rewi_pt_<x>` ships types through
+`IRewiPackageType`:
+
+```python
+import os
+
+from ckan import plugins
+from ckanext.rewi_schemas.interfaces import IRewiPackageType
+
+
+class BatTypesPlugin(plugins.SingletonPlugin):
+    plugins.implements(IRewiPackageType)
+
+    def rewi_package_type_paths(self):
+        # directories holding package_type.yaml (or whose children do)
+        return [os.path.join(os.path.dirname(__file__), 'package_types')]
+
+    def rewi_package_checks(self):
+        # name -> factory(package_type) returning a frictionless.Check (or a list)
+        return {'bat_nights_match': lambda ptype: NightsMatchCheck()}
+```
+
+A manifest turns on a check from `rewi_package_checks()` by listing its
+name in `package_checks`.
+
+`IRewiPackageValidation.after_package_validation(package_id, status,
+fingerprint, report)` is called after every package validation that
+reaches a verdict. It is how `rewi_warehouse` triggers promotion.

@@ -1,72 +1,75 @@
 # Roles and permissions
 
-An organization has three roles (R22). They are CKAN's standard roles under
-REWI names. The CKAN name appears in the API and in exported member lists.
+Each member of an organization has one of three roles. This page describes
+the roles, lists what each role and each kind of outside user may do, and
+explains the rules behind that list.
 
-| REWI role | CKAN role | In one line |
+## Roles
+
+The roles are CKAN's standard organization roles under REWI names. The API
+and exported member lists use the CKAN names.
+
+| Role | CKAN name | What it allows |
 |---|---|---|
-| **Administrator** | `admin` | Manages members, and can do everything a Data Manager can |
-| **Data Manager** | `editor` | Publishes and edits the organization's data; decides access requests |
-| **Viewer** | `member` | Reads and downloads all of the organization's data, including PRIVATE and META-ONLY |
+| Administrator | `admin` | Everything a Data Manager can do, plus managing members and deciding membership requests |
+| Data Manager | `editor` | Creating, editing and deleting the organization's datasets, projects and papers, and deciding access requests |
+| Viewer | `member` | Reading and downloading all of the organization's data, including PRIVATE and META-ONLY data |
+
+Sysadmins can do everything in every organization.
+
+![The members page, listing each member with their REWI role name](../assets/screenshots/members.png){ .screenshot }
 
 ## Permission matrix
 
-The matrix below is for one organization, *Org*, and covers its datasets,
-projects and papers. "Logged in, not a member" means a registered user
-with no role in *Org*. Sysadmins can do everything.
+The matrix covers one organization's datasets, projects and papers. A
+logged-in non-member is a registered user with no role in that
+organization.
 
-| Action | Administrator | Data Manager | Viewer | Logged in, not a member | Anonymous |
+| Action | Administrator | Data Manager | Viewer | Logged-in non-member | Anonymous |
 |---|:-:|:-:|:-:|:-:|:-:|
 | Find and read PUBLIC and META-ONLY metadata | yes | yes | yes | yes | yes |
 | Find and read PRIVATE metadata | yes | yes | yes | – | – |
-| Download PUBLIC files | yes | yes | yes | yes (R20) | – (log in) |
-| Download META-ONLY files | yes | yes | yes | only with an active grant (R21) | – (log in) |
+| Download PUBLIC files | yes | yes | yes | yes | – |
+| Download META-ONLY files | yes | yes | yes | with an active grant | – |
 | Download PRIVATE files | yes | yes | yes | – | – |
 | See previews and validation reports of files they can download | yes | yes | yes | yes | – |
 | Request access to META-ONLY files | – | – | – | yes | – |
-| Create, edit and delete datasets, projects and papers | yes | yes | – | – (R19) | – |
+| Create, edit and delete datasets, projects and papers | yes | yes | – | – | – |
 | Change a dataset's tier or aggregate use | yes | yes | – | – | – |
-| Decide access requests; revoke grants | yes | yes | – | – | – |
-| See the organization dashboard | yes | yes | yes, without downloader details | – | – |
-| See full governance history (snapshots, decisions, loads) | yes | yes | yes | titles only | titles only |
-| Approve or deny membership requests | yes | – | – | – | – |
-| Add, remove or change members' roles | yes (R27) | – | – | – | – |
-| Ask to join | – | – | – | yes (R18) | – |
-| Join without approval | – | – | – | **no** (R26) | – |
-| Create organizations or sub-organizations | – | – | – | – | – |
+| Decide access requests and revoke grants | yes | yes | – | – | – |
+| See the organization dashboard | yes | yes | yes, without requests and grants | – | – |
+| See a dataset's full governance history | yes | yes | yes | titles only | titles only |
+| Decide membership requests | yes | – | – | – | – |
+| Add and remove members, and change their roles | yes | – | – | – | – |
+| Ask to join | – | – | – | yes | – |
 
-Notes:
+## Rules behind the matrix
 
-- **Only sysadmins create organizations.** Users cannot
-  (`ckan.auth.user_create_organizations = false`), and no organization can
-  be placed inside another (R28).
-- **Dataset collaborators are switched off**
-  (`ckan.auth.allow_dataset_collaborators = false`). All access comes from
-  organization roles and META-ONLY grants, so the matrix above is complete.
-- **Project membership grants nothing.** Being listed on a project's People
-  is for display and discovery only. See
+The portal applies these rules:
+
+- Access comes only from organization roles and META-ONLY grants, so the
+  matrix is complete. CKAN's dataset collaborators are switched off.
+- Being listed among a project's people grants nothing. The list is for
+  display and discovery only. See
   [Projects and papers](../user/projects-and-papers.md).
-- **Outsiders see activity as titles only.** CKAN 2.11 would hand full
-  dataset snapshots (exact study area, file URLs) to anyone who can see a
-  dataset's activity stream. The portal shrinks each entry to a title-only
-  stub for everyone except sysadmins and members of the owning organization
-  (`access/activity.py`), and refuses them `activity_data_show` and
-  `activity_diff`. Members keep the full history on the Governance tab.
-- **File locations are not searchable.** `resource_search` refuses `url:`
-  queries from anyone but a sysadmin, so nobody can probe for where a
-  META-ONLY or PRIVATE file is stored. See
-  [Plugins and hooks, E4 and E11](../developer/plugins-and-hooks.md).
-- **Uploads need an organization.** Users outside every organization cannot
-  create datasets (`ckan.auth.create_dataset_if_not_in_organization =
-  false`, `ckan.auth.create_unowned_dataset = false`).
+- Nobody joins an organization without an Administrator's approval. See
+  [Membership](membership.md).
+- Only sysadmins create organizations, and no organization can be placed
+  inside another.
+- A user who belongs to no organization cannot create datasets.
+- Outside the owning organization, a dataset's activity history shows
+  titles only, because earlier versions can hold the exact study area and
+  file locations. Members see the full history on the **Governance** tab.
+- Only sysadmins can search for files by their location, so nobody else
+  can probe for where a META-ONLY or PRIVATE file is stored.
 
 ## Choosing roles
 
-- Give **Viewer** to collaborators who need to read everything but should
-  not change it.
-- Give **Data Manager** to the people who prepare and upload data and who
-  answer access requests.
-- Keep **Administrators** few: at least two, so the organization never
-  depends on one person.
+Choose each member's role by what they need to do:
 
-![The members page with the REWI role names](../assets/screenshots/members.png){ .screenshot }
+- Give the Viewer role to collaborators who need to read everything but
+  should not change it.
+- Give the Data Manager role to the people who prepare and upload data and
+  who answer access requests.
+- Keep Administrators few, but have at least two, so that the organization
+  never depends on one person.

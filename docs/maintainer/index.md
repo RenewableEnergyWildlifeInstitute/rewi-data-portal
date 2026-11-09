@@ -1,79 +1,90 @@
 # Maintainers
 
-This section is for whoever installs, runs and upgrades the portal: the
-people with SSH access to the server.
+This section is for the people who install, run, back up, upgrade and
+monitor the portal. They have SSH access to the servers.
 
-The whole portal is **one Docker Compose project on one VM** (R6, R30),
-defined in `deploy/compose.yaml`, with an overlay for development
-(`compose.dev.yaml`) and staging (`compose.staging.yaml`). Every command
-goes through `make` or `deploy/bin/compose.sh`, so the Makefile, the scripts
-and the systemd units always agree on which compose files make up an
-environment. Run `make help` for the list of targets.
+The portal runs as one Docker Compose project on one virtual machine.
+`deploy/compose.yaml` defines it, and the overlays `compose.staging.yaml`
+and `compose.dev.yaml` adapt it for staging and development. Run every
+command through `make` or `deploy/bin/compose.sh`, so that you use the same
+compose files as the scripts and the systemd units. `make help` lists the
+targets.
+
+| Page | Covers |
+|---|---|
+| [Installation](install.md) | A new server, `deploy/.env` and the configuration fragments |
+| [Configuration reference](config-reference.md) | Every `rewi.*` and `ckan.auth.*` setting |
+| [Backups and restore](backups.md) | The nightly backup, restores and the restore drill |
+| [Upgrades](upgrades.md) | Monthly updates, rollbacks and the CKAN 2.12 checklist |
+| [Deploying apps](apps.md) | Putting an app on staging and production, and updating, disabling or rolling it back |
+| [Harvesting](harvesting.md) | DCAT harvest sources and the records they create |
+| [Evidence Warehouse](warehouse.md) | The `rewi_evidence` database: roles, analyst access, loads and rebuilds |
+| [Insights marts](insights.md) | The summary tables behind the dashboards |
+| [Monitoring and incidents](monitoring.md) | Uptime checks, logs and the incident checklist |
+| [Hosting costs](costs.md) | The memory budget and the yearly cost |
+| [Verification log](verification-log.md) | What was checked in containers, and when |
+
+## Services
+
+The diagram shows the containers, the networks they share and the
+volumes they use. Only `proxy` publishes ports, 80 and 443. PostgreSQL,
+Solr and Redis have no published port.
 
 ```mermaid
 --8<-- "docs/diagrams/containers-network.mmd"
 ```
 
-## Services
-
 | Service | Image | Role | Memory |
 |---|---|---|---|
-| `proxy` | `caddy:2.10-alpine` | TLS (Let's Encrypt), HSTS, routing of `/`, `/apps/<slug>/`, `/docs/`; strips client `X-Rewi-*` headers | 64 MB |
-| `ckan` | `rewi/ckan` (`FROM ckan/ckan-base:2.11.6-py3.10`) | Web (uwsgi). The only service that runs migrations (`CKAN_RUN_MIGRATIONS=true`). | 1.5 GB |
-| `ckan-worker` | same | `ckan jobs worker default`: resource validation, xloader, mail | 1 GB |
-| `ckan-worker-evidence` | same | `ckan jobs worker evidence`: package validation, Warehouse promotion, mart refresh | 1.5 GB |
-| `ckan-cron` | same + supercronic | `deploy/cron/crontab` | 256 MB |
-| `harvest-gather`, `harvest-fetch` | same | DCAT harvest consumers | 256 / 512 MB |
-| `solr` | `ckan/ckan-solr:2.11-solr9-spatial` | Search index (rebuildable) | 1.5 GB |
-| `redis` | `redis:7.4.11` | Job queues (db 0) and harvest queues (db 1) | 256 MB |
-| `db` | `postgis/postgis:17-3.5` | Databases `ckan`, `datastore`, `rewi_evidence` | 4 GB |
-| `app-solar-sim` | `rewi/solar-camtrap-sim` | The R25 simulator (Shiny) | 2 GB |
-| `app-spatcovext` | `rewi/spatcovext` | Covariate extractor; profile `apps-extra`, off by default | 2 GB |
-| `r-batch` | `rewi/r-batch` | Transient: nightly covariates, weekly model fit (profile `batch`) | 4 GB |
-| `backup` / `restore` | `rewi/backup` (`postgres:17-alpine` + restic) | Transient: nightly backup, restores (profiles `batch`, `restore`) | 256 MB |
-
-Only `proxy` publishes ports (80 and 443). Postgres, Solr and Redis have no
-published port.
+| `proxy` | `caddy:2.10-alpine` | TLS with Let's Encrypt, HSTS, and routing of `/`, `/apps/<slug>/` and `/docs/`. Strips any `X-Rewi-*` header a client sends. | 64 MB |
+| `ckan` | `rewi/ckan`, built on `ckan/ckan-base:2.11.6-py3.10` | The web application, served by uwsgi. The only service that runs migrations: it sets `CKAN_RUN_MIGRATIONS=true`. | 1.5 GB |
+| `ckan-worker` | `rewi/ckan` | Runs the `default` job queue: resource validation, xloader and mail | 1 GB |
+| `ckan-worker-evidence` | `rewi/ckan` | Runs the `evidence` job queue: package validation, Warehouse promotion and mart refresh | 1.5 GB |
+| `ckan-cron` | `rewi/ckan` with supercronic | Runs the jobs in `deploy/cron/crontab` | 256 MB |
+| `harvest-gather`, `harvest-fetch` | `rewi/ckan` | The DCAT harvest consumers | 256 MB, 512 MB |
+| `solr` | `ckan/ckan-solr:2.11-solr9-spatial` | The search index, which can be rebuilt from the database | 1.5 GB |
+| `redis` | `redis:7.4.11` | Job queues in db 0 and harvest queues in db 1 | 256 MB |
+| `db` | `postgis/postgis:17-3.5` | The databases `ckan`, `datastore` and `rewi_evidence` | 4 GB |
+| `app-solar-sim` | `rewi/solar-camtrap-sim` | The solar camera-trap simulator, a Shiny app | 2 GB |
+| `app-spatcovext` | `rewi/spatcovext` | The covariate extractor, a Shiny app. Profile `apps-extra`, off by default. | 2 GB |
+| `r-batch` | `rewi/r-batch` | Transient: the nightly covariate refresh and the weekly model fit. Profile `batch`. | 4 GB |
+| `backup`, `restore` | `rewi/backup`, built on `postgres:17-alpine` with restic | Transient: the nightly backup and restores. Profiles `batch` and `restore`. | 256 MB |
 
 ## Scheduled jobs
 
-Inside `ckan-cron` (`deploy/cron/crontab`, times in UTC). Each job runs
-through `run-job.sh`, which pings `HC_URL_<JOB>` when it is set:
+Two schedulers run the portal's jobs, and all times are UTC. Each job pings
+its healthchecks.io URL, `HC_URL_<JOB>` in `deploy/.env`, when one is set.
+[Monitoring and incidents](monitoring.md#what-to-watch) describes these
+checks.
 
-| Schedule | Command |
-|---|---|
-| every 15 min | `ckan harvester run` |
-| 01:00 | `ckan tracking update` |
-| 01:30 | `ckan rewi-access expire` (grants and requests; reminders) |
-| 01:45 | `ckan rewi-access reconcile-activity` (activity labels of private datasets) |
-| 03:00 | `ckan rewi-insights refresh-marts` |
-| 03:30 | `ckan rewi-warehouse prune-archive` |
-| 04:00 | `ckan rewi-warehouse sync-catalog --full` |
+The `ckan-cron` container runs these jobs from `deploy/cron/crontab`,
+each through `run-job.sh`:
 
-On the host, through systemd timers (`deploy/systemd/`, installed with
-`make install-systemd`):
-
-| Timer | When (UTC) | Runs |
+| Schedule | Command | Purpose |
 |---|---|---|
-| `rewi-covariates-refresh.timer` | daily 00:30 | `r-batch Rscript jobs/covariates_refresh.R` |
-| `rewi-backup.timer` | daily 02:00 | `backup` |
-| `rewi-fit-sim-model.timer` | Sundays 05:00 | `r-batch Rscript jobs/fit_sim_model.R` |
-| `rewi-restore-test.timer` | staging only, 7 Jan/Apr/Jul/Oct 06:00 | `deploy/bin/restore-test.sh` |
+| Every 15 minutes | `ckan harvester run` | Starts the harvest jobs that are due |
+| 01:00 | `ckan tracking update` | Updates the page-view counts |
+| 01:30 | `ckan rewi-access expire` | Expires grants and access requests, and sends reminders |
+| 01:45 | `ckan rewi-access reconcile-activity` | Restricts the activity of PRIVATE datasets to their organization |
+| 03:00 | `ckan rewi-insights refresh-marts` | Refreshes the [insights marts](insights.md) |
+| 03:30 | `ckan rewi-warehouse prune-archive` | Deletes old loads from the Warehouse input archive |
+| 04:00 | `ckan rewi-warehouse sync-catalog --full` | Copies the CKAN metadata into the Warehouse |
 
-## Pages in this section
+The host runs these jobs through systemd timers. The units are in
+`deploy/systemd/`, and `make install-systemd` installs them:
 
-- [Installation](install.md): a new server, `.env`, configuration fragments.
-- [Configuration reference](config-reference.md): every `rewi.*` and `ckan.auth.*` key.
-- [Backups and restore](backups.md): the nightly backup, restores and the drill.
-- [Upgrades](upgrades.md): CKAN 2.11.x patches and the 2.12 checklist.
-- [Harvesting](harvesting.md): DCAT harvest sources.
-- [Evidence Warehouse](warehouse.md): the `rewi_evidence` database, its roles, analyst access and rebuilds.
-- [Insights marts](insights.md): the dashboards' summary tables.
-- [Monitoring and incidents](monitoring.md): uptime checks, logs and an incident checklist.
-- [Hosting costs](costs.md): the budget (R30).
-- [Verification log](verification-log.md): what was checked in containers, and when.
+| Timer | When | Runs |
+|---|---|---|
+| `rewi-covariates-refresh.timer` | Daily at 00:30 | `Rscript jobs/covariates_refresh.R` in `r-batch` |
+| `rewi-backup.timer` | Daily at 02:00 | The `backup` container |
+| `rewi-fit-sim-model.timer` | Sundays at 05:00 | `Rscript jobs/fit_sim_model.R` in `r-batch` |
+| `rewi-restore-test.timer` | Staging only, on 7 January, April, July and October at 06:00 | `deploy/bin/restore-test.sh` |
 
-## The component view
+## Components
+
+The diagram shows the portal's components and how they depend on each
+other. The [architecture](../architecture.md#2-component-diagram)
+describes them.
 
 ```mermaid
 --8<-- "docs/diagrams/component.mmd"

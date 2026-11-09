@@ -1,61 +1,72 @@
 # Searching
 
-## One search for datasets, projects and papers (R16)
+This page explains how to find datasets, research projects and papers, how
+to narrow the results, and how to search through the API.
 
-The search box on the home page, and the magnifier in the header, open
-`/search`. It runs a single relevance-ranked search across three kinds of
-record:
+## Unified search
 
-| Badge | Record | What it is |
+The search box on the home page and the search icon in the header open the
+**Search** page, `/search`. It searches datasets, projects and papers
+together and ranks them by relevance. A badge on each result shows its
+kind:
+
+| Badge | Record | Address |
 |---|---|---|
-| **DATASET** | `/dataset/<name>` | Data files plus their description |
-| **PROJECT** | `/project/<name>` | A research project that links people, datasets and papers |
-| **PAPER** | `/paper/<name>` | A published paper, with its DOI, authors and linked data |
+| **DATASET** | Data files and their description | `/dataset/<name>` |
+| **PROJECT** | A research project, which links people, datasets and papers | `/project/<name>` |
+| **PAPER** | A published paper, with its DOI, authors and linked data | `/paper/<name>` |
 
-Each result card also shows the dataset's **access tier** badge and, for
-datasets, its **validation** badge.
+Each result also shows its [access tier](tiers.md). A dataset that is
+being validated, failed validation or is unvalidated also has a
+validation badge.
 
-![Unified search results with the type tabs, the facets and the tier and validation badges outlined](../assets/screenshots/search.png){ .screenshot }
+You see only the records you are allowed to see. A PRIVATE dataset appears
+only to members of the owning organization and to sysadmins, and the
+portal does not tell anyone else that it exists.
 
-## Narrowing results
+The **Projects**, **Datasets** and **Papers** entries in the header each
+list one kind of record.
 
-- **Tabs** at the top limit the list to one record type.
-- **Facets** on the left filter by organization, access tier, package type,
-  validation status, research project, species (`rewi_taxa`), state, file
-  format, tag and year.
-- **Search terms** match titles, descriptions, tags, species, author names
-  and DOIs. Use quotes for a phrase (`"greater sage-grouse"`) and `-` to
-  exclude a word.
-- **Map search.** On `/dataset`, the spatial filter limits results to a
-  drawn bounding box. Every dataset's location is generalised to the
-  county or state envelope its owner chose, so a map search never reveals
-  exact sites. See [Access tiers](tiers.md#location-precision).
+![Search results, with the type tabs (1), the filters (2), and the type and tier badges (3)](../assets/screenshots/search.png){ .screenshot }
 
-You only see records you may see. PRIVATE datasets appear only to members
-of the owning organization and sysadmins. Nobody else is told they exist.
+## Narrowing the results
 
-## The per-type lists
+You can narrow and order the results in these ways:
 
-`/dataset`, `/project` and `/paper` are the standard CKAN lists, each
-limited to one record type. `/package-types` lists the data-package types
-the portal validates (see [Uploading data](uploading.md)).
+- The tabs **All**, **Datasets**, **Projects** and **Papers** limit the
+  list to one kind of record.
+- The filters on the left limit the list by **Type**, **Organizations**,
+  **Access**, **Data package type**, **Validation**, **Research projects**,
+  **Taxa**, **States**, **Formats**, **Tags** and **Year**.
+- **Order by** sorts by relevance, by name or by the last change.
+- Search terms match titles, descriptions, tags, species, author names and
+  DOIs. Put a phrase in double quotes, such as `"greater sage-grouse"`, and
+  put `-` before a word to exclude it.
+- To limit the results to an area, add
+  `ext_bbox=<west>,<south>,<east>,<north>` to the page address, in decimal
+  degrees.
+
+A search by area uses each dataset's generalised location, so it never
+reveals exact sites. See [Location precision](tiers.md#location-precision).
 
 ## Searching through the API
 
-The same search is available to scripts:
+The `rewi_search` action returns the same results as the **Search** page.
+It takes the same `q`, `tab` and `ext_bbox` parameters:
 
 ```sh
-# All three record types, with facets
-curl "https://<portal>/api/3/action/package_search?q=pronghorn&fq=dataset_type:(dataset OR project OR paper)&facet.field=[\"dataset_type\",\"rewi_access_tier\"]"
+# Datasets that match "pronghorn"
+curl "https://<portal>/api/3/action/rewi_search?q=pronghorn&tab=datasets"
 ```
 
-The `rewi_search` action returns the same results as the web search,
-including the type facets. Search results never contain the file URLs of
-data you cannot download. Those are replaced with the gated download link
-described in [Downloading data](downloading.md).
+Send your [API token](getting-started.md#creating-an-api-token) to include
+the records that only your account may see. Results never contain the
+address of a file you cannot download. The portal's own download link
+appears in its place, as described in [Downloading data](downloading.md).
 
 ## Harvested records
 
-Some records were harvested from other catalogs using DCAT (R14). They
-carry a "Harvested from *source*" notice and the unvalidated-data warning,
-because their files live at the source and were never checked here.
+Some records are harvested from other catalogs over DCAT. A harvested
+record says **Harvested from** and names its source. It also carries the
+unvalidated-data warning, because its files stay at the source and the
+portal has not checked them.
