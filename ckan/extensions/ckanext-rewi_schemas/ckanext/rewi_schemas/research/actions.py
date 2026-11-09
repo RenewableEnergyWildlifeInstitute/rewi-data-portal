@@ -14,6 +14,7 @@ from typing import Any, Dict
 import ckan.model as model
 from ckan.plugins import toolkit
 
+from ckanext.rewi_schemas.access import policy
 from ckanext.rewi_schemas.research import config as cfg
 from ckanext.rewi_schemas.research import crossref, links, search_params
 from ckanext.rewi_schemas.research.doi import InvalidIdentifier, normalize_doi
@@ -126,7 +127,15 @@ def rewi_project_summary(context, data_dict):
     name or id of a hidden record ever leaves this function.
     """
     project = _project_or_404(toolkit.get_or_bust(data_dict, 'id'))
-    toolkit.check_access('rewi_project_summary', context, {'id': project.id})
+    try:
+        toolkit.check_access('rewi_project_summary', context,
+                             {'id': project.id})
+    except toolkit.NotAuthorized:
+        # E1: a private project looks missing to a non-member, exactly as
+        # in package_show (access/redaction.py), not forbidden.
+        if policy.hidden_from_context(context, project.id):
+            raise toolkit.ObjectNotFound(toolkit._('Project not found'))
+        raise
     as_user = _user_context(context)
     unrestricted = {'model': model, 'session': model.Session,
                     'ignore_auth': True}

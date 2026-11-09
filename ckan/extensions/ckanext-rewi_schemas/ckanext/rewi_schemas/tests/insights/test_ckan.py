@@ -143,7 +143,8 @@ def test_project_effort_checks_the_record(people):
     with pytest.raises(toolkit.ValidationError):
         call('rewi_stats_project_effort', project_id=dataset['id'])
     private = make_dataset(people['org']['id'], tier='private')
-    with pytest.raises(toolkit.NotAuthorized):
+    # E1: a private record looks missing, not forbidden, to an outsider.
+    with pytest.raises(toolkit.ObjectNotFound):
         call('rewi_stats_project_effort', project_id=private['id'])
     with pytest.raises(toolkit.ObjectNotFound):
         call('rewi_stats_project_effort', project_id='no-such-project')

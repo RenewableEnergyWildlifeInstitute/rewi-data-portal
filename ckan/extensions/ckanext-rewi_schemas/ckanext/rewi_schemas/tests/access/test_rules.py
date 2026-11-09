@@ -360,8 +360,10 @@ class TestActivityRelabel(object):
         assert all(labels == ['member-' + org['id']] for labels in after)
         outsider = factories.User()
         # the private dataset's stream is gone for outsiders, and they can
-        # no longer read the old public snapshots one by one either
-        with pytest.raises(tk.NotAuthorized):
+        # no longer read the old public snapshots one by one either. The
+        # stream answers 404 (not 403), so a private dataset is
+        # indistinguishable from one that does not exist (E1, R21).
+        with pytest.raises(tk.ObjectNotFound):
             helpers.call_action('package_activity_list', ctx(outsider),
                                 id=dataset['id'])
         rows = model.Session.execute(sa.text(

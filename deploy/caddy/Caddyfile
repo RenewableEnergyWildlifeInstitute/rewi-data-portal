@@ -28,10 +28,20 @@
 	# Strip any a client sends, before any handler sees the request.
 	request_header -X-Rewi-*
 
+	# Applies to every response: CKAN, /apps/* and /docs. Deleting -Server
+	# makes Caddy defer these until the upstream answered, so they replace
+	# (never duplicate) an upstream's own value.
+	# Anti-framing (clickjacking of the login form and dataset pages): only
+	# the portal itself may frame its pages and apps (R7/R29 embedding stays
+	# same-origin). The CSP is a baseline that cannot break pages: it does not
+	# restrict script, style, img or connect sources, which CKAN's inline
+	# scripts and the Shiny apps' map tiles need.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		Content-Security-Policy "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
 		-Server
 	}
 

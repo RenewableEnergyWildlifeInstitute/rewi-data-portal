@@ -124,7 +124,7 @@ def test_demo_creates_the_plan_and_is_idempotent():
             if item.package_type != plan.UNVALIDATED:
                 assert resource['validation_status'] == 'success', (
                     item.name, resource['name'])
-    with pytest.raises(tk.NotAuthorized):
+    with pytest.raises(tk.ObjectNotFound):  # E1: hidden, not forbidden
         show(plan.MATRIX_DATASETS[plan.PRIVATE], plan.OUTSIDER)
     assert show(plan.MATRIX_DATASETS[plan.META_ONLY], plan.OUTSIDER)
     unvalidated = show(plan.UNVALIDATED_DATASET)

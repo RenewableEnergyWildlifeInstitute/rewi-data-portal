@@ -75,6 +75,29 @@ def is_member_or_sysadmin(user: Optional[model.User],
     return bool(user.sysadmin) or is_org_member(user, org_id)
 
 
+def hidden_package(user, pkg: Optional[model.Package]) -> bool:
+    """Whether ``pkg``'s very existence must be hidden from ``user`` (E1,
+    R21): a PRIVATE dataset is visible only to the owning organization and
+    sysadmins. Used to collapse CKAN's NotAuthorized (403, which names the
+    package id) to NotFound (404) for reads of a private dataset a
+    non-member asked for by name, so it is indistinguishable from one that
+    does not exist and its id never leaks."""
+    if pkg is None:
+        return False
+    if tier_of(pkg) != cfg.PRIVATE:
+        return False
+    return not is_member_or_sysadmin(user_object(user), pkg.owner_org)
+
+
+def hidden_from_context(context: Dict, package_ref: Optional[str]) -> bool:
+    """:func:`hidden_package` for the caller of an action, resolving the
+    dataset from a name or id (the ``NotAuthorized`` only reached us
+    because the row exists)."""
+    pkg = model.Package.get(package_ref) if package_ref else None
+    user = context.get('auth_user_obj') or context.get('user') or None
+    return hidden_package(user, pkg)
+
+
 def decide(user, resource: Optional[model.Resource]) -> Decision:
     """Whether ``user`` may download ``resource`` right now."""
     if resource is None or resource.state == 'deleted':

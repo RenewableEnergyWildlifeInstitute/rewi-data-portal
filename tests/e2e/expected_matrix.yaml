@@ -8,7 +8,8 @@ channels:
     login = 302 to /user/login?came_from=; deny = 403'
   download_named: 'GET /<type>/<id>/resource/<id>/download/<file>: as download'
   resource_show: 'resource_show: url = the stored URL; redacted = the gated /download
-    URL; hidden = 403'
+    URL; not_found = 404 (a private dataset is indistinguishable from a missing one,
+    E1/R21)'
   package_show: 'package_show: as resource_show, for the first resource'
   search: 'package_search include_private: url / redacted as above; absent = not
     in the results'
@@ -283,8 +284,8 @@ expected:
     anonymous:
       download: login
       download_named: login
-      resource_show: hidden
-      package_show: hidden
+      resource_show: not_found
+      package_show: not_found
       search: absent
       datastore_search: deny
       datastore_dump: deny
@@ -294,8 +295,8 @@ expected:
     outsider:
       download: deny
       download_named: deny
-      resource_show: hidden
-      package_show: hidden
+      resource_show: not_found
+      package_show: not_found
       search: absent
       datastore_search: deny
       datastore_dump: deny
@@ -305,8 +306,8 @@ expected:
     manager_beta:
       download: deny
       download_named: deny
-      resource_show: hidden
-      package_show: hidden
+      resource_show: not_found
+      package_show: not_found
       search: absent
       datastore_search: deny
       datastore_dump: deny
@@ -316,8 +317,8 @@ expected:
     admin_beta:
       download: deny
       download_named: deny
-      resource_show: hidden
-      package_show: hidden
+      resource_show: not_found
+      package_show: not_found
       search: absent
       datastore_search: deny
       datastore_dump: deny
@@ -470,26 +471,26 @@ expected:
     anonymous:
       download: login
       download_named: login
-      resource_show: hidden
-      package_show: hidden
+      resource_show: not_found
+      package_show: not_found
       search: absent
     outsider:
       download: deny
       download_named: deny
-      resource_show: hidden
-      package_show: hidden
+      resource_show: not_found
+      package_show: not_found
       search: absent
     manager_beta:
       download: deny
       download_named: deny
-      resource_show: hidden
-      package_show: hidden
+      resource_show: not_found
+      package_show: not_found
       search: absent
     admin_beta:
       download: deny
       download_named: deny
-      resource_show: hidden
-      package_show: hidden
+      resource_show: not_found
+      package_show: not_found
       search: absent
     viewer_alpha:
       download: allow

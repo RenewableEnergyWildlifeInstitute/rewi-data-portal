@@ -154,8 +154,31 @@ def activity_show(original_action, context, data_dict):
     return result
 
 
+@toolkit.chained_action
+@toolkit.side_effect_free
+def package_activity_list(original_action, context, data_dict):
+    """One dataset's stream, with the snapshot protection of the other list
+    actions plus the E1/R21 collapse: CKAN core authorises this through
+    ``package_show``, so for a PRIVATE dataset a non-member gets a 403 that
+    names the package id, while a nonexistent id gives a 404. Answer 404 for
+    both so the private stream is indistinguishable from a missing one and
+    its id never leaks."""
+    viewer = Viewer(context)
+    try:
+        result = original_action(context, data_dict)
+    except toolkit.NotAuthorized:
+        if policy.hidden_from_context(context, data_dict.get('id')):
+            raise toolkit.ObjectNotFound()
+        raise
+    if isinstance(result, list):
+        protect_all(result, viewer)
+    return result
+
+
 def get_actions() -> Dict[str, Any]:
-    actions = {name: _chain(name) for name in LIST_ACTIONS}
+    actions = {name: _chain(name) for name in LIST_ACTIONS
+               if name != 'package_activity_list'}
+    actions['package_activity_list'] = package_activity_list
     actions['activity_show'] = activity_show
     return actions
 

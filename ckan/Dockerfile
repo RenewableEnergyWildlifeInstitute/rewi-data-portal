@@ -106,6 +106,19 @@ RUN set -eu; \
     ln -sf /usr/local/lib/rewi/rewi-run.sh /usr/local/bin/rewi-run; \
     ln -sf /usr/local/lib/rewi/rewi-test.sh /usr/local/bin/rewi-test
 
+# Dev image only (ckan-dev): its start script runs `ckan run`, which enables
+# the interactive Werkzeug debugger (code execution on an error page) unless
+# --disable-debugger is passed, and the dev stack is served through Caddy.
+# Pass it; the check fails the build if ckan-dev changes the script's shape.
+# (debug = false itself comes from 00-base.ini and 10-rewi-config.sh.)
+RUN set -eu; \
+    dev=/srv/app/start_ckan_development.sh; \
+    if [ -f "$dev" ]; then \
+        sed -i 's|^CKAN_OPTIONS=""$|CKAN_OPTIONS="--disable-debugger"|' "$dev"; \
+        grep -qx 'CKAN_OPTIONS="--disable-debugger"' "$dev" \
+            || { echo "cannot disable the Werkzeug debugger in $dev" >&2; exit 1; }; \
+    fi
+
 # ckan-base's prerun.py (and ckan-dev's start script) write CKAN__PLUGINS into
 # ckan.ini *before* /docker-entrypoint.d runs, and `ckan db init` in between
 # loads whatever is there. Keep it identical to 00-base.ini's plugin line; the

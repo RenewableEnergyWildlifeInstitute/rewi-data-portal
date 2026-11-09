@@ -65,9 +65,10 @@ def test_project_tier_drives_visibility(world):
     hidden = world.make_project(world.alpha_editor, world.alpha,
                                 rewi_access_tier='private')
     assert hidden['private'] is True
-    with pytest.raises(tk.NotAuthorized):
+    # E1: a private project looks missing, not forbidden, to an outsider.
+    with pytest.raises(tk.ObjectNotFound):
         world.call('package_show', world.outsider, id=hidden['id'])
-    with pytest.raises(tk.NotAuthorized):
+    with pytest.raises(tk.ObjectNotFound):
         world.call('rewi_project_summary', world.outsider, id=hidden['id'])
 
 

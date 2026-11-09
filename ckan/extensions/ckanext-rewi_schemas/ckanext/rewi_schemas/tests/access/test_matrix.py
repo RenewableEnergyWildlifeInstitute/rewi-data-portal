@@ -119,7 +119,9 @@ class TestPackageShow(object):
             try:
                 shown = helpers.call_action(
                     'package_show', ctx(world.name(user)), id=dataset['id'])
-            except tk.NotAuthorized:
+            except (tk.NotAuthorized, tk.ObjectNotFound):
+                # A hidden dataset answers 404 (ObjectNotFound), not 403, so
+                # a non-member cannot tell it from a missing one (E1, R21).
                 if expected_visible(user, tier):
                     mismatches.append('{} {}: hidden'.format(user, tier))
                 continue

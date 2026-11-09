@@ -103,6 +103,13 @@ def redact_package(pkg_dict: Dict[str, Any],
     as dataset_followee_list returns it).
     """
     if not access.is_member:
+        # The dataset creator's user id is not dataset metadata (R2); it
+        # is an account identifier. Handing it to anonymous and non-member
+        # callers (``public_user_details = false`` notwithstanding, which
+        # does not strip it from package dicts) hands out the ``_user_id``
+        # of privileged accounts for session-cookie forgery, so drop it for
+        # everyone outside the owning organization (E1, E11, 6.4).
+        pkg_dict.pop('creator_user_id', None)
         pkg_dict.pop(cfg.EXACT_FIELD, None)
         if isinstance(pkg_dict.get('extras'), list):
             pkg_dict['extras'] = [
@@ -210,6 +217,53 @@ def before_dataset_index(pkg_dict: Dict[str, Any]) -> Dict[str, Any]:
     return pkg_dict
 
 
+# -- E1: a private dataset is indistinguishable from a missing one ------------
+
+def _not_found_if_hidden(context, package_ref, original_exc):
+    """Re-raise a read's ``NotAuthorized`` as ``ObjectNotFound`` when the
+    dataset must be hidden from the caller (E1, R21).
+
+    CKAN core resolves the ``Package`` row first and only then checks
+    access, so an existing-but-unreadable dataset raises ``NotAuthorized``
+    (403) whose message names the package id, while a nonexistent name
+    raises ``ObjectNotFound`` (404). That pair is an existence oracle and
+    leaks the private id. For a dataset a non-member may not even know of,
+    answer exactly as for a missing one: a bare 404, no id. Any other
+    ``NotAuthorized`` (a visible PUBLIC/META-ONLY dataset) is left alone.
+    """
+    if policy.hidden_from_context(context, package_ref):
+        raise toolkit.ObjectNotFound()
+    raise original_exc
+
+
+@toolkit.chained_action
+@toolkit.side_effect_free
+def package_show(original_action, context, data_dict):
+    try:
+        return original_action(context, data_dict)
+    except toolkit.NotAuthorized as exc:
+        _not_found_if_hidden(context, data_dict.get('id')
+                             or data_dict.get('name'), exc)
+
+
+@toolkit.chained_action
+@toolkit.side_effect_free
+def resource_show(original_action, context, data_dict):
+    """Same E1 collapse as :func:`package_show`: ``resource_show`` authorises
+    through the parent dataset, so a private dataset's resource must look
+    missing, not forbidden, to a non-member."""
+    try:
+        return original_action(context, data_dict)
+    except toolkit.NotAuthorized as exc:
+        import ckan.model as model
+        resource = model.Resource.get(data_dict.get('id') or '')
+        pkg = resource.package if resource is not None else None
+        if pkg is not None and policy.hidden_package(
+                context.get('auth_user_obj') or context.get('user'), pkg):
+            raise toolkit.ObjectNotFound()
+        raise
+
+
 # -- read actions that bypass after_dataset_show ------------------------------
 
 def _caller(context: Dict[str, Any]):
@@ -309,6 +363,8 @@ def followee_list(original_action, context, data_dict):
 
 def get_actions() -> Dict[str, Any]:
     return {
+        'package_show': package_show,
+        'resource_show': resource_show,
         'package_search': package_search,
         'resource_search': resource_search,
         'current_package_list_with_resources':

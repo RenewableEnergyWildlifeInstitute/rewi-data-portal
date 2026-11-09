@@ -29,7 +29,7 @@
 
 REWI_CONFIG_DIR="${REWI_CONFIG_DIR:-/srv/app/config/ckan.ini.d}"
 # Optional overlay merged after the image's fragments. compose.dev.yaml mounts
-# deploy/config/dev/ here (it sets rewi.seed.enabled and debug options).
+# deploy/config/dev/ here (it sets rewi.seed.enabled; never debug = true).
 REWI_EXTRA_INI_DIR="${REWI_EXTRA_INI_DIR:-/srv/app/config/ckan.ini.local.d}"
 REWI_FLATTEN="${REWI_FLATTEN:-/usr/local/lib/rewi/flatten_ini.py}"
 # xloader's API token, minted once and shared through the ckan_storage volume
@@ -89,6 +89,25 @@ rewi_apply_dir() {
 rewi_drop_empty_cookie_domain() {
     sed -i -E '/^[[:space:]]*SESSION_COOKIE_DOMAIN[[:space:]]*=[[:space:]]*$/d' "$CKAN_INI" \
         || rewi_die "cannot edit $CKAN_INI"
+}
+
+# debug = true loads Flask-DebugToolbar, which renders app.config (SECRET_KEY,
+# JWT secrets, DB passwords) into every page (00-base.ini). ckan-dev's start
+# script sets [DEFAULT] debug = true before this runs; 00-base.ini's
+# [app:main] value overrides it. Refuse to serve if anything (a later
+# fragment, the dev overlay) turned it back on. Also checked at build time.
+rewi_check_debug_off() {
+    local value
+    value="$(python3 -c 'import configparser, sys
+p = configparser.RawConfigParser(strict=False)
+p.optionxform = str
+p.read(sys.argv[1])
+print(p.get("app:main", "debug", fallback="false"))' "$CKAN_INI")" \
+        || rewi_die "cannot read debug from $CKAN_INI"
+    case "$(echo "$value" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')" in
+        true|yes|on|1)
+            rewi_die "debug = $value in $CKAN_INI: debug mode exposes CKAN's secrets (Flask-DebugToolbar); set debug = false" ;;
+    esac
 }
 
 # Every %(CKAN_X)s placeholder in ckan.ini must have a CKAN_X variable, or CKAN
@@ -208,6 +227,7 @@ rewi_main() {
     rewi_apply_dir "$REWI_CONFIG_DIR"
     rewi_apply_dir "$REWI_EXTRA_INI_DIR"
     rewi_drop_empty_cookie_domain
+    rewi_check_debug_off
 
     if [ "${REWI_BUILD_TIME:-false}" = "true" ]; then
         rewi_log "build time: configuration baked, skipping checks and migrations"
@@ -229,7 +249,8 @@ rewi_main() {
 rewi_main
 
 unset -f rewi_log rewi_die rewi_check_no_scheming_envvars rewi_apply_fragment \
-    rewi_apply_dir rewi_drop_empty_cookie_domain rewi_check_placeholders \
+    rewi_apply_dir rewi_drop_empty_cookie_domain rewi_check_debug_off \
+    rewi_check_placeholders \
     rewi_migrate rewi_run_migrations rewi_build_stale_marts \
     rewi_ensure_static_pages \
     rewi_ensure_xloader_token rewi_apply_xloader_token rewi_main

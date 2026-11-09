@@ -162,8 +162,8 @@ def test_resource_show(portal, world):
         target = world[name]
         response = portal.action(user, 'resource_show',
                                  {'id': target.resource_id}, get=True)
-        if response.status_code == 403:
-            got = 'hidden'
+        if response.status_code == 404:
+            got = 'not_found'
         elif response.status_code == 200:
             got = _url_outcome(target, response.json()['result']['url'])
         else:
@@ -182,8 +182,8 @@ def test_package_show(portal, world):
         target = world[name]
         response = portal.action(user, 'package_show', {'id': target.id},
                                  get=True)
-        if response.status_code == 403:
-            got = 'hidden'
+        if response.status_code == 404:
+            got = 'not_found'
         elif response.status_code == 200:
             resource = next(r for r in response.json()['result']['resources']
                             if r['id'] == target.resource_id)

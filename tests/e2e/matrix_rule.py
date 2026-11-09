@@ -47,7 +47,9 @@ CHANNELS = {
     'download_named': 'GET /<type>/<id>/resource/<id>/download/<file>: as '
                       'download',
     'resource_show': 'resource_show: url = the stored URL; redacted = the '
-                     'gated /download URL; hidden = 403',
+                     'gated /download URL; not_found = 404 (a private '
+                     'dataset is indistinguishable from a missing one, '
+                     'E1/R21)',
     'package_show': 'package_show: as resource_show, for the first '
                     'resource',
     'search': 'package_search include_private: url / redacted as above; '
@@ -122,8 +124,8 @@ def expected(user: str, obj) -> Dict[str, str]:
     outcomes = {
         'download': download(user, obj),
         'download_named': download(user, obj),
-        'resource_show': url if seen else 'hidden',
-        'package_show': url if seen else 'hidden',
+        'resource_show': url if seen else 'not_found',
+        'package_show': url if seen else 'not_found',
         'search': url if seen else 'absent',
         'datastore_search': 'allow' if allowed else 'deny',
         'datastore_dump': 'allow' if allowed else 'deny',
