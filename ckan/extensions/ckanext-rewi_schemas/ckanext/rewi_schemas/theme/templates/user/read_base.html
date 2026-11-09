@@ -1,0 +1,14 @@
+{% ckan_extends %}
+
+{#
+  Profile pages (/user/<name> and its tabs): the page action that leads to
+  the edit page says "Profile settings", the name of that page and of the
+  account menu's link, instead of CKAN's "Manage". rewi_access adds its
+  "Data access" tab further down the chain.
+#}
+
+{% block content_action %}
+  {% if h.check_access('user_update', user_dict) %}
+    {% link_for _('Profile settings'), named_route='user.edit', id=user_dict.name, class_='btn btn-default', icon='wrench' %}
+  {% endif %}
+{% endblock %}

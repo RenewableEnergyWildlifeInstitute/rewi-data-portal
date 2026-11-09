@@ -1,0 +1,21 @@
+{% ckan_extends %}
+
+{#
+  Delete organization. CKAN's Cancel is a submit button in the POST form,
+  and DeleteGroupView.post deletes without looking at it (only get()
+  honours ?cancel), so Cancel deleted any organization with no datasets.
+  Cancel is a link to the edit page instead, where CKAN's own ?cancel
+  redirect goes; Confirm Delete is CKAN's POST with the CSRF token. The
+  markup is otherwise CKAN's, so the page matches the other delete pages.
+#}
+
+{% block form %}
+  <p>{{ _('Are you sure you want to delete organization - {name}?').format(name=group_dict.name) }}</p>
+  <p class="form-actions">
+    <form id="organization-confirm-delete-form" action="{{ h.url_for(group_type + '.delete', id=group_dict.id) }}" method="post">
+      {{ h.csrf_input() }}
+      <a class="btn btn-danger rewi-confirm-cancel" href="{{ h.url_for(group_type + '.edit', id=group_dict.name) }}">{{ _('Cancel') }}</a>
+      <button class="btn btn-primary" type="submit" name="delete" >{{ _('Confirm Delete') }}</button>
+    </form>
+  </p>
+{% endblock %}

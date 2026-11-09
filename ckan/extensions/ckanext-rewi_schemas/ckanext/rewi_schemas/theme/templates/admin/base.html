@@ -1,0 +1,14 @@
+{% ckan_extends %}
+
+{#
+  Sysadmin pages (/ckan-admin/*): called "Sysadmin settings", the account
+  menu's label, instead of CKAN's "Administration", with a breadcrumb back
+  to the first tab (CKAN leaves it empty). The tabs, including
+  rewi_warehouse's, come from further down the chain.
+#}
+
+{% block subtitle %}{{ _('Sysadmin settings') }}{% endblock %}
+
+{% block breadcrumb_content %}
+  {{ h.build_nav('admin.index', _('Sysadmin settings')) }}
+{% endblock %}

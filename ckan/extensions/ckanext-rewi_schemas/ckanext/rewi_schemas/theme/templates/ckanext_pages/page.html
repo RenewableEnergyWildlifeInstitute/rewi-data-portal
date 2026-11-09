@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{#
+  ckanext-pages page (/pages/<page>, e.g. About and Data sharing tiers): adds
+  the "Home / <page title>" breadcrumb that ckanext-pages leaves empty, so the
+  toolbar has the same height as on every other page and the content card
+  starts at the same offset. The page's own blocks (actions, heading,
+  content) are inherited unchanged.
+#}
+
+{% block breadcrumb_content %}{% if g.page %}<li class="active"><a href="{{ h.url_for('pages.show', page=g.page.name) }}" aria-current="page">{{ g.page.title }}</a></li>{% endif %}{% endblock %}

@@ -1,0 +1,13 @@
+{% ckan_extends %}
+
+{#
+  Login page: "Log in" (the header CTA's wording) instead of CKAN's "Login"
+  in the title, breadcrumb and heading. The form itself is
+  user/snippets/login_form.html; the sidebar is inherited.
+#}
+
+{% block subtitle %}{{ _('Log in') }}{% endblock %}
+
+{% block breadcrumb_content %}<li class="active">{{ h.nav_link(_('Log in'), named_route='user.login') }}</li>{% endblock %}
+
+{% block page_heading %}{{ _('Log in') }}{% endblock %}

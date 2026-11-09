@@ -9,7 +9,9 @@
  * - small text in orange uses --rewi-orange-text, never --rewi-orange;
  * - white on --rewi-orange only for labels >= 18.66px bold (WCAG large);
  * - .btn-sm therefore fills with --rewi-orange-text instead;
- * - every interactive element shows a --rewi-focus outline on :focus-visible.
+ * - every interactive element shows a --rewi-focus outline on :focus-visible,
+ *   or a white one where the background is navy (menu panels, footer
+ *   bands, the transparent home header), since the blue is under 3:1 there.
  */
 
 /* ---------------------------------------------------------------------
@@ -39,6 +41,26 @@
   --rewi-header-height: 60px;
   --rewi-header-height-desktop: 90px;
   --rewi-danger: #b02a37;
+
+  /* One content column for the header, Bootstrap's .container and the
+     home and footer bands, so their left edges line up at every width.
+     The gutter is 15px up to 1000px and 25px from 1024px. It grows
+     fluidly in between (0.42px per px) rather than stepping at 64em,
+     so no 1px resize moves the column by more than 1px. */
+  --rewi-container-max: 1200px;
+  --rewi-gutter: clamp(15px, calc(15px + (100vw - 1000px) * 10 / 24), 25px);
+
+  /* Desktop nav item padding: grows with the window but stops at 1rem,
+     so the logged-in bar still fits one row at 1024px and does not
+     re-wrap on wide screens. The bar has 15 of these; the -2px leaves
+     room for a classic 15-17px scrollbar (Windows, Linux desktop), with
+     which the longest seeded name was cut at 1024-1055px windows. */
+  --rewi-nav-pad-x: clamp(.5rem, calc(1vw - 2px), 1rem);
+
+  /* Navy scrim behind the transparent home header, so its white text
+     and focus ring keep their contrast over the hero photo. */
+  --rewi-header-scrim: linear-gradient(to bottom, rgba(13,56,101,.55) 0,
+    rgba(13,56,101,.35) 90px, rgba(13,56,101,0) 140px);
 }
 
 /* ---------------------------------------------------------------------
@@ -79,12 +101,32 @@ a:focus {
 }
 
 /* Links inside running text are underlined so colour is not the only cue
-   (WCAG 1.4.1). */
-.notes a,
-.embedded-content a,
-.module-content p a,
-.rewi-prose a {
+   (WCAG 1.4.1). Buttons inside a paragraph (CKAN's p.action) are not
+   running text and keep their own look. Alert messages count as running
+   text (the /apps "Log in" link was orange next to navy at 2.2:1). */
+.notes a:not(.btn):not(.rewi-button),
+.embedded-content a:not(.btn):not(.rewi-button),
+.module-content p a:not(.btn):not(.rewi-button),
+.ckanext-pages-content a:not(.btn):not(.rewi-button),
+.rewi-prose a:not(.btn):not(.rewi-button),
+.alert a:not(.btn):not(.rewi-button) {
   text-decoration: underline;
+}
+
+/* "You can use Markdown formatting here" under CKAN's markdown fields
+   (Profile settings, Sysadmin config): orange on its grey strip was
+   4.4:1 at 11px, and CKAN's `.editor .editor-info-block a` drops the
+   underline. Same specificity, later. */
+.editor .editor-info-block a {
+  color: var(--rewi-navy-text);
+  text-decoration: underline;
+}
+
+/* CKAN's own `.module-content p a:link` (0,2,2) underlines them too
+   ("Create an Account" on /user/login); same specificity, later. */
+.module-content p a.btn,
+.module-content p a.rewi-button {
+  text-decoration: none;
 }
 
 :focus-visible {
@@ -133,6 +175,7 @@ a:focus {
 .btn-outline-primary,
 .btn-outline-secondary,
 .btn-sm,
+.btn-success,
 .rewi-button {
   background-color: transparent;
   background-image: linear-gradient(to right,
@@ -140,6 +183,21 @@ a:focus {
   background-size: 200% 100%;
   background-position: 100% 0;
   color: var(--rewi-btn-text);
+}
+
+/* CKAN's variant :focus rules (also matched after a mouse click) set
+   their own text and fill, which left white buttons white on white.
+   Same specificity, later in the cascade; before the hover block so a
+   hovered or keyboard-focused button still slides. */
+.btn-primary:focus,
+.btn-secondary:focus,
+.btn-default:focus,
+.btn-outline-primary:focus,
+.btn-outline-secondary:focus,
+.btn-sm:focus,
+.btn-success:focus {
+  color: var(--rewi-btn-text);
+  background-color: transparent;
 }
 
 .btn-primary:hover,
@@ -154,6 +212,8 @@ a:focus {
 .btn-outline-secondary:focus-visible,
 .btn-sm:hover,
 .btn-sm:focus-visible,
+.btn-success:hover,
+.btn-success:focus-visible,
 .rewi-button:hover,
 .rewi-button:focus-visible {
   background-position: 0 0;
@@ -178,11 +238,13 @@ a:focus {
 }
 
 /* Secondary ("white" button on rewi.org): navy label, orange accent; fills
-   navy on hover so the white hover label stays at 11:1. */
+   navy on hover so the white hover label stays at 11:1. CKAN's green
+   .btn-success (Follow) takes the same look. */
 .btn-secondary,
 .btn-default,
 .btn-outline-primary,
 .btn-outline-secondary,
+.btn-success,
 .rewi-button--white {
   --rewi-btn-fill: var(--rewi-white);
   --rewi-btn-hover-fill: var(--rewi-navy);
@@ -207,6 +269,25 @@ a:focus {
   padding: .55rem 1.6rem;
 }
 
+/* A link styled as a button: inline-block so its padding sets the target
+   size, and no underline (this also beats CKAN's a:hover underline). */
+a.rewi-button {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* Decorative trailing arrow (aria-hidden); nudges right on hover/focus. */
+.rewi-button__arrow {
+  display: inline-block;
+  margin-left: .5em;
+  transition: transform .2s ease-out;
+}
+
+.rewi-button:hover .rewi-button__arrow,
+.rewi-button:focus-visible .rewi-button__arrow {
+  transform: translateX(3px);
+}
+
 /* Small buttons cannot be large text, so they fill with the darker orange
    (white on #a95510 is 5.26:1). */
 .btn-sm,
@@ -221,9 +302,36 @@ a:focus {
   border-left-width: 4px;
 }
 
+/* CKAN's extra-small size (the URL slug "Edit" on /dataset/new), which
+   Bootstrap 5 dropped. Navy on white, so it need not be large text. */
+.btn-xs {
+  font-size: .8125rem;
+  padding: .15rem .6rem;
+  border-left-width: 3px;
+}
+
+/* A focused button keeps its resting border, not CKAN's :focus colour:
+   none for the filled family, slate for the white one. The white rule
+   comes second so a .btn-default.btn-sm keeps its slate border too.
+   Follow also drops CKAN's green .btn-success:hover border. */
+.btn-primary:focus,
+.btn-sm:focus {
+  border-color: transparent;
+}
+
+.btn-secondary:focus,
+.btn-default:focus,
+.btn-outline-primary:focus,
+.btn-outline-secondary:focus,
+.btn-success:focus,
+.btn-success:hover {
+  border-color: var(--rewi-slate);
+}
+
 /* Bootstrap's .btn:hover/:active recolour the whole border; keep the
    5px accent stripe (same specificity, later in the cascade). */
 .btn:hover,
+.btn:focus,
 .btn:focus-visible,
 .btn:active,
 .btn.active {
@@ -248,6 +356,71 @@ a:focus {
   cursor: not-allowed;
 }
 
+/* CKAN's `.btn:focus{outline:0; box-shadow:...}` (0,2,0) beat the global
+   :focus-visible ring and left a faint teal halo, on mouse click too.
+   Same specificity, later in the cascade. */
+.btn:focus {
+  box-shadow: none;
+}
+
+.btn:focus-visible,
+.rewi-button:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* CKAN's `.form-actions{overflow:auto}` clipped that ring on three sides
+   of the flush submit buttons (LOG IN, Update Profile). It is a flex
+   container, so it needs no overflow clearfix. */
+.form-actions {
+  overflow: visible;
+}
+
+/* Page actions (MANAGE, PROFILE SETTINGS): the white variant is navy on
+   white at 11:1, so it can drop the large text and stay on one line on
+   phones. .btn-primary keeps the large text white on orange needs.
+   7px padding, the 24px line and the borders make exactly 40px. */
+.content_action .btn-default,
+.page_primary_action .btn-default,
+.content_action .btn-secondary {
+  font-size: 1rem;
+  padding: .4375rem 1.2rem;
+}
+
+/* Room for the focus ring (2px offset + 3px), which the next button
+   otherwise paints over, beside it or, on phones, below it. */
+.content_action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+/* The same room between Cancel and Confirm Delete on CKAN's delete
+   confirmation forms (dataset, resource, organization, member, user,
+   trash), side by side or, on phones, wrapped one under the other.
+   Matched on the Cancel button, since the member form has no id and the
+   trash form's confirm button is name="action"; the organization and
+   group forms' Cancel is a link (organization/confirm_delete.html). The
+   forms hold only hidden inputs besides the two buttons. Centred, not
+   stretched, so the 14px Cancel keeps its height when the large-text
+   Confirm Delete moves up beside it. */
+.module-content form:has(> button[name="cancel"]),
+.module-content form:has(> .rewi-confirm-cancel) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+@media (max-width: 47.99em) {
+  .content_action .btn-default,
+  .page_primary_action .btn-default,
+  .content_action .btn-secondary {
+    white-space: nowrap;
+  }
+}
+
 /* ---------------------------------------------------------------------
  * 4. Header: fixed light bar; transparent over the home hero on desktop
  * ------------------------------------------------------------------- */
@@ -269,9 +442,10 @@ a:focus {
   display: flex;
   align-items: center;
   height: 100%;
-  max-width: 1400px;
+  box-sizing: content-box;
+  max-width: var(--rewi-container-max);
   margin: 0 auto;
-  padding: 0 15px;
+  padding: 0 var(--rewi-gutter);
 }
 
 .site-header__logo {
@@ -320,7 +494,8 @@ a:focus {
 
 /* Underline indicator, as rewi.org's menu. */
 .nav-list > li > a::after,
-.nav-list__toggle::after {
+.nav-list__toggle::after,
+.account-menu__toggle::after {
   content: "";
   position: absolute;
   left: 30px;
@@ -335,11 +510,18 @@ a:focus {
 .nav-list > li > a:hover::after,
 .nav-list > li > a:focus-visible::after,
 .nav-list__toggle:hover::after,
+.nav-list__toggle:focus-visible::after,
+.nav-list__toggle[aria-expanded="true"]::after,
 .nav-list > li.active > a::after,
-.nav-list > li.active > .nav-list__toggle::after {
+.nav-list > li.active > .nav-list__toggle::after,
+.account-menu__toggle:hover::after,
+.account-menu__toggle:focus-visible::after,
+.account-menu__toggle[aria-expanded="true"]::after {
   opacity: 1;
 }
 
+/* .account-menu__panel shares .sub-menu; keep Explore-only behaviour
+   scoped under .nav-list__item--has-children. */
 .sub-menu {
   list-style: none;
   margin: 0;
@@ -350,8 +532,8 @@ a:focus {
   font-weight: var(--rewi-weight-bold);
 }
 
-/* Closed by default; rewi.js toggles .is-open on the parent <li> for
-   click/keyboard, and desktop also opens on hover. */
+/* Closed by default; rewi.js toggles .is-open on the parent on click
+   (Enter and Space included). Hover opens Explore only without JS. */
 .sub-menu {
   display: none;
 }
@@ -360,9 +542,10 @@ a:focus {
   display: block;
 }
 
+/* Inline start, so in RTL locales the gap stays between label and caret. */
 .nav-list__caret {
   display: inline-block;
-  margin-left: .35rem;
+  margin-inline-start: .35rem;
   transition: transform .2s ease-out;
 }
 
@@ -370,7 +553,8 @@ a:focus {
   transform: rotate(180deg);
 }
 
-.sub-menu a {
+.sub-menu a,
+.sub-menu .account-menu__item {
   display: block;
   padding: 10px 30px;
   color: var(--rewi-white);
@@ -378,10 +562,20 @@ a:focus {
 
 .sub-menu a:hover,
 .sub-menu a:focus-visible,
-.sub-menu .active > a {
+.sub-menu .active > a,
+.sub-menu .account-menu__item:hover,
+.sub-menu .account-menu__item:focus-visible {
   background-color: var(--rewi-navy-deep);
   color: var(--rewi-white);
   text-decoration: underline;
+}
+
+/* The --rewi-focus blue is under 3:1 on navy; menu rows ring in white,
+   inset so the panel edge cannot clip it. */
+.sub-menu :focus-visible,
+.account-menu__panel :focus-visible {
+  outline-color: var(--rewi-white);
+  outline-offset: -3px;
 }
 
 .search-toggle,
@@ -449,8 +643,7 @@ a:focus {
   font-size: .9375rem;
 }
 
-.account-cta__links a,
-.account-cta__links .btn-link {
+.account-cta__links a {
   color: inherit;
   padding: 0;
   font-weight: inherit;
@@ -471,6 +664,84 @@ a:focus {
   --rewi-btn-accent: var(--rewi-orange);
   border-color: var(--rewi-slate);
   border-left-color: var(--rewi-orange);
+}
+
+/* Account dropdown: "Logged in: NAME" opens a .sub-menu panel on click
+   only (rewi.js). font:inherit gives the trigger the nav's size and the
+   same 15px vertical padding as .nav-list__toggle, so both are 51px
+   boxes and both panels open at the same height. */
+.account-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.account-menu__toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  padding: 15px 30px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* plaintext: each part takes its direction from its own text, as <bdi>
+   would. In an RTL locale the untranslated "Logged in:" otherwise took
+   the page's direction and read ":Logged in" next to the name. The gap
+   is on the inline end so it stays between the two in RTL too. */
+.account-menu__prefix {
+  flex: 0 0 auto;
+  margin-inline-end: .3em;
+  font-weight: var(--rewi-weight-light);
+  unicode-bidi: plaintext;
+}
+
+.account-menu__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: var(--rewi-weight-bold);
+  unicode-bidi: plaintext;
+}
+
+.account-menu__caret {
+  flex: 0 0 auto;
+}
+
+.account-menu.is-open .account-menu__caret {
+  transform: rotate(180deg);
+}
+
+.account-menu.is-open > .account-menu__panel {
+  display: block;
+}
+
+/* Log out is a POST form button; it takes the look of the link rows. */
+.account-menu__item {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.account-menu__panel form {
+  margin: 0;
+}
+
+.account-menu__sep {
+  border-top: 1px solid var(--rewi-slate);
 }
 
 /* Slide-down search bar. */
@@ -499,19 +770,35 @@ a:focus {
   display: flex;
   align-items: center;
   gap: .5rem;
-  max-width: 900px;
+  max-width: min(900px, 100%);
   margin: 0 auto;
 }
 
-.search-bar__field {
+/* Two classes so the underline beats section 8's input[type="search"]
+   box and input:focus; min-width:0 lets the field shrink inside the
+   mobile panel. */
+.search-bar .search-bar__field {
   flex: 1 1 auto;
+  min-width: 0;
   border: 0;
   border-bottom: 1px solid var(--rewi-navy);
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
   font-size: 1.4375rem;
   padding: .25rem 0;
   color: inherit;
+}
+
+.search-bar .search-bar__field:focus {
+  background: transparent;
+  border-bottom-color: var(--rewi-focus);
+  box-shadow: none;
+}
+
+.search-bar .search-bar__field:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
 }
 
 .search-bar__field::placeholder {
@@ -544,30 +831,123 @@ a:focus {
     transition: transform .3s ease-out, visibility 0s;
   }
 
+  /* Block, not the base flex, so the rows span the whole panel. */
+  .primary-nav {
+    display: block;
+  }
+
   .nav-list > li {
     border-bottom: 1px solid var(--rewi-divider);
+  }
+
+  /* .account-cta's border-top is the one line under the last row. */
+  .nav-list > li:last-child {
+    border-bottom: 0;
   }
 
   .nav-list__toggle .nav-list__caret {
     float: right;
   }
 
+  /* The panel scrolls (overflow:auto), which would clip an outside ring;
+     the underline gives way to an inset bar for the current section. */
+  .primary-nav__panel .nav-list > li > a:focus-visible,
+  .primary-nav__panel .nav-list__toggle:focus-visible,
+  .primary-nav__panel .account-menu__toggle:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .nav-list > li > a::after,
+  .nav-list__toggle::after,
+  .account-menu__toggle::after {
+    display: none;
+  }
+
+  .nav-list > li.active > a,
+  .nav-list > li.active > .nav-list__toggle {
+    box-shadow: inset var(--rewi-accent-border) 0 0 var(--rewi-orange);
+  }
+
   .search-toggle {
     display: none;
   }
 
-  /* The search form is always visible inside the mobile panel. */
-  .search-bar {
+  /* The search form is always shown inside the mobile panel. inherit,
+     not visible, so it stays hidden (and out of the Tab order) with the
+     closed panel; .is-open too, in case the desktop bar was left open. */
+  .search-bar,
+  .search-bar.is-open {
     position: static;
     transform: none;
-    visibility: visible;
+    visibility: inherit;
+    transition: none;
     z-index: auto;
     border-bottom: 1px solid var(--rewi-divider);
+  }
+
+  .account-cta {
+    border-top: 1px solid var(--rewi-divider);
+  }
+
+  /* Account accordion: one full-width row like Explore, collapsed until
+     clicked, then Add dataset below it. */
+  .account-cta--logged-in {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+
+  .account-menu__toggle {
+    display: flex;
+    width: 100%;
+    align-items: baseline;
+    padding: 15px 30px;
+    white-space: normal;
+  }
+
+  .account-menu__caret {
+    margin-inline-start: auto;
+  }
+
+  .account-menu__name {
+    overflow-wrap: anywhere;
+  }
+
+  .primary-nav__panel .sub-menu a,
+  .primary-nav__panel .sub-menu .account-menu__item {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .account-cta--logged-in > .btn {
+    margin: 15px 30px;
+    align-self: flex-start;
   }
 
   body.rewi-menu-open {
     overflow: hidden;
   }
+
+  /* Backdrop under the open panel (the header is z-index 1030); a click
+     on it lands on body, which rewi.js treats as an outside click. */
+  body.rewi-menu-open::after {
+    content: "";
+    position: fixed;
+    inset: var(--rewi-header-height) 0 0 0;
+    background: var(--rewi-hero-overlay);
+    z-index: 1020;
+  }
+}
+
+/* rewi.js sets this for two frames whenever the window crosses 64em, so
+   the panel and search bar jump to their new layout instead of sliding
+   across the screen. */
+.site-header--no-anim .primary-nav__panel,
+.site-header--no-anim .search-bar {
+  transition: none !important;
 }
 
 @media (min-width: 64em) {
@@ -581,7 +961,7 @@ a:focus {
 
   .site-header {
     height: var(--rewi-header-height-desktop);
-    padding: 0 10px;
+    padding: 0;
   }
 
   .site-header__logo img {
@@ -592,30 +972,70 @@ a:focus {
     display: none;
   }
 
+  /* One row that never wraps: the logo and the search toggle keep their
+     size, the nav keeps its width and the account name is the only part
+     that shrinks (with an ellipsis), so the bar fits from 1024px. The
+     logo's margin-right:auto keeps rewi.org's right-aligned cluster.
+     Translated labels that do not fit get .site-header--wrap (below). */
+  .site-header__inner {
+    gap: 0 .75rem;
+  }
+
+  .site-header__logo {
+    flex: 0 0 auto;
+  }
+
+  .search-toggle {
+    flex: 0 0 44px;
+  }
+
   .primary-nav__panel {
     display: flex;
     align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .primary-nav {
+    flex: 0 0 auto;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-wrap: nowrap;
+    white-space: nowrap;
   }
 
   .nav-list > li {
     position: relative;
-    display: inline-block;
-    vertical-align: middle;
+    display: block;
   }
 
   .nav-list > li > a,
-  .nav-list__toggle {
-    padding: 15px 1.2vw;
+  .nav-list__toggle,
+  .account-menu__toggle {
+    padding: 15px var(--rewi-nav-pad-x);
     width: auto;
   }
 
   .nav-list > li > a::after,
-  .nav-list__toggle::after {
-    left: 1.2vw;
-    right: 1.2vw;
+  .nav-list__toggle::after,
+  .account-menu__toggle::after {
+    left: var(--rewi-nav-pad-x);
+    right: var(--rewi-nav-pad-x);
   }
 
-  .nav-list__item--has-children:hover > .sub-menu {
+  /* Without JS Explore opens on hover or focus; with JS it is click-only
+     like the account menu, so hover and aria-expanded never disagree. */
+  html:not(.rewi-js) .nav-list__item--has-children:hover > .sub-menu,
+  html:not(.rewi-js) .nav-list__item--has-children:focus-within > .sub-menu {
+    display: block;
+  }
+
+  /* Without JS the account panel shows while focus is inside the menu
+     (a click focuses the toggle in Chromium and Firefox), so Dashboard
+     and Log out stay reachable. Never on hover. */
+  html:not(.rewi-js) .account-menu:focus-within > .account-menu__panel {
     display: block;
   }
 
@@ -626,15 +1046,86 @@ a:focus {
     min-width: 220px;
     z-index: 10;
     box-shadow: var(--rewi-shadow-card);
+    white-space: normal;
+  }
+
+  /* The account panel hangs from the trigger's right edge and never
+     runs past the window. */
+  .account-menu > .account-menu__panel {
+    left: auto;
+    right: 0;
+    min-width: max(100%, 13rem);
+    max-width: min(320px, calc(100vw - 2 * var(--rewi-gutter)));
   }
 
   .account-cta {
-    padding: 0 0 0 1vw;
+    flex: 0 1 auto;
+    min-width: 0;
     flex-wrap: nowrap;
+    align-items: center;
+    gap: 0 var(--rewi-nav-pad-x);
+    padding: 0 0 0 var(--rewi-nav-pad-x);
   }
 
-  .search-bar__form {
-    margin-right: 0;
+  /* The trigger's own padding already spaces it from the nav. */
+  .account-cta--logged-in {
+    padding-left: 0;
+  }
+
+  .account-cta__links {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .account-cta .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .account-menu {
+    flex: 0 1 auto;
+  }
+
+  /* The full name is in the span's title. */
+  .account-menu__name {
+    display: inline-block;
+    max-width: 24ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+
+  /* Fallback for translated nav labels too long for that row (Serbian,
+     Greek, Bulgarian, Mongolian at 1024-1100px), which ran "Log in" off
+     the window or squeezed the name to nothing. rewi.js measures the
+     one-row layout and sets .site-header--wrap when it overflows or
+     leaves the name under 4em. The account cluster then keeps its size
+     and the nav takes a second row, right-aligned against it; the rows
+     are shorter so two fit the 90px bar. English never needs it. */
+  .site-header--wrap .primary-nav {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .site-header--wrap .nav-list {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .site-header--wrap .account-cta {
+    flex-shrink: 0;
+  }
+
+  .site-header--wrap .nav-list > li > a,
+  .site-header--wrap .nav-list__toggle {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .site-header--wrap .nav-list > li > a::after,
+  .site-header--wrap .nav-list__toggle::after {
+    bottom: 2px;
   }
 
   /* Home page: transparent over the hero until the visitor scrolls
@@ -660,6 +1151,24 @@ a:focus {
 
   body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) .site-header__logo img {
     filter: brightness(0) invert(1);
+  }
+
+  /* White 14px text over the sky is under 3:1; the scrim lifts every nav
+     item and "Logged in:" to 4.5:1. The panels stay navy. */
+  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 150px;
+    background: var(--rewi-header-scrim);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) :focus-visible {
+    outline-color: var(--rewi-white);
   }
 }
 
@@ -694,17 +1203,31 @@ a:focus {
   z-index: 1;
 }
 
-.hero--home-page {
+/* body.rewi-home (0,2,1) beats CKAN's `.homepage .hero` (0,2,0), whose
+   `background` shorthand and 20px padding would otherwise reset the photo
+   sizing and let the search card cover the lead. No horizontal padding:
+   .hero__inner is the only inset. */
+body.rewi-home .hero--home-page {
   display: flex;
   align-items: flex-end;
   min-height: 420px;
-  padding: 60px 15px 130px;
+  padding: 60px 0 130px;
+  background-color: var(--rewi-navy);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
+/* The hero is a flex row, so the inner column needs flex:1 to fill it.
+   This is the hero's only horizontal inset. */
 .hero__inner {
-  width: 100%;
-  max-width: 1200px;
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: content-box;
+  width: auto;
+  max-width: var(--rewi-container-max);
   margin: 0 auto;
+  padding: 0 var(--rewi-gutter);
 }
 
 .hero__title {
@@ -767,13 +1290,15 @@ a:focus {
   font-weight: var(--rewi-weight-bold);
 }
 
+/* The list holds only the cards: 1, then 2 columns, then one row. */
 .stat-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: 1fr;
   gap: 15px;
-  max-width: 1200px;
-  margin: 0 auto 40px;
-  padding: 0 15px;
+  box-sizing: content-box;
+  max-width: var(--rewi-container-max);
+  margin: 0 auto;
+  padding: 0 var(--rewi-gutter);
   list-style: none;
 }
 
@@ -799,9 +1324,49 @@ a:focus {
   letter-spacing: .03em;
 }
 
+/* Same column and gutter as .stat-cards, so the right-aligned button ends
+   flush with the last card. */
 .stat-cards__more {
-  grid-column: 1 / -1;
+  box-sizing: content-box;
+  max-width: var(--rewi-container-max);
+  margin: 20px auto 40px;
+  padding: 0 var(--rewi-gutter);
   text-align: right;
+}
+
+/* A floated legend is a flex item of the fieldset, so when the radios
+   wrap the second row starts under it. They wrap up to about 570px, so
+   below the card's 48em step the legend takes its own row and every row
+   of radios starts at the same x. */
+@media (max-width: 47.99em) {
+  .home-search__types legend {
+    float: none;
+    width: 100%;
+    margin: 0 0 .25rem;
+  }
+}
+
+/* Phones: one value/label line per card (a .5rem gap keeps the longest
+   label, "Contributing organizations", on one line at 320px) and a
+   full-width button. */
+@media (max-width: 29.99em) {
+  .stat-card {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+  }
+
+  .stat-cards__more .rewi-button {
+    display: block;
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (min-width: 30em) {
+  .stat-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 48em) {
@@ -816,18 +1381,27 @@ a:focus {
 }
 
 @media (min-width: 64em) {
-  .hero--home-page {
-    min-height: 92vh;
-    max-height: 900px;
-    padding: calc(var(--rewi-header-height-desktop) + 50px) 50px 170px;
+  /* min() caps the height at 900px; a max-height would lose to min-height. */
+  body.rewi-home .hero--home-page {
+    min-height: min(92vh, 900px);
+    padding: calc(var(--rewi-header-height-desktop) + 50px) 0 170px;
   }
 
   .hero__title {
     font-size: 3.75rem;
   }
 
+  /* One row for any 1-4 cards, with no empty tracks. */
+  .stat-cards {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  /* Same 150px inset as tablets up to 1150px, so the card does not jump
+     from 850px to 1000px at the breakpoint. */
   .content-card {
-    max-width: 1000px;
+    max-width: min(1000px, calc(100% - 150px));
     margin-top: -120px;
   }
 }
@@ -1089,6 +1663,40 @@ select:focus {
   border-color: var(--rewi-navy);
 }
 
+/* Bootstrap's `.form-check-input:focus` (0,2,0) beat the global ring with
+   a faint teal halo (1.4:1) on the home search radios. */
+.form-check-input:focus {
+  box-shadow: none;
+}
+
+.form-check-input:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Native checkboxes and radios without .form-check-input (CKAN's
+   "Remember me") check in navy too, not the browser's blue. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--rewi-navy);
+}
+
+/* ...and get the focus ring, which `input:focus{outline:0}` above took
+   away, leaving only a faint glow. (0,2,1) beats that (0,1,1). */
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* CKAN's label:after adds ":" and exempts only label.radio/.checkbox;
+   Bootstrap 5 check and radio labels need no colon either. */
+.form-check-label::after {
+  content: none;
+}
+
 /* ---------------------------------------------------------------------
  * 9. Tables
  * ------------------------------------------------------------------- */
@@ -1126,9 +1734,71 @@ table.table-chunky,
   -webkit-overflow-scrolling: touch;
 }
 
+/* CKAN's "Additional info" table has no wrapper of its own; long keys or
+   values scroll inside it instead of widening the page. */
+.additional-info {
+  overflow-x: auto;
+}
+
+/* The resource page's key/value table has none either; its values (URLs
+   and hashes, some inside the JSON schema) wrap anywhere instead. */
+[data-module="table-toggle-more"] td {
+  overflow-wrap: anywhere;
+}
+
+/* The user cell of CKAN's member and collaborator tables: a display name
+   with no spaces (CKAN falls back to the username) widened the table
+   past a phone window. */
+.table td.media {
+  overflow-wrap: anywhere;
+}
+
 /* ---------------------------------------------------------------------
  * 10. CKAN chrome: modules, breadcrumbs, nav tabs, pagination
  * ------------------------------------------------------------------- */
+/* CKAN's Bootstrap steps .container's max-width at each breakpoint
+   (748px to 1200px), which made the breadcrumb jump on resize. One
+   fluid column with the header's gutter replaces all the steps: same
+   specificity, later in the cascade, so no media query is needed.
+   .container-fluid and .container-{sm..xxl} keep Bootstrap's rules. */
+.container {
+  box-sizing: content-box;
+  width: auto;
+  max-width: var(--rewi-container-max);
+  padding-left: var(--rewi-gutter);
+  padding-right: var(--rewi-gutter);
+}
+
+/* CKAN's confirm-delete pages put #content.container inside
+   `<div class="row" role="main">`. As a flex item that cannot shrink
+   (Bootstrap's `.row > *`), width:auto made it as wide as its longest
+   line, which scrolled the page sideways on phones. It fills the row
+   instead, and the row drops Bootstrap's -12px gutter margins, so the
+   content lines up with the logo. */
+.row > .container {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.row[role="main"] {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* CKAN's rounded, ringed content card and grey textured page become the
+   theme's square card on off-white. The 60px bottom padding replaces
+   the footer's old top margin, so no white strip sits between them. */
+.wrapper {
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--rewi-shadow-card);
+}
+
+.main {
+  background: var(--rewi-off-white);
+  padding-bottom: 60px;
+}
+
 .module-heading {
   background-color: var(--rewi-off-white);
   border-top: 3px solid var(--rewi-orange);
@@ -1140,6 +1810,23 @@ table.table-chunky,
   background: none;
   font-weight: var(--rewi-weight-bold);
   font-size: .9375rem;
+}
+
+/* A crumb with no spaces (a user page for a display name that falls back
+   to the username) could not shrink below its text and scrolled phone
+   windows sideways; it wraps anywhere instead. */
+.breadcrumb > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A plain-text crumb (the "Explore" root of the insight and app pages,
+   which names a menu, not a page) takes the list's colour. Below 576px
+   CKAN's `.toolbar .breadcrumb {color:#fff}`, left from a dark mobile
+   toolbar, made it white on off-white; keep the body's navy text at
+   every width. Linked and active crumbs set their own colour. */
+.toolbar .breadcrumb {
+  color: var(--rewi-navy-text);
 }
 
 .nav-tabs .nav-link,
@@ -1154,6 +1841,71 @@ table.table-chunky,
   border-top: 3px solid var(--rewi-orange);
 }
 
+/* Content tabs in the page header: CKAN's teal
+   `.page-header .nav-tabs li a` (0,2,2) beat the rules above. Icons
+   inherit currentColor. */
+.page-header .nav-tabs li a,
+.page-header .nav-tabs .nav-link {
+  color: var(--rewi-navy-text);
+}
+
+.page-header .nav-tabs li a:hover,
+.page-header .nav-tabs li a:focus,
+.page-header .nav-tabs .nav-link:hover,
+.page-header .nav-tabs .nav-link:focus {
+  color: var(--rewi-orange-text);
+  text-decoration: underline;
+}
+
+.page-header .nav-tabs li.active a,
+.page-header .nav-tabs .active > a,
+.page-header .nav-tabs .nav-link.active {
+  color: var(--rewi-navy-text);
+  border-top: 3px solid var(--rewi-orange);
+}
+
+/* Add-dataset stages: navy for the current and finished steps (white on
+   CKAN's green was 1.99:1), panel-light for the rest. Each ::after is
+   the chevron cut into the step before it. */
+.stages {
+  color: var(--rewi-navy-text);
+}
+
+.stages li {
+  background-color: var(--rewi-panel-light);
+}
+
+.stages li::after {
+  border-top-color: var(--rewi-panel-light);
+  border-bottom-color: var(--rewi-panel-light);
+}
+
+.stages li .highlight {
+  background-color: var(--rewi-panel-light);
+  color: var(--rewi-navy-text);
+}
+
+.stages li.active .highlight,
+.stages li.complete .highlight {
+  background-color: var(--rewi-navy);
+  color: var(--rewi-white);
+}
+
+.stages li.active::after,
+.stages li.complete::after {
+  border-top-color: var(--rewi-navy);
+  border-bottom-color: var(--rewi-navy);
+}
+
+/* Every number circle, not only CKAN's white-on-grey (2.3:1) ones for
+   the steps still to come. */
+.stages li::before,
+.stages li.active::before,
+.stages li.complete::before {
+  color: var(--rewi-navy-text);
+  background: var(--rewi-white);
+}
+
 .pagination .page-link {
   border-radius: 0;
   color: var(--rewi-orange-text);
@@ -1166,8 +1918,27 @@ table.table-chunky,
   color: var(--rewi-white);
 }
 
-.badge {
+/* Square slate-alt badges (white 7.75:1), facet counts included: CKAN
+   2.11's facet count is `.item-count.badge`, pilled by its own (0,3,1)
+   sidebar rule, restated here. Bootstrap's bg-* and text-bg-* utilities
+   are !important, so status badges keep their own colours. */
+.facet-count,
+.badge,
+.module-narrow .nav-item > a .badge,
+.module-narrow .nav-aside li a .badge {
   border-radius: 0;
+  background-color: var(--rewi-slate-alt);
+  color: var(--rewi-white);
+}
+
+/* The active sidebar item's arrow (CKAN's ::before, right:-6px) points
+   at the content column beside it. Stacked below 48em it pointed past
+   the window instead (the resource and dictionary pages scrolled 2px). */
+@media (max-width: 47.99em) {
+  .module-narrow .nav-item.active > a::before,
+  .module-narrow .nav-aside li.active a::before {
+    display: none;
+  }
 }
 
 .alert {
@@ -1175,11 +1946,40 @@ table.table-chunky,
   border-left: var(--rewi-accent-border) solid currentColor;
 }
 
+/* Bootstrap's cyan info alert in the look of .rewi-unvalidated-warning. */
+.alert-info {
+  background-color: var(--rewi-off-white);
+  border-color: var(--rewi-divider);
+  border-left-color: var(--rewi-slate);
+  color: var(--rewi-navy-text);
+}
+
+/* Organization and group cards: CKAN's media-grid module (Masonry) slides
+   each card to its new place for 0.4s after a resize, so they flew
+   across the window and scrolled it sideways. Its inline transition can
+   only be beaten with !important. 10ms, not none, so transitionend still
+   fires and Masonry tidies its inline transform. */
+.media-grid > .media-item {
+  transition-duration: .01s !important;
+}
+
+/* CKAN sets word-break:break-all on descriptions, which split words
+   mid-word ("solar a nd"); long URLs still wrap anywhere. */
+.media-heading,
+.media-description,
+.context-info .description,
+.context-info .heading,
+.context-info h1.heading {
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
 /* ---------------------------------------------------------------------
  * 11. Footer: CTA band, navy site-info band, copyright strip
  * ------------------------------------------------------------------- */
+/* No top margin: .main's bottom padding spaces the page from the footer. */
 .site-footer {
-  margin-top: 60px;
+  margin-top: 0;
   font-size: 1rem;
   background: none;
   color: var(--rewi-navy-text);
@@ -1191,6 +1991,14 @@ table.table-chunky,
   color: inherit;
 }
 
+/* That rule and CKAN's `.site-footer a` (0,1,1) beat the buttons' own
+   label colour (0,1,0), so the CTA "Log in" was navy on orange until
+   clicked. :where keeps this at (0,1,1), so the buttons' :hover and
+   :focus rules (0,2,0) still win. */
+.site-footer a:where(.btn) {
+  color: var(--rewi-btn-text);
+}
+
 /* CKAN puts footer_content inside .container; the bands are full width
    and constrain their own content instead. */
 .site-footer > .container {
@@ -1199,7 +2007,7 @@ table.table-chunky,
 }
 
 .footer-cta {
-  padding: 30px 15px;
+  padding: 30px 0;
   background-color: var(--rewi-off-white);
   border-top: 1px solid var(--rewi-divider);
 }
@@ -1210,8 +2018,11 @@ table.table-chunky,
   justify-content: center;
   align-items: center;
   gap: 15px 30px;
-  max-width: 1200px;
+  box-sizing: content-box;
+  max-width: var(--rewi-container-max);
   margin: 0 auto;
+  padding-left: var(--rewi-gutter);
+  padding-right: var(--rewi-gutter);
 }
 
 .footer-cta__text {
@@ -1222,15 +2033,18 @@ table.table-chunky,
 .site-info {
   background-color: var(--rewi-navy);
   color: var(--rewi-white);
-  padding: 40px 15px 0;
+  padding: 40px 0 0;
 }
 
 .site-info__inner {
   display: grid;
   grid-template-columns: 1fr;
   gap: 0 30px;
-  max-width: 1200px;
+  box-sizing: content-box;
+  max-width: var(--rewi-container-max);
   margin: 0 auto;
+  padding-left: var(--rewi-gutter);
+  padding-right: var(--rewi-gutter);
 }
 
 .site-info__title {
@@ -1272,8 +2086,11 @@ table.table-chunky,
   text-decoration: underline;
 }
 
+/* min-width:0 stops select2's inline pixel width from setting the grid
+   track's minimum, which widened the band past a 320px window. */
 .site-info__lang {
   grid-column: 1 / -1;
+  min-width: 0;
   margin-bottom: 20px;
 }
 
@@ -1281,8 +2098,23 @@ table.table-chunky,
   color: var(--rewi-white);
 }
 
+/* select2 copies the select's width inline when the page loads (1200px on
+   a wide window), which overflowed narrow ones; a max-width caps it. */
+.site-info__lang .form-group,
+.site-info__lang .select2-container {
+  max-width: min(100%, 20rem);
+}
+
+/* The footer is centred below 48em, so the capped picker is too. */
+.site-info__lang .form-group {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Full bleed: .site-info has no side padding, so the strip spans the
+   window and only its text is inset. */
 .site-info__copyright {
-  padding: 30px 15px;
+  padding: 30px var(--rewi-gutter);
   background-color: var(--rewi-navy-deep);
   color: var(--rewi-white);
   font-size: .8125rem;
@@ -1297,6 +2129,20 @@ table.table-chunky,
   text-decoration: underline;
 }
 
+/* The --rewi-focus blue is under 3:1 on the navy bands. */
+.site-info :focus-visible,
+.site-info__copyright :focus-visible {
+  outline-color: var(--rewi-white);
+}
+
+/* The language picker is a select2 box: Tab focuses its off-screen
+   1px input, so the visible box takes the ring (select2's own focus
+   cue is a 1px border change). */
+.site-info__lang .select2-container:has(.select2-focusser:focus-visible) .select2-choice {
+  outline: 3px solid var(--rewi-white);
+  outline-offset: 2px;
+}
+
 @media (min-width: 48em) {
   .site-footer {
     text-align: left;
@@ -1304,6 +2150,10 @@ table.table-chunky,
 
   .site-info__inner {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .site-info__lang .form-group {
+    margin-left: 0;
   }
 
   .site-info__copyright {
@@ -1317,6 +2167,7 @@ table.table-chunky,
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .rewi-button,
+  .rewi-button__arrow,
   .site-header,
   .search-bar,
   .primary-nav__panel,

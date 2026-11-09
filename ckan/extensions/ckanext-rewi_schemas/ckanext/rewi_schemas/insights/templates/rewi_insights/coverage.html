@@ -10,8 +10,8 @@
 {% block subtitle %}{{ _('US data coverage') }}{% endblock %}
 
 {% block breadcrumb_content %}
-  <li><a href="{{ h.url_for('rewi_insights.index') }}">{{ _('Insights') }}</a></li>
-  <li class="active"><a href="{{ h.url_for('rewi_insights.coverage') }}">{{ _('Coverage') }}</a></li>
+  <li>{{ _('Explore') }}</li>
+  <li class="active"><a href="{{ h.url_for('rewi_insights.coverage') }}">{{ _('US data coverage') }}</a></li>
 {% endblock %}
 
 {% block styles %}
@@ -65,7 +65,7 @@
 
     <section class="rewi-panel">
       <h2 class="h3">{{ _('By state') }}</h2>
-      <div class="rewi-table-wrap">
+      <div class="rewi-table-wrap" tabindex="0" role="region" aria-label="{{ _('By state') }}">
         <table class="table table-sm table-striped" data-rewi-table data-testid="coverage-table">
           <thead>
             <tr>

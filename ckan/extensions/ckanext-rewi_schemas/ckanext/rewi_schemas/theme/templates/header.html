@@ -8,9 +8,17 @@
   toggle | account CTA. On narrow screens the nav, search and account slot
   move into a panel that slides in from the right (rewi.js).
 
+  Logged-in users get a "Logged in: NAME" button that opens the account
+  dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for
+  sysadmins, Log out). It is a disclosure (a button plus a list of links,
+  no ARIA menu roles) that opens on click only, sharing rewi.js's Explore
+  code; in the mobile panel it is an accordion row like Explore. "Add
+  dataset" stays outside the dropdown.
+
   Block names are CKAN's own (header_logo, header_site_navigation_tabs,
   header_site_search, header_account, ...) so plugins that extend those
-  blocks keep working.
+  blocks keep working; each account block still renders one <li>, so an
+  override lands as a dropdown row.
 #}
 
 {% block header_wrapper %}
@@ -57,7 +65,7 @@
                  placeholder="{{ _('Search projects, datasets and papers') }}" autocomplete="off" />
           <button class="btn btn-sm" type="submit">{{ _('Search') }}</button>
           <button class="search-toggle search-bar__close" type="button" data-rewi-search-close>
-            <span aria-hidden="true">&times;</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
             <span class="visually-hidden">{{ _('Close search') }}</span>
           </button>
         </form>
@@ -95,33 +103,38 @@
       </nav>
 
       {% block header_account %}
-      <div class="account-cta" data-testid="header-account">
+      <div class="account-cta{% if c.userobj %} account-cta--logged-in{% endif %}" data-testid="header-account">
         {% block header_account_container_content %}
         {% if c.userobj %}
-          <ul class="account-cta__links">
-            {% block header_account_logged %}
-              {% if c.userobj.sysadmin %}
-                <li><a href="{{ h.url_for('admin.index') }}">{{ _('Admin') }}</a></li>
-              {% endif %}
-              {% block header_account_profile %}
-                <li><a href="{{ h.url_for('user.read', id=c.userobj.name) }}">{{ c.userobj.display_name }}</a></li>
+          <div class="account-menu" data-rewi-dropdown data-testid="account-menu">
+            <button type="button" class="account-menu__toggle" aria-expanded="false" aria-controls="rewi-account-menu" data-testid="account-menu-toggle">
+              <span class="account-menu__prefix">{{ _('Logged in:') }}</span> <span class="account-menu__name" title="{{ c.userobj.display_name }}">{{ c.userobj.display_name }}</span><span class="nav-list__caret account-menu__caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <ul class="sub-menu account-menu__panel" id="rewi-account-menu">
+              {% block header_account_logged %}
+                {% block header_dashboard %}
+                  <li><a href="{{ h.url_for('dashboard.datasets') }}">{{ _('Dashboard') }}</a></li>
+                {% endblock %}
+                {% block header_account_profile %}
+                  <li><a href="{{ h.url_for('user.read', id=c.userobj.name) }}">{{ _('My profile') }}</a></li>
+                {% endblock %}
+                {% block header_account_settings_link %}
+                  <li><a href="{{ h.url_for('user.edit', id=c.userobj.name) }}">{{ _('Profile settings') }}</a></li>
+                {% endblock %}
+                {% if c.userobj.sysadmin %}
+                  <li><a href="{{ h.url_for('admin.index') }}">{{ _('Sysadmin settings') }}</a></li>
+                {% endif %}
+                {% block header_account_log_out_link %}
+                  <li class="account-menu__sep">
+                    <form action="{{ h.url_for('user.logout') }}" method="post">
+                      {{ h.csrf_input() }}
+                      <button class="account-menu__item" type="submit">{{ _('Log out') }}</button>
+                    </form>
+                  </li>
+                {% endblock %}
               {% endblock %}
-              {% block header_dashboard %}
-                <li><a href="{{ h.url_for('dashboard.datasets') }}">{{ _('Dashboard') }}</a></li>
-              {% endblock %}
-              {% block header_account_settings_link %}
-                <li><a href="{{ h.url_for('user.edit', id=c.userobj.name) }}">{{ _('Profile settings') }}</a></li>
-              {% endblock %}
-              {% block header_account_log_out_link %}
-                <li>
-                  <form action="{{ h.url_for('user.logout') }}" method="post">
-                    {{ h.csrf_input() }}
-                    <button class="btn btn-link" type="submit">{{ _('Log out') }}</button>
-                  </form>
-                </li>
-              {% endblock %}
-            {% endblock %}
-          </ul>
+            </ul>
+          </div>
           {% if h.check_access('package_create') %}
             <a class="btn btn-primary" href="{{ h.url_for('dataset.new') }}" data-testid="header-cta">{{ _('Add dataset') }}</a>
           {% endif %}

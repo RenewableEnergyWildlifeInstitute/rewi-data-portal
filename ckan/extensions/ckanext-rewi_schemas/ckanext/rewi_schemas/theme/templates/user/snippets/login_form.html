@@ -1,0 +1,5 @@
+{% ckan_extends %}
+
+{# Login form: only the submit button's wording changes ("Log in"); the fields, CSRF input and recaptcha are CKAN's. #}
+
+{% block login_button %}<button class="btn btn-primary" type="submit">{{ _('Log in') }}</button>{% endblock %}

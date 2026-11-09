@@ -1,0 +1,15 @@
+{% ckan_extends %}
+
+{#
+  The page every user lands on after Log out (/user/logged_out_redirect):
+  CKAN's has no breadcrumb, so its toolbar was an empty 10px strip and the
+  content card sat 26px higher than on every other page. Adds the
+  "Home / Logged out" crumb, and the heading in the same sentence case as
+  "Log out" and "Log in". The message itself is inherited.
+#}
+
+{% block subtitle %}{{ _('Logged out') }}{% endblock %}
+
+{% block breadcrumb_content %}<li class="active">{{ h.nav_link(_('Logged out'), named_route='user.logged_out_page') }}</li>{% endblock %}
+
+{% block page_heading %}{{ _('Logged out') }}{% endblock %}

@@ -22,7 +22,10 @@
     </form>
     {% if query %}
       {% if facilities %}
-        <table class="table table-sm mt-3">
+        {# The tables are wider than a phone; each scrolls in its own
+           keyboard-focusable region instead of widening the page. #}
+        <div class="rewi-table-scroll mt-3" tabindex="0" role="region" aria-label="{{ _('Matching facilities') }}">
+        <table class="table table-sm">
           <thead><tr><th>{{ _('Code') }}</th><th>{{ _('Name') }}</th><th>{{ _('Technology') }}</th><th>{{ _('Source') }}</th><th>{{ _('Confidential') }}</th></tr></thead>
           <tbody>
           {% for f in facilities %}
@@ -34,6 +37,7 @@
           {% endfor %}
           </tbody>
         </table>
+        </div>
       {% else %}
         <p class="mt-3">{{ _('No facility matches "{query}".').format(query=query) }}</p>
       {% endif %}
@@ -49,6 +53,7 @@
       {% for status, n in status_counts.items() %}<span class="badge bg-secondary">{{ status }}: {{ n }}</span> {% endfor %}
     </p>
     {% if loads %}
+    <div class="rewi-table-scroll" tabindex="0" role="region" aria-label="{{ _('Recent loads') }}">
     <table class="table table-sm">
       <thead><tr><th>{{ _('Load') }}</th><th>{{ _('Dataset') }}</th><th>{{ _('Type') }}</th><th>{{ _('Status') }}</th><th>{{ _('Finished') }}</th><th>{{ _('Rows') }}</th></tr></thead>
       <tbody>
@@ -68,6 +73,7 @@
       {% endfor %}
       </tbody>
     </table>
+    </div>
     {% else %}
       <p>{{ _('No package has been loaded yet.') }}</p>
     {% endif %}
@@ -76,6 +82,7 @@
   <section class="rewi-warehouse-unresolved mb-4">
     <h2 class="h3">{{ _('Unresolved facility references') }}</h2>
     {% if unresolved %}
+    <div class="rewi-table-scroll" tabindex="0" role="region" aria-label="{{ _('Unresolved facility references') }}">
     <table class="table table-sm">
       <thead><tr><th>{{ _('Dataset') }}</th><th>{{ _('Table') }}</th><th>{{ _('Value') }}</th><th>{{ _('Rows') }}</th><th>{{ _('Nearest facility') }}</th></tr></thead>
       <tbody>
@@ -88,6 +95,7 @@
       {% endfor %}
       </tbody>
     </table>
+    </div>
     {% else %}
       <p>{{ _('Every facility reference resolved.') }}</p>
     {% endif %}

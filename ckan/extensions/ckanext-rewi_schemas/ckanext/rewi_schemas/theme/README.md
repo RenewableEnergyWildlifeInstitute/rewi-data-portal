@@ -17,13 +17,30 @@ render.
 | `badges.py`, `nav.py`, `stats.py`, `contrast.py` | Pure logic behind the helpers and the contrast test |
 | `assets/css/tokens.css` | Design tokens (source of truth) and the Barlow `@font-face` rules |
 | `public/rewi/tokens.css` | A byte-for-byte copy served at `/rewi/tokens.css` for hosted apps. A test fails if the two copies differ |
-| `assets/css/rewi.css` | Bootstrap 5 mapping and component styles |
-| `assets/js/rewi.js` | Mobile menu, slide-down search, Explore dropdown, transparent home header |
+| `assets/css/rewi.css` | Bootstrap 5 mapping, component styles and the local layout tokens (below) |
+| `assets/js/rewi.js` | Mobile menu (the page behind it is inert, so focus stays in the menu; an outside click closes it), slide-down search, the click-to-open Explore and account dropdowns (shared disclosure code, Escape closes one layer at a time; Tab out closes them on desktop only, where they hang over the page), transparent home header, a fit check that gives the nav a second row when translated labels do not fit the one-row desktop bar (`.site-header--wrap`), and a tab stop for CKAN's htmx Follow button |
 | `public/fonts/` | Barlow and Barlow Condensed 300/700 latin woff2 (SIL OFL 1.1, see `LICENSE`), from @fontsource 5.1.0 |
-| `templates/` | `base.html`, `header.html`, `footer.html`, `home/index.html`, `snippets/package_item.html`, `package/read.html` |
+| `templates/` | `base.html`, `header.html`, `footer.html`, `home/index.html`, `snippets/package_item.html`, `package/read.html`, `package/resource_read.html`, `ckanext_pages/page.html`, `user/login.html`, `user/logout.html`, `user/snippets/login_form.html`, `user/edit.html`, `user/dashboard.html`, `user/read_base.html`, `admin/base.html`, `organization/confirm_delete.html`, `group/confirm_delete.html` (Cancel is a link: CKAN's submitted the delete form) |
 
 The theme does **not** override `organization/members.html` or
 `member_new.html`. Those belong to `rewi_access`.
+
+`rewi.css` also declares some tokens of its own on `:root`: the header
+heights, `--rewi-danger` and these layout tokens. They are not in
+`tokens.css`, so they are not part of the `/rewi/tokens.css` contract that
+apps link:
+
+- `--rewi-container-max` (1200px) and `--rewi-gutter` (15px up to 1000px,
+  25px from 1024px, fluid in between) set the one content column shared by
+  the header, Bootstrap's `.container`, the home bands and the footer
+  bands, so their left edges line up at every width;
+- `--rewi-nav-pad-x` is the desktop nav item padding, capped at 1rem so
+  the logged-in bar fits one row at 1024px in English, with no seeded name
+  cut even beside a classic (non-overlay) scrollbar (longer translated
+  labels get the second row described in the `rewi.js` row);
+- `--rewi-header-scrim` is the navy gradient behind the transparent home
+  header, which keeps its white text and focus ring readable over the
+  photo.
 
 ## Helpers other components can use
 
@@ -45,7 +62,10 @@ The theme does **not** override `organization/members.html` or
   the action is registered. With neither, or on error, the cards are hidden.
 - Badges carry `data-testid="badge-tier"`, `badge-type` or `badge-validation`
   for the e2e suite. The header, footer and search elements carry
-  `site-header`, `site-footer`, `site-search` and `home-search`.
+  `site-header`, `site-footer`, `site-search` and `home-search`. The
+  logged-in account dropdown carries `account-menu`, and its "Logged in:
+  NAME" button `account-menu-toggle`. The home page's "More statistics and
+  maps" button carries `home-stats-more`.
 
 ## Configuration (`ckan/config/ckan.ini.d/60-theme.ini`)
 

@@ -117,6 +117,7 @@
       <h3 class="h4">{{ _('Facility keys to review') }} <span class="rewi-badge-count">{{ wh.unresolved_count }}</span></h3>
       {% if wh.unresolved %}
         <p class="rewi-muted small">{{ _('Values in your files that did not match a registered facility. Add the facility code to the dataset\'s facilities, or ask a portal administrator to register the facility.') }}</p>
+        <div class="rewi-table-wrap" tabindex="0" role="region" aria-label="{{ _('Facility keys to review') }}">
         <table class="table table-sm" data-testid="unresolved-facilities">
           <thead><tr><th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('File') }}</th><th scope="col">{{ _('Value') }}</th><th scope="col" class="rewi-num">{{ _('Rows') }}</th><th scope="col">{{ _('Suggested facility') }}</th></tr></thead>
           <tbody>
@@ -125,6 +126,7 @@
             {% endfor %}
           </tbody>
         </table>
+        </div>
       {% else %}
         <p class="empty">{{ _('Nothing to review.') }}</p>
       {% endif %}
@@ -156,6 +158,7 @@
           <div>
             <h3 class="h4">{{ _('Active download grants') }} <span class="rewi-badge-count">{{ board.grants|length }}</span></h3>
             {% if board.grants %}
+              <div class="rewi-table-wrap" tabindex="0" role="region" aria-label="{{ _('Active download grants') }}">
               <table class="table table-sm" data-testid="active-grants">
                 <thead><tr><th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Granted to') }}</th><th scope="col">{{ _('Expires') }}</th></tr></thead>
                 <tbody>
@@ -164,6 +167,7 @@
                   {% endfor %}
                 </tbody>
               </table>
+              </div>
             {% else %}
               <p class="empty">{{ _('No active grants.') }}</p>
             {% endif %}

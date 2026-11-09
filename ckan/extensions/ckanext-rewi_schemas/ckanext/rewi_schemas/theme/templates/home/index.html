@@ -7,6 +7,8 @@
   120px (90px on tablets) holding the unified search, then stat cards from
   h.rewi_home_stat_cards(), which wraps rewi_public_stats() from component
   insights and returns [] (hiding the row) when that plugin is not loaded.
+  The "More statistics and maps" button to /insights sits below the list,
+  outside it, so the list holds only the statistics.
 
   body gets .rewi-home so the header is transparent over the hero.
 #}
@@ -61,8 +63,8 @@
           <span class="stat-card__label">{{ card.label }}</span>
         </li>
       {% endfor %}
-      <li class="stat-cards__more"><a href="{{ h.url_for('/insights') }}">{{ _('More statistics and maps') }}</a></li>
     </ul>
+    <p class="stat-cards__more"><a class="rewi-button rewi-button--white" href="{{ h.url_for('/insights') }}" data-testid="home-stats-more">{{ _('More statistics and maps') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a></p>
   </section>
   {% endif %}
   {% endblock %}

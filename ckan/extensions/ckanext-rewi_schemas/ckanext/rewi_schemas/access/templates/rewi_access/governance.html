@@ -17,6 +17,9 @@
     <p class="text-muted small">{{ _('Not available right now:') }} {{ timeline.unavailable|join(', ') }}</p>
   {% endif %}
   {% if timeline.entries %}
+    {# Five columns do not fit a phone; the table scrolls in its own
+       keyboard-focusable region instead of widening the page. #}
+    <div class="rewi-table-scroll" tabindex="0" role="region" aria-label="{{ _('Governance timeline') }}">
     <table class="table table-sm" data-testid="governance-timeline">
       <thead><tr><th>{{ _('When') }}</th><th>{{ _('Source') }}</th><th>{{ _('Event') }}</th><th>{{ _('By') }}</th><th>{{ _('Status / detail') }}</th></tr></thead>
       <tbody>
@@ -38,6 +41,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   {% else %}
     <p class="empty">{{ _('No events yet.') }}</p>
   {% endif %}

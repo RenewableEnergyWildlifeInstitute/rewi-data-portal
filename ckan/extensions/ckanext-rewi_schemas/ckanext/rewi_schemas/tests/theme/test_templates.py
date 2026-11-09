@@ -8,6 +8,8 @@ header, footer, search or a badge fails here and the axe-core e2e suite
 
 Run with: pytest --ckan-ini=test.ini ckanext/rewi_schemas/tests/theme
 """
+import re
+
 import pytest
 
 pytest.importorskip('ckan.tests.factories')
@@ -68,6 +70,29 @@ def assert_snapshot(name, html):
     assert not missing_classes, f'{name}: missing classes {sorted(missing_classes)}'
 
 
+#: What the monkeypatched rewi_public_stats returns: four home stat cards.
+PUBLIC_STATS = {'datasets': 1234, 'projects': 5, 'papers': 2, 'species': 40}
+
+
+def token_headers(user):
+    return {'Authorization': factories.APIToken(user=user['id'])['token']}
+
+
+def label(tag):
+    """The accessible text of a tag: aria-hidden parts (carets, arrows)
+    dropped, whitespace collapsed."""
+    tag = bs4.BeautifulSoup(str(tag), 'html.parser')
+    for hidden in tag.select('[aria-hidden=true]'):
+        hidden.decompose()
+    return ' '.join(tag.get_text().split())
+
+
+def account_menu_rows(soup):
+    """The account dropdown panel and the labels of its rows, in order."""
+    panel = soup.find(id='rewi-account-menu')
+    return panel, [label(row) for row in panel.select('li > a, li button')]
+
+
 @pytest.mark.ckan_config('ckan.plugins', PLUGINS)
 @pytest.mark.usefixtures('with_plugins', 'clean_db', 'clean_index')
 class TestThemePages:
@@ -86,13 +111,28 @@ class TestThemePages:
     def test_home_stat_cards_from_insights_helper(self, app, monkeypatch):
         monkeypatch.setitem(
             ckan_helpers.helper_functions, 'rewi_public_stats',
-            lambda: {'datasets': 1234, 'projects': 5, 'papers': 2,
-                     'species': 40})
+            lambda: PUBLIC_STATS)
         soup, testids, _classes = structure(app.get('/').body)
         assert 'home-stats' in testids
         values = [tag.get_text(strip=True)
                   for tag in soup.select('.stat-card__value')]
         assert values == ['1,234', '5', '2', '40']
+
+    def test_home_more_statistics_button_follows_the_cards(self, app,
+                                                           monkeypatch):
+        """The list holds only the four statistics; the /insights button
+        sits below it, in the same section."""
+        monkeypatch.setitem(
+            ckan_helpers.helper_functions, 'rewi_public_stats',
+            lambda: PUBLIC_STATS)
+        soup, _ids, _classes = structure(app.get('/').body)
+        assert len(soup.select('ul.stat-cards > li')) == 4
+        more = soup.find(attrs={'data-testid': 'home-stats-more'})
+        assert more.find_parent('ul') is None
+        assert more.find_parent(attrs={'data-testid': 'home-stats'})
+        assert more['href'].endswith('/insights')
+        assert 'rewi-button' in more['class']
+        assert label(more) == 'More statistics and maps'
 
     def test_home_survives_failing_stats_helper(self, app, monkeypatch):
         def broken():
@@ -112,18 +152,68 @@ class TestThemePages:
         assert explore_links[-1].endswith('/apps')
 
     def test_anonymous_cta_is_log_in(self, app):
-        soup, _ids, _classes = structure(app.get('/').body)
+        soup, testids, _classes = structure(app.get('/').body)
         cta = soup.find(attrs={'data-testid': 'header-cta'})
         assert cta.get_text(strip=True) == 'Log in'
+        assert 'account-menu' not in testids
+        assert soup.find(id='rewi-account-menu') is None
 
     def test_logged_in_cta_is_add_dataset(self, app):
         user = factories.User()
         factories.Organization(users=[{'name': user['name'],
                                        'capacity': 'editor'}])
-        headers = {'Authorization': factories.APIToken(user=user['id'])['token']}
-        soup, _ids, _classes = structure(app.get('/', headers=headers).body)
+        soup, _ids, _classes = structure(
+            app.get('/', headers=token_headers(user)).body)
         cta = soup.find(attrs={'data-testid': 'header-cta'})
         assert cta.get_text(strip=True) == 'Add dataset'
+
+    def test_account_menu_for_an_editor(self, app):
+        user = factories.User(fullname='Erin Editor')
+        factories.Organization(users=[{'name': user['name'],
+                                       'capacity': 'editor'}])
+        soup, _ids, _classes = structure(
+            app.get('/', headers=token_headers(user)).body)
+        toggle = soup.find(attrs={'data-testid': 'account-menu-toggle'})
+        assert toggle.name == 'button'
+        assert label(toggle) == 'Logged in: Erin Editor'
+        assert toggle['aria-expanded'] == 'false'
+        panel, rows = account_menu_rows(soup)
+        assert toggle['aria-controls'] == panel['id']
+        assert rows == ['Dashboard', 'My profile', 'Profile settings',
+                        'Log out']
+        hrefs = [a['href'] for a in panel.select('li > a')]
+        assert hrefs[0].endswith('/dashboard/datasets')
+        assert hrefs[1].endswith('/user/{}'.format(user['name']))
+        assert hrefs[2].endswith('/user/edit/{}'.format(user['name']))
+        # Log out stays a POST form with CKAN's CSRF token.
+        form = panel.find('form')
+        assert form['method'].lower() == 'post'
+        assert form['action'].endswith('/user/_logout')
+        csrf = form.find('input', attrs={'type': 'hidden',
+                                         'name': re.compile('csrf')})
+        assert csrf and csrf['value']
+        # Add dataset stays in the bar, outside the dropdown.
+        cta = soup.find(attrs={'data-testid': 'header-cta'})
+        assert cta.get_text(strip=True) == 'Add dataset'
+        assert cta.find_parent(id='rewi-account-menu') is None
+        assert cta.find_parent(attrs={'data-testid': 'header-account'})
+
+    def test_account_menu_for_a_sysadmin(self, app):
+        """Sysadmin settings moves into the dropdown, above Log out; the
+        bar no longer carries an Admin link."""
+        sysadmin = factories.SysadminWithToken()
+        soup, _ids, _classes = structure(app.get(
+            '/', headers={'Authorization': sysadmin['token']}).body)
+        panel, rows = account_menu_rows(soup)
+        assert rows == ['Dashboard', 'My profile', 'Profile settings',
+                        'Sysadmin settings', 'Log out']
+        admin = panel.find('a', string='Sysadmin settings')
+        assert admin['href'].rstrip('/').endswith('/ckan-admin')
+        header = soup.find(attrs={'data-testid': 'site-header'})
+        bar = [a for a in header.find_all('a')
+               if a.find_parent(id='rewi-account-menu') is None]
+        assert 'Admin' not in [label(a) for a in bar]
+        assert not any('/ckan-admin' in a['href'] for a in bar)
 
     def test_footer_links(self, app):
         soup, _ids, _classes = structure(app.get('/').body)
@@ -134,6 +224,64 @@ class TestThemePages:
         assert any('/api/' in h for h in hrefs)
         assert 'Powered by' in footer.select_one(
             '.site-info__copyright').get_text()
+
+    @pytest.mark.parametrize('capacity, buttons', [
+        ('member', ['Visit rewi.org']),
+        ('editor', ['Add dataset', 'Visit rewi.org']),
+    ])
+    def test_footer_cta_offers_add_dataset_only_if_allowed(
+            self, app, capacity, buttons):
+        """Same package_create check as the header CTA, so a member who
+        cannot add datasets is never sent to a 403."""
+        user = factories.User()
+        factories.Organization(users=[{'name': user['name'],
+                                       'capacity': capacity}])
+        soup, testids, _classes = structure(
+            app.get('/', headers=token_headers(user)).body)
+        assert [a.get_text(strip=True)
+                for a in soup.select('.footer-cta a')] == buttons
+        assert ('header-cta' in testids) == ('Add dataset' in buttons)
+
+    def test_login_page_says_log_in(self, app):
+        """The header CTA's wording, "Log in", not CKAN's "Login"."""
+        soup, _ids, _classes = structure(app.get('/user/login').body)
+        assert soup.select_one('h1.page-heading').get_text(strip=True) == \
+            'Log in'
+        form = soup.find('input', attrs={'name': 'login'}).find_parent('form')
+        assert form.find('button', type='submit').get_text(strip=True) == \
+            'Log in'
+
+    def test_logged_out_page_has_a_breadcrumb(self, app):
+        """Where Log out ends: a "Home / Logged out" crumb, so the toolbar
+        is not an empty strip, and the heading in sentence case."""
+        soup, _ids, _classes = structure(
+            app.get('/user/logged_out_redirect').body)
+        crumbs = [label(li) for li in soup.select('.breadcrumb li')]
+        assert crumbs[-1] == 'Logged out'
+        assert soup.select_one('h1.page-heading').get_text(strip=True) == \
+            'Logged out'
+
+    @pytest.mark.parametrize('group_type', ['organization', 'group'])
+    def test_delete_page_cancel_is_a_link(self, app, group_type):
+        """CKAN's Cancel submitted the delete form, and the view deletes on
+        any POST; Cancel must leave without submitting it."""
+        sysadmin = factories.SysadminWithToken()
+        factory = (factories.Organization if group_type == 'organization'
+                   else factories.Group)
+        group = factory()
+        soup, _ids, _classes = structure(app.get(
+            '/{}/delete/{}'.format(group_type, group['name']),
+            headers={'Authorization': sysadmin['token']}).body)
+        form = soup.find('form', id='{}-confirm-delete-form'.format(group_type))
+        assert form['method'].lower() == 'post'
+        assert form.find(attrs={'name': 'cancel'}) is None
+        cancel = form.select_one('a.rewi-confirm-cancel')
+        assert label(cancel) == 'Cancel'
+        assert cancel['href'].endswith(
+            '/{}/edit/{}'.format(group_type, group['name']))
+        assert [b['name'] for b in form.find_all('button')] == ['delete']
+        assert form.find('input', attrs={'type': 'hidden',
+                                         'name': re.compile('csrf')})
 
     def test_dataset_list(self, app):
         org = factories.Organization()
@@ -163,6 +311,22 @@ class TestThemePages:
         # flag still yields the PRIVATE tier badge, and only once.
         tiers = soup.select('[data-testid=page-badges] [data-testid=badge-tier]')
         assert [t.get_text() for t in tiers] == ['PRIVATE']
+
+    def test_resource_page_sidebar_is_the_resource_list(self, app):
+        """ckanext-scheming's `resource_license` table row shares its block
+        name with CKAN's sidebar block, so it also landed in <aside> as
+        bare text. The theme keeps the sidebar to the resource list."""
+        org = factories.Organization()
+        dataset = factories.Dataset(owner_org=org['id'])
+        resource = factories.Resource(package_id=dataset['id'])
+        html = app.get('/dataset/{}/resource/{}'.format(
+            dataset['name'], resource['id'])).body
+        soup, _ids, _classes = structure(html)
+        aside = soup.select_one('aside.secondary')
+        children = aside.find_all(recursive=False)
+        assert [child.name for child in children] == ['section']
+        assert 'resources' in children[0]['class']
+        assert not aside.find(['tr', 'th', 'td'])
 
     def test_tokens_served_for_apps(self, app):
         resp = app.get('/rewi/tokens.css')

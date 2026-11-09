@@ -10,6 +10,8 @@ from ckanext.rewi_schemas.theme import contrast
 AA_TEXT = 4.5
 AA_LARGE_TEXT = 3.0
 AAA_TEXT = 7.0
+#: WCAG 1.4.11 non-text contrast, which a focus ring must meet.
+AA_NON_TEXT = 3.0
 
 
 @pytest.fixture(scope='module')
@@ -94,6 +96,14 @@ def test_navy_on_orange_is_not_used_for_text(tokens):
 ])
 def test_ui_combinations_pass_aa(tokens, fg, bg):
     assert ratio(tokens, fg, bg) >= AA_TEXT
+
+
+@pytest.mark.parametrize('bg', ['--rewi-navy', '--rewi-navy-deep'])
+def test_focus_ring_is_white_on_navy(tokens, bg):
+    """The --rewi-focus blue fails 1.4.11 on the navy dropdowns and footer
+    bands, which is why rewi.css rings focus in white there."""
+    assert ratio(tokens, '--rewi-focus', bg) < AA_NON_TEXT
+    assert ratio(tokens, '--rewi-white', bg) >= AA_NON_TEXT
 
 
 def test_parse_tokens_ignores_comments_and_later_root_blocks():

@@ -1,0 +1,13 @@
+{% ckan_extends %}
+
+{#
+  Resource page sidebar: only the dataset's resource list. ckanext-scheming
+  redefines `resource_license` as a "License" table row for its Additional
+  Information table, and CKAN core also renders that block in the sidebar,
+  so a bare <tr> landed in <aside> as unpadded text flush with the card
+  edge. The licence still shows in the Additional Information table.
+#}
+
+{% block secondary_content %}
+  {% block resources_list %}{{ super() }}{% endblock %}
+{% endblock %}

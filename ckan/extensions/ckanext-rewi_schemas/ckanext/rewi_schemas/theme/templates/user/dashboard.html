@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{#
+  Dashboard pages (/dashboard/*): titled "Dashboard" instead of the
+  "Manage - <name> - Users" they inherit from user/edit_base.html. The tabs
+  come from further down the chain: dashboard_nav_links is not defined here,
+  so rewi_research's "My Projects" tab and the activity plugin's News feed
+  survive.
+#}
+
+{% block subtitle %}{{ _('Dashboard') }}{% endblock %}

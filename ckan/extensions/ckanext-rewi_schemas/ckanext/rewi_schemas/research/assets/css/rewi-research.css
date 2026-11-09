@@ -113,6 +113,11 @@
 }
 
 /* -- paper page ------------------------------------------------------------ */
+/* Linked projects and datasets (rewi_package_links.html): one title per
+   line was 17px apart, under WCAG 2.5.8's 24px target spacing. */
+.rewi-package-links li {
+  padding: 4px 0;
+}
 .rewi-citation-box {
   background: var(--rewi-off-white, #f7f8f8);
   border-left: var(--rewi-accent-border, 5px) solid var(--rewi-slate, #5c6f7c);
@@ -124,6 +129,12 @@
   flex-wrap: wrap;
   gap: .5rem;
   margin: 0 0 1rem;
+}
+/* A long DOI label wraps inside the button instead of widening the page. */
+.rewi-paper-links .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .rewi-authors {
   margin: 0 0 1rem;

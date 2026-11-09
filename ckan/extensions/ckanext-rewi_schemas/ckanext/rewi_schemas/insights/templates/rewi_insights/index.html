@@ -4,12 +4,17 @@
   /insights: public statistics (R24). Variables: stats (rewi_stats_public).
   Species, trap-days, deployments and GPS fixes count PUBLIC data only;
   dataset numbers count PUBLIC and META-ONLY datasets.
+
+  Like coverage, explore and the /apps gallery, the breadcrumb reads
+  Home / Explore / <page>. "Explore" is plain text, not a link: it names the
+  header's Explore menu these pages sit under, which is a button, not a page.
 #}
 
 {% block subtitle %}{{ _('Portal statistics') }}{% endblock %}
 
 {% block breadcrumb_content %}
-  <li class="active"><a href="{{ h.url_for('rewi_insights.index') }}">{{ _('Insights') }}</a></li>
+  <li>{{ _('Explore') }}</li>
+  <li class="active"><a href="{{ h.url_for('rewi_insights.index') }}">{{ _('Portal statistics') }}</a></li>
 {% endblock %}
 
 {% block insights_content %}
@@ -46,14 +51,6 @@
   </ul>
   {% snippet 'rewi_insights/snippets/freshness.html', refreshed_at=stats.refreshed_at %}
 
-  {% if stats.available %}
-    <div class="rewi-panel-grid">
-      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_tier, title=_('Datasets by access tier'), testid='chart-tier' %}
-      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_type, title=_('Discoverable datasets by package type'), testid='chart-type' %}
-      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_validation, title=_('Discoverable datasets by validation'), testid='chart-validation' %}
-    </div>
-  {% endif %}
-
   <section class="rewi-panel">
     <h2 class="h3">{{ _('More insights') }}</h2>
     <ul>
@@ -61,6 +58,14 @@
       <li><a href="{{ h.url_for('rewi_insights.explore') }}">{{ _('Explore by state and species') }}</a> &mdash; {{ _('studies, owners, survey effort and species per region, for registered users.') }}</li>
     </ul>
   </section>
+
+  {% if stats.available %}
+    <div class="rewi-panel-grid">
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_tier, title=_('Datasets by access tier'), testid='chart-tier' %}
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_type, title=_('Discoverable datasets by package type'), testid='chart-type' %}
+      {% snippet 'rewi_insights/snippets/count_chart.html', counts=stats.datasets_by_validation, title=_('Discoverable datasets by validation'), testid='chart-validation' %}
+    </div>
+  {% endif %}
 {% endblock %}
 
 {% block insights_scripts %}
