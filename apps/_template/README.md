@@ -49,10 +49,15 @@ new container app (R29, architecture.md section 10.4).
    ```
    CI runs `python3 apps/tools/gen_caddy.py --check` and fails if
    `apps/generated/apps.caddy` is stale.
-6. **Deploy.** Run `docker compose up -d app-my-app`, then reload the proxy
-   with `docker compose exec proxy caddy reload --config /etc/caddy/Caddyfile`.
-   CKAN picks up the registry change on its own, so the gallery card and the
-   auth check update without a restart.
+6. **Try it on your dev stack.** Run
+   `REWI_ENV=dev deploy/bin/compose.sh up -d --build app-my-app`, then
+   reload the proxy with
+   `REWI_ENV=dev deploy/bin/compose.sh exec proxy caddy reload --config /etc/caddy/Caddyfile`.
+   On dev, `gen_caddy.py` and your editor change the mounted files in
+   place, so the reload and CKAN see them without a restart. Staging and
+   production are different: a maintainer deploys the app as described in
+   `docs/maintainer/apps.md`, and its "Before merging" checklist lists
+   what the pull request must contain.
 
 **Check it.** Open `/apps/my-app/` in a private window. An anonymous visitor
 should be redirected to `/user/login?came_from=/apps/my-app/`. After logging

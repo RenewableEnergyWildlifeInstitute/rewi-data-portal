@@ -14,8 +14,10 @@ SHELL := /bin/bash
 
 REWI_ENV ?= prod
 export REWI_ENV
-# Images built here are tagged with the commit they were built from, so a
-# rollback is `REWI_IMAGE_TAG=<old sha> make up` (if the image is still local).
+# Images built here are tagged with the commit they were built from. A
+# rollback checks out the old commit and starts its images with --no-build
+# (docs/maintainer/apps.md, Rolling back). `REWI_IMAGE_TAG=<old sha> make up`
+# is not one: it rebuilds the current checkout under the old tag.
 REWI_IMAGE_TAG ?= $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo local)
 export REWI_IMAGE_TAG
 

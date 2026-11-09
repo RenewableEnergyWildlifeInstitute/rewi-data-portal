@@ -5,7 +5,9 @@
 # and commit apps/generated/apps.caddy with it (CI fails if they disagree).
 # The CKAN plugin rewi_apps reads this file at runtime (mounted at
 # /srv/app/apps/registry.yaml) for the /apps gallery and for the audience
-# check behind Caddy's forward_auth, and picks up edits without a restart.
+# check behind Caddy's forward_auth, and picks up in-place edits without a
+# restart. A `git pull` replaces the file, and the container keeps the old
+# copy: on a server see docs/maintainer/apps.md (Deploying, step 5).
 #
 # Fields (all required unless marked optional; schema:
 # ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/apps/registry.schema.json):

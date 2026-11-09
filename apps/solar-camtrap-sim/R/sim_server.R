@@ -55,7 +55,7 @@ sim_server <- function(input, output, session) {
 
   output$map <- leaflet::renderLeaflet({
     leaflet::leaflet() |>
-      leaflet::addProviderTiles(leaflet::providers$CartoDB.Positron) |>
+      leaflet::addProviderTiles(leaflet::providers$OpenStreetMap) |>
       leaflet::setView(lng = -96, lat = 39, zoom = 4) |>
       leaflet.extras::addDrawToolbar(
         targetGroup = "drawn",
