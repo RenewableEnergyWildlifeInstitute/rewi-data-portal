@@ -3,10 +3,11 @@
 {#
   rewi.org header (architecture.md section 11).
 
-  header_wrapper replaces CKAN's two-row masthead with one fixed bar:
-  logo | nav (Search, Projects, Datasets, Papers, Explore, About) | search
-  toggle | account CTA. On narrow screens the nav, search and account slot
-  move into a panel that slides in from the right (rewi.js).
+  header_wrapper replaces CKAN's two-row masthead with one fixed bar: the
+  logo, then nav (Search, Projects, Datasets, Papers, Explore, About,
+  Contribute data) and account CTA, with the site search always shown
+  beneath them inside the bar. On narrow screens the search, nav and
+  account slot move into a panel that slides in from the right (rewi.js).
 
   Logged-in users get a "Logged in: NAME" button that opens the account
   dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for
@@ -34,16 +35,6 @@
     </a>
     {% endblock %}
 
-    <button type="button" class="search-toggle" data-rewi-search-toggle
-            aria-controls="rewi-search-bar" aria-expanded="false"
-            data-testid="search-toggle">
-      <svg viewBox="0 0 18 18" aria-hidden="true" focusable="false">
-        <circle cx="7.5" cy="7.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
-        <path d="M12 12l5 5" stroke="currentColor" stroke-width="2"/>
-      </svg>
-      <span class="visually-hidden">{{ _('Search') }}</span>
-    </button>
-
     <button type="button" class="menu-toggle" data-rewi-menu-toggle
             aria-controls="rewi-primary-nav" aria-expanded="false"
             data-testid="menu-toggle">
@@ -62,12 +53,8 @@
         <form class="search-bar__form" action="{{ h.url_for('/search') }}" method="get" role="search">
           <label class="visually-hidden" for="field-sitewide-search">{% block header_site_search_label %}{{ _('Search projects, datasets and papers') }}{% endblock %}</label>
           <input id="field-sitewide-search" class="search-bar__field" type="search" name="q"
-                 placeholder="{{ _('Search projects, datasets and papers') }}" autocomplete="off" />
+                 placeholder="{{ _('Search by species, technology, state, author...') }}" autocomplete="off" />
           <button class="btn btn-sm" type="submit">{{ _('Search') }}</button>
-          <button class="search-toggle search-bar__close" type="button" data-rewi-search-close>
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-            <span class="visually-hidden">{{ _('Close search') }}</span>
-          </button>
         </form>
       </div>
       {% endblock %}

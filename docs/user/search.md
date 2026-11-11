@@ -5,8 +5,9 @@ to narrow the results, and how to search through the API.
 
 ## Unified search
 
-The search box on the home page and the search icon in the header open the
-**Search** page, `/search`. It searches datasets, projects and papers
+The search box on the home page and the search field in the header open the
+**Search** page, `/search`. On a phone the header's field is at the top of
+the menu. It searches datasets, projects and papers
 together and ranks them by relevance. A badge on each result shows its
 kind:
 

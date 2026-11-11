@@ -27,13 +27,16 @@
   {%- set rewi_settings = h.rewi_theme_settings() -%}
   <div class="footer-cta">
     <div class="footer-cta__inner">
-      <p class="footer-cta__text">{{ _('Share renewable energy and wildlife research data with partners, on your terms.') }}</p>
-      {% if c.userobj %}
-        {% if h.check_access('package_create') %}<a class="btn btn-primary" href="{{ h.url_for('dataset.new') }}">{{ _('Add dataset') }}</a>{% endif %}
-      {% else %}
-        <a class="btn btn-primary" href="{{ h.url_for('user.login') }}">{{ _('Log in') }}</a>
-      {% endif %}
-      <a class="btn btn-secondary" href="{{ rewi_settings.organisation.website }}">{{ _('Visit rewi.org') }}</a>
+      <div class="footer-cta__item">
+        <p class="footer-cta__text">{{ _('Share renewable energy and wildlife research data with partners, on your terms.') }}</p>
+        {#- The Create Dataset page (via the login form for visitors); same
+            target as the header's Contribute data. -#}
+        <a class="btn btn-primary" href="{{ h.rewi_contribute_url() }}" data-testid="footer-cta-contribute">{{ _('Contribute data') }}</a>
+      </div>
+      <div class="footer-cta__item">
+        <p class="footer-cta__text">{{ _('See our other work and our mission.') }}</p>
+        <a class="btn btn-secondary" href="{{ rewi_settings.organisation.website }}" data-testid="footer-cta-website">{{ _('Visit rewi.org') }}</a>
+      </div>
     </div>
   </div>
   {% endblock %}

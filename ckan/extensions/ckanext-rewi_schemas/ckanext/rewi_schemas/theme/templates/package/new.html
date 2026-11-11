@@ -1,0 +1,18 @@
+{% ckan_extends %}
+
+{#
+  Create Dataset: a link to the uploading guide above the form, opening in a
+  new tab so a half-filled form is not lost. Only for datasets; projects and
+  papers use this template too.
+#}
+
+{% block primary_content_inner %}
+  {% if dataset_type == 'dataset' %}
+    <p class="rewi-form-docs-link" data-testid="dataset-docs-link">
+      <a href="{{ h.url_for('/docs/user/uploading/') }}" target="_blank" rel="noopener">
+        <i class="fa fa-external-link" aria-hidden="true"></i> {{ _('Dataset Creation Documentation') }}<span class="visually-hidden"> {{ _('(opens in a new tab)') }}</span>
+      </a>
+    </p>
+  {% endif %}
+  {{ super() }}
+{% endblock %}

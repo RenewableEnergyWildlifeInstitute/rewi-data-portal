@@ -39,7 +39,7 @@
   --bs-focus-ring-color: rgba(21, 101, 192, .5);
 
   --rewi-header-height: 60px;
-  --rewi-header-height-desktop: 90px;
+  --rewi-header-height-desktop: 104px;
   --rewi-danger: #b02a37;
 
   /* One content column for the header, Bootstrap's .container and the
@@ -60,7 +60,7 @@
   /* Navy scrim behind the transparent home header, so its white text
      and focus ring keep their contrast over the hero photo. */
   --rewi-header-scrim: linear-gradient(to bottom, rgba(13,56,101,.55) 0,
-    rgba(13,56,101,.35) 90px, rgba(13,56,101,0) 140px);
+    rgba(13,56,101,.35) 104px, rgba(13,56,101,0) 154px);
 }
 
 /* ---------------------------------------------------------------------
@@ -578,7 +578,6 @@ a.rewi-button {
   outline-offset: -3px;
 }
 
-.search-toggle,
 .menu-toggle {
   display: inline-flex;
   align-items: center;
@@ -589,11 +588,6 @@ a.rewi-button {
   border: 0;
   background: transparent;
   color: inherit;
-}
-
-.search-toggle svg {
-  width: 20px;
-  height: 20px;
 }
 
 /* Hamburger: three bars that cross into an X when open. */
@@ -744,26 +738,13 @@ a.rewi-button {
   border-top: 1px solid var(--rewi-slate);
 }
 
-/* Slide-down search bar. */
+/* Site search: always shown, never a dropdown. At the top of the mobile
+   panel; from 64em a row of the bar under the nav (section 4 desktop). */
 .search-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
   padding: 15px 30px;
   background-color: var(--rewi-off-white);
   color: var(--rewi-navy);
   border-bottom: 1px solid var(--rewi-divider);
-  transform: translateY(-110%);
-  visibility: hidden;
-  transition: transform .3s ease-out, visibility 0s linear .3s;
-  z-index: -1;
-}
-
-.search-bar.is-open {
-  transform: translateY(0);
-  visibility: visible;
-  transition: transform .3s ease-out, visibility 0s;
 }
 
 .search-bar__form {
@@ -785,7 +766,10 @@ a.rewi-button {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  font-size: 1.4375rem;
+  /* Scales with the window: 1rem on phones (not less, or iOS zooms on
+     focus), so more of the placeholder shows, up to 1.4375rem from about
+     840px. */
+  font-size: clamp(1rem, calc(.6rem + 1.6vw), 1.4375rem);
   padding: .25rem 0;
   color: inherit;
 }
@@ -868,23 +852,6 @@ a.rewi-button {
     box-shadow: inset var(--rewi-accent-border) 0 0 var(--rewi-orange);
   }
 
-  .search-toggle {
-    display: none;
-  }
-
-  /* The search form is always shown inside the mobile panel. inherit,
-     not visible, so it stays hidden (and out of the Tab order) with the
-     closed panel; .is-open too, in case the desktop bar was left open. */
-  .search-bar,
-  .search-bar.is-open {
-    position: static;
-    transform: none;
-    visibility: inherit;
-    transition: none;
-    z-index: auto;
-    border-bottom: 1px solid var(--rewi-divider);
-  }
-
   .account-cta {
     border-top: 1px solid var(--rewi-divider);
   }
@@ -943,10 +910,9 @@ a.rewi-button {
 }
 
 /* rewi.js sets this for two frames whenever the window crosses 64em, so
-   the panel and search bar jump to their new layout instead of sliding
-   across the screen. */
-.site-header--no-anim .primary-nav__panel,
-.site-header--no-anim .search-bar {
+   the panel jumps to its new layout instead of sliding across the
+   screen. */
+.site-header--no-anim .primary-nav__panel {
   transition: none !important;
 }
 
@@ -972,8 +938,8 @@ a.rewi-button {
     display: none;
   }
 
-  /* One row that never wraps: the logo and the search toggle keep their
-     size, the nav keeps its width and the account name is the only part
+  /* One row that never wraps: the logo keeps its size, the nav keeps its
+     width and the account name is the only part
      that shrinks (with an ellipsis), so the bar fits from 1024px. The
      logo's margin-right:auto keeps rewi.org's right-aligned cluster.
      Translated labels that do not fit get .site-header--wrap (below). */
@@ -985,15 +951,47 @@ a.rewi-button {
     flex: 0 0 auto;
   }
 
-  .search-toggle {
-    flex: 0 0 44px;
-  }
-
+  /* The panel is a grid: nav and account on the top row, the search
+     field across both columns beneath them; the logo spans the bar's
+     full height to their left. */
   .primary-nav__panel {
-    display: flex;
+    display: grid;
+    /* minmax(0, ...) lets the account cell shrink, so the name takes
+       the ellipsis instead of running under the nav. */
+    grid-template-columns: auto minmax(0, auto);
+    grid-template-areas:
+      "nav account"
+      "search search";
+    justify-content: end;
     align-items: center;
+    row-gap: 2px;
     flex: 0 1 auto;
     min-width: 0;
+  }
+
+  .primary-nav {
+    grid-area: nav;
+    min-width: 0;
+  }
+
+  .account-cta {
+    grid-area: account;
+  }
+
+  .search-bar {
+    grid-area: search;
+    padding: 0 0 0 var(--rewi-nav-pad-x);
+    background: transparent;
+    color: inherit;
+    border-bottom: 0;
+  }
+
+  .search-bar__form {
+    max-width: none;
+  }
+
+  .search-bar .search-bar__field {
+    padding: .125rem 0;
   }
 
   .primary-nav {
@@ -1102,7 +1100,7 @@ a.rewi-button {
      one-row layout and sets .site-header--wrap when it overflows or
      leaves the name under 4em. The account cluster then keeps its size
      and the nav takes a second row, right-aligned against it; the rows
-     are shorter so two fit the 90px bar. English never needs it. */
+     are shorter so two fit above the search row in the 104px bar. English never needs it. */
   .site-header--wrap .primary-nav {
     flex: 0 1 auto;
     min-width: 0;
@@ -1134,13 +1132,13 @@ a.rewi-button {
     padding-top: 0;
   }
 
-  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) {
+  body.rewi-home .site-header:not(.site-header--scrolled) {
     background-color: transparent;
     border-bottom-color: transparent;
     color: var(--rewi-white);
   }
 
-  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) .account-cta .btn-primary {
+  body.rewi-home .site-header:not(.site-header--scrolled) .account-cta .btn-primary {
     --rewi-btn-fill: transparent;
     --rewi-btn-hover-fill: var(--rewi-white);
     --rewi-btn-text: var(--rewi-white);
@@ -1149,13 +1147,13 @@ a.rewi-button {
     border-color: var(--rewi-white);
   }
 
-  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) .site-header__logo img {
+  body.rewi-home .site-header:not(.site-header--scrolled) .site-header__logo img {
     filter: brightness(0) invert(1);
   }
 
   /* White 14px text over the sky is under 3:1; the scrim lifts every nav
      item and "Logged in:" to 4.5:1. The panels stay navy. */
-  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open)::before {
+  body.rewi-home .site-header:not(.site-header--scrolled)::before {
     content: "";
     position: absolute;
     left: 0;
@@ -1167,8 +1165,22 @@ a.rewi-button {
     z-index: -1;
   }
 
-  body.rewi-home .site-header:not(.site-header--scrolled):not(.site-header--search-open) :focus-visible {
+  body.rewi-home .site-header:not(.site-header--scrolled) :focus-visible {
     outline-color: var(--rewi-white);
+  }
+
+  /* The scrim fades out behind the search row, so the field brings its
+     own navy backing: white text keeps 4.5:1 over any part of the photo. */
+  body.rewi-home .site-header:not(.site-header--scrolled) .search-bar .search-bar__field {
+    padding-left: .5rem;
+    padding-right: .5rem;
+    background-color: rgba(13, 56, 101, .7);
+    border-bottom-color: var(--rewi-white);
+    color: var(--rewi-white);
+  }
+
+  body.rewi-home .site-header:not(.site-header--scrolled) .search-bar__field::placeholder {
+    color: var(--rewi-white);
   }
 }
 
@@ -2012,22 +2024,76 @@ table.table-chunky,
   border-top: 1px solid var(--rewi-divider);
 }
 
+/* Two statements, each with its button. Phones: stacked, button under its
+   text. From 48em: side by side, a rule between, buttons on one line. From
+   75em (the container width): text and button share a row in each half.
+   Left-aligned, unlike the rest of .site-footer. */
 .footer-cta__inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 15px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
   box-sizing: content-box;
   max-width: var(--rewi-container-max);
   margin: 0 auto;
   padding-left: var(--rewi-gutter);
   padding-right: var(--rewi-gutter);
+  text-align: left;
+}
+
+.footer-cta__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.footer-cta__item + .footer-cta__item {
+  padding-top: 24px;
+  border-top: 1px solid var(--rewi-divider);
 }
 
 .footer-cta__text {
-  max-width: 28rem;
+  max-width: 32rem;
   margin: 0;
+}
+
+.footer-cta__item .btn {
+  white-space: nowrap;
+}
+
+@media (min-width: 48em) {
+  .footer-cta__inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px;
+  }
+
+  .footer-cta__item {
+    justify-content: space-between;
+  }
+
+  .footer-cta__item + .footer-cta__item {
+    padding-top: 0;
+    padding-left: 30px;
+    border-top: 0;
+    border-left: 1px solid var(--rewi-divider);
+  }
+}
+
+@media (min-width: 75em) {
+  .footer-cta__item {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .footer-cta__text {
+    flex: 0 1 auto;
+  }
+
+  .footer-cta__item .btn {
+    flex: 0 0 auto;
+  }
 }
 
 .site-info {
@@ -2169,9 +2235,102 @@ table.table-chunky,
   .rewi-button,
   .rewi-button__arrow,
   .site-header,
-  .search-bar,
   .primary-nav__panel,
   .menu-toggle__bar {
     transition: none !important;
   }
+}
+
+/* ---------------------------------------------------------------------
+ * 13. Synthesis: a topic page's article list and a post's related list
+ * (templates/ckanext_pages/page.html and blog.html).
+ * ------------------------------------------------------------------- */
+.rewi-post-list {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rewi-divider);
+}
+
+.rewi-post-list__items {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.rewi-post-list__item {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rewi-divider);
+}
+
+.rewi-post-list__item:first-child {
+  padding-top: 0;
+}
+
+.rewi-post-list__title {
+  margin: 0 0 .25rem;
+  font-size: 1.25rem;
+}
+
+.rewi-post-list__date {
+  margin: 0 0 .5rem;
+  color: var(--rewi-slate);
+  font-size: .875rem;
+}
+
+.rewi-post-list__extract {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------------
+ * 14. Collapsible questions: "### Question?" sections of a ckanext-pages
+ * page, such as the About page's FAQ (theme/pages.py).
+ * ------------------------------------------------------------------- */
+.rewi-faq {
+  border-top: 1px solid var(--rewi-divider);
+}
+
+.rewi-faq:last-of-type {
+  border-bottom: 1px solid var(--rewi-divider);
+}
+
+.rewi-faq__question {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: .875rem 0;
+  cursor: pointer;
+  list-style: none;
+  font-weight: var(--rewi-weight-bold);
+  color: var(--rewi-navy);
+}
+
+.rewi-faq__question::-webkit-details-marker {
+  display: none;
+}
+
+/* A plus that turns into a minus when open. */
+.rewi-faq__question::after {
+  content: "+";
+  flex: 0 0 auto;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--rewi-orange-text);
+}
+
+.rewi-faq[open] > .rewi-faq__question::after {
+  content: "\2212";
+}
+
+.rewi-faq__question:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
+}
+
+.rewi-faq__answer {
+  padding: 0 0 1rem;
+}
+
+.rewi-faq__answer > :last-child {
+  margin-bottom: 0;
 }

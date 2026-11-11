@@ -1,6 +1,6 @@
 /*
  * rewi_theme header behaviour: mobile slide-in menu (page behind it inert
- * while open, outside click closes), slide-down search, the click-to-open
+ * while open, outside click closes), the click-to-open
  * Explore and "Logged in: NAME" account dropdowns (one shared disclosure
  * code path), the transparent-until-scrolled home header and a fit check
  * that gives translated nav labels a second row when the desktop bar is
@@ -80,8 +80,8 @@
       }
     });
 
-    // Crossing 64em: switch layout without the panel or search bar
-    // sliding across the screen, and leaving mobile width with the menu
+    // Crossing 64em: switch layout without the panel sliding across the
+    // screen, and leaving mobile width with the menu
     // open would leave the body locked and the page inert.
     onMediaChange(DESKTOP, function (event) {
       header.classList.add('site-header--no-anim');
@@ -100,53 +100,6 @@
         toggle.focus();
         return true;
       }
-    };
-  }
-
-  function initSearch(header) {
-    var toggle = header.querySelector('[data-rewi-search-toggle]');
-    if (!toggle) { return null; }
-    var bar = document.getElementById(toggle.getAttribute('aria-controls'));
-    if (!bar) { return null; }
-    var field = bar.querySelector('input[name="q"]');
-    var closer = bar.querySelector('[data-rewi-search-close]');
-
-    function set(open) {
-      bar.classList.toggle('is-open', open);
-      header.classList.toggle('site-header--search-open', open);
-      setExpanded(toggle, open);
-      if (open && field) {
-        // Wait for the slide so the browser does not scroll to the field.
-        window.setTimeout(function () { field.focus(); }, 50);
-      }
-    }
-
-    toggle.addEventListener('click', function () {
-      set(!bar.classList.contains('is-open'));
-    });
-    if (closer) {
-      closer.addEventListener('click', function () {
-        set(false);
-        toggle.focus();
-      });
-    }
-
-    // Closes without moving focus: below 64em the toggle is hidden and the
-    // form lives in the mobile panel, so a bar left open there would keep
-    // off-screen Tab stops and swallow the next Escape.
-    function dismiss() {
-      if (bar.classList.contains('is-open')) { set(false); }
-    }
-    onMediaChange(DESKTOP, dismiss);
-
-    return {
-      close: function () {
-        if (!bar.classList.contains('is-open')) { return false; }
-        set(false);
-        toggle.focus();
-        return true;
-      },
-      dismiss: dismiss
     };
   }
 
@@ -267,7 +220,7 @@
 
     // In the same frame, but after the 64em change handler has set
     // --no-anim: measuring inside the resize event would compute the new
-    // layout first and start the search bar's slide.
+    // layout first and start the panel's slide.
     window.addEventListener('resize', function () {
       if (!ticking) {
         ticking = true;
@@ -338,15 +291,10 @@
     var header = document.querySelector('[data-rewi-header]');
     if (!header) { return; }
 
-    var search = initSearch(header);
-    // An open dropdown hangs over the desktop search bar's buttons, so
-    // opening one closes the bar (focus stays on the dropdown's toggle).
-    var dropdowns = initDropdowns(header, function () {
-      if (search) { search.dismiss(); }
-    });
+    var dropdowns = initDropdowns(header);
     var menu = initMenu(header, dropdowns);
     // Innermost first: one Escape closes only the first open layer.
-    var closers = [dropdowns, search, menu].filter(Boolean);
+    var closers = [dropdowns, menu].filter(Boolean);
     initScroll(header);
     initFit(header);
 

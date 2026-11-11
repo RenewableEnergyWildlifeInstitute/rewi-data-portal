@@ -24,7 +24,7 @@ PLUGINS = 'rewi_theme'
 CHROME = {
     'testids': {'site-header', 'site-logo', 'site-search', 'site-nav',
                 'header-account', 'header-cta', 'menu-toggle',
-                'search-toggle', 'site-footer'},
+                'site-footer'},
     'classes': {'site-header', 'primary-nav__panel', 'nav-list',
                 'search-bar', 'footer-cta', 'site-info',
                 'site-info__copyright'},
@@ -146,8 +146,18 @@ class TestThemePages:
         soup, _ids, _classes = structure(app.get('/').body)
         nav_keys = [li['data-nav'] for li in soup.select(
             '[data-testid=site-nav] > li')]
-        assert nav_keys == ['search', 'projects', 'datasets', 'papers',
-                            'explore', 'about']
+        assert nav_keys == ['search', 'explore', 'synthesis', 'about',
+                            'contribute']
+        search_links = [a['href'] for a in soup.select('#rewi-subnav-search a')]
+        assert search_links == ['/project', '/dataset', '/paper']
+        contribute = soup.select_one('[data-nav=contribute] a')
+        assert contribute.get_text(strip=True) == 'Contribute data'
+        # A visitor goes through the login form, as in the footer.
+        assert contribute['href'] == soup.find(
+            attrs={'data-testid': 'footer-cta-contribute'})['href'] == \
+            '/user/login?came_from=/dataset/new'
+        assert soup.select_one('[data-testid=search-toggle]') is None
+        assert soup.select_one('#field-sitewide-search')
         explore_links = [a['href'] for a in soup.select('#rewi-subnav-explore a')]
         assert explore_links[-1].endswith('/apps')
 
@@ -225,22 +235,42 @@ class TestThemePages:
         assert 'Powered by' in footer.select_one(
             '.site-info__copyright').get_text()
 
-    @pytest.mark.parametrize('capacity, buttons', [
-        ('member', ['Visit rewi.org']),
-        ('editor', ['Add dataset', 'Visit rewi.org']),
+    @pytest.mark.parametrize('capacity, contribute_href', [
+        (None, '/user/login?came_from=/dataset/new'),
+        ('member', '/dataset/new'),
+        ('editor', '/dataset/new'),
     ])
-    def test_footer_cta_offers_add_dataset_only_if_allowed(
-            self, app, capacity, buttons):
-        """Same package_create check as the header CTA, so a member who
-        cannot add datasets is never sent to a 403."""
+    def test_footer_cta_contribute_goes_to_create_dataset(
+            self, app, capacity, contribute_href):
+        """Contribute data leads to Create Dataset; visitors log in first
+        (CKAN answers them there with a bare 403)."""
+        headers = {}
+        if capacity:
+            user = factories.User()
+            factories.Organization(users=[{'name': user['name'],
+                                           'capacity': capacity}])
+            headers = token_headers(user)
+        soup, testids, _classes = structure(
+            app.get('/', headers=headers).body)
+        items = soup.select('.footer-cta .footer-cta__item')
+        assert [[a.get_text(strip=True) for a in item.select('a')]
+                for item in items] == [['Contribute data'], ['Visit rewi.org']]
+        contribute = soup.find(attrs={'data-testid': 'footer-cta-contribute'})
+        assert contribute['href'] == contribute_href
+        assert 'See our other work' in items[1].get_text()
+        if capacity:  # visitors' header-cta is "Log in"
+            assert ('header-cta' in testids) == (capacity == 'editor')
+
+    def test_create_dataset_links_the_guide_in_a_new_tab(self, app):
         user = factories.User()
         factories.Organization(users=[{'name': user['name'],
-                                       'capacity': capacity}])
-        soup, testids, _classes = structure(
-            app.get('/', headers=token_headers(user)).body)
-        assert [a.get_text(strip=True)
-                for a in soup.select('.footer-cta a')] == buttons
-        assert ('header-cta' in testids) == ('Add dataset' in buttons)
+                                       'capacity': 'editor'}])
+        soup, _ids, _classes = structure(
+            app.get('/dataset/new', headers=token_headers(user)).body)
+        link = soup.select_one('[data-testid=dataset-docs-link] a')
+        assert link['href'] == '/docs/user/uploading/'
+        assert link['target'] == '_blank' and 'noopener' in link['rel']
+        assert 'Dataset Creation Documentation' in link.get_text()
 
     def test_login_page_says_log_in(self, app):
         """The header CTA's wording, "Log in", not CKAN's "Login"."""

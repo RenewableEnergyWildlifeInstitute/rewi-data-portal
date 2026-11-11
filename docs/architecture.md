@@ -937,19 +937,19 @@ Bootstrap 5 mapping: `--bs-primary:#dd7527; --bs-body-color:#32394e; --bs-link-c
 - **`header.html`** blocks:
   - `header_wrapper`: the `site-header` structure, with the light fixed bar by default, one row from 1024 px (the nav takes a second row only where translated labels do not fit);
   - `header_logo`: `https://rewi.org/wp-content/uploads/2022/01/rewi-logo.svg`, alt "REWI";
-  - `header_site_navigation_tabs`: Search, Projects, Datasets, Papers, Explore (insights and apps), About;
-  - `header_site_search`: slide-down search to `/search`;
+  - `header_site_navigation_tabs`: Search (a dropdown of Projects, Datasets and Papers), Explore (insights and apps), Synthesis (topic pages, then All articles at `/blog`; see the [developer page](developer/synthesis.md)), About, Contribute data (the Create Dataset page, through the login form for visitors; same target as the footer's button);
+  - `header_site_search`: search to `/search`, always shown: from 1024 px a second row of the 104 px bar under the nav, beside the logo; below that at the top of the mobile panel. It has the home search's placeholder and a font size that scales with the window (16 px on phones to 23 px from about 840 px);
   - `header_account`: the account slot: "Log in" for visitors; for logged-in users a "Logged in: NAME" dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for sysadmins, Log out) plus "Add dataset" when the user can create datasets.
 - **`footer.html`:**
-  - CTA band;
+  - CTA band: two statements, each with its button. "Contribute data" opens the new-dataset form for users who can create datasets and the uploading guide for everyone else; "See our other work and our mission" links to rewi.org. Stacked on phones, side by side from 768 px;
   - navy site-info band with the address and two-column links, plus API docs, Data sharing tiers, Docs and Contact;
   - copyright strip with "Powered by CKAN".
 - **`home/index.html`:** a photo hero with the scrim, an overlapping card (−120 px) holding the unified search, and stat cards from `rewi_stats_public`, followed by a "More statistics and maps" button to `/insights`.
 - **`package/snippets/package_item.html`:** news-item card style with tier, type and validation badges.
-- **`ckanext_pages/page.html`** adds the "Home / page title" breadcrumb to ckanext-pages pages; **`user/login.html`** and **`user/snippets/login_form.html`** say "Log in", **`user/edit.html`** "Profile settings" and **`user/dashboard.html`** "Dashboard", matching the header's labels; **`user/read_base.html`** names the profile page's action "Profile settings" and **`admin/base.html`** titles the sysadmin pages "Sysadmin settings".
+- **`ckanext_pages/page.html`** adds the "Home / page title" breadcrumb to ckanext-pages pages, and on a Synthesis topic page the topic's articles; **`ckanext_pages/blog.html`** and **`ckanext_pages/base_form.html`** add an article's topic breadcrumb, related articles and topic field; **`package/new.html`** links the uploading guide (new tab) above the Create Dataset form; **`user/login.html`** and **`user/snippets/login_form.html`** say "Log in", **`user/edit.html`** "Profile settings" and **`user/dashboard.html`** "Dashboard", matching the header's labels; **`user/read_base.html`** names the profile page's action "Profile settings" and **`admin/base.html`** titles the sysadmin pages "Sysadmin settings".
 - **`package/resource_read.html`** keeps the resource page sidebar to the resource list; **`user/logout.html`** gives the logged-out page its "Home / Logged out" breadcrumb; **`organization/confirm_delete.html`** and **`group/confirm_delete.html`** make Cancel a link to the edit page, because CKAN's Cancel submitted the delete form.
 - **Buttons:** square corners, a 5 px coloured left border and a slide-fill hover.
-- **Static pages** (About, Terms, Tiers) are managed with ckanext-pages.
+- **Static pages** (About, Terms, Tiers and the Synthesis topics) are managed with ckanext-pages; Synthesis articles are its blog posts.
 
 `organization/members.html` and `member_new.html` belong to `rewi_access`, not the theme.
 

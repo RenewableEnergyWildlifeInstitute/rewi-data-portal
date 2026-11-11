@@ -30,30 +30,46 @@ def keys(items):
     return [item['key'] for item in items]
 
 
+def by_key(items, key):
+    return next(item for item in items if item['key'] == key)
+
+
 def test_order_matches_architecture():
     items = nav.build_nav_items(url_for)
-    assert keys(items) == ['search', 'projects', 'datasets', 'papers',
-                           'explore', 'about']
+    assert keys(items) == ['search', 'explore', 'synthesis', 'about',
+                           'contribute']
     assert [i['label'] for i in items] == [
-        'Search', 'Projects', 'Datasets', 'Papers', 'Explore', 'About']
+        'Search', 'Explore', 'Synthesis', 'About and Portal FAQ',
+        'Contribute data']
+
+
+def test_search_is_a_dropdown_of_the_three_listings():
+    search = by_key(nav.build_nav_items(url_for), 'search')
+    assert [(c['label'], c['url']) for c in search['children']] == [
+        ('Projects', '/project'), ('Datasets', '/dataset'),
+        ('Papers', '/paper')]
+    items = nav.build_nav_items(url_for, current_path='/paper/x')
+    assert by_key(items, 'search')['active'] is True
+    assert [c['key'] for c in by_key(items, 'search')['children']
+            if c['active']] == ['papers']
 
 
 def test_explore_without_insights_has_only_apps():
-    explore = nav.build_nav_items(url_for)[4]
+    explore = by_key(nav.build_nav_items(url_for), 'explore')
     assert [c['url'] for c in explore['children']] == ['/apps']
     assert explore['url'] == '/apps'
 
 
 def test_explore_lists_public_insights_for_anonymous():
-    explore = nav.build_nav_items(url_for, insights=INSIGHTS)[4]
+    explore = by_key(nav.build_nav_items(url_for, insights=INSIGHTS), 'explore')
     assert [c['url'] for c in explore['children']] == [
         '/insights/coverage', '/apps']
     assert explore['url'] == '/insights'
 
 
 def test_logged_in_users_see_logged_in_insights():
-    explore = nav.build_nav_items(url_for, insights=INSIGHTS,
-                                  logged_in=True)[4]
+    explore = by_key(nav.build_nav_items(url_for, insights=INSIGHTS,
+                                         logged_in=True), 'explore')
     assert [c['url'] for c in explore['children']] == [
         '/insights/coverage', '/insights/explore', '/apps']
 
@@ -67,8 +83,8 @@ def test_bad_insight_entries_are_skipped():
         {'title': 'By slug', 'slug': 'trends'},
         {'title': 'Duplicate', 'url': '/insights/trends'},
     ]
-    explore = nav.build_nav_items(url_for, insights=insights,
-                                  logged_in=True)[4]
+    explore = by_key(nav.build_nav_items(url_for, insights=insights,
+                                         logged_in=True), 'explore')
     assert [c['label'] for c in explore['children']] == [
         'By slug', 'Apps and tools']
 
@@ -77,8 +93,9 @@ def test_url_for_failure_falls_back_to_path():
     def broken(_target):
         raise RuntimeError('no request')
     items = nav.build_nav_items(broken)
-    assert items[0]['url'] == '/search'
-    assert items[4]['url'] == '/apps'
+    assert [c['url'] for c in by_key(items, 'search')['children']] == [
+        '/project', '/dataset', '/paper']
+    assert by_key(items, 'explore')['url'] == '/apps'
 
 
 @pytest.mark.parametrize('path, current, expected', [
@@ -99,15 +116,30 @@ def test_active_flags_and_explore_parent():
                                 current_path='/insights/coverage')
     active = [i['key'] for i in items if i['active']]
     assert active == ['explore']
-    assert items[4]['children'][0]['active'] is True
+    assert by_key(items, 'explore')['children'][0]['active'] is True
 
 
 def test_about_url_can_be_external():
     items = nav.build_nav_items(url_for, about_path='https://rewi.org/about/')
-    assert items[-1]['url'] == 'https://rewi.org/about/'
+    about = next(i for i in items if i['key'] == 'about')
+    assert about['url'] == 'https://rewi.org/about/'
+
+
+def test_contribute_defaults_to_the_guide_and_takes_the_form_url():
+    contribute = nav.build_nav_items(url_for)[-1]
+    assert contribute['url'] == nav.CONTRIBUTE_PATH
+    contribute = nav.build_nav_items(
+        url_for, contribute_url='/dataset/new',
+        current_path='/dataset/new')[-1]
+    assert contribute['url'] == '/dataset/new'
+    assert contribute['active'] is True
+    # /dataset/new is below /dataset too; only Contribute is current.
+    assert [i['key'] for i in nav.build_nav_items(
+        url_for, current_path='/dataset/new') if i['active']] == ['contribute']
 
 
 def test_translate_hook():
     items = nav.build_nav_items(url_for, translate=str.lower)
-    assert items[0]['label'] == 'search'
-    assert items[4]['children'][-1]['label'] == 'apps and tools'
+    assert by_key(items, 'search')['label'] == 'search'
+    assert by_key(items, 'explore')['children'][-1]['label'] == \
+        'apps and tools'

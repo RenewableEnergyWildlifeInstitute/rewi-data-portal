@@ -12,7 +12,7 @@ import logging
 import ckan.plugins.toolkit as tk
 from markupsafe import Markup
 
-from ckanext.rewi_schemas.theme import badges, nav, stats
+from ckanext.rewi_schemas.theme import badges, nav, pages, stats, synthesis
 
 log = logging.getLogger(__name__)
 
@@ -163,8 +163,21 @@ def rewi_nav_items():
         current_path=_current_path(),
         logged_in=_logged_in(),
         about_path=tk.config.get(ABOUT_URL) or nav.DEFAULT_ABOUT_PATH,
+        contribute_url=rewi_contribute_url(),
+        synthesis=synthesis.topics(),
         translate=_translate,
     )
+
+
+def rewi_contribute_url():
+    """Where "Contribute data" leads (header nav and footer CTA): the
+    Create Dataset page. CKAN answers a visitor there with a bare 403
+    instead of the login form, so a visitor goes through the login form
+    and lands on it afterwards."""
+    new = _url_for('dataset.new')
+    if _logged_in():
+        return new
+    return tk.h.url_for('user.login', came_from=new)
 
 
 def _public_stats_source():
@@ -238,6 +251,10 @@ def get_helpers():
         'rewi_type_badge': rewi_type_badge,
         'rewi_package_badges': rewi_package_badges,
         'rewi_nav_items': rewi_nav_items,
+        'rewi_contribute_url': rewi_contribute_url,
+        'rewi_synthesis_topics': synthesis.topics,
+        'rewi_synthesis_posts': synthesis.posts,
+        'rewi_collapse_questions': pages.collapse_questions,
         'rewi_home_stat_cards': rewi_home_stat_cards,
         'rewi_theme_settings': rewi_theme_settings,
     }

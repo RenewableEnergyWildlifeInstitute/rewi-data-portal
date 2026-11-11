@@ -1,6 +1,7 @@
 # encoding: utf-8
 """The static pages the header and footer link to (/pages/about,
-/pages/tiers), as ckanext-pages pages (architecture.md section 11).
+/pages/tiers and the Synthesis topic pages, theme/synthesis.py), as
+ckanext-pages pages (architecture.md section 11).
 
 Their starting text ships with the theme in ``theme/pages/<name>.md`` (a
 small front matter with ``title`` and ``order``, then Markdown, which is how
@@ -16,6 +17,8 @@ import os
 import re
 from dataclasses import dataclass
 from typing import Dict, List, Optional
+
+from markupsafe import Markup
 
 log = logging.getLogger(__name__)
 
@@ -89,3 +92,28 @@ def ensure_pages(overwrite: bool = False,
         log.info('rewi-theme: page /pages/%s %s', page.name,
                  result[page.name])
     return result
+
+
+#: A level-3 heading whose text ends in "?" and everything after it up to
+#: the next level-2 or level-3 heading. Matched in ckanext-pages' sanitised
+#: output, which has no attributes on headings.
+_QUESTION = re.compile(
+    r'<h3>(?P<question>(?:(?!</h3>).)*\?)\s*</h3>(?P<answer>.*?)(?=<h[23][ >]|\Z)',
+    re.DOTALL)
+
+
+def collapse_questions(html: str) -> Markup:
+    """Turn each "### Question?" section of a rendered page into a
+    collapsible ``<details>`` (the About page's FAQ, or any page).
+
+    ckanext-pages sanitises page Markdown and strips ``<details>``, so the
+    sections are wrapped after sanitising. The question and answer are that
+    sanitised HTML, unchanged. Without JavaScript the browser still opens
+    and closes them.
+    """
+    return Markup(_QUESTION.sub(
+        lambda m: ('<details class="rewi-faq"><summary class="rewi-faq__question">'
+                   '{}</summary><div class="rewi-faq__answer">{}</div>'
+                   '</details>\n').format(m.group('question').strip(),
+                                          m.group('answer').strip()),
+        str(html)))

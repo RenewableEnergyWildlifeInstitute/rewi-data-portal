@@ -50,7 +50,7 @@ bulk belong to the REWI Library organization.
 
 Data Managers and Administrators can create projects. To create one:
 
-1. Select **Projects** in the header, then **Add Project**.
+1. Select **Search** > **Projects** in the header, then **Add Project**.
 2. Fill in the form. The **Lead organization** owns the project.
    **Visibility** decides who can see the project page, and is **Public**
    by default. Each dataset keeps its own access tier.
@@ -79,7 +79,7 @@ dataset without a project counts as a study of its own. See
 
 Data Managers and Administrators can add papers. To add one:
 
-1. Select **Papers** in the header, then **Add Paper**.
+1. Select **Search** > **Papers** in the header, then **Add Paper**.
 2. Enter the DOI, and select **Fill in from DOI**. The portal copies the
    title, authors, journal and abstract from Crossref.
 3. Choose the projects the paper reports on in **Research projects**. The

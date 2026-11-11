@@ -6,6 +6,44 @@
   toolbar has the same height as on every other page and the content card
   starts at the same offset. The page's own blocks (actions, heading,
   content) are inherited unchanged.
+
+  A Synthesis topic page (rewi.theme.synthesis_topics) also lists its blog
+  posts, newest first, under its own text (theme/synthesis.py).
 #}
 
-{% block breadcrumb_content %}{% if g.page %}<li class="active"><a href="{{ h.url_for('pages.show', page=g.page.name) }}" aria-current="page">{{ g.page.title }}</a></li>{% endif %}{% endblock %}
+{% set rewi_topic_names = h.rewi_synthesis_topics()|map(attribute='name')|list if g.page else [] %}
+{% set rewi_is_topic = g.page and g.page.name in rewi_topic_names %}
+
+{% block breadcrumb_content %}{% if g.page %}{% if rewi_is_topic %}<li>{{ _('Synthesis') }}</li>{% endif %}<li class="active"><a href="{{ h.url_for('pages.show', page=g.page.name) }}" aria-current="page">{{ g.page.title }}</a></li>{% endif %}{% endblock %}
+
+{% block ckanext_pages_content %}
+  {#- "### Question?" sections collapse (theme/pages.py), e.g. the About
+      page's FAQ. Markdown pages only; a WYSIWYG editor's HTML is kept. -#}
+  {% if g.page.content and not h.pages_get_wysiwyg_editor() %}
+    <div class="ckanext-pages-content">
+      {{ h.rewi_collapse_questions(h.render_content(g.page.content)) }}
+    </div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+  {% if rewi_is_topic %}
+    {% set posts = h.rewi_synthesis_posts(g.page.name) %}
+    <section class="rewi-post-list" data-testid="synthesis-posts">
+      <h2>{{ _('Articles') }}</h2>
+      {% if posts %}
+        <ul class="rewi-post-list__items">
+          {% for post in posts %}
+            <li class="rewi-post-list__item">
+              <h3 class="rewi-post-list__title"><a href="{{ h.url_for('pages.blog_show', page=post.name) }}">{{ post.title or post.name }}</a></h3>
+              {% if post.publish_date %}<p class="rewi-post-list__date">{{ h.render_datetime(post.publish_date) }}</p>{% endif %}
+              <p class="rewi-post-list__extract">{{ h.markdown_extract(post.content, extract_length=240) }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">{{ _('No articles on this topic yet.') }}</p>
+      {% endif %}
+      <p><a href="{{ h.url_for('pages.blog_index') }}">{{ _('All articles') }}</a></p>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -179,7 +179,8 @@ Each time the `ckan` service starts, it does the following:
   `ckan rewi-insights refresh-marts --if-stale`, so that a new portal
   does not show "being prepared". `REWI_BUILD_MARTS_ON_START=false` skips
   this.
-- It creates the static pages `/pages/about` and `/pages/tiers` from
+- It creates the static pages `/pages/about`, `/pages/tiers` and the
+  [Synthesis](synthesis.md) topic pages from
   `ckanext/rewi_schemas/theme/pages/*.md` with
   `ckan rewi-theme ensure-pages`, if they are missing. A sysadmin's later
   edits are kept.

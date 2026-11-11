@@ -1,7 +1,8 @@
 """Main navigation model for the REWI header (architecture.md section 11).
 
-The header shows: Search, Projects, Datasets, Papers, Explore and About.
-Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
+The header shows: Search (a dropdown of Projects, Datasets and Papers),
+Explore, Synthesis (topic pages, then all blog posts), About and Portal FAQ
+and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
 component ``insights``, when that plugin is loaded) followed by the app
 gallery at ``/apps`` (component ``apps-platform``).
 
@@ -15,8 +16,9 @@ path.
 #: names, because ``/project`` and ``/paper`` only exist when component
 #: ``research`` is loaded, and ``url_for`` raises for unknown endpoints but
 #: passes paths through with ``root_path`` applied.
-PRIMARY_ITEMS = (
-    ('search', 'Search', '/search'),
+SEARCH_KEY = 'search'
+SEARCH_LABEL = 'Search'
+SEARCH_ITEMS = (
     ('projects', 'Projects', '/project'),
     ('datasets', 'Datasets', '/dataset'),
     ('papers', 'Papers', '/paper'),
@@ -28,8 +30,19 @@ APPS_PATH = '/apps'
 APPS_LABEL = 'Apps and tools'
 INSIGHTS_PATH = '/insights'
 
+SYNTHESIS_KEY = 'synthesis'
+SYNTHESIS_LABEL = 'Synthesis'
+ALL_POSTS_LABEL = 'All articles'
+ALL_POSTS_PATH = '/blog'
+
 #: ckanext-pages page; static pages are managed there (section 11).
 DEFAULT_ABOUT_PATH = '/pages/about'
+ABOUT_LABEL = 'About and Portal FAQ'
+
+#: Contribute data: the Create Dataset page (``helpers.rewi_contribute_url``
+#: sends visitors through the login form first).
+CONTRIBUTE_LABEL = 'Contribute data'
+CONTRIBUTE_PATH = '/dataset/new'
 
 #: IRewiInsight ``access`` values a signed-out visitor may see. Pages that
 #: need a login are hidden from anonymous visitors rather than shown and
@@ -122,22 +135,32 @@ def explore_children(insights, url_for, logged_in=False,
 
 def build_nav_items(url_for, insights=None, current_path='',
                     logged_in=False, about_path=DEFAULT_ABOUT_PATH,
+                    contribute_url=CONTRIBUTE_PATH, synthesis=None,
                     translate=_identity):
     """Ordered list of top-level nav dicts.
 
     Each item is ``{'key', 'label', 'url', 'active', 'children'}``;
-    ``children`` is a list (empty except for Explore).
+    ``children`` is a list (empty except for the dropdowns). ``synthesis``
+    is ``synthesis.topics()``: ``[{'name', 'title', 'url'}]``.
     """
     items = []
-    for key, label, path in PRIMARY_ITEMS:
+    search_children = []
+    for key, label, path in SEARCH_ITEMS:
         url = _safe_url(url_for, path) or path
-        items.append({
+        search_children.append({
             'key': key,
             'label': translate(label),
             'url': url,
+            'icon': None,
             'active': is_active(url, current_path),
-            'children': [],
         })
+    items.append({
+        'key': SEARCH_KEY,
+        'label': translate(SEARCH_LABEL),
+        'url': search_children[0]['url'],
+        'active': any(child['active'] for child in search_children),
+        'children': search_children,
+    })
 
     children = explore_children(insights, url_for, logged_in=logged_in,
                                 current_path=current_path,
@@ -157,13 +180,51 @@ def build_nav_items(url_for, insights=None, current_path='',
         'children': children,
     })
 
+    topic_children = [{
+        'key': topic['name'],
+        'label': topic['title'],
+        'url': topic['url'],
+        'icon': None,
+        'active': is_active(topic['url'], current_path),
+    } for topic in synthesis or ()]
+    all_posts = _safe_url(url_for, ALL_POSTS_PATH) or ALL_POSTS_PATH
+    topic_children.append({
+        'key': 'all-articles',
+        'label': translate(ALL_POSTS_LABEL),
+        'url': all_posts,
+        'icon': None,
+        'active': is_active(all_posts, current_path)
+        and not any(child['active'] for child in topic_children),
+    })
+    items.append({
+        'key': SYNTHESIS_KEY,
+        'label': translate(SYNTHESIS_LABEL),
+        'url': topic_children[0]['url'],
+        'active': any(child['active'] for child in topic_children),
+        'children': topic_children,
+    })
+
     about_url = (about_path if about_path.startswith('http')
                  else _safe_url(url_for, about_path) or about_path)
     items.append({
         'key': 'about',
-        'label': translate('About'),
+        'label': translate(ABOUT_LABEL),
         'url': about_url,
         'active': is_active(about_url, current_path),
+        'children': [],
+    })
+    contribute_active = is_active(contribute_url, current_path)
+    if contribute_active:
+        # /dataset/new is also below /dataset: one current item, not two.
+        for item in items:
+            item['active'] = False
+            for child in item['children']:
+                child['active'] = False
+    items.append({
+        'key': 'contribute',
+        'label': translate(CONTRIBUTE_LABEL),
+        'url': contribute_url,
+        'active': contribute_active,
         'children': [],
     })
     return items

@@ -11,7 +11,9 @@ from ckanext.rewi_schemas.theme import helpers  # noqa: E402
 def test_get_helpers_names():
     assert set(helpers.get_helpers()) == {
         'rewi_tier_badge', 'rewi_type_badge', 'rewi_package_badges',
-        'rewi_nav_items', 'rewi_home_stat_cards', 'rewi_theme_settings'}
+        'rewi_nav_items', 'rewi_contribute_url', 'rewi_home_stat_cards',
+        'rewi_theme_settings', 'rewi_synthesis_topics', 'rewi_synthesis_posts',
+        'rewi_collapse_questions'}
 
 
 def test_package_badges_order_and_private_fallback():

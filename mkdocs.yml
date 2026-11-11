@@ -141,6 +141,7 @@ nav:
       - Backups and restore: maintainer/backups.md
       - Upgrades: maintainer/upgrades.md
       - Deploying apps: maintainer/apps.md
+      - Portal pages and Synthesis: maintainer/synthesis.md
       - Harvesting: maintainer/harvesting.md
       - Evidence Warehouse: maintainer/warehouse.md
       - Insights marts: maintainer/insights.md
@@ -155,6 +156,7 @@ nav:
       - Built-in package types: developer/package-types/built-in.md
       - "Example: bat_acoustic_v1": developer/examples/bat_acoustic_v1/README.md
       - Apps: developer/apps.md
+      - Synthesis: developer/synthesis.md
       - DCAT crosswalk: developer/dcat-crosswalk.md
       - Warehouse schema: developer/warehouse-schema.md
       - Testing: developer/testing.md
