@@ -36,11 +36,9 @@ def by_key(items, key):
 
 def test_order_matches_architecture():
     items = nav.build_nav_items(url_for)
-    assert keys(items) == ['search', 'explore', 'synthesis', 'about',
-                           'contribute']
+    assert keys(items) == ['search', 'explore', 'about', 'contribute']
     assert [i['label'] for i in items] == [
-        'Search', 'Explore', 'Synthesis', 'About and Portal FAQ',
-        'Contribute data']
+        'Search', 'Explore', 'About and Portal FAQ', 'Contribute data']
 
 
 def test_search_is_a_dropdown_of_the_three_listings():

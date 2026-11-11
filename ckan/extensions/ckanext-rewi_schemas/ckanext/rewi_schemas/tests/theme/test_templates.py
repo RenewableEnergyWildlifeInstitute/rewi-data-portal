@@ -146,8 +146,7 @@ class TestThemePages:
         soup, _ids, _classes = structure(app.get('/').body)
         nav_keys = [li['data-nav'] for li in soup.select(
             '[data-testid=site-nav] > li')]
-        assert nav_keys == ['search', 'explore', 'synthesis', 'about',
-                            'contribute']
+        assert nav_keys == ['search', 'explore', 'about', 'contribute']
         search_links = [a['href'] for a in soup.select('#rewi-subnav-search a')]
         assert search_links == ['/project', '/dataset', '/paper']
         contribute = soup.select_one('[data-nav=contribute] a')

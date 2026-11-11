@@ -1,7 +1,6 @@
 # encoding: utf-8
 """The static pages the header and footer link to (/pages/about,
-/pages/tiers and the Synthesis topic pages, theme/synthesis.py), as
-ckanext-pages pages (architecture.md section 11).
+/pages/tiers), as ckanext-pages pages (architecture.md section 11).
 
 Their starting text ships with the theme in ``theme/pages/<name>.md`` (a
 small front matter with ``title`` and ``order``, then Markdown, which is how

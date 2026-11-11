@@ -16,11 +16,6 @@ def test_every_linked_page_is_shipped():
     assert {'about', 'tiers'} <= names
 
 
-def test_every_default_synthesis_topic_is_shipped():
-    names = {page.name for page in pages.shipped_pages()}
-    assert {'wind-and-wildlife', 'solar-and-biodiversity'} <= names
-
-
 def test_shipped_pages_parse():
     for page in pages.shipped_pages():
         assert page.title
@@ -131,9 +126,7 @@ class TestEnsurePages:
     def test_creates_missing_then_keeps_edits(self, app):
         from ckan.plugins import toolkit
         result = pages.ensure_pages()
-        assert result == {'about': 'created', 'tiers': 'created',
-                          'wind-and-wildlife': 'created',
-                          'solar-and-biodiversity': 'created'}
+        assert result == {'about': 'created', 'tiers': 'created'}
         response = app.get('/pages/tiers')
         assert response.status_code == 200
         assert 'Data sharing tiers' in response.body
@@ -144,76 +137,15 @@ class TestEnsurePages:
             {'user': site_user['name'], 'ignore_auth': True},
             {'page': 'about', 'name': 'about', 'title': 'Edited',
              'content': 'Edited by an admin', 'page_type': 'page'})
-        assert set(pages.ensure_pages().values()) == {'kept'}
+        assert pages.ensure_pages() == {'about': 'kept', 'tiers': 'kept'}
         assert 'Edited by an admin' in app.get('/pages/about').body
 
-        assert set(pages.ensure_pages(overwrite=True).values()) == {
-            'updated'}
+        assert pages.ensure_pages(overwrite=True) == {
+            'about': 'updated', 'tiers': 'updated'}
         assert 'Edited by an admin' not in app.get('/pages/about').body
 
-
-@pytest.mark.ckan_config('ckan.plugins', 'rewi_theme pages')
-@pytest.mark.usefixtures('with_plugins', 'clean_db')
-class TestSynthesis:
-    """Topic pages list their blog posts (theme/synthesis.py)."""
-
-    @pytest.fixture(autouse=True)
-    def _pages_tables(self, with_plugins, clean_db, migrate_db_for):
-        _adopt_create_all_pages_table()
-        migrate_db_for('pages')
+    def test_about_page_faq_collapses(self, app):
         pages.ensure_pages()
-
-    def _post(self, name, topic, date, private=False):
-        from ckan.plugins import toolkit
-        site_user = toolkit.get_action('get_site_user')(
-            {'ignore_auth': True}, {})
-        return toolkit.get_action('ckanext_pages_update')(
-            {'user': site_user['name'], 'ignore_auth': True},
-            {'page': name, 'name': name, 'title': name.title(),
-             'content': 'Body of ' + name, 'page_type': 'blog',
-             'publish_date': date, 'private': private, 'rewi_topic': topic})
-
-    def test_topic_page_lists_its_public_posts_newest_first(self, app):
-        self._post('older-wind', 'wind-and-wildlife', '2026-01-01')
-        self._post('newer-wind', 'wind-and-wildlife', '2026-06-01')
-        self._post('solar-post', 'solar-and-biodiversity', '2026-03-01')
-        self._post('draft-wind', 'wind-and-wildlife', '2026-07-01',
-                   private=True)
-        from bs4 import BeautifulSoup
-        soup = BeautifulSoup(app.get('/pages/wind-and-wildlife').body,
-                             'html.parser')
-        listed = [a['href'] for a in soup.select(
-            '[data-testid=synthesis-posts] h3 a')]
-        assert listed == ['/blog/newer-wind', '/blog/older-wind']
-        crumbs = soup.select_one('.breadcrumb').get_text(' ', strip=True)
-        assert 'Synthesis' in crumbs and 'Wind and Wildlife' in crumbs
-        # About is not a topic: no article list, but its FAQ collapses.
-        about = app.get('/pages/about').body
-        assert 'synthesis-posts' not in about
-        assert about.count('<details class="rewi-faq">') >= 5
-
-    def test_post_links_back_to_its_topic(self, app):
-        self._post('older-wind', 'wind-and-wildlife', '2026-01-01')
-        self._post('newer-wind', 'wind-and-wildlife', '2026-06-01')
-        from bs4 import BeautifulSoup
-        soup = BeautifulSoup(app.get('/blog/older-wind').body, 'html.parser')
-        assert soup.select_one('.breadcrumb a[href="/pages/wind-and-wildlife"]')
-        related = soup.select_one('[data-testid=synthesis-related]')
-        assert [a['href'] for a in related.select('li a')] == [
-            '/blog/newer-wind']
-
-    def test_unknown_topic_is_rejected(self):
-        from ckan.plugins import toolkit
-        with pytest.raises(toolkit.ValidationError) as err:
-            self._post('bad', 'not-a-topic', '2026-01-01')
-        assert 'rewi_topic' in err.value.error_dict
-
-    def test_header_lists_the_topics_then_all_articles(self, app):
-        from bs4 import BeautifulSoup
-        soup = BeautifulSoup(app.get('/').body, 'html.parser')
-        links = [(a.get_text(strip=True), a['href'])
-                 for a in soup.select('#rewi-subnav-synthesis a')]
-        assert links == [
-            ('Wind and Wildlife', '/pages/wind-and-wildlife'),
-            ('Solar and Biodiversity', '/pages/solar-and-biodiversity'),
-            ('All articles', '/blog')]
+        body = app.get('/pages/about').body
+        assert 'About and Portal FAQ' in body
+        assert body.count('<details class="rewi-faq">') >= 5

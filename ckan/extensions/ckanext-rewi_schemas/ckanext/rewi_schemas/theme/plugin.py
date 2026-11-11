@@ -9,12 +9,7 @@ plugins (and by ckanext-tracking, which also extends
 import ckan.plugins.toolkit as tk
 from ckan import plugins
 
-from ckanext.rewi_schemas.theme import cli, helpers, synthesis
-
-try:  # ckanext-pages; the theme must still load on a bare CKAN
-    from ckanext.pages.interfaces import IPagesSchema
-except ImportError:  # pragma: no cover
-    IPagesSchema = None
+from ckanext.rewi_schemas.theme import cli, helpers
 
 
 class RewiThemePlugin(plugins.SingletonPlugin):
@@ -22,19 +17,6 @@ class RewiThemePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IConfigDeclaration)
     plugins.implements(plugins.ITemplateHelpers)
     plugins.implements(plugins.IClick)
-    if IPagesSchema is not None:
-        plugins.implements(IPagesSchema, inherit=True)
-
-    # IPagesSchema
-
-    def update_pages_schema(self, schema):
-        # Synthesis: a blog post's topic, kept in the page's extras.
-        schema[synthesis.TOPIC_FIELD] = [
-            tk.get_validator('ignore_missing'),
-            tk.get_validator('unicode_safe'),
-            synthesis.topic_validator,
-        ]
-        return schema
 
     # IClick
 
@@ -67,10 +49,6 @@ class RewiThemePlugin(plugins.SingletonPlugin):
             'Typekit kit id.')
         declaration.declare(rewi_theme.about_url, '/pages/about').set_description(
             'Target of the About link (a ckanext-pages page by default).')
-        declaration.declare_list(rewi_theme.synthesis_topics, [
-            'wind-and-wildlife', 'solar-and-biodiversity']).set_description(
-            'Synthesis menu topics: ckanext-pages page names, in order. '
-            'Each page lists the blog posts tagged with it.')
         declaration.declare(rewi_theme.contact_url,
                             helpers.DEFAULT_CONTACT_URL).set_description(
             'Target of the footer Contact link.')

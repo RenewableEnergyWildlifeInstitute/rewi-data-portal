@@ -1,8 +1,7 @@
 """Main navigation model for the REWI header (architecture.md section 11).
 
 The header shows: Search (a dropdown of Projects, Datasets and Papers),
-Explore, Synthesis (topic pages, then all blog posts), About and Portal FAQ
-and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
+Explore, About and Portal FAQ, and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
 component ``insights``, when that plugin is loaded) followed by the app
 gallery at ``/apps`` (component ``apps-platform``).
 
@@ -29,11 +28,6 @@ EXPLORE_LABEL = 'Explore'
 APPS_PATH = '/apps'
 APPS_LABEL = 'Apps and tools'
 INSIGHTS_PATH = '/insights'
-
-SYNTHESIS_KEY = 'synthesis'
-SYNTHESIS_LABEL = 'Synthesis'
-ALL_POSTS_LABEL = 'All articles'
-ALL_POSTS_PATH = '/blog'
 
 #: ckanext-pages page; static pages are managed there (section 11).
 DEFAULT_ABOUT_PATH = '/pages/about'
@@ -135,13 +129,12 @@ def explore_children(insights, url_for, logged_in=False,
 
 def build_nav_items(url_for, insights=None, current_path='',
                     logged_in=False, about_path=DEFAULT_ABOUT_PATH,
-                    contribute_url=CONTRIBUTE_PATH, synthesis=None,
+                    contribute_url=CONTRIBUTE_PATH,
                     translate=_identity):
     """Ordered list of top-level nav dicts.
 
     Each item is ``{'key', 'label', 'url', 'active', 'children'}``;
-    ``children`` is a list (empty except for the dropdowns). ``synthesis``
-    is ``synthesis.topics()``: ``[{'name', 'title', 'url'}]``.
+    ``children`` is a list (empty except for the dropdowns).
     """
     items = []
     search_children = []
@@ -178,30 +171,6 @@ def build_nav_items(url_for, insights=None, current_path='',
         'active': any(child['active'] for child in children)
         or is_active(explore_url, current_path),
         'children': children,
-    })
-
-    topic_children = [{
-        'key': topic['name'],
-        'label': topic['title'],
-        'url': topic['url'],
-        'icon': None,
-        'active': is_active(topic['url'], current_path),
-    } for topic in synthesis or ()]
-    all_posts = _safe_url(url_for, ALL_POSTS_PATH) or ALL_POSTS_PATH
-    topic_children.append({
-        'key': 'all-articles',
-        'label': translate(ALL_POSTS_LABEL),
-        'url': all_posts,
-        'icon': None,
-        'active': is_active(all_posts, current_path)
-        and not any(child['active'] for child in topic_children),
-    })
-    items.append({
-        'key': SYNTHESIS_KEY,
-        'label': translate(SYNTHESIS_LABEL),
-        'url': topic_children[0]['url'],
-        'active': any(child['active'] for child in topic_children),
-        'children': topic_children,
     })
 
     about_url = (about_path if about_path.startswith('http')

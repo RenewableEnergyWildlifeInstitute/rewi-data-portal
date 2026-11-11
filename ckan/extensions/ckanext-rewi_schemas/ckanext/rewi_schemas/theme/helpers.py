@@ -12,7 +12,7 @@ import logging
 import ckan.plugins.toolkit as tk
 from markupsafe import Markup
 
-from ckanext.rewi_schemas.theme import badges, nav, pages, stats, synthesis
+from ckanext.rewi_schemas.theme import badges, nav, pages, stats
 
 log = logging.getLogger(__name__)
 
@@ -164,7 +164,6 @@ def rewi_nav_items():
         logged_in=_logged_in(),
         about_path=tk.config.get(ABOUT_URL) or nav.DEFAULT_ABOUT_PATH,
         contribute_url=rewi_contribute_url(),
-        synthesis=synthesis.topics(),
         translate=_translate,
     )
 
@@ -252,8 +251,6 @@ def get_helpers():
         'rewi_package_badges': rewi_package_badges,
         'rewi_nav_items': rewi_nav_items,
         'rewi_contribute_url': rewi_contribute_url,
-        'rewi_synthesis_topics': synthesis.topics,
-        'rewi_synthesis_posts': synthesis.posts,
         'rewi_collapse_questions': pages.collapse_questions,
         'rewi_home_stat_cards': rewi_home_stat_cards,
         'rewi_theme_settings': rewi_theme_settings,

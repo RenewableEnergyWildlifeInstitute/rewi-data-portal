@@ -2242,47 +2242,7 @@ table.table-chunky,
 }
 
 /* ---------------------------------------------------------------------
- * 13. Synthesis: a topic page's article list and a post's related list
- * (templates/ckanext_pages/page.html and blog.html).
- * ------------------------------------------------------------------- */
-.rewi-post-list {
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--rewi-divider);
-}
-
-.rewi-post-list__items {
-  list-style: none;
-  margin: 0 0 1rem;
-  padding: 0;
-}
-
-.rewi-post-list__item {
-  padding: 1rem 0;
-  border-bottom: 1px solid var(--rewi-divider);
-}
-
-.rewi-post-list__item:first-child {
-  padding-top: 0;
-}
-
-.rewi-post-list__title {
-  margin: 0 0 .25rem;
-  font-size: 1.25rem;
-}
-
-.rewi-post-list__date {
-  margin: 0 0 .5rem;
-  color: var(--rewi-slate);
-  font-size: .875rem;
-}
-
-.rewi-post-list__extract {
-  margin: 0;
-}
-
-/* ---------------------------------------------------------------------
- * 14. Collapsible questions: "### Question?" sections of a ckanext-pages
+ * 13. Collapsible questions: "### Question?" sections of a ckanext-pages
  * page, such as the About page's FAQ (theme/pages.py).
  * ------------------------------------------------------------------- */
 .rewi-faq {

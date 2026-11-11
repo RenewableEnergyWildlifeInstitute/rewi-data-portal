@@ -121,12 +121,12 @@ complete sentences. They give enough detail to act correctly and no more.
 Design rationale belongs in the [architecture](../architecture.md), and a
 page links to it instead of repeating it.
 
-Static portal pages (`/pages/about`, `/pages/tiers` and the Synthesis
-topics) are not part of this site. `ckan rewi-theme ensure-pages` creates
-them from `ext/theme/pages/*.md`, and sysadmins edit them in the portal. In
-those pages a `### Question?` heading becomes a collapsible question
+Static portal pages (`/pages/about`, `/pages/tiers`) are not part of this
+site. `ckan rewi-theme ensure-pages` creates them from
+`ext/theme/pages/*.md`, and sysadmins edit them in the portal. In those
+pages a `### Question?` heading becomes a collapsible question
 (`pages.collapse_questions`); see
-[Portal pages and Synthesis](../maintainer/synthesis.md#the-about-and-portal-faq-page).
+[Portal pages and FAQ](../maintainer/portal-pages.md#the-about-and-portal-faq-page).
 
 ### Level of detail
 

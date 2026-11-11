@@ -30,7 +30,6 @@ These are the settings a deployment is most likely to change:
 - `rewi.warehouse.bcr_url` and `rewi.warehouse.bcr_sha256`
 - `rewi.crossref.mailto`
 - `rewi.theme.typekit_enabled`
-- `rewi.theme.synthesis_topics` ([Portal pages and Synthesis](synthesis.md#synthesis))
 
 ## Settings that must change together
 
