@@ -12,11 +12,18 @@ from ckan import plugins
 from ckanext.rewi_schemas.theme import cli, helpers
 
 
+def _no_blog():
+    from flask import request
+    if (request.endpoint or '').startswith('pages.blog'):
+        tk.abort(404)
+
+
 class RewiThemePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.IConfigDeclaration)
     plugins.implements(plugins.ITemplateHelpers)
     plugins.implements(plugins.IClick)
+    plugins.implements(plugins.IMiddleware, inherit=True)
 
     # IClick
 
@@ -24,6 +31,16 @@ class RewiThemePlugin(plugins.SingletonPlugin):
         # `ckan rewi-theme ensure-pages`: the /pages/about and /pages/tiers
         # pages the header and footer link to (theme/pages.py).
         return cli.get_commands()
+
+    # IMiddleware
+
+    def make_middleware(self, app, config):
+        # ckanext-pages always registers its blog (/blog, /blog_edit, ...)
+        # and has no setting to turn it off. The portal has no blog, so
+        # those routes are 404s.
+        if hasattr(app, 'before_request'):
+            app.before_request(_no_blog)
+        return app
 
     # IConfigurer
 

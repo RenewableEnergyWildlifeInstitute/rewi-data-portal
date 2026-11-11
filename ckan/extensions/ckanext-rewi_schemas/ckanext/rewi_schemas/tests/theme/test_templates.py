@@ -97,6 +97,10 @@ def account_menu_rows(soup):
 @pytest.mark.usefixtures('with_plugins', 'clean_db', 'clean_index')
 class TestThemePages:
 
+    @pytest.mark.parametrize('url', ['/blog', '/blog/news', '/blog_edit'])
+    def test_ckanext_pages_blog_is_off(self, app, url):
+        assert app.get(url, status=404)
+
     def test_home(self, app):
         html = app.get('/').body
         assert_snapshot('home', html)

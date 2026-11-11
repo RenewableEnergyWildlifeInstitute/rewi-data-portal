@@ -99,6 +99,18 @@ published as DCAT. Create a token under **My profile**, **API Tokens**,
 and send it with each request. See
 [Getting started](/docs/user/getting-started/#creating-an-api-token).
 
+The API follows the same rules as the website. With your token you can
+download:
+
+- your own data: everything held by the organizations you belong to,
+  including private datasets;
+- public data;
+- metadata-only datasets you have been granted access to, while the grant
+  is active.
+
+Without a token you can search and read the descriptions of public and
+metadata-only datasets, but not download files.
+
 ## More
 
 - [Data sharing tiers](/pages/tiers): who can see and download what.

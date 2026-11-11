@@ -112,6 +112,22 @@ class TestDownloadView(object):
 class TestPackageShow(object):
     """E1 + E4: visibility and URL redaction."""
 
+    def test_api_token_matrix(self, app, world):
+        """The same rule over HTTP with an API token, as a script sees it."""
+        mismatches = []
+        for user, tier in _grid():
+            response = app.get('/api/3/action/package_show',
+                               query_string={'id': world.datasets[tier]['id']},
+                               headers=world.headers(user))
+            visible = response.status_code == 200
+            if visible != expected_visible(user, tier):
+                mismatches.append('{} {}: {}'.format(
+                    user, tier, response.status_code))
+            elif not visible and response.status_code != 404:
+                mismatches.append('{} {}: {} not 404'.format(
+                    user, tier, response.status_code))
+        _report(mismatches)
+
     def test_matrix(self, world):
         mismatches = []
         for user, tier in _grid():
