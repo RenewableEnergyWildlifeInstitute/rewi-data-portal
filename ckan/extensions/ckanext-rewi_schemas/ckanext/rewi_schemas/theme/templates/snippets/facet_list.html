@@ -1,0 +1,58 @@
+{% ckan_extends %}
+
+{#
+  Every filter group in the search sidebars (/dataset, /search, the
+  organization and group pages) is a collapsible <details>: closed by
+  default so the sidebar is short, open when one of its values is in use.
+  The summary keeps CKAN's .module-heading look. Works without JavaScript.
+
+  checklist=true shows the values as checkboxes with an Apply button
+  instead of CKAN's links, so several can be chosen at once (the Taxa
+  filter on /search, which matches records carrying any checked value).
+  The form resubmits every other parameter of the current search,
+  except the page number.
+#}
+
+{% block facet_list_item %}
+  {#- A checklist lists every value (limit=0); CKAN's links the popular
+      ones, with its Show More link. -#}
+  {%- set facet_items = items or h.get_facet_items_dict(name, search_facets, limit=(0 if checklist else none)) -%}
+  {%- set active_count = facet_items|selectattr('active')|list|length -%}
+  <section class="module module-narrow module-shallow rewi-facet" data-facet="{{ name }}">
+    <details class="rewi-facet__group"{% if active_count %} open{% endif %}>
+      <summary class="module-heading rewi-facet__heading">
+        <i class="fa fa-filter" aria-hidden="true"></i>
+        <span class="rewi-facet__title">{{ title }}</span>
+        {%- if active_count %} <span class="rewi-facet__active-count">{{ active_count }}<span class="visually-hidden"> {{ _('selected') }}</span></span>{% endif %}
+      </summary>
+      {% if checklist %}
+        {% if facet_items %}
+        <form class="rewi-facet__checklist" method="get" action="{{ alternative_url or request.path }}" data-testid="facet-checklist-{{ name }}">
+          {% for key, value in request.args.items(multi=True) %}
+            {% if key not in (name, 'page') %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endif %}
+          {% endfor %}
+          <fieldset>
+            <legend class="visually-hidden">{{ title }}</legend>
+            <ul class="list-unstyled rewi-facet__options">
+              {% for item in facet_items|sort(attribute='display_name') %}
+              <li class="form-check">
+                <input class="form-check-input" type="checkbox" name="{{ name }}" value="{{ item.name }}" id="facet-{{ name }}-{{ loop.index }}"{% if item.active %} checked{% endif %} />
+                <label class="form-check-label" for="facet-{{ name }}-{{ loop.index }}">
+                  {{ label_function(item) if label_function else item.display_name }}
+                  <span class="item-count badge">{{ item['count'] }}</span>
+                </label>
+              </li>
+              {% endfor %}
+            </ul>
+          </fieldset>
+          <button class="btn btn-sm btn-primary" type="submit">{{ _('Apply') }}</button>
+        </form>
+        {% else %}
+          <p class="module-content empty">{{ _('There are no {facet_type} that match this search').format(facet_type=title) }}</p>
+        {% endif %}
+      {% else %}
+        {{ self.facet_list_items() }}
+      {% endif %}
+    </details>
+  </section>
+{% endblock %}

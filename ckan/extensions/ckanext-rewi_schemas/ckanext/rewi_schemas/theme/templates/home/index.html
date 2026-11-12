@@ -10,6 +10,12 @@
   The "More statistics and maps" button to /insights sits below the list,
   outside it, so the list holds only the statistics.
 
+  Below them: the most recently published datasets the visitor can see,
+  the "Getting started" questions (the ckanext-pages page
+  getting-started, so sysadmins can edit them), and a scrolling strip of
+  the organizations with at least one public dataset, right above the
+  footer. Each section is left out when it has nothing to show.
+
   body gets .rewi-home so the header is transparent over the hero.
 #}
 
@@ -65,6 +71,74 @@
       {% endfor %}
     </ul>
     <p class="stat-cards__more"><a class="rewi-button rewi-button--white" href="{{ h.url_for('/insights') }}" data-testid="home-stats-more">{{ _('More statistics and maps') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a></p>
+  </section>
+  {% endif %}
+  {% endblock %}
+
+  {#- From 64em the two sections sit side by side, half the width each:
+      the datasets as one column of cards, Getting started beside them. -#}
+  <div class="home-split">
+
+  {% block rewi_recent_datasets %}
+  {%- set datasets = h.rewi_recent_datasets() -%}
+  {% if datasets %}
+  <section class="home-section" aria-labelledby="home-recent-title" data-testid="home-recent">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-recent-title">{{ _('Recently published datasets') }}</h2>
+      <a class="rewi-button rewi-button--white" href="{{ h.url_for('dataset.search', sort='metadata_created desc') }}" data-testid="home-recent-more">{{ _('All datasets') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
+    {% snippet 'snippets/package_list.html', packages=datasets %}
+  </section>
+  {% endif %}
+  {% endblock %}
+
+  {% block rewi_getting_started %}
+  {%- set questions = h.rewi_getting_started() -%}
+  {% if questions %}
+  <section class="home-section" id="getting-started" aria-labelledby="home-getting-started-title" data-testid="home-getting-started">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-getting-started-title">{{ _('Getting started') }}</h2>
+    </div>
+    <div class="home-getting-started">{{ questions }}</div>
+  </section>
+  {% endif %}
+  {% endblock %}
+
+  </div>
+
+  {% block rewi_contributors %}
+  {%- set orgs = h.rewi_contributing_organizations() -%}
+  {% if orgs %}
+  {#- The list is written twice so the strip loops without a seam; the copy
+      is hidden from assistive technology and from keyboard focus. With
+      prefers-reduced-motion the strip does not move and scrolls by hand.
+      A short list is repeated within each copy (to 12 logos or more) so
+      one copy is wider than the screen and the strip never shows a gap. -#}
+  {%- set repeats = ((12 / orgs|length)|round(0, 'ceil'))|int -%}
+  {%- set logos = orgs * repeats -%}
+  <section class="home-contributors" aria-labelledby="home-contributors-title" data-testid="home-contributors">
+    <h2 class="home-section__title" id="home-contributors-title">{{ _('Contributing Organizations') }}</h2>
+    <div class="logo-strip">
+      <div class="logo-strip__track" style="--logo-count: {{ logos|length }};">
+        {% for copy in [false, true] %}
+        <ul class="logo-strip__list"{% if copy %} aria-hidden="true"{% endif %}>
+          {#- Repeats past the first round are copies too. -#}
+          {% for org in logos %}
+          {%- set extra = copy or loop.index0 >= orgs|length -%}
+          <li class="logo-strip__item"{% if extra and not copy %} aria-hidden="true" data-repeat{% endif %}>
+            <a href="{{ h.url_for('organization.read', id=org.name) }}"{% if extra %} tabindex="-1"{% endif %} title="{{ org.title or org.name }}">
+              {% if org.image_display_url %}
+                <img src="{{ org.image_display_url }}" alt="{{ org.title or org.name }}" loading="lazy" />
+              {% else %}
+                <span class="logo-strip__name">{{ org.title or org.name }}</span>
+              {% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endfor %}
+      </div>
+    </div>
   </section>
   {% endif %}
   {% endblock %}

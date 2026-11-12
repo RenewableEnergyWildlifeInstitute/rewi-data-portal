@@ -14,6 +14,9 @@ keys unified search and the project pages query (architecture.md 7.3, 8):
 ``related_datasets``      list: a paper's dataset ids
 ``project_member_ids``    list: user ids of a project's members
 ``partner_org_ids``       list: a project's partner organization ids
+``rewi_taxa``,            list: any record's taxa and states, one term per
+``rewi_states``           value (the facets of /search; the raw JSON text
+                          is dropped)
 ``paper_doi``             a paper's normalised DOI
 ``year``                  paper: publication year; project: start year;
                           dataset: first year of data
@@ -41,6 +44,9 @@ RAW_COMPOSITE_KEYS = (
     cfg.PAPER_PROJECTS_FIELD, cfg.RELATED_DATASETS_FIELD,
     cfg.PARTNER_ORGS_FIELD, cfg.MEMBERS_FIELD, cfg.AUTHORS_FIELD,
 )
+
+#: List fields of every record type, indexed one value per term.
+LIST_FIELDS = ('rewi_taxa', 'rewi_states')
 
 _YEAR_RE = re.compile(r'^\s*(\d{4})')
 
@@ -174,6 +180,8 @@ def index_keys(pkg_dict: Dict[str, Any],
         keys = _project_keys(pkg_dict, resolve_user)
     else:
         keys = _dataset_keys(pkg_dict)
+    for name in LIST_FIELDS:
+        keys[cfg.list_key(name)] = as_list(pkg_dict.pop(name, None))
     for raw in RAW_COMPOSITE_KEYS:
         pkg_dict.pop(raw, None)
     for key, value in keys.items():

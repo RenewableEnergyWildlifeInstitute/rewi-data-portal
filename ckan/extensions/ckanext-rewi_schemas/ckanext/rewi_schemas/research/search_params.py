@@ -30,6 +30,41 @@ FACET_FIELDS = (
     'rewi_states', 'res_format', 'tags', 'year',
 )
 
+#: Facets whose values are lists (a dataset's taxa, its states). They are
+#: indexed one value per term under ``cfg.list_key(name)`` (indexing.py),
+#: because the stock schema's catch-all field holds one string per key; the
+#: public name (``rewi_taxa``) is what URLs, the API and the page use.
+LIST_FACETS = ('rewi_taxa', 'rewi_states')
+
+#: List facets offered as a checklist: checking several values finds the
+#: records that carry ANY of them (OR); other facets, and several values
+#: of the other facets, still narrow the search (AND). Their counts come
+#: from a search without their own filter (actions.rewi_search), so the
+#: list keeps every value that could be added.
+ANY_OF_FACETS = ('rewi_taxa',)
+
+
+def solr_field(name: str) -> str:
+    """The index key behind a public facet name."""
+    return cfg.list_key(name) if name in LIST_FACETS else name
+
+
+def public_facets(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Rename a package_search result's list-facet keys back to their
+    public names, in place."""
+    for key in ('facets', 'search_facets'):
+        facets = result.get(key)
+        if not isinstance(facets, dict):
+            continue
+        for name in LIST_FACETS:
+            if solr_field(name) in facets:
+                value = facets.pop(solr_field(name))
+                if isinstance(value, dict) and 'title' in value:
+                    value['title'] = name
+                facets[name] = value
+    return result
+
+
 #: Sort options on /search: (value, label). ``score desc`` first, so a plain
 #: query is relevance-ranked across all three types.
 SORT_OPTIONS = (
@@ -101,14 +136,22 @@ def build_search(q: Optional[str] = None, tab: Optional[str] = None,
                  start: Any = None, sort: Optional[str] = None,
                  ext_bbox: Optional[str] = None,
                  filters: Iterable[Tuple[str, str]] = (),
-                 facet_limit: int = 50) -> Dict[str, Any]:
+                 facet_limit: int = 500) -> Dict[str, Any]:
     """The package_search data_dict for one unified search.
 
     ``fq`` is ANDed with the type restriction; it can narrow the search but
     never widen it beyond datasets, projects and papers.
     """
     parts = [all_types_fq(), tab_fq(tab or '')]
-    parts.extend(field_fq(field, value) for field, value in filters)
+    any_of: Dict[str, List[str]] = {}
+    for field, value in filters:
+        if field in ANY_OF_FACETS:
+            any_of.setdefault(field, []).append(value)
+        else:
+            parts.append(field_fq(solr_field(field), value))
+    for field, values in any_of.items():
+        parts.append('+{}:({})'.format(
+            solr_field(field), ' OR '.join(quote_value(v) for v in values)))
     if fq:
         parts.append('+({})'.format(fq.strip()))
     data_dict: Dict[str, Any] = {
@@ -117,7 +160,7 @@ def build_search(q: Optional[str] = None, tab: Optional[str] = None,
         'rows': _int(rows, cfg.search_rows(), 0, MAX_ROWS),
         'start': _int(start, 0, 0, 10 ** 6),
         'sort': sort if sort else DEFAULT_SORT,
-        'facet.field': list(FACET_FIELDS),
+        'facet.field': [solr_field(f) for f in FACET_FIELDS],
         'facet.limit': facet_limit,
         'facet.mincount': 1,
         'include_private': True,

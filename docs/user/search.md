@@ -38,7 +38,13 @@ You can narrow and order the results in these ways:
   list to one kind of record.
 - The filters on the left limit the list by **Type**, **Organizations**,
   **Access**, **Data package type**, **Validation**, **Research projects**,
-  **Taxa**, **States**, **Formats**, **Tags** and **Year**.
+  **Taxa**, **States**, **Formats**, **Tags** and **Year**. Each filter
+  opens and closes when you select its name; a filter you are using stays
+  open, with the number of values chosen beside it.
+- **Taxa** is a checklist. Check one or more taxa and select **Apply**:
+  the list shows every record with at least one of the checked taxa. The
+  other filters narrow the list further, and choosing two values in one of
+  them shows only records with both.
 - **Order by** sorts by relevance, by name or by the last change.
 - Search terms match titles, descriptions, tags, species, author names and
   DOIs. Put a phrase in double quotes, such as `"greater sage-grouse"`, and

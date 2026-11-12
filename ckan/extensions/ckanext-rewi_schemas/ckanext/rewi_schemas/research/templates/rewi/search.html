@@ -75,8 +75,9 @@
   <div class="filters">
     <div>
       {% for facet in facet_fields %}
+        {#- Taxa is a checklist (any checked taxon matches; search_params). -#}
         {% snippet 'snippets/facet_list.html', title=facet_titles[facet], name=facet, search_facets=search_facets,
-           alternative_url=h.url_for('rewi_research.search') %}
+           alternative_url=h.url_for('rewi_research.search'), checklist=(facet == 'rewi_taxa') %}
       {% endfor %}
     </div>
     <a class="close no-text hide-filters"><i class="fa fa-times-circle"></i><span class="text">{{ _('close') }}</span></a>

@@ -1,7 +1,7 @@
 """Main navigation model for the REWI header (architecture.md section 11).
 
 The header shows: Search (a dropdown of Projects, Datasets and Papers),
-Explore, About and Portal FAQ, and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
+Explore, About, and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
 component ``insights``, when that plugin is loaded) followed by the app
 gallery at ``/apps`` (component ``apps-platform``).
 
@@ -31,7 +31,7 @@ INSIGHTS_PATH = '/insights'
 
 #: ckanext-pages page; static pages are managed there (section 11).
 DEFAULT_ABOUT_PATH = '/pages/about'
-ABOUT_LABEL = 'About and Portal FAQ'
+ABOUT_LABEL = 'About'
 
 #: Contribute data: the Create Dataset page (``helpers.rewi_contribute_url``
 #: sends visitors through the login form first).

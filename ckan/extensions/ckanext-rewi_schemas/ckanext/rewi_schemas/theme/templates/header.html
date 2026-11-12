@@ -6,7 +6,7 @@
   header_wrapper replaces CKAN's two-row masthead with one fixed bar: the
   logo, then nav (Search, Projects, Datasets, Papers, Explore, About,
   Contribute data) and account CTA, with the site search always shown
-  beneath them inside the bar. On narrow screens the search, nav and
+  on the same row, left of the nav (a magnifying-glass submit button). On narrow screens the search, nav and
   account slot move into a panel that slides in from the right (rewi.js).
 
   Logged-in users get a "Logged in: NAME" button that opens the account
@@ -54,7 +54,9 @@
           <label class="visually-hidden" for="field-sitewide-search">{% block header_site_search_label %}{{ _('Search projects, datasets and papers') }}{% endblock %}</label>
           <input id="field-sitewide-search" class="search-bar__field" type="search" name="q"
                  placeholder="{{ _('Search by species, technology, state, author...') }}" autocomplete="off" />
-          <button class="btn btn-sm" type="submit">{{ _('Search') }}</button>
+          <button class="search-bar__submit" type="submit" data-testid="site-search-submit">
+            <i class="fa fa-search" aria-hidden="true"></i><span class="visually-hidden">{{ _('Search') }}</span>
+          </button>
         </form>
       </div>
       {% endblock %}

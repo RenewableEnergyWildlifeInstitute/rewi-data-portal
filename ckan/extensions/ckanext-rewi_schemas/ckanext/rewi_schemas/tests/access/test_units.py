@@ -118,7 +118,7 @@ class TestSearchWhitelist(object):
         for key in ('rewi_access_tier', 'rewi_package_type',
                     'rewi_package_validation_status', 'research_project',
                     'research_projects', 'rewi_taxa', 'rewi_states', 'year',
-                    'paper_doi'):
+                    'paper_doi', 'vocab_rewi_taxa', 'vocab_rewi_states'):
             assert key in redaction.allowed_facets()
             assert key in redaction.allowed_fl()
         for key in ('res_url', 'urls', 'data_dict', 'validated_data_dict',

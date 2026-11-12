@@ -34,10 +34,13 @@ def test_tiers_page_states_the_r20_r21_rules():
     assert 'opt in' in text
 
 
-def test_about_page_is_the_faq():
-    about = {p.name: p for p in pages.shipped_pages()}['about']
-    assert about.title == 'About and Portal FAQ'
-    questions = [line[4:] for line in about.content.splitlines()
+def test_getting_started_holds_the_questions():
+    shipped = {p.name: p for p in pages.shipped_pages()}
+    assert shipped['about'].title == 'About'
+    assert '### ' not in shipped['about'].content
+    getting_started = shipped['getting-started']
+    assert getting_started.title == 'Getting started'
+    questions = [line[4:] for line in getting_started.content.splitlines()
                  if line.startswith('### ')]
     assert 5 <= len(questions) <= 8
     assert all(q.endswith('?') for q in questions)
@@ -126,7 +129,8 @@ class TestEnsurePages:
     def test_creates_missing_then_keeps_edits(self, app):
         from ckan.plugins import toolkit
         result = pages.ensure_pages()
-        assert result == {'about': 'created', 'tiers': 'created'}
+        assert result == {'about': 'created', 'getting-started': 'created',
+                          'tiers': 'created'}
         response = app.get('/pages/tiers')
         assert response.status_code == 200
         assert 'Data sharing tiers' in response.body
@@ -137,15 +141,17 @@ class TestEnsurePages:
             {'user': site_user['name'], 'ignore_auth': True},
             {'page': 'about', 'name': 'about', 'title': 'Edited',
              'content': 'Edited by an admin', 'page_type': 'page'})
-        assert pages.ensure_pages() == {'about': 'kept', 'tiers': 'kept'}
+        assert pages.ensure_pages() == {
+            'about': 'kept', 'getting-started': 'kept', 'tiers': 'kept'}
         assert 'Edited by an admin' in app.get('/pages/about').body
 
         assert pages.ensure_pages(overwrite=True) == {
-            'about': 'updated', 'tiers': 'updated'}
+            'about': 'updated', 'getting-started': 'updated',
+            'tiers': 'updated'}
         assert 'Edited by an admin' not in app.get('/pages/about').body
 
-    def test_about_page_faq_collapses(self, app):
+    def test_home_getting_started_collapses(self, app):
         pages.ensure_pages()
-        body = app.get('/pages/about').body
-        assert 'About and Portal FAQ' in body
+        body = app.get('/').body
+        assert 'id="getting-started"' in body
         assert body.count('<details class="rewi-faq">') >= 5

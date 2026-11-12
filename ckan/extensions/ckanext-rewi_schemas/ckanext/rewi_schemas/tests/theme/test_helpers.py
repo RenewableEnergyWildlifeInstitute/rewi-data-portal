@@ -12,7 +12,9 @@ def test_get_helpers_names():
     assert set(helpers.get_helpers()) == {
         'rewi_tier_badge', 'rewi_type_badge', 'rewi_package_badges',
         'rewi_nav_items', 'rewi_contribute_url', 'rewi_home_stat_cards',
-        'rewi_theme_settings', 'rewi_collapse_questions'}
+        'rewi_theme_settings', 'rewi_collapse_questions',
+        'rewi_recent_datasets', 'rewi_contributing_organizations',
+        'rewi_getting_started'}
 
 
 def test_package_badges_order_and_private_fallback():

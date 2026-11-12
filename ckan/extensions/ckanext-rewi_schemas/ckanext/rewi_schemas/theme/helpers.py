@@ -33,7 +33,7 @@ STATS_ACTION = 'rewi_stats_public'
 DEFAULT_TYPEKIT_KIT = 'ojg7ehg'
 DEFAULT_CONTACT_URL = 'https://rewi.org/contact-us/'
 DEFAULT_HERO_IMAGE_URL = ('https://rewi.org/wp-content/uploads/2022/01/'
-                          'Prairie-Chicken-Credit-USFWS-Flickr-1500x852.jpg')
+                          'Untitled-design-3-1500x844.png')
 DEFAULT_LOGO_URL = ('https://rewi.org/wp-content/uploads/2022/01/'
                     'rewi-logo.svg')
 #: CKAN's declared default for ``ckan.site_logo``; treated as "not set".
@@ -219,6 +219,73 @@ def rewi_home_stat_cards():
     return cards
 
 
+#: How many datasets the home page's "Recently published" section lists.
+RECENT_DATASETS = 3
+
+#: The shipped ckanext-pages page whose questions the home page's "Getting
+#: started" section shows (theme/pages/getting-started.md).
+GETTING_STARTED_PAGE = 'getting-started'
+
+
+def _visitor_context():
+    """A context for read actions as the current visitor, so search
+    permission labels and redaction apply exactly as on /dataset."""
+    return {'user': tk.g.user if hasattr(tk.g, 'user') else None}
+
+
+def rewi_recent_datasets(limit=RECENT_DATASETS):
+    """The most recently published datasets the visitor can see."""
+    try:
+        result = tk.get_action('package_search')(_visitor_context(), {
+            'q': '', 'fq': '+dataset_type:dataset',
+            'sort': 'metadata_created desc', 'rows': limit})
+    except Exception:  # Solr down: the home page must still render
+        log.exception('package_search failed; hiding recent datasets')
+        return []
+    return result.get('results') or []
+
+
+def rewi_contributing_organizations():
+    """Organizations with at least one PUBLIC dataset, for the logo strip.
+
+    The tier is indexed as ``rewi_access_tier`` (access/redaction.py), so one
+    rows=0 faceted search finds them; the organizations themselves are
+    public records.
+    """
+    try:
+        result = tk.get_action('package_search')(_visitor_context(), {
+            'q': '', 'rows': 0,
+            'fq': '+dataset_type:dataset +rewi_access_tier:public',
+            'facet.field': ['organization'], 'facet.limit': -1})
+        names = [item['name'] for item in
+                 result['search_facets'].get('organization', {}).get(
+                     'items', [])]
+        if not names:
+            return []
+        orgs = tk.get_action('organization_list')(_visitor_context(), {
+            'organizations': names, 'all_fields': True})
+    except Exception:  # Solr down: the home page must still render
+        log.exception('contributing organizations lookup failed')
+        return []
+    return sorted(orgs, key=lambda o: (o.get('title') or o['name']).lower())
+
+
+def rewi_getting_started():
+    """The "Getting started" questions as collapsible HTML, or ''.
+
+    Read from the ckanext-pages page so sysadmins can edit it in the pages
+    admin UI, rendered and sanitised the way /pages/<page> renders it.
+    """
+    try:
+        page = tk.get_action('ckanext_pages_show')(
+            {'ignore_auth': True}, {'page': GETTING_STARTED_PAGE})
+    except Exception:  # ckanext-pages not loaded
+        return ''
+    if not page or not page.get('content'):
+        return ''
+    return pages.collapse_questions(tk.h.render_content(page['content']))
+
+
 def _logo_url():
     """``ckan.site_logo`` unless it is still CKAN's own logo."""
     logo = tk.config.get('ckan.site_logo')
@@ -253,5 +320,8 @@ def get_helpers():
         'rewi_contribute_url': rewi_contribute_url,
         'rewi_collapse_questions': pages.collapse_questions,
         'rewi_home_stat_cards': rewi_home_stat_cards,
+        'rewi_recent_datasets': rewi_recent_datasets,
+        'rewi_contributing_organizations': rewi_contributing_organizations,
+        'rewi_getting_started': rewi_getting_started,
         'rewi_theme_settings': rewi_theme_settings,
     }

@@ -126,7 +126,7 @@ site. `ckan rewi-theme ensure-pages` creates them from
 `ext/theme/pages/*.md`, and sysadmins edit them in the portal. In those
 pages a `### Question?` heading becomes a collapsible question
 (`pages.collapse_questions`); see
-[Portal pages and FAQ](../maintainer/portal-pages.md#the-about-and-portal-faq-page).
+[Portal pages and FAQ](../maintainer/portal-pages.md#the-getting-started-questions).
 
 ### Level of detail
 

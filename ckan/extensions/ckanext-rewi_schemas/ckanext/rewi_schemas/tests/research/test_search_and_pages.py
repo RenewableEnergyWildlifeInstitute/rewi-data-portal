@@ -77,6 +77,23 @@ class TestUnifiedSearch(object):
         assert {r['type'] for r in result['results']} == {'dataset'}
         assert result['count'] == 2
 
+    def test_taxa_checklist_matches_any_and_keeps_every_taxon(
+            self, world):
+        world.make_dataset(world.alpha_editor, world.alpha, title='Cats',
+                           rewi_taxa=['Puma concolor', 'Lynx rufus'])
+        world.make_dataset(world.alpha_editor, world.alpha, title='Dogs',
+                           rewi_taxa=['Canis latrans'])
+        world.make_dataset(world.alpha_editor, world.alpha, title='Deer',
+                           rewi_taxa=['Odocoileus hemionus'])
+        result = world.call('rewi_search', None, filters={
+            'rewi_taxa': ['Puma concolor', 'Canis latrans']})
+        assert {r['title'] for r in result['results']} == {'Cats', 'Dogs'}
+        # One value per taxon, and the ones not checked are still offered.
+        taxa = {i['name']: i['count']
+                for i in result['search_facets']['rewi_taxa']['items']}
+        assert taxa == {'Puma concolor': 1, 'Lynx rufus': 1,
+                        'Canis latrans': 1, 'Odocoileus hemionus': 1}
+
     def test_unknown_filter_fields_are_ignored(self, world, shared_keyword):
         everything = world.call('rewi_search', None)
         filtered = world.call('rewi_search', None, filters={

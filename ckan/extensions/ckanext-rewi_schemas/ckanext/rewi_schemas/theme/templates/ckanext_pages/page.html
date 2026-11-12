@@ -12,7 +12,7 @@
 
 {% block ckanext_pages_content %}
   {#- "### Question?" sections collapse (theme/pages.py), e.g. the About
-      page's FAQ. Markdown pages only; a WYSIWYG editor's HTML is kept. -#}
+      home page's Getting started. Markdown pages only; a WYSIWYG editor's HTML is kept. -#}
   {% if g.page.content and not h.pages_get_wysiwyg_editor() %}
     <div class="ckanext-pages-content">
       {{ h.rewi_collapse_questions(h.render_content(g.page.content)) }}

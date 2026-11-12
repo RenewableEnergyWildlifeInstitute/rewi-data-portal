@@ -39,7 +39,7 @@
   --bs-focus-ring-color: rgba(21, 101, 192, .5);
 
   --rewi-header-height: 60px;
-  --rewi-header-height-desktop: 104px;
+  --rewi-header-height-desktop: 90px;
   --rewi-danger: #b02a37;
 
   /* One content column for the header, Bootstrap's .container and the
@@ -60,7 +60,7 @@
   /* Navy scrim behind the transparent home header, so its white text
      and focus ring keep their contrast over the hero photo. */
   --rewi-header-scrim: linear-gradient(to bottom, rgba(13,56,101,.55) 0,
-    rgba(13,56,101,.35) 104px, rgba(13,56,101,0) 154px);
+    rgba(13,56,101,.35) 90px, rgba(13,56,101,0) 140px);
 }
 
 /* ---------------------------------------------------------------------
@@ -739,7 +739,7 @@ a.rewi-button {
 }
 
 /* Site search: always shown, never a dropdown. At the top of the mobile
-   panel; from 64em a row of the bar under the nav (section 4 desktop). */
+   panel; from 64em on the nav's row, left of it (section 4 desktop). */
 .search-bar {
   padding: 15px 30px;
   background-color: var(--rewi-off-white);
@@ -788,6 +788,32 @@ a.rewi-button {
 .search-bar__field::placeholder {
   color: var(--rewi-slate);
   opacity: 1;
+}
+
+/* Magnifying-glass submit: an icon, no box; the label is visually hidden. */
+.search-bar__submit {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.search-bar__submit:hover {
+  color: var(--rewi-orange-text);
+}
+
+.search-bar__submit:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
 }
 
 /* Mobile: the nav slides in from the right below the bar. */
@@ -951,21 +977,20 @@ a.rewi-button {
     flex: 0 0 auto;
   }
 
-  /* The panel is a grid: nav and account on the top row, the search
-     field across both columns beneath them; the logo spans the bar's
-     full height to their left. */
+  /* The panel is a one-row grid: search, nav, account, all centred on
+     the same line. The search takes the room the nav and account leave
+     (up to 24rem, never less than 6rem); the nav always keeps its full
+     width (max-content). */
   .primary-nav__panel {
     display: grid;
     /* minmax(0, ...) lets the account cell shrink, so the name takes
        the ellipsis instead of running under the nav. */
-    grid-template-columns: auto minmax(0, auto);
-    grid-template-areas:
-      "nav account"
-      "search search";
+    grid-template-columns: minmax(6rem, 24rem) max-content minmax(0, auto);
+    grid-template-areas: "search nav account";
     justify-content: end;
     align-items: center;
-    row-gap: 2px;
-    flex: 0 1 auto;
+    column-gap: .5rem;
+    flex: 1 1 auto;
     min-width: 0;
   }
 
@@ -992,6 +1017,8 @@ a.rewi-button {
 
   .search-bar .search-bar__field {
     padding: .125rem 0;
+    /* The nav labels' size, so the row reads as one line. */
+    font-size: 1rem;
   }
 
   .primary-nav {
@@ -1100,7 +1127,7 @@ a.rewi-button {
      one-row layout and sets .site-header--wrap when it overflows or
      leaves the name under 4em. The account cluster then keeps its size
      and the nav takes a second row, right-aligned against it; the rows
-     are shorter so two fit above the search row in the 104px bar. English never needs it. */
+     are shorter so two fit in the 90px bar. English never needs it. */
   .site-header--wrap .primary-nav {
     flex: 0 1 auto;
     min-width: 0;
@@ -1181,6 +1208,11 @@ a.rewi-button {
 
   body.rewi-home .site-header:not(.site-header--scrolled) .search-bar__field::placeholder {
     color: var(--rewi-white);
+  }
+
+  body.rewi-home .site-header:not(.site-header--scrolled) .search-bar__submit:hover {
+    color: var(--rewi-white);
+    background-color: rgba(13, 56, 101, .7);
   }
 }
 
@@ -2243,7 +2275,7 @@ table.table-chunky,
 
 /* ---------------------------------------------------------------------
  * 13. Collapsible questions: "### Question?" sections of a ckanext-pages
- * page, such as the About page's FAQ (theme/pages.py).
+ * page, such as the home page's Getting started (theme/pages.py).
  * ------------------------------------------------------------------- */
 .rewi-faq {
   border-top: 1px solid var(--rewi-divider);
@@ -2293,4 +2325,248 @@ table.table-chunky,
 
 .rewi-faq__answer > :last-child {
   margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------
+ * 14. Home sections below the stat cards: recently published datasets,
+ * Getting started, and the Contributing Organizations logo strip.
+ * ------------------------------------------------------------------- */
+.home-section {
+  box-sizing: content-box;
+  max-width: var(--rewi-container-max);
+  margin: 0 auto 50px;
+  padding: 0 var(--rewi-gutter);
+}
+
+.home-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.home-section__title {
+  margin: 0;
+  font-size: 1.75rem;
+  color: var(--rewi-navy);
+}
+
+.home-getting-started {
+  max-width: 50rem;
+}
+
+/* Recently published | Getting started: stacked on small screens, two
+   equal columns from 64em. The dataset cards stack vertically in their
+   half. */
+.home-split {
+  box-sizing: content-box;
+  max-width: var(--rewi-container-max);
+  margin: 0 auto;
+  padding: 0 var(--rewi-gutter);
+}
+
+/* The dataset cards' titles take the Getting started questions' size
+   (14px bold), so the two halves read at one text size. */
+.home-split .dataset-heading {
+  font-size: inherit;
+  font-weight: var(--rewi-weight-bold);
+  line-height: 1.5;
+}
+
+.home-split > .home-section {
+  max-width: none;
+  /* No auto side margins: in the grid they would shrink the section to
+     its content instead of filling its half. */
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0;
+}
+
+@media (min-width: 64em) {
+  .home-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 50px;
+    align-items: start;
+  }
+
+  .home-split .dataset-list {
+    grid-template-columns: 1fr;
+  }
+
+  .home-split .home-getting-started {
+    max-width: none;
+  }
+}
+
+/* One row of logos sliding left forever; the track holds the list twice
+   and moves by exactly one copy, so the loop has no seam. Speed scales
+   with the number of logos (about 3s each). */
+.home-contributors {
+  margin: 0;
+  padding: 40px 0;
+  background-color: var(--rewi-white);
+  border-top: 1px solid var(--rewi-divider);
+  text-align: center;
+}
+
+.home-contributors .home-section__title {
+  margin-bottom: 1.5rem;
+  padding: 0 var(--rewi-gutter);
+}
+
+.logo-strip {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+
+.logo-strip__track {
+  display: flex;
+  width: max-content;
+  animation: rewi-logo-scroll calc(var(--logo-count, 6) * 3s) linear infinite;
+}
+
+.logo-strip:hover .logo-strip__track,
+.logo-strip:focus-within .logo-strip__track {
+  animation-play-state: paused;
+}
+
+.logo-strip__list {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.logo-strip__item a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  min-width: 120px;
+  margin: 0 30px;
+  text-decoration: none;
+}
+
+.logo-strip__item img {
+  max-height: 80px;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.logo-strip__name {
+  font-weight: var(--rewi-weight-bold);
+  color: var(--rewi-navy);
+  white-space: nowrap;
+}
+
+.logo-strip__item a:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: 2px;
+}
+
+@keyframes rewi-logo-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* No motion: the strip stays still and scrolls by hand; the copy goes. */
+@media (prefers-reduced-motion: reduce) {
+  .logo-strip {
+    overflow-x: auto;
+    mask-image: none;
+  }
+
+  .logo-strip__track {
+    animation: none;
+    margin: 0 auto;
+  }
+
+  .logo-strip__list[aria-hidden="true"],
+  .logo-strip__item[data-repeat] {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+ * 15. Collapsible search filters (snippets/facet_list.html): each group
+ * is a <details> whose summary keeps the .module-heading look, with a
+ * chevron; the taxa checklist scrolls inside its group.
+ * ------------------------------------------------------------------- */
+.rewi-facet__heading {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.rewi-facet__heading::-webkit-details-marker {
+  display: none;
+}
+
+.rewi-facet__title {
+  flex: 1 1 auto;
+}
+
+.rewi-facet__heading::after {
+  content: "";
+  flex: 0 0 auto;
+  width: .5rem;
+  height: .5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform .15s ease;
+}
+
+.rewi-facet__group[open] > .rewi-facet__heading::after {
+  transform: rotate(-135deg);
+}
+
+.rewi-facet__heading:focus-visible {
+  outline: 3px solid var(--rewi-focus);
+  outline-offset: -3px;
+}
+
+.rewi-facet__active-count {
+  padding: 0 .4rem;
+  border-radius: 1rem;
+  background-color: var(--rewi-orange-text);
+  color: var(--rewi-white);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.rewi-facet__checklist {
+  padding: .75rem 1rem 1rem;
+}
+
+.rewi-facet__checklist fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rewi-facet__options {
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0 0 .75rem;
+}
+
+.rewi-facet__options .form-check {
+  margin-bottom: .25rem;
+}
+
+.rewi-facet__options .form-check-label {
+  font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rewi-facet__heading::after {
+    transition: none;
+  }
 }

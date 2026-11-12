@@ -42,6 +42,24 @@ def _count(context: Dict[str, Any], fq: str) -> int:
 
 # -- rewi_search --------------------------------------------------------------
 
+def _any_of_counts(context, data_dict, tab, filters, result) -> None:
+    """Recount each checklist facet (search_params.ANY_OF_FACETS) without
+    its own filter, so checking one taxon does not hide the others."""
+    for name in search_params.ANY_OF_FACETS:
+        if not any(field == name for field, _value in filters):
+            continue
+        others = [(f, v) for f, v in filters if f != name]
+        recount = search_params.build_search(
+            q=data_dict.get('q'), tab=tab, fq=data_dict.get('fq'), rows=0,
+            ext_bbox=data_dict.get('ext_bbox'), filters=others)
+        recount['facet.field'] = [search_params.solr_field(name)]
+        facets = search_params.public_facets(toolkit.get_action(
+            'package_search')(_user_context(context), recount))
+        for key in ('facets', 'search_facets'):
+            if name in (facets.get(key) or {}):
+                result.setdefault(key, {})[name] = facets[key][name]
+
+
 @toolkit.side_effect_free
 def rewi_search(context, data_dict):
     """Unified search over datasets, projects and papers (R16).
@@ -90,6 +108,8 @@ def rewi_search(context, data_dict):
         counts = search_params.type_counts(toolkit.get_action(
             'package_search')(_user_context(context), everything).get(
             'search_facets') or {})
+    search_params.public_facets(result)
+    _any_of_counts(context, data_dict, tab, filters, result)
     result['tab'] = tab
     result['type_counts'] = counts
     return result

@@ -48,6 +48,23 @@ too:
    marts.
 4. It applies the DataStore permissions again and runs the smoke checks.
 
+## Upgrades that change the search index
+
+Some releases change how records are indexed for search. The records
+indexed before such an upgrade keep the old form until they are next
+edited, so after `make upgrade` rebuild the index once:
+
+```
+deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini search-index rebuild
+```
+
+Search keeps working while it runs. Releases that need it:
+
+- **Taxa and States filters as single values.** Before this change, each
+  record's whole list of taxa or states was one filter value, such as
+  `["Canis latrans", "Puma concolor"]`. Until the rebuild, the Taxa and
+  States filters on `/search` are empty for older records.
+
 ## Rolling back an upgrade
 
 Images are tagged with the commit they were built from. To go back to the

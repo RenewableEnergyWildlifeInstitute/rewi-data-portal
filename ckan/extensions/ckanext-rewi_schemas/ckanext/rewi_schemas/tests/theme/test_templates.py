@@ -332,6 +332,34 @@ class TestThemePages:
         assert card.find(attrs={'data-testid': 'badge-tier'}).get_text() == \
             'PUBLIC'
 
+    def test_home_recent_datasets_and_contributors(self, app):
+        public_org = factories.Organization(title='Public Org')
+        meta_org = factories.Organization(title='Meta Org')
+        factories.Dataset(owner_org=public_org['id'], title='Old bats',
+                          extras=[{'key': 'rewi_access_tier',
+                                   'value': 'public'}])
+        factories.Dataset(owner_org=meta_org['id'], title='New birds',
+                          extras=[{'key': 'rewi_access_tier',
+                                   'value': 'meta_only'}])
+        soup, testids, _classes = structure(app.get('/').body)
+
+        recent = soup.find(attrs={'data-testid': 'home-recent'})
+        titles = [label(a) for a in recent.select('.dataset-heading a')]
+        assert titles[:2] == ['New birds', 'Old bats']
+
+        # Only organizations with a PUBLIC dataset; the first copy of the
+        # list is the one assistive technology reads.
+        strip = soup.find(attrs={'data-testid': 'home-contributors'})
+        first = strip.select_one('.logo-strip__list:not([aria-hidden])')
+        names = {a['title'] for a in first.select('a')}
+        assert names == {'Public Org'}
+        assert strip.select_one('.logo-strip__list[aria-hidden=true]')
+
+    def test_home_without_public_data_has_no_contributors(self, app):
+        _soup, testids, _classes = structure(app.get('/').body)
+        assert 'home-recent' not in testids
+        assert 'home-contributors' not in testids
+
     def test_dataset_page(self, app):
         org = factories.Organization()
         dataset = factories.Dataset(owner_org=org['id'], private=True)

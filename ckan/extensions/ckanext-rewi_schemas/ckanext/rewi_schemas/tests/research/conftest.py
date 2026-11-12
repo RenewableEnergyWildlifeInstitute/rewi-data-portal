@@ -19,11 +19,11 @@ from . import schema_fixture
 PLUGINS = 'rewi_schemas rewi_research scheming_datasets validation'
 
 
-def ckan_markers():
+def ckan_markers(plugins=PLUGINS):
     """Markers every CKAN test module in this folder applies."""
     schemas, presets = schema_fixture.scheming_config()
     return [
-        pytest.mark.ckan_config('ckan.plugins', PLUGINS),
+        pytest.mark.ckan_config('ckan.plugins', plugins),
         pytest.mark.ckan_config('scheming.dataset_schemas', schemas),
         pytest.mark.ckan_config('scheming.presets', presets),
         pytest.mark.ckan_config('ckanext.validation.run_on_create_async',

@@ -70,6 +70,9 @@ REWI_INDEX_KEYS = frozenset([
     # solr_list_prefix (default 'vocab_', no Solr schema change), so the
     # field actually holding a paper's research_projects is this one.
     'vocab_research_projects',
+    # A dataset's taxa and states, one term per value (research
+    # indexing.py), behind the rewi_taxa / rewi_states facets.
+    'vocab_rewi_taxa', 'vocab_rewi_states',
 ])
 
 #: Solr keys removed before indexing (E5, 6.6).

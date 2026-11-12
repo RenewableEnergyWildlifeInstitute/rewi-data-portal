@@ -88,6 +88,17 @@ def test_dataset_without_project_gets_no_empty_keys():
     assert 'year' not in doc
 
 
+def test_taxa_and_states_are_indexed_one_term_per_value():
+    doc = {'id': 'd1', 'type': 'dataset',
+           'rewi_taxa': '["Canis latrans", "Puma concolor"]',
+           'rewi_states': '["TX"]'}
+    indexing.index_keys(doc)
+    assert doc[L('rewi_taxa')] == ['Canis latrans', 'Puma concolor']
+    assert doc[L('rewi_states')] == ['TX']
+    # The JSON text would facet as one value per combination.
+    assert 'rewi_taxa' not in doc and 'rewi_states' not in doc
+
+
 def test_invalid_doi_is_not_indexed():
     doc = {'id': 'p', 'type': 'paper', 'doi': 'not a doi'}
     indexing.index_keys(doc)
@@ -102,13 +113,17 @@ def test_all_tab_searches_all_three_types():
     assert params['fq'] == '+dataset_type:(dataset OR project OR paper)'
     assert params['include_private'] is True
     assert params['sort'] == 'score desc, metadata_modified desc'
-    assert params['facet.field'] == list(search_params.FACET_FIELDS)
-    # Facets of architecture.md section 8, exactly.
-    assert set(params['facet.field']) == {
+    # Facets of architecture.md section 8, exactly; the list facets are
+    # asked for under their one-term-per-value index keys.
+    assert set(search_params.FACET_FIELDS) == {
         'dataset_type', 'organization', 'rewi_access_tier',
         'rewi_package_type', 'rewi_package_validation_status',
         'research_project', 'rewi_taxa', 'rewi_states', 'res_format',
         'tags', 'year'}
+    assert params['facet.field'] == [
+        search_params.solr_field(f) for f in search_params.FACET_FIELDS]
+    assert L('rewi_taxa') in params['facet.field']
+    assert 'rewi_taxa' not in params['facet.field']
 
 
 @pytest.mark.parametrize('tab,expected', [
@@ -133,6 +148,26 @@ def test_filters_are_quoted_and_limited_to_facets():
     assert filters == [('tags', 'solar "farm"')]
     fq = search_params.build_search(filters=filters)['fq']
     assert '+tags:"solar \\"farm\\""' in fq
+
+
+def test_taxa_match_any_checked_value_other_facets_all():
+    fq = search_params.build_search(filters=[
+        ('rewi_taxa', 'Canis latrans'), ('rewi_states', 'TX'),
+        ('rewi_taxa', 'Puma concolor'), ('rewi_states', 'WY')])['fq']
+    assert '+{}:("Canis latrans" OR "Puma concolor")'.format(
+        L('rewi_taxa')) in fq
+    assert '+{}:"TX"'.format(L('rewi_states')) in fq
+    assert '+{}:"WY"'.format(L('rewi_states')) in fq
+
+
+def test_public_facets_renames_list_keys_back():
+    result = {'search_facets': {L('rewi_taxa'): {'title': L('rewi_taxa'),
+                                                  'items': []}},
+              'facets': {L('rewi_taxa'): {}}}
+    search_params.public_facets(result)
+    assert result['search_facets'] == {
+        'rewi_taxa': {'title': 'rewi_taxa', 'items': []}}
+    assert result['facets'] == {'rewi_taxa': {}}
 
 
 def test_rows_and_start_are_bounded():
