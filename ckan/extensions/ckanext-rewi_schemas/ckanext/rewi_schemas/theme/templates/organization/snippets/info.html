@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{#- The sidebar card repeats the organization's name; the page's one <h1>
+    is in the main column, so this is a heading one level down. -#}
+{% block heading %}
+  <h2 class="heading">{{ organization.title or organization.name }}
+    {% if organization.state == 'deleted' %}
+      [{{ _('Deleted') }}]
+    {% endif %}
+  </h2>
+{% endblock %}

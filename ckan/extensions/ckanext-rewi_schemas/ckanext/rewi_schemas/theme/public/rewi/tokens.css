@@ -11,6 +11,8 @@
  *   --rewi-orange-text on white 5.26:1, on --rewi-off-white 4.94:1 (AA text)
  *   --rewi-navy on white 11.47:1 (AAA)
  *   white on --rewi-orange 3.16:1: large text only (>= 18.66px bold)
+ *   --rewi-orange-text on --rewi-surface-page 4.55:1, --rewi-slate 4.52:1
+ *   --rewi-edge-region on white 3.03:1 (region outlines, WCAG 1.4.11)
  */
 :root {
   /* Colour */
@@ -30,9 +32,22 @@
   --rewi-white: #ffffff;
   --rewi-hero-overlay: rgba(13,56,101,.4);
 
+  /* Region surfaces: what a page region sits on, by role rather than by
+     colour, so a later dark scheme is a remap of these names. Light values
+     only; a dark block must never go in this shared file, because hosted
+     apps link it too. White cards on a grey canvas, as on rewi.org. */
+  --rewi-surface-page: #eceff0;
+  --rewi-surface-chrome: #ffffff;
+  --rewi-surface-card: #ffffff;
+  --rewi-surface-sunken: #f3f5f5;
+  --rewi-edge-region: #8a969e;
+  --rewi-edge-inner: #d6dbde;
+
   /* Shape */
   --rewi-radius: 0;
   --rewi-shadow-card: 0 2px 7px 3px rgba(92,111,124,.15);
+  --rewi-elev-1: 0 1px 2px rgba(51,57,76,.10), 0 2px 6px rgba(51,57,76,.08);
+  --rewi-elev-2: 0 2px 4px rgba(51,57,76,.12), 0 6px 16px rgba(51,57,76,.08);
   --rewi-accent-border: 5px;
 
   /* Type. URW Form (Typekit) replaces Barlow when rewi.theme.typekit_enabled

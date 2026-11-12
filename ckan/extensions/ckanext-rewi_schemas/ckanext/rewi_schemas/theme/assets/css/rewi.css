@@ -431,11 +431,12 @@ a.rewi-button {
   right: 0;
   z-index: 1030;
   height: var(--rewi-header-height);
-  background-color: var(--rewi-off-white);
+  background-color: var(--rewi-surface-chrome);
   color: var(--rewi-navy);
-  border-bottom: 1px solid var(--rewi-divider);
+  border-bottom: 1px solid var(--rewi-edge-region);
+  box-shadow: var(--rewi-elev-2);
   transition: background-color .3s ease-out, color .3s ease-out,
-              border-color .3s ease-out;
+              border-color .3s ease-out, box-shadow .3s ease-out;
 }
 
 .site-header__inner {
@@ -1162,6 +1163,7 @@ a.rewi-button {
   body.rewi-home .site-header:not(.site-header--scrolled) {
     background-color: transparent;
     border-bottom-color: transparent;
+    box-shadow: none;
     color: var(--rewi-white);
   }
 
@@ -1839,18 +1841,75 @@ table.table-chunky,
   margin-right: 0;
 }
 
-/* CKAN's rounded, ringed content card and grey textured page become the
-   theme's square card on off-white. The 60px bottom padding replaces
-   the footer's old top margin, so no white strip sits between them. */
+/* Region surfaces. CKAN puts both columns in one white card, with a 25%
+   overlay (.wrapper::before) as the only split, so header, page, content
+   and sidebar all blended into one white sheet. Instead, as on rewi.org,
+   the page is a grey canvas and each region is its own white card: the
+   main column, and every sidebar module. Lightness steps, 3:1 outlines and
+   the canvas gaps carry the structure, never hue, so it holds under every
+   colour-vision deficiency. The 60px bottom padding replaces the footer's
+   old top margin, so no white strip sits between them. */
 .wrapper {
   border: 0;
   border-radius: 0;
-  box-shadow: var(--rewi-shadow-card);
+  background: transparent;
+  box-shadow: none;
+}
+
+.wrapper::before {
+  display: none;
 }
 
 .main {
-  background: var(--rewi-off-white);
+  background: var(--rewi-surface-page);
+  padding-top: 1.5rem;
   padding-bottom: 60px;
+}
+
+.wrapper > .secondary {
+  padding-right: 20px;
+}
+
+.wrapper > .secondary > .module,
+.wrapper > .secondary > section,
+.wrapper > .primary {
+  background: var(--rewi-surface-card);
+  border: 1px solid var(--rewi-edge-region);
+  box-shadow: var(--rewi-elev-1);
+}
+
+.wrapper > .secondary > .module,
+.wrapper > .secondary > section {
+  margin-bottom: 1.25rem;
+}
+
+/* Sidebar headings: a condensed uppercase label on a sunken strip, with
+   the orange bar on the left. CKAN core zeroes the top border of the
+   first module's heading, which hid the old orange top rule there. */
+.secondary .module-heading {
+  background-color: var(--rewi-surface-sunken);
+  border-top: 0;
+  border-left: 4px solid var(--rewi-orange);
+  border-bottom-color: var(--rewi-edge-inner);
+  font-family: var(--rewi-font-condensed);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* Sidebar links are underlined, so colour is not their only cue. */
+.secondary .module-content a:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Windows High Contrast drops shadows and tints; outlines stay. */
+@media (forced-colors: active) {
+  .site-header,
+  .wrapper > .primary,
+  .wrapper > .secondary > .module,
+  .wrapper > .secondary > section {
+    border-color: CanvasText;
+  }
 }
 
 .module-heading {
@@ -1916,6 +1975,24 @@ table.table-chunky,
 .page-header .nav-tabs .nav-link.active {
   color: var(--rewi-navy-text);
   border-top: 3px solid var(--rewi-orange);
+}
+
+/* The tab strip is a sunken band with a firm lower edge; the active tab
+   takes the card's colour, so it reads as joined to the content below. */
+.primary .page-header {
+  background-color: var(--rewi-surface-sunken);
+  border-bottom: 1px solid var(--rewi-edge-region);
+}
+
+/* Bootstrap's own pale tab-list border would draw a second, shorter line
+   on top of the strip's edge. */
+.primary .page-header .nav-tabs {
+  border-bottom: 0;
+}
+
+.primary .page-header .nav-tabs .active > a,
+.primary .page-header .nav-tabs .nav-link.active {
+  background-color: var(--rewi-surface-card);
 }
 
 /* Add-dataset stages: navy for the current and finished steps (white on
@@ -2716,6 +2793,8 @@ table.table-chunky,
 /* Header band: what the record is, at a glance. */
 .rewi-page-header {
   margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rewi-edge-inner);
 }
 
 .rewi-page-title {
@@ -2916,6 +2995,23 @@ table.table-chunky,
 
   .wrapper > .primary {
     order: -1;
+  }
+
+  /* Stacked cards share one edge: the row's negative gutter margins
+     would put the main card almost at the screen edge, so the row keeps
+     the container's padding and the sidebar drops its gutter. */
+  .wrapper {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .wrapper > .primary {
+    margin-bottom: 1.25rem;
+  }
+
+  .wrapper > .secondary {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
 

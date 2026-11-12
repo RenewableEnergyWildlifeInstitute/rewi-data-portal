@@ -164,3 +164,33 @@ def test_validation_badge_states_pass_aa(state):
     rules = _status_rules()
     bg, fg = rules['body .status.{}'.format(state)]
     assert contrast.contrast_ratio(fg, bg) >= AA_TEXT
+
+
+# Region surfaces (rewi.css "Region surfaces"): white cards on a grey
+# canvas, outlined by --rewi-edge-region.
+
+def test_region_outline_meets_non_text_contrast_on_cards(tokens):
+    """WCAG 1.4.11: a card's outline is what separates it from the canvas
+    when shadows are lost (High Contrast mode, poor screens)."""
+    assert ratio(tokens, '--rewi-edge-region', '--rewi-surface-card') >= \
+        AA_NON_TEXT
+
+
+def test_region_surfaces_step_in_lightness(tokens):
+    """The canvas is darker than the sunken strips, which are darker than
+    the cards: a lightness ladder, so no region relies on hue."""
+    luminance = contrast.relative_luminance
+    page, sunken, card = (
+        luminance(tokens[name]) for name in (
+            '--rewi-surface-page', '--rewi-surface-sunken',
+            '--rewi-surface-card'))
+    assert page < sunken < card
+
+
+@pytest.mark.parametrize('surface', [
+    '--rewi-surface-page', '--rewi-surface-sunken', '--rewi-surface-card',
+    '--rewi-surface-chrome'])
+@pytest.mark.parametrize('text', [
+    '--rewi-navy-text', '--rewi-orange-text', '--rewi-slate'])
+def test_text_passes_aa_on_every_region_surface(tokens, text, surface):
+    assert ratio(tokens, text, surface) >= AA_TEXT, (text, surface)
