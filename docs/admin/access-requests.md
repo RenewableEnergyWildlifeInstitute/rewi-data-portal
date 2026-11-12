@@ -1,6 +1,6 @@
 # Access requests and grants
 
-People outside your organization can ask for the files of its META-ONLY
+People outside your organization can ask for the files of its Restricted Access
 datasets, and its Data Managers and Administrators decide. An approved
 request becomes a *grant*: the right for one person to download one file,
 or the whole dataset, until a date you set. A grant is the only way for a

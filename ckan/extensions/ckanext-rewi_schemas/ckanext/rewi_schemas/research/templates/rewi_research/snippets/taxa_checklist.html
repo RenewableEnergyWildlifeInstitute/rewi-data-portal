@@ -1,0 +1,65 @@
+{#
+  The Taxa filter on /search: a checklist of taxon groups (Amphibians,
+  Birds, ..., Mammals > Bats / Marine Mammals / Terrestrial Mammals, ...,
+  Vegetation; taxon_groups.py) with each group's species under it. Checking
+  a group finds every record with a taxon in it; checking species finds
+  records with any of them; group and species checks combine the same way
+  (search_params.ANY_OF_FACETS). Only groups with records in the current
+  search are listed.
+
+  tree: h.rewi_taxa_tree(search_facets)
+  title: the filter title
+  action: the form target
+#}
+{%- macro node_list(nodes, level) -%}
+  <ul class="list-unstyled rewi-taxa__level rewi-taxa__level--{{ level }}">
+    {%- for node in nodes %}
+    <li class="rewi-taxa__group">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="rewi_taxon_groups" value="{{ node.path }}" id="taxon-group-{{ node.path|replace('/', '-')|replace(' ', '-')|lower }}"{% if node.active %} checked{% endif %} />
+        <label class="form-check-label rewi-taxa__group-label" for="taxon-group-{{ node.path|replace('/', '-')|replace(' ', '-')|lower }}">
+          {{ node.label }} <span class="item-count badge">{{ node.count }}</span>
+        </label>
+      </div>
+      {%- if node.children %}{{ node_list(node.children, level + 1) }}{% endif -%}
+      {%- if node.taxa %}
+      <ul class="list-unstyled rewi-taxa__species">
+        {%- for taxon in node.taxa %}
+        <li class="form-check">
+          <input class="form-check-input" type="checkbox" name="rewi_taxa" value="{{ taxon.name }}" id="taxon-{{ node.path|replace('/', '-')|replace(' ', '-')|lower }}-{{ loop.index }}"{% if taxon.active %} checked{% endif %} />
+          <label class="form-check-label rewi-taxa__species-label" for="taxon-{{ node.path|replace('/', '-')|replace(' ', '-')|lower }}-{{ loop.index }}">
+            {{ taxon.name }} <span class="item-count badge">{{ taxon.count }}</span>
+          </label>
+        </li>
+        {%- endfor %}
+      </ul>
+      {%- endif %}
+    </li>
+    {%- endfor %}
+  </ul>
+{%- endmacro -%}
+
+{%- set active_count = request.args.getlist('rewi_taxa')|length + request.args.getlist('rewi_taxon_groups')|length -%}
+<section class="module module-narrow module-shallow rewi-facet" data-facet="rewi_taxa">
+  <details class="rewi-facet__group"{% if active_count %} open{% endif %}>
+    <summary class="module-heading rewi-facet__heading">
+      <i class="fa fa-filter" aria-hidden="true"></i>
+      <span class="rewi-facet__title">{{ title }}</span>
+      {%- if active_count %} <span class="rewi-facet__active-count">{{ active_count }}<span class="visually-hidden"> {{ _('selected') }}</span></span>{% endif %}
+    </summary>
+    {% if tree %}
+    <form class="rewi-facet__checklist" method="get" action="{{ action }}" data-testid="facet-checklist-rewi_taxa">
+      {% for key, value in request.args.items(multi=True) %}
+        {% if key not in ('rewi_taxa', 'rewi_taxon_groups', 'page') %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endif %}
+      {% endfor %}
+      <fieldset>
+        <legend class="visually-hidden">{{ title }}</legend>
+        <div class="rewi-facet__options rewi-taxa">{{ node_list(tree, 1) }}</div>
+      </fieldset>
+      <button class="btn btn-sm btn-primary" type="submit">{{ _('Apply') }}</button>
+    </form>
+    {% else %}
+      <p class="module-content empty">{{ _('There are no {facet_type} that match this search').format(facet_type=title) }}</p>
+    {% endif %}
+  </details>
+</section>

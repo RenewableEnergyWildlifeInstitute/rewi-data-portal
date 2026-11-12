@@ -1,6 +1,8 @@
 # encoding: utf-8
 """The /search sidebar with rewi_theme loaded: collapsible filter groups and
 the taxa checklist (theme/templates/snippets/facet_list.html)."""
+import re
+
 import pytest
 
 pytest.importorskip('ckan.tests.factories')
@@ -20,11 +22,14 @@ def test_search_page_taxa_checklist_and_collapsible_filters(app, world):
     # Alphabetical; the value in use is checked.
     assert form.index('value="Lynx rufus"') < form.index(
         'value="Puma concolor"')
-    assert ('name="rewi_taxa" value="Puma concolor" '
-            'id="facet-rewi_taxa-2" checked') in form
+    assert re.search(r'name="rewi_taxa" value="Puma concolor" '
+                     r'id="[\w-]+" checked', form)
+    # Species sit under their taxon group.
+    assert form.index('value="Mammals/Terrestrial Mammals"') < form.index(
+        'value="Lynx rufus"')
     # The checklist keeps the query; it replaces its own values.
     assert '<input type="hidden" name="q" value="cats" />' in form
     assert 'type="hidden" name="rewi_taxa"' not in form
-    # Filter groups collapse; only the one in use starts open.
-    assert body.count('class="rewi-facet__group" open') == 1
+    # Filter groups collapse; the one in use, Type and Access start open.
+    assert body.count('class="rewi-facet__group" open') == 3
     assert body.count('class="rewi-facet__group"') > 5

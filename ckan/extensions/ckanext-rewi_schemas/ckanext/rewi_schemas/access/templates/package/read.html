@@ -1,0 +1,14 @@
+{% ckan_extends %}
+
+{#
+  Dataset pages: the "Access & use" card (tier, licence, the one action
+  that applies to this visitor, API and citation) between the description
+  and the files (rewi_access/snippets/access_use_card.html).
+#}
+
+{% block package_resources %}
+  {% if pkg.type == 'dataset' %}
+    {% snippet 'rewi_access/snippets/access_use_card.html', pkg=pkg %}
+  {% endif %}
+  {{ super() }}
+{% endblock %}

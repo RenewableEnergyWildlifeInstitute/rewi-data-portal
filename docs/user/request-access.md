@@ -1,6 +1,6 @@
 # Requesting access
 
-The files of a META-ONLY dataset are shared on request. You ask the
+The files of a Restricted Access dataset are shared on request. You ask the
 organization that owns the dataset, and its Data Managers and
 Administrators decide whether you may download the files, and for how
 long. This is the only way for someone outside the organization to
@@ -31,7 +31,7 @@ download** in place of **Request access**. To request access:
 
 You can have one pending request per dataset at a time.
 
-![The request-access form of a META-ONLY dataset](../assets/screenshots/request-access.png){ .screenshot }
+![The request-access form of a Restricted Access dataset](../assets/screenshots/request-access.png){ .screenshot }
 
 ## What happens next
 

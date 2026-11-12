@@ -8,7 +8,7 @@ themselves are described in [Access tiers](../user/tiers.md).
 ## Tier rules
 
 You set the tier in the **Access** field of the dataset form. New datasets
-start as META-ONLY. This field is the only way to change who can see a
+start as Restricted Access. This field is the only way to change who can see a
 dataset. CKAN's own visibility field and its buttons for making many
 datasets public or private at once are switched off. They could make the
 visibility disagree with the tier.
@@ -18,8 +18,8 @@ The form applies these rules:
 | Rule | Reason |
 |---|---|
 | PUBLIC data must use the licence **Creative Commons Attribution 4.0 (CC BY 4.0)** | The requirements share public data under "CC-A", which the portal reads as CC BY 4.0 |
-| META-ONLY data get the licence **Restricted – access by owner grant** unless you choose another | The licence then states the same terms as the grants |
-| META-ONLY and PRIVATE files must be uploaded, not linked | The portal cannot control access to a file stored elsewhere. A sysadmin can make an exception. |
+| Restricted Access data get the licence **Restricted – access by owner grant** unless you choose another | The licence then states the same terms as the grants |
+| Restricted Access and PRIVATE files must be uploaded, not linked | The portal cannot control access to a file stored elsewhere. A sysadmin can make an exception. |
 | **Location precision shown to others** can be **Exact (public data only)** only for PUBLIC data | Non-members see the study area of other data only at county or state level |
 
 When you make a dataset PUBLIC, the form changes an empty or restricted
@@ -31,10 +31,10 @@ A change of tier takes effect when you save the dataset form:
 
 | Change | What happens |
 |---|---|
-| META-ONLY → PUBLIC | Every logged-in user can download the files, so existing grants no longer matter. The dataset's measures start to count in public statistics. |
-| PUBLIC → META-ONLY | Downloads now need membership or a grant. People who downloaded the files before keep their copies, under CC BY 4.0. |
+| Restricted Access → PUBLIC | Every logged-in user can download the files, so existing grants no longer matter. The dataset's measures start to count in public statistics. |
+| PUBLIC → Restricted Access | Downloads now need membership or a grant. People who downloaded the files before keep their copies, under CC BY 4.0. |
 | Any tier → PRIVATE | Non-members can no longer find the dataset in search, on the coverage map or in the DCAT feed. Its earlier activity history becomes visible to members only. Grants stop working, and nobody can send a new request. |
-| PRIVATE → META-ONLY or PUBLIC | Everyone can see the metadata, so check the description and the study area before you save. If the dataset becomes META-ONLY, grants that have not ended work again. |
+| PRIVATE → Restricted Access or PUBLIC | Everyone can see the metadata, so check the description and the study area before you save. If the dataset becomes Restricted Access, grants that have not ended work again. |
 
 The audit log and the dataset's **Governance** tab record each change, with
 the old and the new tier. The Warehouse and the public statistics follow
@@ -44,7 +44,7 @@ the change straight away.
 
 The checkbox **Allow these data to contribute to summary statistics and
 models** decides whether a dataset's rows feed the portal's summaries and
-the simulation model. It is always on for PUBLIC data. For META-ONLY and
+the simulation model. It is always on for PUBLIC data. For Restricted Access and
 PRIVATE data it is off until you select it. This default is one of the
 [provisional decisions](../index.md#provisional-decisions).
 
@@ -57,7 +57,7 @@ When aggregate use is on, the dataset's rows contribute to:
 - the training data of the solar camera-trap simulation model
 
 When it is off, none of the dataset's measures are used anywhere. A
-META-ONLY dataset still counts as one dataset in the public counts of
+Restricted Access dataset still counts as one dataset in the public counts of
 datasets.
 
 The portal protects contributors in these ways:

@@ -101,6 +101,15 @@ def _optional_helper(name):
     return tk.h.get(name)
 
 
+def rewi_record_header(pkg):
+    """The header band's meta line and chips (research's
+    ``rewi_page_header``), or none when rewi_research is not loaded."""
+    page_header = _optional_helper('rewi_page_header')
+    if page_header is None:
+        return {'meta': [], 'chips': []}
+    return page_header(pkg)
+
+
 def rewi_tier_badge(tier):
     """Markup badge for ``rewi_access_tier`` (PUBLIC / META-ONLY / PRIVATE)."""
     return badges.tier_badge(tier, translate=_translate)
@@ -324,4 +333,5 @@ def get_helpers():
         'rewi_contributing_organizations': rewi_contributing_organizations,
         'rewi_getting_started': rewi_getting_started,
         'rewi_theme_settings': rewi_theme_settings,
+        'rewi_record_header': rewi_record_header,
     }

@@ -136,6 +136,17 @@ def search():
             key, value=value, replace=replace,
             alternative_url=toolkit.url_for('rewi_research.search'))
 
+    # Each tab switches the type and keeps the query and filters: the
+    # current parameters without tab (it replaces, never adds) and page
+    # (the new tab starts at its first page).
+    kept = [(k, v) for k, v in args.items(multi=True)
+            if k not in ('tab', 'page')]
+    tab_urls = {}
+    for key, _type in search_params.TABS:
+        params = kept + ([('tab', key)] if key != 'all' else [])
+        tab_urls[key] = toolkit.url_for('rewi_research.search') + (
+            '?' + urlencode(params) if params else '')
+
     # Kept as hidden inputs, so a new query keeps the tab and filters.
     hidden = [('tab', tab)] + list(filters)
     if args.get('fq'):
@@ -147,6 +158,7 @@ def search():
         'q': args.get('q', ''),
         'tab': tab,
         'tabs': search_params.TABS,
+        'tab_urls': tab_urls,
         'type_counts': result.get('type_counts') or {},
         'page': page_obj,
         'count': result.get('count', 0),
@@ -200,6 +212,75 @@ def dashboard_projects():
     })
     return toolkit.render('rewi_research/dashboard_projects.html',
                           extra_vars)
+
+
+def _package_or_abort(id: str, dataset_type: str) -> Dict[str, Any]:
+    """package_show as the viewer; 404 for a missing record, one of
+    another type, or one hidden from the viewer (E1)."""
+    try:
+        pkg = toolkit.get_action('package_show')(_context(), {'id': id})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return toolkit.abort(404, toolkit._('Dataset not found'))
+    if pkg.get('type') != dataset_type:
+        return toolkit.abort(404, toolkit._('Dataset not found'))
+    return pkg
+
+
+@blueprint.route('/dataset/<id>/projects')
+def dataset_projects(id: str):
+    """A dataset's Research Projects tab (in place of CKAN's Groups)."""
+    pkg = _package_or_abort(id, cfg.DATASET)
+    return toolkit.render('rewi_research/dataset_projects.html', {
+        'pkg_dict': pkg, 'pkg': pkg, 'dataset_type': cfg.DATASET,
+        'projects': toolkit.h.rewi_dataset_projects(pkg),
+    })
+
+
+@blueprint.route('/project/<id>/datasets')
+def project_datasets(id: str):
+    """A project's Datasets tab."""
+    pkg = _package_or_abort(id, cfg.PROJECT)
+    return toolkit.render('rewi_research/project_datasets.html', {
+        'pkg_dict': pkg, 'pkg': pkg, 'dataset_type': cfg.PROJECT,
+        'datasets': toolkit.h.rewi_project_datasets(pkg),
+        'summary': toolkit.h.rewi_project_summary(pkg) or {},
+    })
+
+
+@blueprint.route('/organization/<id>/projects')
+def organization_projects(id: str):
+    """An organization's Research Projects tab: projects it leads (owns)
+    and projects it is a partner in, each marked which."""
+    try:
+        org = toolkit.get_action('organization_show')(
+            _context(), {'id': id, 'include_datasets': False})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return toolkit.abort(404, toolkit._('Organization not found'))
+    rows = cfg.search_rows()
+    page = _page_number()
+    org_id = search_params.quote_value(org['id'])
+    result = toolkit.get_action('package_search')(_context(), {
+        'fq': '+dataset_type:{} +(owner_org:{} OR {}:{})'.format(
+            cfg.PROJECT, org_id, cfg.list_key('partner_org_ids'), org_id),
+        'rows': rows, 'start': (page - 1) * rows,
+        'sort': 'title_string asc', 'include_private': True})
+    for project in result['results']:
+        project['rewi_org_role'] = ('lead' if project.get('owner_org') ==
+                                    org['id'] else 'partner')
+
+    def pager_url(q=None, page=None):
+        return toolkit.url_for('rewi_research.organization_projects',
+                               id=org['name'], page=page)
+
+    page_obj = Page(
+        collection=result['results'], page=page, url=pager_url,
+        item_count=result['count'], items_per_page=rows)
+    page_obj.items = result['results']
+    return toolkit.render('rewi_research/organization_projects.html', {
+        'group_dict': org, 'group_type': 'organization',
+        'projects': result['results'], 'count': result['count'],
+        'page': page_obj,
+    })
 
 
 def get_blueprints():

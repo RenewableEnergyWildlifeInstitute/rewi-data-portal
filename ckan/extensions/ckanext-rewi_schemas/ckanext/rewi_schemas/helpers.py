@@ -149,6 +149,23 @@ def rewi_resource_role_label(pkg: Dict[str, Any],
     return role
 
 
+def rewi_resource_schema_name(resource: Dict[str, Any]) -> str:
+    """The schema a file is checked against, named as the dataset form
+    names it: the data-package type's label (registry.type_choices) and
+    the file's role in it, e.g. "Camera trap data package (Camtrap DP
+    1.0.2): Deployments". Shown instead of the raw Table Schema JSON."""
+    pkg = model.Package.get((resource or {}).get('package_id') or '')
+    if pkg is None:
+        return ''
+    pkg_dict = {'rewi_package_type': (pkg.extras or {}).get(
+        'rewi_package_type')}
+    ptype = registry.get_type(pkg_dict['rewi_package_type'])
+    role = rewi_resource_role_label(pkg_dict, resource)
+    if ptype is None:
+        return role
+    return '{}: {}'.format(ptype.title, role) if role else ptype.title
+
+
 def rewi_package_validation_latest(package_id: Optional[str]
                                    ) -> Optional[Dict[str, Any]]:
     """Latest package validation run (without its report), or None.
@@ -187,6 +204,7 @@ def get_helpers():
         'rewi_validation_state_label': rewi_validation_state_label,
         'rewi_is_unvalidated': rewi_is_unvalidated,
         'rewi_resource_role_label': rewi_resource_role_label,
+        'rewi_resource_schema_name': rewi_resource_schema_name,
         'rewi_form_package_type': rewi_form_package_type,
         'rewi_package_validation_latest': rewi_package_validation_latest,
     }

@@ -16,7 +16,10 @@ keys unified search and the project pages query (architecture.md 7.3, 8):
 ``partner_org_ids``       list: a project's partner organization ids
 ``rewi_taxa``,            list: any record's taxa and states, one term per
 ``rewi_states``           value (the facets of /search; the raw JSON text
-                          is dropped)
+                          is dropped). A project gets its own focal taxa
+                          plus its datasets' taxa and states (rollup.py)
+``rewi_taxon_groups``     list: the group paths of those taxa, parents
+                          included (``Mammals``, ``Mammals/Bats``)
 ``paper_doi``             a paper's normalised DOI
 ``year``                  paper: publication year; project: start year;
                           dataset: first year of data
@@ -37,6 +40,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from ckanext.rewi_schemas.research import config as cfg
 from ckanext.rewi_schemas.research.citation import author_names
+from ckanext.rewi_schemas.research import taxon_groups
 from ckanext.rewi_schemas.research.doi import InvalidIdentifier, normalize_doi
 
 #: Index-document keys whose stored JSON text is replaced by list keys.
@@ -51,6 +55,9 @@ LIST_FIELDS = ('rewi_taxa', 'rewi_states')
 _YEAR_RE = re.compile(r'^\s*(\d{4})')
 
 UserResolver = Callable[[str], Optional[str]]
+#: (project id, the project's own focal taxa) -> {taxa, states, methods}
+#: of the project and its datasets (rollup.project_rollup).
+Rollup = Callable[[str, List[str]], Dict[str, List[str]]]
 
 
 def as_list(value: Any) -> List[str]:
@@ -166,8 +173,8 @@ def _dataset_keys(pkg_dict: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def index_keys(pkg_dict: Dict[str, Any],
-               resolve_user: UserResolver = lambda name: None
-               ) -> Dict[str, Any]:
+               resolve_user: UserResolver = lambda name: None,
+               rollup: Optional[Rollup] = None) -> Dict[str, Any]:
     """Mutate ``pkg_dict`` (an index document) in place and return it.
 
     ``resolve_user`` maps the stored member reference (a user name or id)
@@ -182,6 +189,17 @@ def index_keys(pkg_dict: Dict[str, Any],
         keys = _dataset_keys(pkg_dict)
     for name in LIST_FIELDS:
         keys[cfg.list_key(name)] = as_list(pkg_dict.pop(name, None))
+    if dataset_type == cfg.PROJECT and rollup is not None and \
+            pkg_dict.get('id'):
+        # A project is found by its own focal taxa and by the taxa and
+        # states of its datasets.
+        inherited = rollup(pkg_dict['id'],
+                           as_list(pkg_dict.get('taxa_focus')))
+        keys[cfg.list_key('rewi_taxa')] = inherited['taxa']
+        keys[cfg.list_key('rewi_states')] = inherited['states']
+    # The taxon groups of those taxa, parents included (taxon_groups.py).
+    keys[cfg.list_key('rewi_taxon_groups')] = taxon_groups.group_paths(
+        keys.get(cfg.list_key('rewi_taxa')) or [])
     for raw in RAW_COMPOSITE_KEYS:
         pkg_dict.pop(raw, None)
     for key, value in keys.items():

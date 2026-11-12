@@ -4,6 +4,8 @@
   Every filter group in the search sidebars (/dataset, /search, the
   organization and group pages) is a collapsible <details>: closed by
   default so the sidebar is short, open when one of its values is in use.
+  Type (dataset_type: datasets, research projects, papers) and Access
+  (the tier) always start open: what a record is and who may use it.
   The summary keeps CKAN's .module-heading look. Works without JavaScript.
 
   checklist=true shows the values as checkboxes with an Apply button
@@ -19,7 +21,7 @@
   {%- set facet_items = items or h.get_facet_items_dict(name, search_facets, limit=(0 if checklist else none)) -%}
   {%- set active_count = facet_items|selectattr('active')|list|length -%}
   <section class="module module-narrow module-shallow rewi-facet" data-facet="{{ name }}">
-    <details class="rewi-facet__group"{% if active_count %} open{% endif %}>
+    <details class="rewi-facet__group"{% if active_count or name in ('dataset_type', 'rewi_access_tier') %} open{% endif %}>
       <summary class="module-heading rewi-facet__heading">
         <i class="fa fa-filter" aria-hidden="true"></i>
         <span class="rewi-facet__title">{{ title }}</span>

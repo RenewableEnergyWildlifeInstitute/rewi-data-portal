@@ -152,7 +152,8 @@ class TestThemePages:
             '[data-testid=site-nav] > li')]
         assert nav_keys == ['search', 'explore', 'about', 'contribute']
         search_links = [a['href'] for a in soup.select('#rewi-subnav-search a')]
-        assert search_links == ['/project', '/dataset', '/paper']
+        assert search_links == ['/project', '/dataset', '/paper',
+                                '/organization']
         contribute = soup.select_one('[data-nav=contribute] a')
         assert contribute.get_text(strip=True) == 'Contribute data'
         # A visitor goes through the login form, as in the footer.

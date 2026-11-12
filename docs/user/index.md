@@ -9,8 +9,8 @@ which explains what you can do with and without an account.
 |---|---|
 | [Getting started](getting-started.md) | Accounts, joining an organization, and API tokens |
 | [Searching](search.md) | Finding datasets, research projects and papers |
-| [Access tiers](tiers.md) | What PUBLIC, META-ONLY and PRIVATE mean, and how to choose a tier |
-| [Requesting access](request-access.md) | Asking the owners for the files of a META-ONLY dataset |
+| [Access tiers](tiers.md) | What PUBLIC, Restricted Access and PRIVATE mean, and how to choose a tier |
+| [Requesting access](request-access.md) | Asking the owners for the files of a Restricted Access dataset |
 | [Downloading data](downloading.md) | Who can download, and how to download on the web and through the API |
 | [Projects and papers](projects-and-papers.md) | How research projects link people, datasets and papers |
 | [Uploading data](uploading.md) | Publishing a dataset and reading its validation reports |

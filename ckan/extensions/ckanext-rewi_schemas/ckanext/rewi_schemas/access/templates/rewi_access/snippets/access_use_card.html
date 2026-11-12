@@ -1,0 +1,61 @@
+{#
+  "Access & use" on a dataset page, right under the header (UX review,
+  2026-11): who may use the files, under which licence, the one action
+  that applies to this visitor, and how to reach the data from code or
+  cite it. Bordered in the tier's colour.
+
+  pkg - the dataset dict
+#}
+{% set tier = pkg.rewi_access_tier or ('private' if pkg.private else 'meta_only') %}
+{% set info = h.rewi_tier_info(tier) %}
+{% set first = pkg.resources[0] if pkg.resources else none %}
+{% set downloadable = first and h.rewi_can_download(first.id) %}
+<section class="rewi-access-card rewi-access-card--{{ info.tier|replace('_', '-') }}" data-testid="access-card" data-tier="{{ info.tier }}" aria-labelledby="access-card-title">
+  <div class="rewi-access-card__main">
+    <h2 class="rewi-access-card__title" id="access-card-title">{{ _('Access & use') }}</h2>
+    <p class="rewi-access-card__tier">
+      <i class="fa fa-{{ info.icon }}" aria-hidden="true"></i>
+      <strong>{{ info.label }}.</strong> {{ info.summary }}
+    </p>
+    <ul class="rewi-access-card__facts">
+      <li><span class="rewi-access-card__label">{{ _('Licence') }}:</span>
+        {% if pkg.license_url %}<a href="{{ pkg.license_url }}" rel="license">{{ pkg.license_title or pkg.license_id }}</a>{% else %}{{ pkg.license_title or pkg.license_id or _('No licence given') }}{% endif %}</li>
+      {% if pkg.rewi_location_precision %}
+        <li><span class="rewi-access-card__label">{{ _('Locations') }}:</span>
+          {% if pkg.rewi_location_precision == 'exact' %}{{ _('exact coordinates are shown.') }}{% else %}{{ _('generalised to the {level} for people outside the organization.').format(level=_(pkg.rewi_location_precision)) }}{% endif %}</li>
+      {% endif %}
+      {% if pkg.rewi_allow_aggregate_use is not none %}
+        <li><span class="rewi-access-card__label">{{ _('Summary statistics and models') }}:</span>
+          {{ _('these data contribute.') if (tier == 'public' or pkg.rewi_allow_aggregate_use) else _('these data are left out.') }}</li>
+      {% endif %}
+    </ul>
+    <p class="rewi-access-card__links">
+      <a href="{{ h.url_for('api.action', ver=3, logic_function='package_show', id=pkg.name) }}"><i class="fa fa-code" aria-hidden="true"></i> {{ _('API') }}</a>
+      <a href="{{ h.url_for('/docs/user/downloading/') }}"><i class="fa fa-book" aria-hidden="true"></i> {{ _('How to download') }}</a>
+    </p>
+    <p class="rewi-access-card__cite" data-testid="citation">
+      <span class="rewi-access-card__label">{{ _('Cite as') }}:</span>
+      {{ pkg.organization.title if pkg.organization else '' }} ({{ (pkg.metadata_created or '')[:4] }}). {{ pkg.title }}. {{ _('REWI Wildlife Data Portal') }}. {{ h.url_for(pkg.type ~ '.read', id=pkg.name, qualified=true) }}
+    </p>
+  </div>
+  <div class="rewi-access-card__action">
+    {% if not pkg.resources %}
+      <p class="text-muted small">{{ _('No files yet.') }}</p>
+    {% elif downloadable %}
+      {% set grant = h.rewi_user_grant(pkg.id) if tier == 'meta_only' else none %}
+      <a class="btn btn-primary" href="#dataset-resources" data-testid="access-action">{{ _('Download files') }}</a>
+      {% if grant %}<p class="small" data-testid="access-granted">{{ _('Your access runs until {date}.').format(date=h.rewi_date(grant.expires_at)) }}</p>{% endif %}
+    {% elif not current_user.is_authenticated %}
+      <a class="btn btn-primary" href="{{ h.url_for('user.login', came_from=request.full_path) }}" data-testid="access-action">{{ _('Log in to download') }}</a>
+      <p class="small"><a href="{{ h.url_for('user.register') }}">{{ _('Register') }}</a> {{ _('for a free account.') }}</p>
+    {% elif tier == 'meta_only' %}
+      {% set pending = h.rewi_user_pending_request(pkg.id) %}
+      {% if pending %}
+        <p data-testid="access-pending">{{ _('Your request is waiting for a decision.') }}
+          <a href="{{ h.url_for('rewi_access.user_access', name=current_user.name) }}">{{ _('Your requests') }}</a></p>
+      {% elif h.rewi_can_request_access(pkg) %}
+        <a class="btn btn-primary" data-testid="request-access" href="{{ h.url_for('rewi_access.request_access', id=pkg.name) }}">{{ _('Request access') }}</a>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>

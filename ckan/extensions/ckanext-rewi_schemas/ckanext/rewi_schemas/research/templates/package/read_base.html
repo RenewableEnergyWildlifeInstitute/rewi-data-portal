@@ -1,0 +1,31 @@
+{% ckan_extends %}
+
+{#
+  The tabs of dataset and project pages. Single tabs are swapped by their
+  link (h.rewi_nav_replace), so the tabs other plugins add (Activity
+  Stream, Governance) stay:
+
+  - dataset: CKAN's Groups tab becomes Research Projects (the projects the
+    dataset is used in, rewi_research.dataset_projects);
+  - project: the first tab is Overview, and Groups becomes Datasets
+    (rewi_research.project_datasets).
+
+  The portal does not use CKAN groups for either type.
+#}
+
+{% block content_primary_nav %}
+  {%- set tabs = super() -%}
+  {%- set groups_url = h.url_for(dataset_type ~ '.groups', id=pkg.name) -%}
+  {%- if dataset_type == 'dataset' -%}
+    {{ h.rewi_nav_replace(tabs, groups_url,
+         h.build_nav_icon('rewi_research.dataset_projects', _('Research Projects'), id=pkg.name, icon='diagram-project')) }}
+  {%- elif dataset_type == 'project' -%}
+    {%- set read_url = h.url_for('project.read', id=pkg.name) -%}
+    {%- set tabs = h.rewi_nav_replace(tabs, read_url,
+         h.build_nav_icon('project.read', _('Overview'), id=pkg.name, icon='circle-info')) -%}
+    {{ h.rewi_nav_replace(tabs, groups_url,
+         h.build_nav_icon('rewi_research.project_datasets', _('Datasets'), id=pkg.name, icon='table')) }}
+  {%- else -%}
+    {{ tabs }}
+  {%- endif -%}
+{% endblock %}

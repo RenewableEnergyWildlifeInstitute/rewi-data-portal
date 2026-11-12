@@ -5,11 +5,29 @@
   CKAN's has no breadcrumb, so its toolbar was an empty 10px strip and the
   content card sat 26px higher than on every other page. Adds the
   "Home / Logged out" crumb, and the heading in the same sentence case as
-  "Log out" and "Log in". The message itself is inherited.
+  "Log out" and "Log in". After 3 seconds the browser goes to the home
+  page (a meta refresh, so it works without JavaScript); the page says so
+  and links there for anyone who does not want to wait.
 #}
+
+{% block head_extras %}
+  {{ super() }}
+  <meta http-equiv="refresh" content="3; url={{ h.url_for('home.index') }}">
+{% endblock %}
 
 {% block subtitle %}{{ _('Logged out') }}{% endblock %}
 
 {% block breadcrumb_content %}<li class="active">{{ h.nav_link(_('Logged out'), named_route='user.logged_out_page') }}</li>{% endblock %}
 
 {% block page_heading %}{{ _('Logged out') }}{% endblock %}
+
+{% block primary_content %}
+  <section class="module">
+    <div class="module-content">
+      <h1 class="page-heading">{{ self.page_heading() }}</h1>
+      <p>{% trans %}You are now logged out.{% endtrans %}</p>
+      <p data-testid="logout-redirect">{{ _('Taking you to the home page in 3 seconds.') }}
+        <a href="{{ h.url_for('home.index') }}">{{ _('Go now') }}</a></p>
+    </div>
+  </section>
+{% endblock %}

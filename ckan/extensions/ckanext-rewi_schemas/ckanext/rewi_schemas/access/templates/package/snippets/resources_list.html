@@ -1,13 +1,14 @@
 {% ckan_extends %}
 
 {#
-  Above the resource list: who may download these files and how to ask
-  (R2, R20, R21). The per-resource menu is in resource_item.html.
+  The dataset page's file list. Who may download these files and how to
+  ask (R2, R20, R21) is in the Access & use card above it
+  (rewi_access/snippets/access_use_card.html); resource pages show the
+  access notice themselves (package/resource_read.html). The per-resource
+  Download button and menu are in resource_item.html.
 #}
 
 {% block resource_list %}
-  {% if resources %}
-    {% snippet 'rewi_access/snippets/access_notice.html', pkg=pkg %}
-  {% endif %}
+  <div id="dataset-resources"></div>
   {{ super() }}
 {% endblock %}

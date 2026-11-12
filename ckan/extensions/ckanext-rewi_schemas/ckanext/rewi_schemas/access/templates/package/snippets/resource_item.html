@@ -7,6 +7,17 @@
   (E4), so this is about clarity, not enforcement.
 #}
 
+{#- Download is the main action for people who may download the file; the
+    Explore menu (previews, links) becomes secondary (UX review, 2026-11). -#}
+{% block resource_item_explore %}
+  {% if not url_is_edit and res.url and h.rewi_can_download(res.id) %}
+    <a class="btn btn-primary btn-sm rewi-resource-download" href="{{ res.url }}" data-testid="resource-download">
+      <i class="fa fa-arrow-circle-down" aria-hidden="true"></i> {{ _('Download') }}<span class="visually-hidden"> {{ h.resource_display_name(res) }}</span>
+    </a>
+  {% endif %}
+  {{ super() }}
+{% endblock %}
+
 {% block resource_item_explore_links %}
   {% if h.rewi_can_download(res.id) %}
     {{ super() }}

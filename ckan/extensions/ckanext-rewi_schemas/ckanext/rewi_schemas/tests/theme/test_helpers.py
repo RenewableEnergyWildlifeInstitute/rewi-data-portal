@@ -14,7 +14,7 @@ def test_get_helpers_names():
         'rewi_nav_items', 'rewi_contribute_url', 'rewi_home_stat_cards',
         'rewi_theme_settings', 'rewi_collapse_questions',
         'rewi_recent_datasets', 'rewi_contributing_organizations',
-        'rewi_getting_started'}
+        'rewi_getting_started', 'rewi_record_header'}
 
 
 def test_package_badges_order_and_private_fallback():
@@ -37,7 +37,7 @@ def test_package_badges_read_extras_without_scheming():
         'extras': [{'key': 'rewi_access_tier', 'value': 'meta_only'},
                    {'key': 'rewi_package_validation_status',
                     'value': 'failure'}]})
-    assert 'META-ONLY' in html and 'VALIDATION FAILED' in html
+    assert 'RESTRICTED ACCESS' in html and 'VALIDATION FAILED' in html
 
 
 def test_package_badges_no_tier_claim_for_untiered_public_record():

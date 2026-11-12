@@ -22,7 +22,7 @@ See [Downloading data](/docs/user/downloading/).
 
 ### Why can't I download a dataset I can see?
 
-Its owner made it **META-ONLY**: everyone can read its description, but
+Its owner made it **Restricted Access**: everyone can read its description, but
 the files are shared on request. Select **Request access**, say how you
 will use the data and for how long. The owning organization decides, and
 an approval gives you access until a set date, 90 days by default. See
@@ -31,7 +31,7 @@ an approval gives you access until a set date, 90 days by default. See
 ### Who can see the data I share?
 
 You choose a tier for each dataset. **PUBLIC** files can be downloaded by
-every logged-in user under CC BY 4.0. **META-ONLY**, the default, shows
+every logged-in user under CC BY 4.0. **Restricted Access**, the default, shows
 the description to everyone but keeps the files with your organization
 unless you grant access. **PRIVATE** datasets are visible only to your
 organization. Exact locations are shown only for PUBLIC data, and only if

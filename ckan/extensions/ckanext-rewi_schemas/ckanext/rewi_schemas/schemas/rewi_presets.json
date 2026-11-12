@@ -16,7 +16,7 @@
           },
           {
             "value": "meta_only",
-            "label": "Metadata only: description public; files on request, granted by your organization"
+            "label": "Restricted Access: description public; files on request, granted by your organization"
           },
           {
             "value": "private",

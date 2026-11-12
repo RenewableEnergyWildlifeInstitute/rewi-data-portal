@@ -11,7 +11,7 @@ In short:
 - **Public**: everyone can find and read the description; anyone with an
   account can download the files, under CC BY 4.0. Counts towards logged-in
   dashboards and the simulation model.
-- **Metadata only**: everyone can find and read the description; members
+- **Restricted Access** (metadata only): everyone can find and read the description; members
   of the owning organization can download, and so can users the owner
   grants access to for a limited time. Counts towards aggregates only if
   the owner opts in.
@@ -27,7 +27,7 @@ Descriptions and files are open to every registered user. Public data is
 published under the **Creative Commons Attribution 4.0** licence (CC BY 4.0):
 reuse it freely, crediting the owner.
 
-## Metadata only
+## Restricted Access (metadata only)
 
 The description is public so that others can discover the data, but the
 files are not. A logged-in user who is not a member of the owning

@@ -72,7 +72,7 @@ REWI_INDEX_KEYS = frozenset([
     'vocab_research_projects',
     # A dataset's taxa and states, one term per value (research
     # indexing.py), behind the rewi_taxa / rewi_states facets.
-    'vocab_rewi_taxa', 'vocab_rewi_states',
+    'vocab_rewi_taxa', 'vocab_rewi_states', 'vocab_rewi_taxon_groups',
 ])
 
 #: Solr keys removed before indexing (E5, 6.6).

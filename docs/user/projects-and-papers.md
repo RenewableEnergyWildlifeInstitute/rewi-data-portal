@@ -19,16 +19,38 @@ flowchart LR
 
 ## Project pages
 
-A project page, at `/project/<name>`, has these sections:
+A project page, at `/project/<name>`, has two tabs:
+
+- **Overview** (the page itself) has the sections below.
+- **Datasets**, at `/project/<name>/datasets`, lists the linked datasets, with a count of those you cannot see.
 
 | Section | Shows |
 |---|---|
-| **Overview** | Status, dates, principal investigator, funding, methods, focal taxa, and a link to the project's website |
-| **Datasets** | The linked datasets, with a count of those you cannot see |
+| **Description** | What the project studies, and why |
+| **Focal taxa**, **States**, **Methods** | The project's own focal taxa and methods, plus the taxa, states and data types of its datasets. Private datasets are left out, so nothing about them shows here |
+| **Partner Organizations** | The lead organization and the partners |
 | **Papers** | The linked papers |
-| **People** | The members and their roles, and the lead and partner organizations |
+| **People** | The members and their roles |
 | **Facilities** | A map and a table of the facilities studied, with each confidential facility at the centre of its county |
 | **Effort** | Survey effort from the project's data: PUBLIC data only if you are not logged in, and also data whose owners allow aggregate use if you are |
+| **Details** | Status, dates, principal investigator, funding and the other recorded fields |
+
+Because a project carries its datasets' taxa and states, the **Taxa** and
+**States** filters on `/search` find the project as well as the datasets.
+
+A dataset page's **Research Projects** tab lists the projects the dataset
+is used in: the project it belongs to, and the projects of papers that cite
+it.
+
+An organization's page opens on its **About** tab: its description and
+how many research projects, datasets, species and states it covers. Its
+other tabs are:
+
+- **Datasets**, which lists its datasets, projects and papers. The
+  **Type** filter shows only its research projects, and the **Access**
+  filter only its public or restricted records.
+- **Research Projects**, which lists the projects it leads and those it
+  is a partner in, marked **Lead** or **Partner**.
 
 ![A project page, with its datasets (1), papers (2), people (3) and facility map (4)](../assets/screenshots/project.png){ .screenshot }
 

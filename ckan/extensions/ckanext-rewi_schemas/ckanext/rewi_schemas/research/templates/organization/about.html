@@ -1,0 +1,34 @@
+{% ckan_extends %}
+
+{#
+  An organization's About tab, where its URL lands (UX review, 2026-11):
+  a header with the logo, name and mission as a lead paragraph, then a
+  stat strip of what it shares (research projects it leads or partners
+  in, datasets, species and states covered; h.rewi_org_stats), then
+  CKAN's extra fields.
+#}
+
+{% block primary_content_inner %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  <header class="rewi-org-hero" data-testid="org-hero">
+    {% if group_dict.image_display_url %}
+      <img class="rewi-org-hero__logo" src="{{ group_dict.image_display_url }}" alt="" />
+    {% endif %}
+    <div>
+      <h1 class="rewi-page-title">{% block page_heading %}{{ group_dict.display_name }}{% endblock %}</h1>
+      {% if group_dict.description %}
+        <div class="rewi-lead">{{ h.render_markdown(group_dict.description) }}</div>
+      {% endif %}
+    </div>
+  </header>
+  <ul class="rewi-kpis" data-testid="org-stats">
+    {% for stat in h.rewi_org_stats(group_dict) %}
+      <li class="rewi-kpi">
+        {%- if stat.url %}<a href="{{ stat.url }}">{% endif -%}
+        <span class="rewi-kpi__value">{{ stat.value }}</span><span class="rewi-kpi__label">{{ stat.label }}</span>
+        {%- if stat.url %}</a>{% endif -%}
+      </li>
+    {% endfor %}
+  </ul>
+  {% block organization_extras %}{{ super() }}{% endblock %}
+{% endblock %}

@@ -41,11 +41,11 @@ def test_order_matches_architecture():
         'Search', 'Explore', 'About', 'Contribute data']
 
 
-def test_search_is_a_dropdown_of_the_three_listings():
+def test_search_is_a_dropdown_of_the_listings():
     search = by_key(nav.build_nav_items(url_for), 'search')
     assert [(c['label'], c['url']) for c in search['children']] == [
         ('Projects', '/project'), ('Datasets', '/dataset'),
-        ('Papers', '/paper')]
+        ('Papers', '/paper'), ('Organizations', '/organization')]
     items = nav.build_nav_items(url_for, current_path='/paper/x')
     assert by_key(items, 'search')['active'] is True
     assert [c['key'] for c in by_key(items, 'search')['children']
@@ -92,7 +92,7 @@ def test_url_for_failure_falls_back_to_path():
         raise RuntimeError('no request')
     items = nav.build_nav_items(broken)
     assert [c['url'] for c in by_key(items, 'search')['children']] == [
-        '/project', '/dataset', '/paper']
+        '/project', '/dataset', '/paper', '/organization']
     assert by_key(items, 'explore')['url'] == '/apps'
 
 

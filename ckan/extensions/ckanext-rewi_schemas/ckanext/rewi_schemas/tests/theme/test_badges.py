@@ -10,10 +10,10 @@ from ckanext.rewi_schemas.theme import badges
 
 @pytest.mark.parametrize('tier, label, modifier', [
     ('public', 'PUBLIC', 'public'),
-    ('meta_only', 'META-ONLY', 'meta-only'),
+    ('meta_only', 'RESTRICTED ACCESS', 'meta-only'),
     ('private', 'PRIVATE', 'private'),
-    ('META_ONLY', 'META-ONLY', 'meta-only'),
-    ('meta-only', 'META-ONLY', 'meta-only'),
+    ('META_ONLY', 'RESTRICTED ACCESS', 'meta-only'),
+    ('meta-only', 'RESTRICTED ACCESS', 'meta-only'),
     (' Public ', 'PUBLIC', 'public'),
 ])
 def test_tier_badge_known_tiers(tier, label, modifier):

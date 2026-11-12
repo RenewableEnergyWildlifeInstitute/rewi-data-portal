@@ -26,7 +26,7 @@ TIER_INFO = {
         'icon': 'globe',
     },
     cfg.META_ONLY: {
-        'label': 'Metadata only',
+        'label': 'Restricted Access',
         'summary': 'The description is public. Files are shared on request: '
                    'the owning organization may grant time-limited '
                    'downloads.',

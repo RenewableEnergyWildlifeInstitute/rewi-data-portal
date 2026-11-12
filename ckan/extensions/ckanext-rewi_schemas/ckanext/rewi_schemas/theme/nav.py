@@ -1,6 +1,6 @@
 """Main navigation model for the REWI header (architecture.md section 11).
 
-The header shows: Search (a dropdown of Projects, Datasets and Papers),
+The header shows: Search (a dropdown of Projects, Datasets, Papers and Organizations),
 Explore, About, and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
 component ``insights``, when that plugin is loaded) followed by the app
 gallery at ``/apps`` (component ``apps-platform``).
@@ -21,6 +21,7 @@ SEARCH_ITEMS = (
     ('projects', 'Projects', '/project'),
     ('datasets', 'Datasets', '/dataset'),
     ('papers', 'Papers', '/paper'),
+    ('organizations', 'Organizations', '/organization'),
 )
 
 EXPLORE_KEY = 'explore'

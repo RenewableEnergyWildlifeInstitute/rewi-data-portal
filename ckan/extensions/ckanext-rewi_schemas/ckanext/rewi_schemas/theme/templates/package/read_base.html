@@ -1,0 +1,15 @@
+{% ckan_extends %}
+
+{#
+  Sidebar of dataset, project and paper pages (UX review, 2026-11): an
+  "At a glance" box (package/snippets/info.html) instead of CKAN's
+  follower count, the organization's logo card, the Twitter/Facebook
+  links and the licence block. The licence is in the dataset's Access &
+  use card; the organization is in the header's meta line. Blocks other
+  plugins add to package_info (the package-validation module) stay. On
+  phones the sidebar comes after the content (rewi.css).
+#}
+
+{% block package_organization %}{% endblock %}
+{% block package_social %}{% endblock %}
+{% block package_license %}{% endblock %}

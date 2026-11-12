@@ -1,0 +1,22 @@
+{% ckan_extends %}
+
+{#
+  Organization tabs: About (where the organization's URL lands, see
+  research plugin _organization_lands_on_about), Datasets, Research
+  Projects (owned and partner projects), Members, and the tabs other
+  plugins add. Tabs are swapped by their link (h.rewi_nav_replace), so
+  those other tabs stay.
+
+  Datasets links to the list with an empty query (?q=): the bare
+  organization URL redirects to About.
+#}
+
+{% block content_primary_nav %}
+  {%- set about_url = h.url_for(group_type ~ '.about', id=group_dict.name) -%}
+  {%- set read_url = h.url_for(group_type ~ '.read', id=group_dict.name) -%}
+  {%- set tabs = h.rewi_nav_replace(super(), about_url) -%}
+  {{ h.build_nav_icon(group_type ~ '.about', _('About'), id=group_dict.name, icon='info-circle') }}
+  {{ h.rewi_nav_replace(tabs, read_url,
+       h.build_nav_icon(group_type ~ '.read', _('Datasets'), id=group_dict.name, q='', icon='sitemap')
+       ~ h.build_nav_icon('rewi_research.organization_projects', _('Research Projects'), id=group_dict.name, icon='diagram-project')) }}
+{% endblock %}

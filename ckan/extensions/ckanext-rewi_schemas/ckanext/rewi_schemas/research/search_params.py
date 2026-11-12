@@ -27,21 +27,22 @@ _TAB_ALIASES = {cfg.DATASET: 'datasets', cfg.PROJECT: 'projects',
 FACET_FIELDS = (
     'dataset_type', 'organization', 'rewi_access_tier', 'rewi_package_type',
     'rewi_package_validation_status', 'research_project', 'rewi_taxa',
-    'rewi_states', 'res_format', 'tags', 'year',
+    'rewi_states', 'res_format', 'tags', 'year', 'rewi_taxon_groups',
 )
 
 #: Facets whose values are lists (a dataset's taxa, its states). They are
 #: indexed one value per term under ``cfg.list_key(name)`` (indexing.py),
 #: because the stock schema's catch-all field holds one string per key; the
 #: public name (``rewi_taxa``) is what URLs, the API and the page use.
-LIST_FACETS = ('rewi_taxa', 'rewi_states')
+LIST_FACETS = ('rewi_taxa', 'rewi_states', 'rewi_taxon_groups')
 
-#: List facets offered as a checklist: checking several values finds the
+#: List facets offered as one checklist (the Taxa filter: species and
+#: their taxon groups): checking several values, of either, finds the
 #: records that carry ANY of them (OR); other facets, and several values
 #: of the other facets, still narrow the search (AND). Their counts come
 #: from a search without their own filter (actions.rewi_search), so the
 #: list keeps every value that could be added.
-ANY_OF_FACETS = ('rewi_taxa',)
+ANY_OF_FACETS = ('rewi_taxa', 'rewi_taxon_groups')
 
 
 def solr_field(name: str) -> str:
@@ -149,9 +150,13 @@ def build_search(q: Optional[str] = None, tab: Optional[str] = None,
             any_of.setdefault(field, []).append(value)
         else:
             parts.append(field_fq(solr_field(field), value))
-    for field, values in any_of.items():
-        parts.append('+{}:({})'.format(
-            solr_field(field), ' OR '.join(quote_value(v) for v in values)))
+    clauses = ['{}:({})'.format(
+        solr_field(field), ' OR '.join(quote_value(v) for v in values))
+        for field, values in any_of.items()]
+    if clauses:
+        # Taxa and taxon groups are one checklist (the Taxa filter): a
+        # record matching any checked species or group matches.
+        parts.append('+({})'.format(' OR '.join(clauses)))
     if fq:
         parts.append('+({})'.format(fq.strip()))
     data_dict: Dict[str, Any] = {

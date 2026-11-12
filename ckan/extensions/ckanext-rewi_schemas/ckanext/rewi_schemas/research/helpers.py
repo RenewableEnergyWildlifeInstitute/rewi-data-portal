@@ -37,7 +37,7 @@ ROLE_LABELS = {
 
 TYPE_LABELS = {cfg.DATASET: 'Dataset', cfg.PROJECT: 'Project',
                cfg.PAPER: 'Paper'}
-TIER_LABELS = {'public': 'Public', 'meta_only': 'Metadata only',
+TIER_LABELS = {'public': 'Public', 'meta_only': 'Restricted Access',
                'private': 'Private'}
 VALIDATION_LABELS = {'pending': 'Validation pending', 'success': 'Valid',
                      'failure': 'Failed validation',
@@ -50,6 +50,7 @@ FACET_TITLES = {
     'rewi_package_validation_status': 'Validation',
     'research_project': 'Research projects',
     'rewi_taxa': 'Taxa',
+    'rewi_taxon_groups': 'Taxon groups',
     'rewi_states': 'States',
     'res_format': 'Formats',
     'tags': 'Tags',
@@ -204,16 +205,20 @@ def rewi_linked_packages(ids: Any, dataset_type: Optional[str] = None
     ids = [ref for ref in as_list(ids) if isinstance(ref, str)]
     if not ids:
         return {'visible': [], 'restricted': 0}
-    query = model.Session.query(model.Package.id).filter(
+    query = model.Session.query(model.Package.id, model.Package.type).filter(
         model.Package.id.in_(ids), model.Package.state == 'active')
     if dataset_type:
         query = query.filter(model.Package.type == dataset_type)
-    active = {row[0] for row in query}
+    types = {row[0]: row[1] for row in query}
+    active = set(types)
     if not active:
         return {'visible': [], 'restricted': 0}
     found = _search(links.ids_fq('id', sorted(active)), len(active),
-                    fl=['id', 'name', 'title', 'type'])
-    visible = sorted(found.get('results') or [],
+                    fl=['id', 'name', 'title'])
+    # The type comes from the database: search's field whitelist (E5)
+    # leaves it out of the results, and templates link by it.
+    visible = sorted((dict(pkg, type=types.get(pkg.get('id')))
+                      for pkg in found.get('results') or []),
                      key=lambda pkg: (pkg.get('title') or '').lower())
     return {'visible': visible,
             'restricted': max(len(active) - len(visible), 0)}
@@ -276,6 +281,242 @@ def rewi_project_papers(pkg: Dict[str, Any],
     """Papers of a project, newest first."""
     return _search(papers_fq(pkg['id']), rows or cfg.project_page_rows(),
                    sort='year desc, title_string asc')
+
+
+def rewi_project_rollup(pkg: Dict[str, Any]) -> Dict[str, List[str]]:
+    """The project's focal taxa, states and methods, inherited from its
+    datasets whose metadata is public (rollup.py)."""
+    from ckanext.rewi_schemas.research import rollup
+    try:
+        return rollup.project_rollup(pkg['id'], pkg.get('taxa_focus') or [])
+    except Exception:  # the page must render without it
+        log.exception('Project roll-up failed for %s', pkg.get('id'))
+        return {'taxa': as_list(pkg.get('taxa_focus')), 'states': [],
+                'methods': []}
+
+
+def rewi_dataset_projects(pkg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The research projects a dataset is used in, that the viewer can
+    see: the project it belongs to, then the projects of papers that cite
+    it. Each is the project's search dict plus ``via``: '' for its own
+    project, otherwise the titles of the citing papers."""
+    via: Dict[str, List[str]] = {}
+    own = pkg.get(cfg.DATASET_PROJECT_FIELD)
+    if own:
+        via[own] = []
+    papers = _search('+dataset_type:{} +{}:{}'.format(
+        cfg.PAPER, cfg.list_key('related_datasets'),
+        search_params.quote_value(pkg['id'])), 100)
+    for paper in papers['results']:
+        for project_id in as_list(paper.get(cfg.PAPER_PROJECTS_FIELD)):
+            if project_id != own:
+                via.setdefault(project_id, []).append(paper.get('title'))
+    if not via:
+        return []
+    found = _search('+dataset_type:{} +id:({})'.format(
+        cfg.PROJECT, ' OR '.join(search_params.quote_value(i)
+                                 for i in via)), len(via))
+    by_id = {p['id']: p for p in found['results']}
+    return [dict(by_id[i], via=via[i]) for i in via if i in by_id]
+
+
+def rewi_taxa_tree(search_facets: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The Taxa checklist as a tree of taxon groups (taxon_groups.py):
+    ``[{path, label, count, active, children, taxa}]`` in GROUPS order,
+    ``children`` the subgroups (Mammals: Bats, Marine and Terrestrial
+    Mammals), ``taxa`` the species of a group with ``name, count,
+    active``. Only groups that have records in the current search."""
+    from ckanext.rewi_schemas.research import taxon_groups as tg
+    try:
+        args = toolkit.request.args
+        checked_groups = set(args.getlist('rewi_taxon_groups'))
+        checked_taxa = set(args.getlist('rewi_taxa'))
+    except (RuntimeError, AttributeError, TypeError):
+        checked_groups, checked_taxa = set(), set()
+    group_counts = {i['name']: i['count'] for i in
+                    (search_facets.get('rewi_taxon_groups') or {}).get(
+                        'items', [])}
+    nodes: Dict[str, Dict[str, Any]] = {}
+    for path in sorted(group_counts, key=tg.order_key):
+        nodes[path] = {'path': path, 'label': toolkit._(tg.label(path)),
+                       'count': group_counts[path],
+                       'active': path in checked_groups,
+                       'children': [], 'taxa': []}
+    taxa = (search_facets.get('rewi_taxa') or {}).get('items', [])
+    for item in sorted(taxa, key=lambda i: i['name'].lower()):
+        path = tg.classify(item['name'])
+        if path in nodes and not tg.is_topic(item['name']):
+            nodes[path]['taxa'].append({
+                'name': item['name'], 'count': item['count'],
+                'active': item['name'] in checked_taxa})
+    tree = []
+    for path, node in nodes.items():
+        parent = path.rsplit('/', 1)[0] if '/' in path else None
+        if parent and parent in nodes:
+            nodes[parent]['children'].append(node)
+        else:
+            tree.append(node)
+    return tree
+
+
+def _date(value: Any) -> str:
+    text = str(value or '')[:10]
+    return toolkit.h.render_datetime(text) if text else ''
+
+
+def _link(pkg_type: str, ref: Optional[str]) -> Optional[Dict[str, str]]:
+    """{text, url} for a dataset/project/organization the viewer can see."""
+    if not ref:
+        return None
+    if pkg_type == 'organization':
+        org = model.Group.get(ref)
+        if org is None:
+            return None
+        return {'text': org.title or org.name,
+                'url': toolkit.url_for('organization.read', id=org.name)}
+    pkg = model.Package.get(ref)
+    if pkg is None or pkg.state != 'active' or not _visible(pkg.id):
+        return None
+    return {'text': pkg.title or pkg.name,
+            'url': toolkit.url_for('{}.read'.format(pkg.type), id=pkg.name)}
+
+
+def rewi_page_header(pkg: Dict[str, Any]) -> Dict[str, Any]:
+    """What the top of a dataset, project or paper page says about it:
+
+    - ``meta``: one line of parts, each {text, url, kind}: the owning (or
+      lead) organization, the project, the dates or project status;
+    - ``chips``: [{label, kind, values}] for taxa, states and methods (a
+      project's include its datasets', rollup.py; a dataset's method is
+      its data-package type).
+    """
+    dataset_type = pkg.get('type') or cfg.DATASET
+    meta: List[Dict[str, Any]] = []
+    org = _link('organization', pkg.get('owner_org'))
+    taxa: List[str] = []
+    states: List[str] = []
+    methods: List[str] = []
+    if dataset_type == cfg.PROJECT:
+        if org:
+            meta.append(dict(org, kind='org', prefix=toolkit._('Lead')))
+        status = pkg.get('project_status')
+        if status:
+            meta.append({'text': toolkit._(str(status).capitalize()),
+                         'kind': 'status', 'status': status})
+        start, end = _date(pkg.get('start_date')), _date(pkg.get('end_date'))
+        if start and end:
+            meta.append({'text': '{} – {}'.format(start, end)})
+        elif start and status == 'active':
+            meta.append({'text': toolkit._('Since {date}').format(date=start)})
+        elif start:
+            meta.append({'text': toolkit._('Started {date}').format(
+                date=start)})
+        if pkg.get('principal_investigator'):
+            meta.append({'text': pkg['principal_investigator'],
+                         'prefix': toolkit._('PI')})
+        rolled = rewi_project_rollup(pkg)
+        taxa, states, methods = (rolled['taxa'], rolled['states'],
+                                 rolled['methods'])
+    else:
+        if org:
+            meta.append(dict(org, kind='org'))
+        if dataset_type == cfg.DATASET:
+            project = _link('project', pkg.get(cfg.DATASET_PROJECT_FIELD))
+            if project:
+                meta.append(dict(project, kind='project',
+                                 prefix=toolkit._('Project')))
+            start = _date(pkg.get('temporal_start'))
+            end = _date(pkg.get('temporal_end'))
+            if start:
+                meta.append({'text': '{} – {}'.format(start, end)
+                             if end else start})
+            ptype = registry.get_type(pkg.get('rewi_package_type'))
+            if ptype is not None:
+                methods = [ptype.title]
+        elif dataset_type == cfg.PAPER:
+            parts = [pkg.get('journal'), pkg.get('year')]
+            if any(parts):
+                meta.append({'text': ', '.join(p for p in parts if p)})
+        taxa = as_list(pkg.get('rewi_taxa'))
+        states = as_list(pkg.get('rewi_states'))
+    chips = [c for c in (
+        {'label': toolkit._('Taxa'), 'kind': 'taxa', 'values': taxa},
+        {'label': toolkit._('States'), 'kind': 'states', 'values': states},
+        {'label': toolkit._('Methods'), 'kind': 'methods',
+         'values': methods}) if c['values']]
+    return {'meta': meta, 'chips': chips}
+
+
+def rewi_effort_tiles(effort: Optional[Dict[str, Any]]
+                      ) -> List[Dict[str, Any]]:
+    """Headline numbers of a project's survey effort (rewi_project_effort):
+    [{label, value}], zero counts left out."""
+    if not effort or not effort.get('rows'):
+        return []
+    row = dict(zip(effort['columns'], effort['rows'][0]))
+    tiles = []
+    for key, label in (('n_datasets', 'Datasets'),
+                       ('n_deployments', 'Deployments'),
+                       ('camera_days', 'Camera-days'),
+                       ('n_detections', 'Detections'),
+                       ('n_species', 'Species'),
+                       ('n_gps_fixes', 'GPS fixes')):
+        value = row.get(key)
+        if value in (None, '', 0, 0.0):
+            continue
+        number = float(value)
+        text = '{:,.0f}'.format(number) if number >= 10 or \
+            number == int(number) else '{:,.1f}'.format(number)
+        tiles.append({'label': toolkit._(label), 'value': text})
+    return tiles
+
+
+def rewi_org_stats(org: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """An organization's About tab stat strip: projects it leads or
+    partners in, its datasets, and the species and states they cover, as
+    the viewer can see them. [{label, value, url}]."""
+    from ckanext.rewi_schemas.research import taxon_groups as tg
+    org_id = search_params.quote_value(org['id'])
+    projects = _search('+dataset_type:{} +(owner_org:{} OR {}:{})'.format(
+        cfg.PROJECT, org_id, cfg.list_key('partner_org_ids'), org_id), 0)
+    datasets = _search('+dataset_type:{} +owner_org:{}'.format(
+        cfg.DATASET, org_id), 0)
+    facets: Dict[str, Any] = {}
+    try:
+        facets = toolkit.get_action('package_search')(_context(), {
+            'fq': '+dataset_type:{} +owner_org:{}'.format(cfg.DATASET,
+                                                          org_id),
+            'rows': 0, 'include_private': True, 'facet.limit': -1,
+            'facet.field': [cfg.list_key('rewi_taxa'),
+                            cfg.list_key('rewi_states')],
+        }).get('search_facets') or {}
+    except Exception:  # Solr down: the page still renders
+        log.exception('Organization stats failed for %s', org.get('name'))
+    species = [i for i in (facets.get(cfg.list_key('rewi_taxa')) or {}).get(
+        'items', []) if not tg.is_topic(i['name'])]
+    states = (facets.get(cfg.list_key('rewi_states')) or {}).get('items', [])
+    return [
+        {'label': toolkit._('Research projects'), 'value': projects['count'],
+         'url': toolkit.url_for('rewi_research.organization_projects',
+                                id=org['name'])},
+        {'label': toolkit._('Datasets'), 'value': datasets['count'],
+         'url': toolkit.url_for('organization.read', id=org['name'],
+                                dataset_type='dataset')},
+        {'label': toolkit._('Species'), 'value': len(species)},
+        {'label': toolkit._('States'), 'value': len(states)},
+    ]
+
+
+def rewi_nav_replace(nav_html: Any, url: str, replacement: Any = '') -> Markup:
+    """``nav_html`` (a page's tab bar) with the tab that links to ``url``
+    replaced, or removed when ``replacement`` is empty. Lets a template
+    rename, swap or drop one CKAN tab and keep the tabs other plugins add."""
+    import re
+    pattern = re.compile(
+        r'<li[^>]*>\s*<a[^>]*href="{}"[^>]*>.*?</a>\s*</li>'.format(
+            re.escape(url)), re.DOTALL)
+    return Markup(pattern.sub(lambda _m: str(replacement), str(nav_html),
+                              count=1))
 
 
 def rewi_project_search_url(pkg: Dict[str, Any], tab: str) -> str:
@@ -357,6 +598,10 @@ def _table(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             'rows': [[row.get(col) for col in columns] for row in rows]}
 
 
+#: Effort columns not shown on the project page.
+EFFORT_HIDDEN = ('project_id', 'available', 'audience')
+
+
 def rewi_project_effort(pkg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Survey effort from insights' ``rewi_stats_project_effort`` as a
     table ({columns, rows}), or None when there is none to show.
@@ -381,6 +626,11 @@ def rewi_project_effort(pkg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     else:
         rows = result
     rows = [row for row in rows or [] if isinstance(row, dict)]
+    # Internal columns (the project's id, the audience the mart row is
+    # for) mean nothing to a reader; timestamps show as dates.
+    rows = [{k: (str(v)[:10] if k.endswith('_ts') and v else v)
+             for k, v in row.items() if k not in EFFORT_HIDDEN}
+            for row in rows]
     return _table(rows) if rows else None
 
 
@@ -465,6 +715,13 @@ def get_helpers():
         'rewi_project_datasets': rewi_project_datasets,
         'rewi_project_papers': rewi_project_papers,
         'rewi_project_search_url': rewi_project_search_url,
+        'rewi_project_rollup': rewi_project_rollup,
+        'rewi_dataset_projects': rewi_dataset_projects,
+        'rewi_nav_replace': rewi_nav_replace,
+        'rewi_taxa_tree': rewi_taxa_tree,
+        'rewi_page_header': rewi_page_header,
+        'rewi_effort_tiles': rewi_effort_tiles,
+        'rewi_org_stats': rewi_org_stats,
         'rewi_project_facilities': rewi_project_facilities,
         'rewi_facility_geojson': rewi_facility_geojson,
         'rewi_map_available': rewi_map_available,

@@ -1,0 +1,39 @@
+{#
+  "At a glance" in the sidebar of dataset, project and paper pages: the
+  organization, then for datasets the licence and dates, for projects how
+  many of its datasets are open or restricted (h.rewi_project_summary),
+  and a link to how access works. Replaces CKAN's follower box
+  (package/read_base.html).
+
+  pkg - the dataset, project or paper dict
+#}
+{% if pkg %}
+<section id="package-info" class="module module-narrow rewi-glance" data-testid="at-a-glance">
+  <h2 class="module-heading">{{ _('At a glance') }}</h2>
+  <dl class="module-content rewi-glance__list">
+    {% if pkg.organization %}
+      <dt>{{ _('Lead organization') if pkg.type == 'project' else _('Organization') }}</dt>
+      <dd>
+        {% if pkg.organization.image_url %}<img class="rewi-glance__logo" src="{{ h.url_for_static_or_external(pkg.organization.image_url) }}" alt="" />{% endif %}
+        <a href="{{ h.url_for('organization.read', id=pkg.organization.name) }}">{{ pkg.organization.title or pkg.organization.name }}</a>
+      </dd>
+    {% endif %}
+    {% if pkg.type == 'project' %}
+      {% set summary = h.rewi_project_summary(pkg) or {} %}
+      <dt>{{ _('Datasets') }}</dt>
+      <dd>
+        <a href="{{ h.url_for('rewi_research.project_datasets', id=pkg.name) }}">{{ ungettext('{num} you can see', '{num} you can see', summary.datasets or 0).format(num=summary.datasets or 0) }}</a>
+        {%- if summary.restricted_datasets %}, {{ ungettext('{num} restricted', '{num} restricted', summary.restricted_datasets).format(num=summary.restricted_datasets) }}{% endif %}
+      </dd>
+      <dt>{{ _('Papers') }}</dt>
+      <dd>{{ summary.papers or 0 }}</dd>
+    {% elif pkg.license_title %}
+      <dt>{{ _('Licence') }}</dt>
+      <dd>{% if pkg.license_url %}<a href="{{ pkg.license_url }}" rel="license">{{ pkg.license_title }}</a>{% else %}{{ pkg.license_title }}{% endif %}</dd>
+    {% endif %}
+    <dt>{{ _('Last updated') }}</dt>
+    <dd>{{ h.render_datetime(pkg.metadata_modified) }}</dd>
+  </dl>
+  <p class="module-content rewi-glance__help"><a href="{{ h.url_for('/pages/tiers') }}">{{ _('How access works') }}</a></p>
+</section>
+{% endif %}

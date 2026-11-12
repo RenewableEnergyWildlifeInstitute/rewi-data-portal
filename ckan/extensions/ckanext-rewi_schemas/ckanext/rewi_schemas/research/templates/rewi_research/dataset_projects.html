@@ -1,0 +1,30 @@
+{% extends "package/read_base.html" %}
+
+{#
+  A dataset's Research Projects tab (replaces CKAN's Groups tab, see
+  package/read_base.html): the project the dataset belongs to, then the
+  projects of papers that cite it. Only projects the viewer can see.
+#}
+
+{% block subtitle %}{{ _('Research Projects') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  <h1 class="page-heading">{{ _('Research Projects') }}</h1>
+  {% if projects %}
+    <ul class="rewi-search-results" data-testid="dataset-projects">
+      {% for project in projects %}
+        {% snippet 'rewi/snippets/search_item_project.html', package=project %}
+        <li class="rewi-project-relation text-muted small">
+          {%- if project.via -%}
+            {{ _('Cited by:') }} {{ project.via|join('; ') }}
+          {%- else -%}
+            {{ _('This dataset is part of this project.') }}
+          {%- endif -%}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ _('This dataset is not used in any research project you can see.') }}</p>
+  {% endif %}
+{% endblock %}

@@ -1,6 +1,6 @@
 # Access tiers
 
-Every dataset has one of three access tiers: PUBLIC, META-ONLY or PRIVATE.
+Every dataset has one of three access tiers: PUBLIC, Restricted Access or PRIVATE.
 The tier decides who can find the dataset and who can download its files.
 This page describes the tiers, the two options that go with them, and what
 happens when a tier changes.
@@ -8,7 +8,7 @@ happens when a tier changes.
 ## The three tiers
 
 The owning organization sets the tier in the **Access** field of the
-dataset form. A new dataset is META-ONLY unless you choose otherwise. This
+dataset form. A new dataset is Restricted Access unless you choose otherwise. This
 is the cautious choice: people can find the dataset, but the files stay
 with your organization until you decide to share them.
 
@@ -16,7 +16,7 @@ A dataset's *description* is everything except its files: its title,
 summary, study area, dates, project and papers. The tiers differ as
 follows:
 
-| | PUBLIC | META-ONLY | PRIVATE |
+| | PUBLIC | Restricted Access | PRIVATE |
 |---|---|---|---|
 | Who can see the description | Everyone | Everyone | The owning organization |
 | Who can download files, previews and API rows | Every logged-in user | The owning organization, and users with an active grant | The owning organization |
@@ -42,7 +42,7 @@ its two options:
 ### Aggregate use
 
 The option **Allow these data to contribute to summary statistics and
-models** lets a META-ONLY or PRIVATE dataset count towards the logged-in
+models** lets a Restricted Access or PRIVATE dataset count towards the logged-in
 dashboards and the training of the [simulation model](simulation.md). Its
 rows are never shown. They count only towards totals and model fits, and
 only where a number combines at least 5 studies from 3 owners. The
@@ -67,7 +67,7 @@ people outside your organization see the dataset's study area:
 
 Members of the owning organization always see the exact study area.
 Search, the coverage map and the DCAT catalog feed use only the
-generalised one. Public maps show a facility registered from META-ONLY or
+generalised one. Public maps show a facility registered from Restricted Access or
 PRIVATE data only at the centre of its county.
 
 ## Changing a tier

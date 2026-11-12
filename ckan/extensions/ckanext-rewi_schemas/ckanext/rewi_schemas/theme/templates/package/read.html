@@ -1,16 +1,54 @@
 {% ckan_extends %}
 
 {#
-  Dataset page: the same type/tier/validation badges as the search card,
-  above the title. CKAN's "Private" label is dropped because the PRIVATE tier
-  badge says the same thing. Everything else (including rewi_schemas'
-  unvalidated warning in package/read_base.html) is inherited.
+  Dataset, project and paper pages: a header band that says what the
+  record is about before anything else (UX review, 2026-11):
+
+  - the type/tier/validation badges and a large title;
+  - one meta line: organization, project, dates or status
+    (h.rewi_record_header);
+  - the description as a lead paragraph (package_notes, which the project
+    and paper templates override);
+  - chips for the taxa, states and methods (h.rewi_record_header: none
+    without rewi_research).
+
+  For datasets, rewi_access adds its "Access & use" card right after this
+  (access/templates/package/read.html).
+
+  CKAN's "Private" label is dropped because the PRIVATE tier badge says
+  the same thing.
 #}
 
 {% block package_description %}
-  <div class="rewi-badges rewi-badges--page" data-testid="page-badges">{{ h.rewi_package_badges(pkg) }}</div>
-  <h1>
-    {% block page_heading %}{{ super() }}{% endblock %}
-  </h1>
-  {% block package_notes %}{{ super() }}{% endblock %}
+  {%- set header = h.rewi_record_header(pkg) -%}
+  <header class="rewi-page-header" data-testid="page-header">
+    <div class="rewi-badges rewi-badges--page" data-testid="page-badges">{{ h.rewi_package_badges(pkg) }}</div>
+    <h1 class="rewi-page-title">
+      {% block page_heading %}{{ super() }}{% endblock %}
+    </h1>
+    {% if header.meta %}
+      <p class="rewi-page-meta" data-testid="page-meta">
+        {%- for part in header.meta -%}
+          {%- if not loop.first %}<span class="rewi-page-meta__sep" aria-hidden="true"> · </span>{% endif -%}
+          <span class="rewi-page-meta__part{% if part.kind %} rewi-page-meta__part--{{ part.kind }}{% endif %}"{% if part.status %} data-status="{{ part.status }}"{% endif %}>
+            {%- if part.prefix %}<span class="rewi-page-meta__prefix">{{ part.prefix }}:</span> {% endif -%}
+            {%- if part.url %}<a href="{{ part.url }}">{{ part.text }}</a>{% else %}{{ part.text }}{% endif -%}
+          </span>
+        {%- endfor -%}
+      </p>
+    {% endif %}
+    <div class="rewi-lead">
+      {% block package_notes %}{{ super() }}{% endblock %}
+    </div>
+    {% if header.chips %}
+      <dl class="rewi-chip-rows" data-testid="page-chips">
+        {% for row in header.chips %}
+          <div class="rewi-chip-row" data-testid="{{ pkg.type }}-{{ row.kind }}">
+            <dt>{{ row.label }}</dt>
+            <dd><ul class="rewi-chips">{% for value in row['values'] %}<li class="rewi-chip{% if row.kind == 'taxa' %} rewi-chip--taxon{% endif %}">{{ value }}</li>{% endfor %}</ul></dd>
+          </div>
+        {% endfor %}
+      </dl>
+    {% endif %}
+  </header>
 {% endblock %}

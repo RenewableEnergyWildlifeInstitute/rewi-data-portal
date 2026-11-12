@@ -16,7 +16,7 @@ from markupsafe import Markup, escape
 #: and not prettified.
 TIER_BADGES = {
     'public': ('PUBLIC', 'public'),
-    'meta_only': ('META-ONLY', 'meta-only'),
+    'meta_only': ('RESTRICTED ACCESS', 'meta-only'),
     'private': ('PRIVATE', 'private'),
 }
 

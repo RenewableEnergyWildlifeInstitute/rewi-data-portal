@@ -25,7 +25,7 @@ Viewers do not see the **Requests and grants** panel, and only
 Administrators see the pending membership requests in it. The dashboard
 never shows who downloaded.
 
-If some of your META-ONLY or PRIVATE datasets do not allow aggregate use, a
+If some of your Restricted Access or PRIVATE datasets do not allow aggregate use, a
 notice above the panels lists them. See
 [Tiers and aggregate use](tiers-and-aggregate-use.md).
 

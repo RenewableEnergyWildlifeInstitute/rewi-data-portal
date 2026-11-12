@@ -36,7 +36,7 @@
           {% for key, _type in tabs %}
             {% set label = {'all': _('All'), 'datasets': _('Datasets'), 'projects': _('Projects'), 'papers': _('Papers')}[key] %}
             <li>
-              <a href="{{ h.add_url_param(alternative_url=h.url_for('rewi_research.search'), new_params={'tab': key}) if key != 'all' else h.remove_url_param('tab', alternative_url=h.url_for('rewi_research.search')) }}"
+              <a href="{{ tab_urls[key] }}"
                  {% if tab == key %}aria-current="page"{% endif %} data-tab="{{ key }}">
                 {{ label }}<span class="rewi-count">({{ type_counts.get(key, 0) }})</span>
               </a>
@@ -75,9 +75,16 @@
   <div class="filters">
     <div>
       {% for facet in facet_fields %}
-        {#- Taxa is a checklist (any checked taxon matches; search_params). -#}
-        {% snippet 'snippets/facet_list.html', title=facet_titles[facet], name=facet, search_facets=search_facets,
-           alternative_url=h.url_for('rewi_research.search'), checklist=(facet == 'rewi_taxa') %}
+        {#- Taxa is a checklist of taxon groups and their species (any
+            checked one matches; search_params). The groups' own facet is
+            part of it, not a filter of its own. -#}
+        {% if facet == 'rewi_taxa' %}
+          {% snippet 'rewi_research/snippets/taxa_checklist.html', title=facet_titles[facet],
+             tree=h.rewi_taxa_tree(search_facets), action=h.url_for('rewi_research.search') %}
+        {% elif facet != 'rewi_taxon_groups' %}
+          {% snippet 'snippets/facet_list.html', title=facet_titles[facet], name=facet, search_facets=search_facets,
+             alternative_url=h.url_for('rewi_research.search') %}
+        {% endif %}
       {% endfor %}
     </div>
     <a class="close no-text hide-filters"><i class="fa fa-times-circle"></i><span class="text">{{ _('close') }}</span></a>

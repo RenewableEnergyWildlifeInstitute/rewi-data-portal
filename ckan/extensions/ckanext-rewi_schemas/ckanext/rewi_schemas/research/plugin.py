@@ -18,6 +18,7 @@ linking by partner organizations, and groups are absent from package_search
 """
 import logging
 
+import ckan.model as model
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as tk
 
@@ -27,6 +28,7 @@ from ckanext.rewi_schemas.research import (
     helpers,
     indexing,
     links,
+    rollup,
     validators,
     views,
 )
@@ -40,6 +42,32 @@ def _user_id(ref):
     return user.id if user is not None else None
 
 
+#: Values of the Type filter on organization pages.
+TYPE_FACET_LABELS = {cfg.DATASET: 'Datasets', cfg.PROJECT: 'Research projects',
+                     cfg.PAPER: 'Papers'}
+
+
+def _organization_lands_on_about():
+    """An organization's own URL opens its About tab. Its Datasets tab
+    links to the same URL with a query (``?q=``), as do its filters, sort
+    and pages, so those still show the list."""
+    from flask import request
+    if request.endpoint == 'organization.read' and not request.args:
+        return tk.redirect_to(tk.url_for(
+            'organization.about', id=(request.view_args or {}).get('id')))
+    return None
+
+
+def _reindex_project(pkg_dict):
+    """Reindex a dataset's (new) project, which carries the dataset's taxa
+    and states (rollup.py). The project it left is reindexed by the
+    package_update wrapper (actions.py)."""
+    if (pkg_dict.get('type') or cfg.DATASET) != cfg.DATASET:
+        return
+    rollup.reindex(pkg_dict.get(cfg.DATASET_PROJECT_FIELD)
+                   or rollup.dataset_project(pkg_dict.get('id')))
+
+
 class RewiResearchPlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.IConfigDeclaration)
@@ -50,6 +78,8 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IBlueprint)
     plugins.implements(plugins.IClick)
     plugins.implements(plugins.IPackageController, inherit=True)
+    plugins.implements(plugins.IFacets, inherit=True)
+    plugins.implements(plugins.IMiddleware, inherit=True)
 
     # IConfigurer
 
@@ -123,12 +153,57 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
 
     # IPackageController
 
+    # IMiddleware
+
+    def make_middleware(self, app, config):
+        if hasattr(app, 'before_request'):
+            app.before_request(_organization_lands_on_about)
+        return app
+
+    # IFacets
+
+    def organization_facets(self, facets_dict, organization_type,
+                            package_type):
+        """An organization's page lists its datasets, projects and papers
+        together; a Type filter (first) picks out its research projects,
+        and an Access filter its public or restricted datasets.
+        The Organizations filter is dropped: it can only name this one."""
+        facets = {'dataset_type': tk._('Type'),
+                  'rewi_access_tier': tk._('Access')}
+        facets.update((k, v) for k, v in facets_dict.items()
+                      if k not in ('organization', 'dataset_type',
+                                   'rewi_access_tier'))
+        facets_dict.clear()
+        facets_dict.update(facets)
+        return facets_dict
+
+    def after_dataset_search(self, search_results, search_params):
+        """Readable Type filter values ("Research projects", not
+        "project") wherever CKAN builds the filters itself."""
+        facets = search_results.get('search_facets') or {}
+        for field, labels in (('dataset_type', TYPE_FACET_LABELS),
+                              ('rewi_access_tier', helpers.TIER_LABELS)):
+            for item in (facets.get(field) or {}).get('items') or []:
+                item['display_name'] = tk._(labels.get(
+                    item.get('name'), item.get('display_name')))
+        return search_results
+
+    def after_dataset_create(self, context, pkg_dict):
+        _reindex_project(pkg_dict)
+
+    def after_dataset_update(self, context, pkg_dict):
+        _reindex_project(pkg_dict)
+
+    def after_dataset_delete(self, context, pkg_dict):
+        _reindex_project(pkg_dict)
+
     def before_dataset_index(self, pkg_dict):
         """Project/paper/link index keys (indexing.py). A failure here must
         not stop the record being indexed at all, so it is logged and the
         document indexed without the extra keys."""
         try:
-            return indexing.index_keys(pkg_dict, resolve_user=_user_id)
+            return indexing.index_keys(pkg_dict, resolve_user=_user_id,
+                                       rollup=rollup.project_rollup)
         except Exception:
             log.exception('Research index keys failed for %s',
                           pkg_dict.get('id'))

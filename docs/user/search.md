@@ -25,8 +25,8 @@ You see only the records you are allowed to see. A PRIVATE dataset appears
 only to members of the owning organization and to sysadmins, and the
 portal does not tell anyone else that it exists.
 
-The **Projects**, **Datasets** and **Papers** entries in the header each
-list one kind of record.
+The **Projects**, **Datasets** and **Papers** entries under **Search** in the header each
+list one kind of record; **Organizations** lists the organizations that share data.
 
 ![Search results, with the type tabs (1), the filters (2), and the type and tier badges (3)](../assets/screenshots/search.png){ .screenshot }
 
@@ -41,8 +41,11 @@ You can narrow and order the results in these ways:
   **Taxa**, **States**, **Formats**, **Tags** and **Year**. Each filter
   opens and closes when you select its name; a filter you are using stays
   open, with the number of values chosen beside it.
-- **Taxa** is a checklist. Check one or more taxa and select **Apply**:
-  the list shows every record with at least one of the checked taxa. The
+- **Taxa** is a checklist grouped by kind of organism or topic:
+  Amphibians, Birds, Fish, Invertebrates, Mammals (Bats, Marine Mammals,
+  Terrestrial Mammals), Reptiles, Microclimates, Soils and Biocrust, and
+  Vegetation. Check a whole group, single species, or both, and select
+  **Apply**: the list shows every record with at least one of them. The
   other filters narrow the list further, and choosing two values in one of
   them shows only records with both.
 - **Order by** sorts by relevance, by name or by the last change.

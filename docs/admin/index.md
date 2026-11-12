@@ -13,7 +13,7 @@ belongs to exactly one organization.
 |---|---|
 | [Roles and permissions](roles.md) | The three roles, and what each role and each kind of outside user may do |
 | [Membership](membership.md) | Deciding requests to join, and adding, changing and removing members |
-| [Access requests and grants](access-requests.md) | Deciding requests for META-ONLY files, and revoking grants |
+| [Access requests and grants](access-requests.md) | Deciding requests for Restricted Access files, and revoking grants |
 | [Organization dashboard](org-dashboard.md) | Validation, Warehouse loads, requests, downloads and page views |
 | [Tiers and aggregate use](tiers-and-aggregate-use.md) | Setting and changing a dataset's tier, and allowing aggregate use |
 | [Facility review](facility-review.md) | Fixing facility codes that the Warehouse could not match |

@@ -1,0 +1,35 @@
+{% ckan_extends %}
+
+{#-
+  Additional Info without empty rows: a field with no value (no source, no
+  version, no facilities, ...) is left out instead of showing a blank cell.
+  False (a "No" answer) still shows. Otherwise ckanext-scheming's table.
+-#}
+
+{% block package_additional_info %}
+  {#- scheming's own list; a parent's top-level set is not visible here. -#}
+  {%- set exclude_fields = ['id', 'title', 'name', 'notes', 'tag_string',
+                            'license_id', 'owner_org'] -%}
+  {%- for field in schema.dataset_fields -%}
+    {%- set value = pkg_dict[field.field_name] -%}
+    {%- if field.field_name not in exclude_fields
+        and field.display_snippet is not none
+        and value is defined
+        and (value or value is sameas false) and value != '[]' -%}
+      <tr>
+        <th scope="row" class="dataset-label">{{
+          h.scheming_language_text(field.label) }}</th>
+        <td class="dataset-details"{%
+          if field.display_property %} property="{{ field.display_property
+          }}"{% endif %}>{%- snippet 'scheming/snippets/display_field.html',
+          field=field, data=pkg_dict, schema=schema -%}</td>
+      </tr>
+    {%- endif -%}
+  {%- endfor -%}
+  {% if h.check_access('package_update',{'id':pkg_dict.id}) %}
+    <tr>
+      <th scope="row" class="dataset-label">{{ _("State") }}</th>
+      <td class="dataset-details">{{ _(pkg_dict.state) }}</td>
+    </tr>
+  {% endif %}
+{% endblock %}

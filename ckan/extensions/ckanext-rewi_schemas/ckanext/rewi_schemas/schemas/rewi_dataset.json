@@ -43,7 +43,7 @@
       "field_name": "research_project",
       "label": "Research project",
       "form_snippet": "select.html",
-      "display_snippet": "select.html",
+      "display_snippet": "rewi_package_links.html",
       "choices_helper": "rewi_project_choices",
       "form_include_blank_choice": true,
       "validators": "rewi_research_project_required ignore_missing unicode_safe rewi_can_link_project",
@@ -274,6 +274,7 @@
       "label": "Schema",
       "preset": "resource_schema",
       "form_snippet": "hidden.html",
+      "display_snippet": "rewi_schema_name.html",
       "help_text": "Resolved from the role above; not edited directly."
     },
     {

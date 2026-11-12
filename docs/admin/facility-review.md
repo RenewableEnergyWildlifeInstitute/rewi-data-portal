@@ -32,7 +32,7 @@ order:
 
 ## Confidential facilities
 
-A facility registered from a META-ONLY or PRIVATE dataset is
+A facility registered from a Restricted Access or PRIVATE dataset is
 *confidential*. Public maps show it only at the centre of its county, and
 its footprint is never published. It is not suggested when someone types a
 facility code, and it does not appear on project maps. You can still type

@@ -85,7 +85,8 @@ class TestUnifiedSearch(object):
                            rewi_taxa=['Canis latrans'])
         world.make_dataset(world.alpha_editor, world.alpha, title='Deer',
                            rewi_taxa=['Odocoileus hemionus'])
-        result = world.call('rewi_search', None, filters={
+        # Datasets tab: the project inherits the taxa too (rollup.py).
+        result = world.call('rewi_search', None, tab='datasets', filters={
             'rewi_taxa': ['Puma concolor', 'Canis latrans']})
         assert {r['title'] for r in result['results']} == {'Cats', 'Dogs'}
         # One value per taxon, and the ones not checked are still offered.
@@ -131,6 +132,21 @@ class TestUnifiedSearch(object):
         # The research_project facet shows the project's title, not its id.
         assert 'Research projects' in resp.body
         assert world.project['title'] in resp.body
+
+    def test_search_tabs_switch_the_type(self, app, world, shared_keyword):
+        import re
+        from html import unescape
+        body = app.get('/search', query_string=[
+            ('q', 'pronghorn'), ('tab', 'datasets'), ('page', '2')]).body
+        links = {k: unescape(v) for v, k in re.findall(
+            r'<a href="([^"]*)"[^>]*data-tab="(\w+)"', body)}
+        # One tab parameter (replaced, not added), the query kept, the
+        # page dropped.
+        assert links['projects'] == '/search?q=pronghorn&tab=projects'
+        assert links['all'] == '/search?q=pronghorn'
+        body = app.get(links['projects']).body
+        assert world.project['title'] in body
+        assert shared_keyword['dataset']['title'] not in body
 
     def test_search_page_survives_a_bad_query(self, app, world):
         resp = app.get('/search', query_string={'q': 'title:"unbalanced'})
@@ -183,20 +199,24 @@ class TestProjectSummary(object):
         resp = app.get('/project/{}'.format(world.project['name']))
         body = resp.body
         assert resp.status_code == 200
-        assert shared_keyword['dataset']['title'] in body
         assert shared_keyword['paper']['title'] in body
         assert hidden_dataset['title'] not in body
-        assert 'data-testid="restricted-datasets"' in body
-        assert '1 restricted dataset is linked' in body
         assert world.listed['display_name'] in body
         assert world.beta['title'] in body
         # Warehouse and insights are not loaded: no empty sections.
         assert 'project-facilities' not in body
         assert 'project-effort' not in body
+        # The datasets are on their own tab.
+        body = app.get('/project/{}/datasets'.format(
+            world.project['name'])).body
+        assert shared_keyword['dataset']['title'] in body
+        assert hidden_dataset['title'] not in body
+        assert 'data-testid="restricted-datasets"' in body
+        assert '1 restricted dataset is linked' in body
 
     def test_project_page_for_a_partner_member(self, app, world,
                                                hidden_dataset, token):
-        resp = app.get('/project/{}'.format(world.project['name']),
+        resp = app.get('/project/{}/datasets'.format(world.project['name']),
                        headers=token(world.beta_editor))
         assert hidden_dataset['title'] in resp.body
         assert 'data-testid="restricted-datasets"' not in resp.body

@@ -139,5 +139,38 @@ def import_papers(csv_path, org_ref, dry_run, skip_invalid):
         sys.exit(1)
 
 
+@click.group(name='rewi-research', short_help='REWI research projects')
+def rewi_research():
+    pass
+
+
+@rewi_research.command(name='reindex-projects')
+def reindex_projects():
+    """Reindex every project, so its taxa, states and taxon groups match
+    its datasets (rollup.py).
+
+    Not needed day to day: creating, editing, moving or deleting a dataset
+    reindexes the projects concerned at once (research/rollup.py). Run it
+    after an upgrade that changes the roll-up, or after bulk changes made
+    straight in the database. Each project costs one package_show and one
+    small database query.
+    """
+    from ckan.lib.search import rebuild
+    ids = [row.id for row in model.Session.query(model.Package.id).filter(
+        model.Package.type == cfg.PROJECT,
+        model.Package.state == 'active')]
+    failed = 0
+    for package_id in ids:
+        try:
+            rebuild(package_id)
+        except Exception as exc:  # one bad record must not stop the rest
+            failed += 1
+            click.echo('{}: {}'.format(package_id, exc), err=True)
+    click.echo('Reindexed {} projects ({} failed).'.format(
+        len(ids) - failed, failed))
+    if failed:
+        sys.exit(1)
+
+
 def get_commands():
-    return [rewi_papers]
+    return [rewi_papers, rewi_research]

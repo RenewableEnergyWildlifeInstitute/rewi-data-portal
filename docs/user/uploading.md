@@ -52,7 +52,7 @@ These fields need care:
 |---|---|
 | **Research project** | The project the data belongs to. This field is required. See [Linking a dataset to a project](projects-and-papers.md#linking-a-dataset-to-a-project). |
 | **Organization** | The owner. Only organizations where you are a Data Manager or an Administrator are listed. |
-| **Access** | The tier. The default is META-ONLY. See [Access tiers](tiers.md). |
+| **Access** | The tier. The default is Restricted Access. See [Access tiers](tiers.md). |
 | **License** | CC BY 4.0 for PUBLIC data. |
 | **Allow these data to contribute to summary statistics and models** | Off by default. See [Aggregate use](tiers.md#aggregate-use). |
 | **Location precision shown to others** | County by default. See [Location precision](tiers.md#location-precision). |
@@ -68,7 +68,7 @@ is checked against. For example, a Camtrap DP package has the roles
 as protocols, reports and site photos, which the portal stores but never
 validates or loads.
 
-The files of a META-ONLY or PRIVATE dataset must be uploaded, not linked,
+The files of a Restricted Access or PRIVATE dataset must be uploaded, not linked,
 because the portal cannot control access to a file on another site. Each
 uploaded file can be up to 1 GB. Do not upload camera-trap photos and
 videos. The `media` table links to wherever you keep them.

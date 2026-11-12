@@ -1,0 +1,11 @@
+{#-
+  List values in "Additional Info" (taxa, states, facility codes, focal
+  taxa): an unnumbered list, as their order means nothing. Replaces
+  ckanext-scheming's numbered <ol>.
+-#}
+{%- set values = data[field.field_name] -%}
+<ul class="rewi-value-list">
+{%- for element in values -%}
+  <li>{{ element }}</li>
+{%- endfor -%}
+</ul>

@@ -59,3 +59,23 @@ with the command above, which also discards edits to the other pages.
   URL** in the organization's settings.
 - **Banner image**: `rewi.theme.hero_image_url` in
   `ckan/config/ckan.ini.d/60-theme.ini`.
+
+## Taxon groups
+
+The **Taxa** filter on `/search` groups species by kind of organism or
+topic. A record's taxa are sorted into the groups by
+`ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/research/taxon_groups.py`:
+
+- A taxa value that is a group's name, or a topic such as `Vegetation`,
+  `Biocrust` or `Microclimate`, goes to that group. Use these values for
+  data that is not about one species.
+- Any other value goes by its genus, or by a family, order or class named
+  in it, looked up in the `RANKS` table.
+- A name the table does not know is listed under **Unclassified**.
+
+To file a new species correctly, add its genus (or family) to the right
+group in `RANKS`. Then deploy, and rebuild the search index once:
+
+```
+deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini search-index rebuild
+```

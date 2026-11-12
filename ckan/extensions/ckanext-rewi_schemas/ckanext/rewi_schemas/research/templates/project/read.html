@@ -1,11 +1,17 @@
 {#
   Research project page (architecture.md 7.3, R5).
 
-  Sections: Overview, Datasets, Papers, People, Facilities (when the
-  project names facilities the warehouse knows), Effort (when insights is
-  loaded and has effort for the project), then the project's own documents.
+  The Overview tab (this page), under the header band (theme
+  package/read.html: meta line, lead, and the focal taxa, states and
+  methods chips, inherited from the project's datasets whose metadata is
+  public, rollup.py), which carries the full description; then Partner
+  Organizations; Papers;
+  People; Facilities (when the project names facilities the warehouse
+  knows); Effort (when insights is loaded and has effort for the
+  project); then the project's details and documents. The datasets have
+  their own tab (rewi_research/project_datasets.html).
 
-  Datasets and papers are listed through package_search as the viewer.
+  Papers are listed through package_search as the viewer.
   Records the viewer cannot see are only counted ("N restricted"), never
   named: the count comes from rewi_project_summary.
 #}
@@ -15,25 +21,21 @@
     runs first and must use ``pkg_dict``. -#}
 {%- set schema = h.scheming_get_dataset_schema(dataset_type) -%}
 {%- set summary = h.rewi_project_summary(pkg_dict) or {} -%}
-{%- set datasets = h.rewi_project_datasets(pkg_dict) -%}
 {%- set papers = h.rewi_project_papers(pkg_dict) -%}
 {%- set people = h.rewi_project_people(pkg_dict) -%}
-{%- set partners = h.rewi_org_list(pkg_dict.partner_orgs) -%}
+{%- set partners = h.rewi_org_list(pkg_dict.get('partner_orgs')) -%}
 {%- set facilities = h.rewi_project_facilities(pkg_dict) -%}
 {%- set effort = h.rewi_project_effort(pkg_dict) -%}
 
+{#- The header band (theme package/read.html) shows the meta line and the
+    taxa / states / methods chips; this is its lead: the image and the
+    full description, never truncated. -#}
 {% block package_notes %}
   {% if pkg.image_url %}
     <img class="rewi-project-image" src="{{ pkg.image_url }}" alt="" data-testid="project-image">
   {% endif %}
-  {% set status_label = h.scheming_choices_label(h.scheming_field_choices(h.scheming_field_by_name(schema.dataset_fields, 'project_status')), pkg.project_status) if pkg.project_status else '' %}
-  <p class="rewi-project-meta" data-testid="project-meta">
-    {%- if status_label %}<strong>{{ status_label }}</strong>{% endif -%}
-    {%- if pkg.start_date %}{% if status_label %} &middot; {% endif %}{{ h.render_datetime(pkg.start_date) }} &ndash; {{ h.render_datetime(pkg.end_date) if pkg.end_date else _('ongoing') }}{% endif -%}
-    {%- if pkg.principal_investigator %} &middot; {{ _('PI') }}: {{ pkg.principal_investigator }}{% endif -%}
-  </p>
   {% if pkg.notes %}
-    <div class="notes embedded-content">
+    <div class="notes embedded-content" data-testid="project-lead">
       {{ h.render_markdown(h.get_translated(pkg, 'notes')) }}
     </div>
   {% endif %}
@@ -42,44 +44,31 @@
 {% block package_resources %}
   {% asset 'rewi_research/rewi-research-css' %}
   <nav class="rewi-section-nav" aria-label="{{ _('Project sections') }}">
-    <a href="#project-overview">{{ _('Overview') }}</a>
-    <a href="#project-datasets">{{ _('Datasets') }} ({{ summary.datasets if summary else datasets.count }})</a>
+    <a href="#project-partners">{{ _('Partner Organizations') }}</a>
     <a href="#project-papers">{{ _('Papers') }} ({{ summary.papers if summary else papers.count }})</a>
     <a href="#project-people">{{ _('People') }}</a>
     {% if facilities %}<a href="#project-facilities">{{ _('Facilities') }}</a>{% endif %}
     {% if effort %}<a href="#project-effort">{{ _('Effort') }}</a>{% endif %}
+    <a href="#project-details">{{ _('Details') }}</a>
   </nav>
 
-  <section class="rewi-section" id="project-overview" data-testid="project-overview">
-    <h2>{{ _('Overview') }}</h2>
-    {% if pkg.methods %}
-      <h3>{{ _('Methods') }}</h3>
-      <div class="embedded-content">{{ h.render_markdown(pkg.methods) }}</div>
-    {% endif %}
-    {% snippet "package/snippets/tags.html", tags=pkg.tags %}
-    {% snippet "scheming/package/snippets/additional_info.html",
-      pkg_dict=pkg, dataset_type=dataset_type, schema=schema %}
-  </section>
-
-  <section class="rewi-section" id="project-datasets" data-testid="project-datasets">
-    <h2>{{ _('Datasets') }}</h2>
-    {% if datasets.results %}
-      <ul class="rewi-search-results">
-        {% for item in datasets.results %}
-          {% snippet 'rewi/snippets/search_item_dataset.html', package=item %}
-        {% endfor %}
-      </ul>
-      {% if datasets.count > datasets.results|length %}
-        <p><a href="{{ h.rewi_project_search_url(pkg, 'datasets') }}">{{ _('See all {count} datasets').format(count=datasets.count) }}</a></p>
+  <section class="rewi-section" id="project-partners" data-testid="project-partners">
+    <h2>{{ _('Partner Organizations') }}</h2>
+    <ul class="rewi-org-cards">
+      {% if pkg.organization %}
+        <li class="rewi-org-card">
+          <a href="{{ h.url_for('organization.read', id=pkg.organization.name) }}">{{ pkg.organization.title or pkg.organization.name }}</a>
+          <span class="rewi-role">{{ _('Lead') }}</span>
+        </li>
       {% endif %}
-    {% else %}
-      <p class="empty">{{ _('No datasets you can see are linked to this project yet.') }}</p>
-    {% endif %}
-    {% if summary.restricted_datasets %}
-      <p class="rewi-restricted-note" data-testid="restricted-datasets">
-        {% trans count=summary.restricted_datasets %}{{ count }} restricted dataset is linked to this project. It belongs to an organization you are not a member of.{% pluralize %}{{ count }} restricted datasets are linked to this project. They belong to organizations you are not a member of.{% endtrans %}
-      </p>
-    {% endif %}
+      {% for org in partners %}
+        <li class="rewi-org-card">
+          <a href="{{ h.url_for('organization.read', id=org.name) }}">{{ org.title }}</a>
+          <span class="rewi-role">{{ _('Partner') }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if not partners %}<p class="text-muted small">{{ _('No partner organizations are listed for this project.') }}</p>{% endif %}
   </section>
 
   <section class="rewi-section" id="project-papers" data-testid="project-papers">
@@ -106,6 +95,9 @@
     {% if pkg.principal_investigator %}
       <p><strong>{{ _('Principal investigator') }}:</strong> {{ pkg.principal_investigator }}</p>
     {% endif %}
+    {% if not people and not pkg.principal_investigator %}
+      <p class="empty">{{ _('No people are listed for this project yet.') }}</p>
+    {% endif %}
     {% if people %}
       <ul class="rewi-people">
         {% for person in people %}
@@ -120,15 +112,6 @@
         {% endfor %}
       </ul>
     {% endif %}
-    <h3>{{ _('Organizations') }}</h3>
-    <ul class="rewi-people">
-      {% if pkg.organization %}
-        <li><a href="{{ h.url_for('organization.read', id=pkg.organization.name) }}">{{ pkg.organization.title or pkg.organization.name }}</a><span class="rewi-role">{{ _('Lead') }}</span></li>
-      {% endif %}
-      {% for org in partners %}
-        <li><a href="{{ h.url_for('organization.read', id=org.name) }}">{{ org.title }}</a><span class="rewi-role">{{ _('Partner') }}</span></li>
-      {% endfor %}
-    </ul>
   </section>
 
   {% if facilities %}
@@ -160,9 +143,19 @@
     <section class="rewi-section" id="project-effort" data-testid="project-effort">
       <h2>{{ _('Effort') }}</h2>
       <p class="text-muted">{{ _('Survey effort from datasets whose owners allow aggregate use.') }}</p>
+      {% set tiles = h.rewi_effort_tiles(effort) %}
+      {% if tiles %}
+        <ul class="rewi-kpis" data-testid="effort-tiles">
+          {% for tile in tiles %}
+            <li class="rewi-kpi"><span class="rewi-kpi__value">{{ tile.value }}</span><span class="rewi-kpi__label">{{ tile.label }}</span></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <details class="rewi-effort-details">
+        <summary>{{ _('Effort details') }}</summary>
       <div class="rewi-table-scroll" tabindex="0" role="region" aria-label="{{ _('Effort') }}">
       <table class="table table-striped table-condensed">
-        <thead><tr>{% for col in effort.columns %}<th scope="col">{{ col|replace('_', ' ')|capitalize }}</th>{% endfor %}</tr></thead>
+        <thead><tr>{% set effort_labels = {'n_datasets': _('Datasets'), 'n_deployments': _('Deployments'), 'camera_days': _('Camera-days'), 'n_detections': _('Detections'), 'n_species': _('Species'), 'n_gps_fixes': _('GPS fixes'), 'first_ts': _('First record'), 'last_ts': _('Last record')} %}{% for col in effort.columns %}<th scope="col">{{ effort_labels.get(col) or col|replace('_', ' ')|capitalize }}</th>{% endfor %}</tr></thead>
         <tbody>
           {% for row in effort.rows %}
             <tr>{% for value in row %}<td>{{ value if value is not none else '' }}</td>{% endfor %}</tr>
@@ -170,8 +163,16 @@
         </tbody>
       </table>
       </div>
+      </details>
     </section>
   {% endif %}
+
+  <section class="rewi-section" id="project-details" data-testid="project-details">
+    <h2>{{ _('Details') }}</h2>
+    {% snippet "package/snippets/tags.html", tags=pkg.tags %}
+    {% snippet "scheming/package/snippets/additional_info.html",
+      pkg_dict=pkg, dataset_type=dataset_type, schema=schema %}
+  </section>
 
   {% if pkg.resources or h.check_access('package_update', {'id': pkg.id}) %}
     <section class="rewi-section" id="project-documents">
@@ -180,6 +181,6 @@
   {% endif %}
 {% endblock %}
 
-{# Shown in the Overview section above. #}
+{# Shown in the Details section above. #}
 {% block package_tags %}{% endblock %}
 {% block package_additional_info %}{% endblock %}

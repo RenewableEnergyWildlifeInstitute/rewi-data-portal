@@ -1,0 +1,30 @@
+{% extends "package/read_base.html" %}
+
+{#
+  A project's Datasets tab: the datasets the viewer can see, and how many
+  restricted ones there are (counted, never named).
+#}
+
+{% block subtitle %}{{ _('Datasets') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  <h1 class="page-heading">{{ _('Datasets') }}</h1>
+  {% if datasets.results %}
+    <ul class="rewi-search-results" data-testid="project-datasets">
+      {% for item in datasets.results %}
+        {% snippet 'rewi/snippets/search_item_dataset.html', package=item %}
+      {% endfor %}
+    </ul>
+    {% if datasets.count > datasets.results|length %}
+      <p><a href="{{ h.rewi_project_search_url(pkg, 'datasets') }}">{{ _('See all {count} datasets').format(count=datasets.count) }}</a></p>
+    {% endif %}
+  {% else %}
+    <p class="empty">{{ _('No datasets you can see are linked to this project yet.') }}</p>
+  {% endif %}
+  {% if summary.restricted_datasets %}
+    <p class="rewi-restricted-note" data-testid="restricted-datasets">
+      {% trans count=summary.restricted_datasets %}{{ count }} restricted dataset is linked to this project. It belongs to an organization you are not a member of.{% pluralize %}{{ count }} restricted datasets are linked to this project. They belong to organizations you are not a member of.{% endtrans %}
+    </p>
+  {% endif %}
+{% endblock %}

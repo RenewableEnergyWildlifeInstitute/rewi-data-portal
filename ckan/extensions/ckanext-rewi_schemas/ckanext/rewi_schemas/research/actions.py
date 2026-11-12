@@ -43,21 +43,22 @@ def _count(context: Dict[str, Any], fq: str) -> int:
 # -- rewi_search --------------------------------------------------------------
 
 def _any_of_counts(context, data_dict, tab, filters, result) -> None:
-    """Recount each checklist facet (search_params.ANY_OF_FACETS) without
-    its own filter, so checking one taxon does not hide the others."""
-    for name in search_params.ANY_OF_FACETS:
-        if not any(field == name for field, _value in filters):
-            continue
-        others = [(f, v) for f, v in filters if f != name]
+    """Recount the Taxa checklist's facets (search_params.ANY_OF_FACETS:
+    species and taxon groups) without their own filters, so checking one
+    taxon or group does not hide the others."""
+    names = search_params.ANY_OF_FACETS
+    if any(field in names for field, _value in filters):
+        others = [(f, v) for f, v in filters if f not in names]
         recount = search_params.build_search(
             q=data_dict.get('q'), tab=tab, fq=data_dict.get('fq'), rows=0,
             ext_bbox=data_dict.get('ext_bbox'), filters=others)
-        recount['facet.field'] = [search_params.solr_field(name)]
+        recount['facet.field'] = [search_params.solr_field(n) for n in names]
         facets = search_params.public_facets(toolkit.get_action(
             'package_search')(_user_context(context), recount))
         for key in ('facets', 'search_facets'):
-            if name in (facets.get(key) or {}):
-                result.setdefault(key, {})[name] = facets[key][name]
+            for name in names:
+                if name in (facets.get(key) or {}):
+                    result.setdefault(key, {})[name] = facets[key][name]
 
 
 @toolkit.side_effect_free
@@ -251,8 +252,28 @@ def rewi_paper_from_doi_auth(context, data_dict):
     return {'success': True}
 
 
+# -- keeping project roll-ups current ---------------------------------------
+
+@toolkit.chained_action
+def package_update(original_action, context, data_dict):
+    """package_update (and package_patch / package_revise, which call it),
+    reindexing the project a dataset leaves. The after-update hook only
+    sees the dataset as it is now, so it reindexes the new project; the
+    old one is read here, before the change."""
+    from ckanext.rewi_schemas.research import rollup
+    before = rollup.dataset_project(
+        (data_dict or {}).get('id') or (data_dict or {}).get('name'))
+    result = original_action(context, data_dict)
+    after = (result or {}).get(cfg.DATASET_PROJECT_FIELD) \
+        if isinstance(result, dict) else None
+    if before and before != after:
+        rollup.reindex(before)
+    return result
+
+
 def get_actions():
     return {
+        'package_update': package_update,
         'rewi_search': rewi_search,
         'rewi_project_summary': rewi_project_summary,
         'rewi_paper_from_doi': rewi_paper_from_doi,

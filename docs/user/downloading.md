@@ -9,7 +9,7 @@ account.
 Whether you can download a file depends on the dataset's tier and on your
 relation to the organization that owns it:
 
-| You are | PUBLIC | META-ONLY | PRIVATE |
+| You are | PUBLIC | Restricted Access | PRIVATE |
 |---|---|---|---|
 | Not logged in | Asked to log in | Asked to log in | Not visible |
 | Logged in, with no relation to the owner | Download | [Request access](request-access.md) | Not visible |
@@ -36,7 +36,7 @@ On the dataset page, select a file in the list of files, and then select
 **Download**. If you can download a tabular file, its page also shows a
 preview table. People who cannot download the file do not see the preview.
 
-![A META-ONLY dataset seen by a logged-in user without a grant: the access notice and request button (1), and the list of files (2)](../assets/screenshots/dataset-meta-only.png){ .screenshot }
+![A Restricted Access dataset seen by a logged-in user without a grant: the access notice and request button (1), and the list of files (2)](../assets/screenshots/dataset-meta-only.png){ .screenshot }
 
 ## Downloading with the API
 
@@ -66,7 +66,7 @@ Not every file is stored on the portal:
   table of a Camtrap DP dataset links to wherever the uploader keeps them.
 - A PUBLIC dataset may link to a file on another site. Following the link
   counts as a download and takes you to the source.
-- A META-ONLY or PRIVATE dataset cannot link to files on other sites,
+- A Restricted Access or PRIVATE dataset cannot link to files on other sites,
   because the portal could not control access to them.
 
 ## Download statistics

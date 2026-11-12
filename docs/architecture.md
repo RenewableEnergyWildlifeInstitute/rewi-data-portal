@@ -674,15 +674,19 @@ Projects and papers are therefore dataset types, which gives them all of the fol
 
   This prevents spam or hostile linking.
 - **Membership in a project is for display and discovery only.** Data access always comes from the org role or a grant (§6).
-- **The project page** shows:
-  - **Datasets:** `package_search fq=+dataset_type:dataset +research_project:<id>`.
+- **The project page** has two tabs, Overview (`project.read`) and Datasets (`/project/<id>/datasets`); CKAN's Groups tab is removed (`research/templates/package/read_base.html`). Overview shows the description, the focal taxa, states and methods rolled up from the project's non-private datasets (`research/rollup.py`; methods are the datasets' data-package types), the lead and partner organizations, then:
+  - **Datasets** (own tab): `package_search fq=+dataset_type:dataset +research_project:<id>`.
   - **Papers:** `fq=+dataset_type:paper +research_projects:<id>`.
   - **People.**
   - **Facilities:** a map of `geom_public`.
   - **Effort:** from `mart.project_effort`.
 
   Datasets the viewer cannot see are counted as "N restricted datasets", with no titles.
-- **Indexing.** `before_dataset_index` flattens `project_member_ids`, `partner_org_ids`, `paper_doi` and the author names into Solr. "My projects" (`/dashboard/projects`) uses `fq=project_member_ids:<user_id>`.
+- **Dataset page.** CKAN's Groups tab becomes **Research Projects** (`/dataset/<id>/projects`): the dataset's project, then the projects of papers that list it in `related_datasets`.
+- **Record pages (UX review).** Dataset, project and paper pages open with a header band: badges, a large title, a meta line (organization, project, dates or status; `rewi_page_header`), the description as a lead paragraph and chips for taxa, states and methods. Datasets then show an **Access & use** card (tier, licence, the one action that applies, API, citation); files have a primary Download button and a secondary Explore menu. The sidebar is an "At a glance" box instead of CKAN's followers, organization logo card, social links and licence, and comes after the content on phones. Additional Info leaves out empty fields; a file's schema shows as its data-package type and role, not as Table Schema JSON. A project's effort shows as KPI tiles, with the table collapsed.
+- **Taxon groups.** `research/taxon_groups.py` sorts each taxa value into one of 11 groups (paths such as `Mammals/Bats`), by alias, genus or a higher taxon. Records are indexed with `vocab_rewi_taxon_groups` (parents included), and the Taxa filter is one checklist of groups and species: any checked value matches.
+- **Organization page.** The organization URL redirects to its About tab (a header with the logo and mission, and a stat strip); the Datasets tab is the same URL with `?q=`, so filters and pages still list. A Research Projects tab (`/organization/<id>/projects`) lists the projects it leads or partners in, each marked Lead or Partner. `IFacets.organization_facets` puts a Type filter (`dataset_type`, values shown as Datasets / Research projects / Papers) first and drops the redundant Organizations filter.
+- **Indexing.** `before_dataset_index` flattens `project_member_ids`, `partner_org_ids`, `paper_doi` and the author names into Solr. A project's `vocab_rewi_taxa` / `vocab_rewi_states` are its own focal taxa plus the roll-up; creating, updating or deleting a dataset reindexes its project. "My projects" (`/dashboard/projects`) uses `fq=project_member_ids:<user_id>`.
 - **Warehouse mirror.** Links are copied to `catalog.project`, `catalog.paper` and the `literature.*` link tables.
 - **Study definition for the 5/3 rule (R25).** A study is the dataset's `research_project` if it has one, otherwise the dataset itself (`catalog.package.study_id`).
 
@@ -939,7 +943,7 @@ Bootstrap 5 mapping: `--bs-primary:#dd7527; --bs-body-color:#32394e; --bs-link-c
 - **`header.html`** blocks:
   - `header_wrapper`: the `site-header` structure, with the light fixed bar by default, one row from 1024 px (the nav takes a second row only where translated labels do not fit);
   - `header_logo`: `https://rewi.org/wp-content/uploads/2022/01/rewi-logo.svg`, alt "REWI";
-  - `header_site_navigation_tabs`: Search (a dropdown of Projects, Datasets and Papers), Explore (insights and apps), About, Contribute data (the Create Dataset page, through the login form for visitors; same target as the footer's button);
+  - `header_site_navigation_tabs`: Search (a dropdown of Projects, Datasets, Papers and Organizations), Explore (insights and apps), About, Contribute data (the Create Dataset page, through the login form for visitors; same target as the footer's button);
   - `header_site_search`: search to `/search`, always shown: from 1024 px on the same row of the 90 px bar as the nav, left of it (16 px text, a magnifying-glass submit button; the field shrinks before the nav does); below that at the top of the mobile panel, where its font size scales with the window. It has the home search's placeholder;
   - `header_account`: the account slot: "Log in" for visitors; for logged-in users a "Logged in: NAME" dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for sysadmins, Log out) plus "Add dataset" when the user can create datasets.
 - **`footer.html`:**

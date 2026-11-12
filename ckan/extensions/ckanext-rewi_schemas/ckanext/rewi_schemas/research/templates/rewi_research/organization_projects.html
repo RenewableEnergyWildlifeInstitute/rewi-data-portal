@@ -1,0 +1,31 @@
+{% extends "organization/read_base.html" %}
+
+{#
+  An organization's Research Projects tab: the projects it leads (owns)
+  and those it is a partner in, each with a Lead or Partner badge.
+#}
+
+{% block subtitle %}{{ _('Research Projects') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  <h1 class="page-heading">{{ _('Research Projects') }}</h1>
+  {% if projects %}
+    <p class="text-muted">{% trans count=count %}{{ count }} project, led by or in partnership with this organization.{% pluralize %}{{ count }} projects, led by or in partnership with this organization.{% endtrans %}</p>
+    <ul class="rewi-search-results" data-testid="organization-projects">
+      {% for project in projects %}
+        <li class="rewi-org-project">
+          <span class="rewi-badge rewi-badge--role rewi-badge--role-{{ project.rewi_org_role }}" data-testid="org-role">
+            {{ _('Lead') if project.rewi_org_role == 'lead' else _('Partner') }}
+          </span>
+          <ul class="list-unstyled">
+            {% snippet 'rewi/snippets/search_item_project.html', package=project %}
+          </ul>
+        </li>
+      {% endfor %}
+    </ul>
+    {{ page.pager() }}
+  {% else %}
+    <p class="empty">{{ _('This organization does not lead or take part in any research project you can see.') }}</p>
+  {% endif %}
+{% endblock %}
