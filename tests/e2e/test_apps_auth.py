@@ -72,6 +72,13 @@ WEBSOCKET_HANDSHAKE = {'Connection': 'Upgrade', 'Upgrade': 'websocket',
                        'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ=='}
 
 
+def _handshake(portal, origin):
+    headers = dict(WEBSOCKET_HANDSHAKE)
+    if origin is not None:
+        headers['Origin'] = origin
+    return headers
+
+
 def test_websocket_handshake_passes_forward_auth(portal):
     """Shiny renders nothing (no map, no tables) without its WebSocket.
 
@@ -79,19 +86,35 @@ def test_websocket_handshake_passes_forward_auth(portal):
     answers an upgrade request with 400, so the proxy must strip the
     handshake headers from that subrequest (apps/tools/gen_caddy.py).
     """
+    own = portal.url.rstrip('/')
     response = portal.get(PLAN.VIEWER_ALPHA, APP + 'websocket/',
-                          headers=WEBSOCKET_HANDSHAKE, stream=True)
+                          headers=_handshake(portal, own), stream=True)
     try:
         assert response.status_code == 101, response.status_code
     finally:
         response.close()
 
     response = portal.get(ANONYMOUS, APP + 'websocket/',
-                          headers=WEBSOCKET_HANDSHAKE, stream=True)
+                          headers=_handshake(portal, own), stream=True)
     try:
         assert is_login_redirect(response), response.status_code
     finally:
         response.close()
+
+
+def test_cross_site_websocket_is_refused(portal):
+    """Cross-site WebSocket hijacking: a page on another site could open the
+    app socket with the visitor's cookies. The proxy refuses any handshake
+    whose Origin is not the portal's, before forward_auth runs."""
+    for origin in ('https://evil.example', None):
+        response = portal.get(PLAN.VIEWER_ALPHA, APP + 'websocket/',
+                              headers=_handshake(portal, origin),
+                              stream=True, allow_redirects=False)
+        try:
+            assert response.status_code == 403, (origin,
+                                                  response.status_code)
+        finally:
+            response.close()
 
 
 def test_unknown_app_is_404(portal):

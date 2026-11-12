@@ -14,6 +14,13 @@ handle_path /apps/solar-camtrap-sim/* {
 		@health path /healthz
 		reverse_proxy @health app-solar-sim:3838
 
+		# Only the portal itself may open an app WebSocket.
+		@foreign_ws {
+			header_regexp Upgrade (?i)^websocket$
+			not header Origin https://{$PORTAL_DOMAIN:localhost}
+		}
+		respond @foreign_ws 403
+
 		# audience: logged_in -- enforced by CKAN.
 		forward_auth ckan:5000 {
 			uri /rewi/app-auth/solar-camtrap-sim

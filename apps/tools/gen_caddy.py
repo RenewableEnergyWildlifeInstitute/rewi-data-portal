@@ -49,6 +49,10 @@ REGISTRY_MODULE = os.path.join(
 CKAN_UPSTREAM = 'ckan:5000'
 IDENTITY_HEADERS = ('X-Rewi-User-Id', 'X-Rewi-User-Name', 'X-Rewi-Sysadmin')
 
+#: The portal's own origin, resolved by Caddy from the same PORTAL_DOMAIN
+#: environment variable as the Caddyfile's site address (HTTPS, port 443).
+PORTAL_ORIGIN = 'https://{$PORTAL_DOMAIN:localhost}'
+
 #: Handshake headers kept off the forward_auth subrequest (see render_app).
 WEBSOCKET_HEADERS = ('Connection', 'Upgrade', 'Sec-WebSocket-Key',
                      'Sec-WebSocket-Version', 'Sec-WebSocket-Extensions',
@@ -100,6 +104,17 @@ def render_app(app):
         '# Unauthenticated healthcheck for uptime monitoring.',
         '@health path {}'.format(app['healthcheck']),
         'reverse_proxy @health {}'.format(upstream),
+        '',
+        # Cross-site WebSocket hijacking: browsers attach cookies to a
+        # handshake started by any page, and the handshake is not subject to
+        # CORS. Only the portal's own pages may open an app socket; browsers
+        # always send Origin on a handshake, so a missing one is refused too.
+        '# Only the portal itself may open an app WebSocket.',
+        '@foreign_ws {',
+        INDENT + 'header_regexp Upgrade (?i)^websocket$',
+        INDENT + 'not header Origin {}'.format(PORTAL_ORIGIN),
+        '}',
+        'respond @foreign_ws 403',
         '',
     ]
     if public:
