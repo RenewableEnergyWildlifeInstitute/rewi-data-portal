@@ -18,10 +18,11 @@
   {% for req in requests %}
     <section class="module-content border mb-3 p-3" data-testid="membership-request" data-status="{{ req.status }}">
       <h3 class="h5">
-        {% if req.user %}{{ h.linked_user(req.user.name) }}{% else %}{{ req.user_id }}{% endif %}
+        {% if req.user %}{{ h.linked_user(req.user.name) }}{% if req.user.email %} <span class="rewi-requester-email" data-testid="requester-email">&lt;{{ req.user.email }}&gt;</span>{% endif %}{% else %}{{ req.user_id }}{% endif %}
         <span class="badge bg-secondary">{{ _(req.status|capitalize) }}</span>
       </h3>
       <p>{{ _('Asked to join as {role} on {date}.').format(role=req.requested_role_label, date=h.rewi_date(req.created)) }}</p>
+      {% if req.user and req.user.created %}<p class="text-muted small" data-testid="requester-account">{{ _('Username {name}; account created {date}.').format(name=req.user.name, date=h.rewi_date(req.user.created)) }}</p>{% endif %}
       {% if req.message %}<p><strong>{{ _('Message:') }}</strong> {{ req.message }}</p>{% endif %}
       {% if req.status == 'pending' %}
         <form method="post" action="{{ h.url_for('rewi_access.decide_membership_request', id=req.id) }}" class="row g-2 align-items-end" data-testid="decide-form">

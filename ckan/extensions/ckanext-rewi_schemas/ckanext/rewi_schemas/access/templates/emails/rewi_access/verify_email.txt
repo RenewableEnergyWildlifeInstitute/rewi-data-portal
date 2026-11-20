@@ -1,0 +1,11 @@
+Hello {{ recipient.fullname or recipient.name }},
+
+Thank you for registering on {{ site_title }} as "{{ recipient.name }}".
+
+Open this link to confirm your email address and activate your account:
+{{ link }}
+
+The link works once and expires in {{ hours }} hours. If it has expired, ask for a new one at:
+{{ site_url }}/account/verify-resend
+
+If you did not register, ignore this email: the account stays inactive.

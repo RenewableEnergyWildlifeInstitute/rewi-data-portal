@@ -99,3 +99,4 @@ container. Caddy writes JSON access logs to stdout.
 | On a WSL2 host, idle workers restart about every 6.5 minutes | redis-py raises a socket `TimeoutError`, the RQ worker exits, and compose restarts it. This has not been seen on a normal Linux VM. | None. No job is lost. |
 | xloader `NotFound` errors in `ckan-worker` just after a dataset is deleted | The job ran after its resource was purged | None |
 | A mail error for each notice | `CKAN_SMTP_SERVER` is empty, so CKAN falls back to `localhost`. The requests themselves still work. | Configure SMTP |
+| `verification mail to <name> not sent; activation link: ...` | A new account's activation mail failed, usually because SMTP is not configured. The account stays pending and cannot log in. | Configure SMTP. To let the person in now, pass them the logged link or run `ckan rewi-access verify-user <name>`. |

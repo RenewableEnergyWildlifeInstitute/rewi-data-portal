@@ -6,6 +6,9 @@
   ``rewi.access.reminder_days`` before a grant ends (see lifecycle.py);
 - ``reconcile-activity``: re-label the activities of every PRIVATE dataset
   ``member-<org>``, catching anything the synchronous re-label missed;
+- ``verify-user <name>``: activate a self-registered account that is
+  still waiting for its email verification (verification.py), e.g. when
+  mail could not be delivered;
 - ``reclean-spatial``: re-clean and re-generalise every stored study area
   (see study_area.py). Run once after upgrading, and after changing the
   generalisation rules; not part of the nightly cron.
@@ -45,6 +48,18 @@ def reclean_spatial(dry_run):
     """Re-clean and re-generalise every dataset and project study area."""
     for key, value in study_area.reclean_all(dry_run=dry_run).items():
         click.echo('{}: {}'.format(key, value))
+
+
+@rewi_access.command(name='verify-user')
+@click.argument('name')
+def verify_user(name):
+    """Activate a pending self-registered account by hand."""
+    from ckanext.rewi_schemas.access import verification
+    if verification.activate(name):
+        click.echo('activated: {}'.format(name))
+    else:
+        raise click.ClickException(
+            '{} is not a pending account'.format(name))
 
 
 def get_commands():

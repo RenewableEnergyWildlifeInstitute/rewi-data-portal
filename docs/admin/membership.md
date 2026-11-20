@@ -21,8 +21,11 @@ To decide a request:
 
 1. Select the **Membership requests** tab on the organization page, or
    **Open the membership requests** on the organization dashboard.
-2. Read the request: the person, the role they asked for, the date and
-   their message.
+2. Read the request: the person's name and email address, their username,
+   when their account was created, the role they asked for, the date and
+   their message. Every account that registered itself has confirmed its
+   email address. Be wary of an address that does not match the person's
+   organization, or an account created minutes before the request.
 3. Under **Role**, choose the role to give. It can differ from the role
    asked for.
 4. Optionally, write a **Note to the requester**.

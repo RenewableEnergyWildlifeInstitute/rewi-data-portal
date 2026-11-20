@@ -240,6 +240,10 @@ def rewi_study_area_tiles() -> str:
     return json.dumps(tiles) if tiles else ''
 
 
+def rewi_verification_hours() -> int:
+    return cfg.verification_hours()
+
+
 def get_helpers() -> Dict[str, Any]:
     from ckanext.rewi_schemas.access import comments
     return {
@@ -265,4 +269,5 @@ def get_helpers() -> Dict[str, Any]:
         'rewi_date_after': rewi_date_after,
         'rewi_study_area_map': rewi_study_area_map,
         'rewi_study_area_tiles': rewi_study_area_tiles,
+        'rewi_verification_hours': rewi_verification_hours,
     }

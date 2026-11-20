@@ -29,7 +29,14 @@ Anyone can create an account. To create one:
    **Password**, and repeat the password in **Confirm**. A user name can
    contain lower-case letters, digits, `-` and `_`.
 3. If a captcha is shown, complete it.
-4. Select **Create Account**. The portal logs you in.
+4. Select **Create Account**. The portal emails you an activation link.
+5. Open the link in the email. It confirms your address and activates the
+   account; then log in. The link works once and expires after 48 hours.
+
+You cannot log in until you have opened the link. If the email does not
+arrive, check your spam folder, then select **Didn't get the email?** on
+the login page and enter your address to get a new link. Accounts that an
+Administrator invites or a sysadmin creates are not asked to confirm.
 
 When you are logged in, the top right of every page shows **Logged in:**
 and your name. Select it for **Dashboard**, **My profile**, **Profile

@@ -181,9 +181,18 @@ def grant_dict(grant: am.AccessGrant) -> Dict[str, Any]:
 
 
 def membership_dict(req: am.MembershipRequest) -> Dict[str, Any]:
+    """A membership request. Only the requester and the organization's
+    Administrators can read these, and the requester's email and account
+    age help Administrators spot fake sign-ups (client request
+    2026-11-20)."""
     result = req.as_dict()
     result['organization'] = _org_summary(req.org_id)
     result['user'] = _user_summary(req.user_id)
+    requester = model.User.get(req.user_id) if req.user_id else None
+    if result['user'] is not None and requester is not None:
+        result['user']['email'] = requester.email
+        result['user']['created'] = requester.created.isoformat() \
+            if requester.created else None
     result['decider'] = _user_summary(req.decided_by)
     result['requested_role_label'] = cfg.ROLE_LABELS.get(
         req.requested_role, req.requested_role)
@@ -846,6 +855,8 @@ def get_actions(loaded_plugins=None) -> Dict[str, Any]:
         'member_create': member_create,
     }
     actions.update(redaction.get_actions())
+    from ckanext.rewi_schemas.access import verification
+    actions['user_create'] = verification.user_create
     if 'datastore' in loaded:
         actions['datastore_search'] = datastore_search
     if 'activity' in loaded:

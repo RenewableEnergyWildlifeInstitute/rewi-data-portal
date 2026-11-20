@@ -102,6 +102,16 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
                                  ).set_description(
             'Extra Solr fields non-sysadmins may request in package_search '
             'fl / facet.field (space-separated).')
+        declaration.declare_bool(
+            access.email_verification,
+            defaults['rewi.access.email_verification']).set_description(
+            'Accounts registered through the web form stay pending until '
+            'their owner opens the activation link mailed to them. Needs '
+            'working SMTP (without it the link is only logged).')
+        declaration.declare_int(
+            access.verification_hours,
+            defaults['rewi.access.verification_hours']).set_description(
+            'How long an activation link stays valid (hours).')
         study_area = key.rewi.study_area
         declaration.declare(
             study_area.tiles_url, defaults['rewi.study_area.tiles_url']

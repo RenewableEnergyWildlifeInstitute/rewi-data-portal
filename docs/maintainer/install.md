@@ -104,7 +104,7 @@ all.
 
 | Variables | Purpose |
 |---|---|
-| `CKAN_SMTP_SERVER`, `CKAN_SMTP_USER`, `CKAN_SMTP_PASSWORD`, `CKAN_SMTP_MAIL_FROM` | Membership and access-request emails, sent only when a server is set |
+| `CKAN_SMTP_SERVER`, `CKAN_SMTP_USER`, `CKAN_SMTP_PASSWORD`, `CKAN_SMTP_MAIL_FROM` | Account activation, membership and access-request emails. **Required in production:** new accounts cannot log in until they open their activation email (`rewi.access.email_verification`). |
 | `CKAN_RECAPTCHA_PUBLICKEY`, `CKAN_RECAPTCHA_PRIVATEKEY` | The sign-up captcha, off without keys |
 | `RESTIC_REPOSITORY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` | [Off-site backups](backups.md#setting-up-backups) |
 | `HC_URL_*` | Optional healthchecks.io ping URLs, one per job ([Monitoring](monitoring.md#what-to-watch)) |

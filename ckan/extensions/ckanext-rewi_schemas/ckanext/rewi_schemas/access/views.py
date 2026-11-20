@@ -345,5 +345,47 @@ def study_area_boundaries(level: str):
     return response
 
 
+# -- email verification (verification.py) -------------------------------------
+
+@bp.before_app_request
+def after_registration():
+    """Right after a self-registration CKAN redirects to user.me, which
+    turns an anonymous visitor away with "Not authorized". Show the
+    "check your email" page instead (verification.py)."""
+    from flask import session
+    from ckanext.rewi_schemas.access import verification
+    if request.endpoint != 'user.me' or toolkit.current_user.is_authenticated:
+        return None
+    email = session.pop(verification.SESSION_KEY, None)
+    if not email:
+        return None
+    return toolkit.render('rewi_access/verify_email.html', {
+        'status': 'registered', 'email': email})
+
+
+@bp.route('/account/verify/<token>')
+def verify_email(token: str):
+    from ckanext.rewi_schemas.access import verification
+    result = verification.verify(token)
+    if result['status'] == 'verified':
+        h.flash_success(toolkit._(
+            'Your email address is confirmed and your account is active. '
+            'You can log in now.'))
+        return h.redirect_to('user.login')
+    return toolkit.render('rewi_access/verify_email.html', {
+        'status': result['status']})
+
+
+@bp.route('/account/verify-resend', methods=['GET', 'POST'])
+def verify_resend():
+    from ckanext.rewi_schemas.access import verification
+    sent = False
+    if request.method == 'POST':
+        verification.resend(request.form.get('email') or '')
+        sent = True
+    return toolkit.render('rewi_access/verify_email.html', {
+        'status': 'sent' if sent else 'resend'})
+
+
 def get_blueprints():
     return [bp]

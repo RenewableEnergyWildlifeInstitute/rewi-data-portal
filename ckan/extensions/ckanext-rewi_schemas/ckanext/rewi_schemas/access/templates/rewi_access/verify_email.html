@@ -1,0 +1,49 @@
+{% extends "page.html" %}
+
+{#
+  Email verification (verification.py): an invalid or expired activation
+  link, the form asking for a new one, and its confirmation. The message
+  after asking is the same whether or not a pending account exists, so the
+  page cannot be used to find out who has registered.
+
+  status - 'registered' (just signed up), 'invalid', 'expired', 'resend'
+           or 'sent'
+  email  - with 'registered': the address the link went to
+#}
+
+{% block subtitle %}{{ _('Activate your account') }}{% endblock %}
+
+{% block breadcrumb_content %}<li class="active"><a href="{{ h.url_for('/account/verify-resend') }}">{{ _('Activate your account') }}</a></li>{% endblock %}
+
+{% block primary_content %}
+  <section class="module">
+    <div class="module-content" data-testid="verify-email" data-status="{{ status }}">
+      <h1 class="page-heading">{{ _('Activate your account') }}</h1>
+      {% if status == 'registered' %}
+        <p class="lead">{{ _('Almost done: we have sent an activation link to {email}.').format(email=email) }}</p>
+        <p>{{ _('Open it to confirm your email address and activate your account, then log in. The link expires in {hours} hours.').format(hours=h.rewi_verification_hours()) }}</p>
+        <p>{{ _('Nothing arrived? Check your spam folder, or') }} <a href="{{ h.url_for('/account/verify-resend') }}">{{ _('ask for a new link') }}</a>.</p>
+      {% elif status == 'sent' %}
+        <p>{{ _('If an account waiting for activation uses that address, we have sent it a new link. Check your inbox and spam folder; the link works once.') }}</p>
+        <p><a href="{{ h.url_for('user.login') }}">{{ _('Back to log in') }}</a></p>
+      {% else %}
+        {% if status == 'expired' %}
+          <p class="alert alert-warning">{{ _('This activation link has expired. Ask for a new one below.') }}</p>
+        {% elif status == 'invalid' %}
+          <p class="alert alert-warning">{{ _('This activation link is not valid. It may have been used already: try logging in, or ask for a new link below.') }}</p>
+        {% endif %}
+        <p>{{ _('Enter the email address you registered with and we will send a new activation link.') }}</p>
+        <form method="post" action="{{ h.url_for('/account/verify-resend') }}" class="form-horizontal">
+          {{ h.csrf_input() }}
+          <div class="mb-3">
+            <label class="form-label" for="field-email">{{ _('Email') }}</label>
+            <input class="form-control" type="email" id="field-email" name="email" required autocomplete="email">
+          </div>
+          <button class="btn btn-primary" type="submit">{{ _('Send a new link') }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block secondary %}{% endblock %}

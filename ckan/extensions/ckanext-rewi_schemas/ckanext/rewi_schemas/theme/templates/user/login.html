@@ -11,3 +11,16 @@
 {% block breadcrumb_content %}<li class="active">{{ h.nav_link(_('Log in'), named_route='user.login') }}</li>{% endblock %}
 
 {% block page_heading %}{{ _('Log in') }}{% endblock %}
+
+{#- New accounts must open an activation link first (rewi_access
+    verification.py); a way to get a new one, under "Forgotten password". -#}
+{% block help_forgotten %}
+  {{ super() }}
+  <section class="module module-narrow module-shallow" data-testid="resend-activation">
+    <h2 class="module-heading">{{ _('Just registered?') }}</h2>
+    <div class="module-content">
+      <p>{{ _('Open the activation link we emailed you before logging in.') }}</p>
+      <p><a href="{{ h.url_for('/account/verify-resend') }}">{{ _("Didn't get the email?") }}</a></p>
+    </div>
+  </section>
+{% endblock %}

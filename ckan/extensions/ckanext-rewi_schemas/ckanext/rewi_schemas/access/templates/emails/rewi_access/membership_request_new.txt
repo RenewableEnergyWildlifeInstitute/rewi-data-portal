@@ -1,4 +1,4 @@
-{{ requester.fullname or requester.name }} ({{ requester.name }}) has asked to join {{ org.title or org.name }} as {{ role_label }}.
+{{ requester.fullname or requester.name }} ({{ requester.name }}, {{ requester.email or 'no email address' }}) has asked to join {{ org.title or org.name }} as {{ role_label }}.
 
 Message:
 {{ request.message or '-' }}

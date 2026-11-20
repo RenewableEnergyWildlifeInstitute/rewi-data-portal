@@ -56,6 +56,9 @@ DEFAULTS = {
     'rewi.access.meta_only_license_id': 'rewi-restricted-grant',
     'rewi.governance.allow_activity_purge': False,
     'rewi.access.search_extra_fields': '',
+    # Email verification of self-registered accounts (verification.py).
+    'rewi.access.email_verification': True,
+    'rewi.access.verification_hours': 48,
     # Dataset comments (comments.py).
     'rewi.comments.package_types': 'dataset',
     'rewi.comments.auto_approve_after': 3,
@@ -196,3 +199,15 @@ def study_area_tiles() -> Optional[Dict[str, Any]]:
         'attribution': str(_get('rewi.study_area.tiles_attribution') or ''),
         'maxZoom': max(1, min(max_zoom, TILES_MAX_ZOOM_CEILING)),
     }
+
+
+def email_verification() -> bool:
+    from ckan.common import asbool
+    return asbool(_get('rewi.access.email_verification'))
+
+
+def verification_hours() -> int:
+    try:
+        return max(1, int(_get('rewi.access.verification_hours')))
+    except (TypeError, ValueError):
+        return DEFAULTS['rewi.access.verification_hours']

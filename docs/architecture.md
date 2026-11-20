@@ -545,6 +545,7 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 - `ckan.auth.create_user_via_web = true`
 - `create_user_via_api = false`
 - `ckan.recaptcha.publickey` / `ckan.recaptcha.privatekey`
+- Email verification (`access/verification.py`, `rewi.access.email_verification`, default on): a self-registration (anonymous `user_create`, chained) leaves the account `pending` and mails a one-time activation link (`/account/verify/<token>`, SHA-256 of the token in `user.plugin_extras`, expiry `rewi.access.verification_hours`). CKAN refuses log-in to non-active users. Invitations, sysadmin-created and seeded users are not asked. Without SMTP the link is logged; `ckan rewi-access verify-user` activates by hand. Membership requests show Administrators the requester's email and account age.
 
 ### 6.5 META-ONLY request and grant workflow (R21)
 
