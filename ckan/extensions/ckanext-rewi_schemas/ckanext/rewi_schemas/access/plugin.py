@@ -106,10 +106,10 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
         declaration.declare(
             study_area.tiles_url, defaults['rewi.study_area.tiles_url']
         ).set_description(
-            'Optional tile basemap for the study area maps, an https URL '
-            'template such as https://tile.openstreetmap.org/{z}/{x}/{y}.png. '
-            'Empty (the default): Census outlines only, with no third-party '
-            'requests. Tiles are never requested above zoom 9.')
+            'Street map under the study area maps: an https URL template. '
+            'Default: OpenStreetMap. Set it empty for Census outlines only, '
+            'with no third-party requests. Tiles are never requested above '
+            'zoom 9.')
         declaration.declare(
             study_area.tiles_attribution,
             defaults['rewi.study_area.tiles_attribution']).set_description(

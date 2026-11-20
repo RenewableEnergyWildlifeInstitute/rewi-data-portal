@@ -63,19 +63,21 @@ Decisions taken while building, within the plan:
 - **Own drawing tool** instead of Leaflet.draw: points, lines and areas by
   clicking, on rewi_insights' vendored Leaflet 1.9.4, so no second Leaflet
   build is loaded.
-- **OpenStreetMap tiles are optional and off by default**
-  (`rewi.study_area.tiles_url`, docs/maintainer/config-reference.md). When
-  set, every map offers Street map / Outlines only; tiles stop at zoom 9
-  and send an origin-only Referer.
+- **OpenStreetMap tiles are on by default** (client decision, 2026-11-20;
+  `rewi.study_area.tiles_url`, docs/maintainer/config-reference.md; empty
+  turns them off). Every map offers Street map / Outlines only; tiles stop
+  at zoom 9 and send an origin-only Referer.
+- **Exact shapes next to restricted datasets need a confirmation**
+  (client decision 2026-11-20, option 2 of four; S5): a PUBLIC dataset in
+  a research project that also has non-public datasets (PRIVATE included)
+  can use `exact` only with "I understand" (`rewi_spatial_confirmed`). It
+  is stored, so later saves do not ask again, and cleared when the
+  precision changes. Pipeline and harvest writes are not asked.
 - **Comments renumbered E18**; study areas are E17 (the duplicate E14 is
   fixed: E14 stays the Warehouse).
 
 Left for later:
 
-- A confirmation before choosing `exact` for a dataset in a project with
-  restricted datasets (S5). The project overlay already generalises such
-  shapes for viewers without access; the form only warns that everyone
-  sees an exact shape.
 - Blocking `exact` for sensitive taxa (decision 6: warn for now).
 - Before/after screenshots of the preview in `docs/user/uploading.md`.
 

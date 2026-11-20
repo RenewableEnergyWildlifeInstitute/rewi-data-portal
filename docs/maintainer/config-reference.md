@@ -83,13 +83,14 @@ it does not wrap.
 
 The study area maps on dataset forms, dataset pages and project pages
 draw US Census state and county outlines that the portal serves itself,
-so by default no third party learns which area anyone is looking at.
-`rewi.study_area.tiles_url` (in `20-access.ini`) adds an optional street
-map underneath, with a **Street map / Outlines only** switch on every map:
+over an OpenStreetMap street map, with a **Street map / Outlines only**
+switch on every map. Set `rewi.study_area.tiles_url` (in `20-access.ini`)
+empty to drop the street map, so that no third party learns which area
+anyone is looking at:
 
 | Key | Default | Notes |
 |---|---|---|
-| `rewi.study_area.tiles_url` | Empty: outlines only | An https tile URL template with `{z}`, `{x}` and `{y}`, such as `https://tile.openstreetmap.org/{z}/{x}/{y}.png`. Anything else switches tiles off. |
+| `rewi.study_area.tiles_url` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | An https tile URL template with `{z}`, `{x}` and `{y}`. Empty, or anything else, switches the street map off. |
 | `rewi.study_area.tiles_attribution` | `© OpenStreetMap contributors`, linked | Shown on the map. HTML. Change it with the provider. |
 | `rewi.study_area.tiles_max_zoom` | `9` | Tiles are never requested above this zoom, and values above 9 count as 9: at zoom 9 a tile covers about 80 km, so the tile server cannot follow a member or grantee into an exact site. The map itself can still zoom in, over the outlines. |
 

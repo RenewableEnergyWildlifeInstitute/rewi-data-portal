@@ -124,6 +124,9 @@ def rewi_aggregate_default(key, data, errors, context):
 
 
 SOURCE_KEY = (cfg.SOURCE_FIELD,)
+CONFIRMED_KEY = (cfg.EXACT_CONFIRMED_FIELD,)
+PROJECT_KEY = (cfg.PROJECT_FIELD,)
+TRUE_VALUES = (True, 'true', 'True', 'on', '1', 'yes')
 PLACES_KEY = (cfg.PLACES_FIELD,)
 #: Study area sources a person may give (the form's upload/draw/paste, or
 #: "use the area from my data" with an empty area). ``data`` with an area
@@ -192,6 +195,49 @@ def _spatial_source(data, context, is_new: bool, has_area: bool
     return given if given in USER_SOURCES else 'upload'
 
 
+def _set_confirmed(data, value) -> None:
+    """Only datasets have the field (projects never use ``exact``)."""
+    if CONFIRMED_KEY in data:
+        data[CONFIRMED_KEY] = value
+
+
+def _exact_allowed(key, data, errors, context, precision) -> bool:
+    """``exact`` for a dataset whose research project also has datasets
+    that are not public needs ``rewi_spatial_confirmed`` (client decision
+    2026-11-20, option 2; security review S5): the exact shape could
+    reveal those datasets' sites. The confirmation is stored, so later
+    saves do not ask again; choosing county or state clears it. Pipeline
+    and harvest writes are not asked."""
+    from ckanext.rewi_schemas.access import study_area
+    if precision != 'exact':
+        _set_confirmed(data, missing)
+        return True
+    given = data.get(CONFIRMED_KEY)
+    confirmed = given in TRUE_VALUES
+    if not confirmed and _blank(given):
+        pkg = _existing_package(data, context)
+        extras = (pkg.extras or {}) if pkg is not None else {}
+        confirmed = extras.get(cfg.EXACT_CONFIRMED_FIELD) in TRUE_VALUES \
+            and extras.get(cfg.PRECISION_FIELD) == 'exact'
+    if confirmed:
+        _set_confirmed(data, 'true')
+        return True
+    _set_confirmed(data, missing)
+    if context.get('rewi_internal') or _value(data, HARVEST_KEY) is not None:
+        return True
+    own = _value(data, ('id',))
+    pkg = _existing_package(data, context)
+    if study_area.project_has_restricted(_value(data, PROJECT_KEY),
+                                         pkg.id if pkg is not None else own):
+        _error(errors, key, toolkit._(
+            'This dataset\'s research project also has datasets that are '
+            'not public, and an exact shape shown to everyone could reveal '
+            'their sites. Tick "I understand" under the study area to '
+            'show it anyway, or choose county or state.'))
+        return False
+    return True
+
+
 def rewi_generalize_spatial(key, data, errors, context):
     """Keep the owner's cleaned geometry in ``rewi_spatial_exact`` and
     publish only its county or state boxes in ``spatial`` (architecture.md
@@ -221,8 +267,11 @@ def rewi_generalize_spatial(key, data, errors, context):
             data[SPATIAL_KEY] = missing
             data[EXACT_KEY] = missing
             data[PLACES_KEY] = missing
+            _set_confirmed(data, missing)
             given = _spatial_source(data, context, False, False)
             data[SOURCE_KEY] = given if given else missing
+            return
+        if not _exact_allowed(key, data, errors, context, precision):
             return
         geom, _warnings = geo.clean(source)
         generalised, places = geo.generalize_with_places(geom, precision)

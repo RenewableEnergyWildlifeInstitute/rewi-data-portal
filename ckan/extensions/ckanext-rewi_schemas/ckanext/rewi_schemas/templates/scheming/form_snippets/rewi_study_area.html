@@ -66,13 +66,15 @@
   {% if not is_project %}
   <div class="rewi-study-area__from-data" hidden>
     <p>
-      {{ _("We'll fill this in from your data once it passes validation.") }}
+      <span class="rewi-study-area__from-data-pending">{{ _("We'll fill this in from your data once it passes validation.") }}</span>
+      <span class="rewi-study-area__from-data-done" hidden>{{ _('Filled in from your validated data.') }}</span>
       <button type="button" class="btn btn-link rewi-study-area__own">{{ _('Use my own area instead') }}</button>
     </p>
   </div>
   {% endif %}
 
   <div class="rewi-study-area__body">
+    <div class="rewi-study-area__inputs">
     <div class="rewi-study-area__tabs" role="tablist" hidden>
       <button type="button" role="tab" class="rewi-study-area__tab" data-tab="upload" aria-selected="true">{{ _('Upload a file') }}</button>
       <button type="button" role="tab" class="rewi-study-area__tab" data-tab="draw" aria-selected="false">{{ _('Draw on the map') }}</button>
@@ -109,6 +111,8 @@
           attrs={'class': 'form-control rewi-study-area__text', 'spellcheck': 'false'}) }}
     </div>
 
+    </div>
+
     <input type="hidden" name="rewi_spatial_source" value="{{ source }}" class="rewi-study-area__source">
 
     <div class="rewi-study-area__preview" hidden>
@@ -132,6 +136,15 @@
       </select>
       {% if errors['rewi_location_precision'] %}
         <span class="error-block">{{ errors['rewi_location_precision']|join(', ') }}</span>
+      {% endif %}
+      {%- set confirmed = data.get('rewi_spatial_confirmed') in (true, 'true', 'True', 'on') -%}
+      {% if not is_project %}
+      <div class="rewi-study-area__confirm"{% if not (precision == 'exact' and (confirmed or errors['rewi_location_precision'])) %} hidden{% endif %}>
+        <label class="rewi-study-area__confirm-label">
+          <input type="checkbox" name="rewi_spatial_confirmed" value="true"{% if confirmed %} checked{% endif %}>
+          {{ _("I understand: this dataset's research project also has datasets that are not public, and an exact shape shown to everyone could reveal their sites.") }}
+        </label>
+      </div>
       {% endif %}
       <p class="rewi-study-area__hint">
         {% if is_project %}

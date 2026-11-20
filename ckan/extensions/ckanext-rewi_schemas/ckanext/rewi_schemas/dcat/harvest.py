@@ -49,6 +49,7 @@ INTERNAL_FIELDS = (
     'rewi_package_validated_at', 'rewi_warehouse_load_id',
     'rewi_package_validation_status', 'rewi_unvalidated_ack',
     'rewi_spatial_exact', 'rewi_spatial_source', 'rewi_spatial_places',
+    'rewi_spatial_confirmed',
     'private',
 )
 #: Resource keys that only apply to files validated here.
@@ -67,6 +68,7 @@ CONTRACT_FIELDS = frozenset("""
     rewi_unvalidated_ack rewi_package_validation_status
     rewi_package_validated_at rewi_allow_aggregate_use rewi_location_precision
     rewi_spatial_exact rewi_spatial_source rewi_spatial_places
+    rewi_spatial_confirmed
     research_project rewi_facilities spatial
     temporal_start temporal_end rewi_taxa rewi_states rewi_harvest_source
     rewi_warehouse_load_id contact_name contact_email

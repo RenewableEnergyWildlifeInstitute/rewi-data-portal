@@ -94,3 +94,12 @@
 /* CKAN's base CSS adds a colon after every label; not for radio choices. */
 .rewi-study-area__views label:after,
 .rewi-map .leaflet-control-layers label:after { content: none; }
+
+.rewi-study-area__confirm {
+  margin-top: .5rem; padding: .5rem .75rem;
+  border-left: 4px solid var(--rewi-orange, #dd7527);
+  background: var(--rewi-surface-card, #fff);
+}
+.rewi-study-area__confirm-label { font-weight: normal; display: flex; gap: .5rem; align-items: flex-start; margin: 0; }
+.rewi-study-area__confirm-label:after { content: none; }
+.rewi-study-area__confirm-label input { margin-top: .25rem; }

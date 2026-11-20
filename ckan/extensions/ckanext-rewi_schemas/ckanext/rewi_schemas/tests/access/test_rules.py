@@ -380,6 +380,76 @@ class TestStudyAreaPreview(object):
                                 geometry=json.dumps(self.POINT))
 
 
+class TestExactShapeConfirmation(object):
+    """Client decision 2026-11-20 (option 2): an exact shape on a PUBLIC
+    dataset whose research project also has datasets that are not public
+    needs "I understand" (rewi_spatial_confirmed)."""
+
+    POINT = {'type': 'Point', 'coordinates': [-97.7431, 30.2672]}
+    PROJECT = 'project-under-test'
+
+    def _exact(self, org_admin, org, **kwargs):
+        return _create(org_admin, org, 'public',
+                       spatial=json.dumps(self.POINT),
+                       rewi_location_precision='exact',
+                       research_project=self.PROJECT, **kwargs)
+
+    def test_not_needed_without_restricted_datasets(self, org_admin, org):
+        _create(org_admin, org, 'public', research_project=self.PROJECT)
+        dataset = self._exact(org_admin, org)
+        assert json.loads(dataset['spatial']) == self.POINT
+        assert not dataset.get('rewi_spatial_confirmed')
+
+    def test_needed_next_to_a_restricted_dataset(self, org_admin, org):
+        _create(org_admin, org, 'meta_only', research_project=self.PROJECT)
+        with pytest.raises(tk.ValidationError) as info:
+            self._exact(org_admin, org)
+        assert 'rewi_location_precision' in info.value.error_dict
+        dataset = self._exact(org_admin, org, rewi_spatial_confirmed='true')
+        assert json.loads(dataset['spatial']) == self.POINT
+        assert dataset['rewi_spatial_confirmed'] == 'true'
+
+    def test_private_datasets_count_too(self, org_admin, org):
+        _create(org_admin, org, 'private', research_project=self.PROJECT)
+        with pytest.raises(tk.ValidationError):
+            self._exact(org_admin, org)
+
+    def test_confirmation_is_kept_then_cleared(self, org_admin, org):
+        _create(org_admin, org, 'meta_only', research_project=self.PROJECT)
+        dataset = self._exact(org_admin, org, rewi_spatial_confirmed='true')
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], notes='edited')
+        stored = helpers.call_action('package_show', id=dataset['id'])
+        assert stored['rewi_spatial_confirmed'] == 'true'
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], rewi_location_precision='county')
+        stored = helpers.call_action('package_show', id=dataset['id'])
+        assert not stored.get('rewi_spatial_confirmed')
+        with pytest.raises(tk.ValidationError):
+            helpers.call_action('package_patch', ctx(org_admin),
+                                id=dataset['id'],
+                                rewi_location_precision='exact')
+
+    def test_no_area_no_question(self, org_admin, org):
+        _create(org_admin, org, 'meta_only', research_project=self.PROJECT)
+        _create(org_admin, org, 'public', rewi_location_precision='exact',
+                research_project=self.PROJECT)
+
+    def test_preview_flags_it(self, org_admin, org):
+        _create(org_admin, org, 'meta_only', research_project=self.PROJECT)
+        result = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin),
+            geometry=json.dumps(self.POINT), precision='exact',
+            tier='public', project=self.PROJECT)
+        assert result['needs_confirmation'] is True
+        assert 'exact_restricted_project' in result['warnings']
+        other = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin),
+            geometry=json.dumps(self.POINT), precision='exact',
+            tier='public', project='another-project')
+        assert other['needs_confirmation'] is False
+
+
 class TestUploadsForGatedTiers(object):
     """E13: a link cannot be access-controlled."""
 

@@ -54,6 +54,8 @@ this.ckan.module('rewi-study-area', function ($) {
       this.form.on('change', '[name=rewi_access_tier]', this._onTier);
       this.form.on('change', '#field-rewi_package_type', this._onType);
       this.form.on('change', '#field-organizations', this._onOrg);
+      this.form.on('change', '#field-research_project', this._onProject);
+      this.confirm = el.find('.rewi-study-area__confirm');
 
       this._onOrg();
       this._tierRule(false);
@@ -120,8 +122,12 @@ this.ckan.module('rewi-study-area', function ($) {
       var hasArea = !!this.text.val().trim();
       var source = this.source.val();
       var collapsed = warehouse && !this.own && (!hasArea || source === 'data');
+      // Only the ways of giving an area collapse: the preview of the
+      // data's area and the precision choice stay available.
       this.el.find('.rewi-study-area__from-data').prop('hidden', !collapsed);
-      this.el.find('.rewi-study-area__body').prop('hidden', collapsed);
+      this.el.find('.rewi-study-area__from-data-pending').prop('hidden', hasArea);
+      this.el.find('.rewi-study-area__from-data-done').prop('hidden', !hasArea);
+      this.el.find('.rewi-study-area__inputs').prop('hidden', collapsed);
       this.el.find('.rewi-study-area__use-data').prop('hidden',
         !(warehouse && hasArea && source !== 'data'));
       this.warehouse = warehouse;
@@ -162,7 +168,21 @@ this.ckan.module('rewi-study-area', function ($) {
       if (this._tierRule(true) || this.result) { this._refresh(); }
     },
 
-    _onPrecision: function () { this._refresh(); },
+    _onPrecision: function () {
+      if (this.precision.val() !== 'exact') { this._confirm(false); }
+      this._refresh();
+    },
+
+    _onProject: function () {
+      if (this.precision.val() === 'exact') { this._refresh(); }
+    },
+
+    /* The "I understand" box for an exact shape in a project that has
+       datasets which are not public; the server insists on it too. */
+    _confirm: function (needed) {
+      this.confirm.prop('hidden', !needed);
+      if (!needed) { this.confirm.find('input').prop('checked', false); }
+    },
 
     _refresh: function () {
       if (this.text.val().trim()) {
@@ -385,6 +405,8 @@ this.ckan.module('rewi-study-area', function ($) {
       var self = this;
       data.precision = this.precision.val();
       data.tier = this._tier();
+      var project = this.form.find('#field-research_project').val();
+      if (project) { data.project = project; }
       this._status(this._('Checking the study area…'));
       this.sandbox.client.call('POST', 'rewi_study_area_preview', data,
         function (response) {
@@ -398,6 +420,7 @@ this.ckan.module('rewi-study-area', function ($) {
           self.preview.prop('hidden', false);
           self.el.find('.rewi-study-area__actions').prop('hidden', false);
           self._summary(response.result);
+          self._confirm(!!response.result.needs_confirmation);
           self._show();
           self._onType();
         },
@@ -429,13 +452,18 @@ this.ckan.module('rewi-study-area', function ($) {
         exact_is_public: this._('Everyone will see this exact shape. Do not ' +
           'choose it for sensitive species, nest or roost sites, or ' +
           'confidential facilities.'),
+        exact_restricted_project: this._('This research project also has ' +
+          'datasets that are not public. An exact shape here could reveal ' +
+          'where their sites are: choose county or state, or confirm below.'),
         several_states: this._('Others see one box per state the area ' +
           'covers.')
       };
       (result.warnings || []).forEach(function (code) {
         if (!messages[code]) { return; }
         var item = $('<li>').text(messages[code]).appendTo(list);
-        if (code === 'exact_is_public') { item.addClass('rewi-study-area__warn'); }
+        if (code === 'exact_is_public' || code === 'exact_restricted_project') {
+          item.addClass('rewi-study-area__warn');
+        }
         if (code === 'outside_north_america') {
           $('<button type="button" class="btn btn-link">')
             .text(self._('Swap and retry'))

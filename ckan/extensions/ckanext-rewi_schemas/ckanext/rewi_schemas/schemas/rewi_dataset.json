@@ -116,6 +116,13 @@
       "validators": "ignore_missing unicode_safe"
     },
     {
+      "field_name": "rewi_spatial_confirmed",
+      "label": "Exact shape confirmed",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe"
+    },
+    {
       "field_name": "rewi_spatial_places",
       "label": "Study area places",
       "form_snippet": null,

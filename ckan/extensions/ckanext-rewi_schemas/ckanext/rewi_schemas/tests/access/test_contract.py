@@ -166,10 +166,15 @@ class TestStudyAreaTiles(object):
         settings = dict(cfg.DEFAULTS)
         settings.update({'rewi.study_area.' + k: v for k, v in values.items()})
         monkeypatch.setattr(cfg, '_get', lambda key: settings[key])
+        monkeypatch.setattr(cfg, '_tiles_url', lambda: str(
+            settings['rewi.study_area.tiles_url'] or '').strip())
         return cfg.study_area_tiles()
 
-    def test_off_by_default(self, monkeypatch):
-        assert self._tiles(monkeypatch) is None
+    def test_openstreetmap_by_default(self, monkeypatch):
+        assert self._tiles(monkeypatch)['url'] == self.OSM
+
+    def test_empty_turns_it_off(self, monkeypatch):
+        assert self._tiles(monkeypatch, tiles_url='') is None
 
     def test_osm(self, monkeypatch):
         tiles = self._tiles(monkeypatch, tiles_url=self.OSM)

@@ -111,11 +111,44 @@ def reclean_all(dry_run: bool = False) -> Dict[str, int]:
     return counts
 
 
+# -- exact shapes next to restricted datasets ---------------------------------
+
+def project_has_restricted(project_ref: Optional[str],
+                           exclude_id: Optional[str] = None) -> bool:
+    """True when the research project ``project_ref`` (id or name) has an
+    active dataset, other than ``exclude_id``, that is not PUBLIC.
+
+    A PUBLIC dataset shown with its exact shape next to such a dataset can
+    reveal the restricted dataset's sites (security review H4, S5), so
+    choosing ``exact`` there needs a confirmation (client decision
+    2026-11-20, option 2). Reveals only a yes/no to people who can add
+    datasets; the project page already counts restricted datasets."""
+    if not project_ref:
+        return False
+    project = model.Package.get(project_ref)
+    project_id = project.id if project is not None else project_ref
+    linked = (model.Session.query(model.Package.id)
+              .join(model.PackageExtra,
+                    model.PackageExtra.package_id == model.Package.id)
+              .filter(model.Package.type == 'dataset',
+                      model.Package.state == 'active',
+                      model.PackageExtra.key == cfg.PROJECT_FIELD,
+                      model.PackageExtra.value == project_id))
+    for (package_id,) in linked:
+        if package_id == exclude_id:
+            continue
+        pkg = model.Package.get(package_id)
+        tier = (pkg.extras or {}).get(cfg.TIER_FIELD)
+        if pkg.private or (tier or cfg.DEFAULT_TIER) != cfg.PUBLIC:
+            return True
+    return False
+
+
 # -- preview (the study area widget) ------------------------------------------
 
 #: Warning codes the widget turns into messages.
 WARNINGS = ('simplified', 'outside_north_america', 'exact_is_public',
-            'several_states')
+            'exact_restricted_project', 'several_states')
 
 
 def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
@@ -123,14 +156,17 @@ def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
 
     ``geometry`` is GeoJSON or KML text, or ``file`` is a base64 KMZ, KML
     or GeoJSON file with ``format`` (geojson|kml|kmz). ``precision`` and
-    ``tier`` are the form's current choices. Takes no dataset id and reads
-    nothing stored (security review L4): it only cleans and generalises
-    what it is given, under geo's size limits.
+    ``tier`` are the form's current choices, ``project`` the chosen
+    research project. Takes no dataset id and reads nothing stored but
+    whether that project has non-public datasets (security review L4): it
+    only cleans and generalises what it is given, under geo's limits.
 
     Returns ``exact`` (the cleaned GeoJSON the owner's organization and
     grantees will see), ``public`` (what everyone else sees), ``places``
-    (their names, as text), ``precision`` (after the tier rule) and
-    ``warnings`` (codes from :data:`WARNINGS`). Raises GeometryError.
+    (their names, as text), ``precision`` (after the tier rule),
+    ``warnings`` (codes from :data:`WARNINGS`) and ``needs_confirmation``
+    (an exact shape in a project with non-public datasets). Raises
+    GeometryError.
     """
     fmt = (data_dict.get('format') or '').lower() or None
     if fmt not in (None, 'geojson', 'json', 'kml', 'kmz'):
@@ -158,8 +194,12 @@ def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
         precision = 'county'
     public, places = geo.generalize_with_places(geom, precision)
     warnings: List[str] = list(warnings)
+    needs_confirmation = False
     if precision == 'exact':
         warnings.append('exact_is_public')
+        if project_has_restricted(data_dict.get('project')):
+            warnings.append('exact_restricted_project')
+            needs_confirmation = True
     if len(places) > 1:
         warnings.append('several_states')
     return {
@@ -169,6 +209,7 @@ def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
                                else 'county'),
         'precision': precision,
         'warnings': warnings,
+        'needs_confirmation': needs_confirmation,
     }
 
 

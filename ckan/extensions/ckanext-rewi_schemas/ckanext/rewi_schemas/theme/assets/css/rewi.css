@@ -3052,8 +3052,40 @@ table.table-chunky,
 
 /* Resource list: Download is the main action; Explore (previews, links)
    is secondary, outlined. */
+/* Download and Explore in one row at the top right, Download on the left.
+   CKAN positions Explore's .btn-group absolutely on its own (and hides it
+   on phones); the row takes that place instead. */
+.resource-item .rewi-resource-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.resource-item .rewi-resource-actions .btn-group {
+  position: static;
+}
+
+.resource-item:has(.rewi-resource-download) {
+  padding-right: 20rem;
+}
+
 .resource-item .rewi-resource-download {
-  margin-right: .5rem;
+  font-size: .875rem;
+  padding: .35rem .9rem;
+}
+
+@media (max-width: 575.98px) {
+  .resource-item .rewi-resource-actions {
+    position: static;
+    margin-top: .5rem;
+  }
+
+  .resource-item:has(.rewi-resource-download) {
+    padding-right: 10px;
+  }
 }
 
 .resource-item .dropdown .btn-primary.dropdown-toggle {

@@ -29,6 +29,11 @@ PRECISION_FIELD = 'rewi_location_precision'
 SOURCE_FIELD = 'rewi_spatial_source'
 #: Plain-text names of the places the public study area stands for.
 PLACES_FIELD = 'rewi_spatial_places'
+#: The owner confirmed showing an exact shape although the dataset's
+#: project also has datasets that are not public (study_area.py).
+EXACT_CONFIRMED_FIELD = 'rewi_spatial_confirmed'
+#: The dataset field linking a dataset to its research project.
+PROJECT_FIELD = 'research_project'
 
 #: CKAN role names and their REWI labels (R22). The msgids are untouched, so
 #: "Member" is not renamed anywhere else on the site.
@@ -56,9 +61,10 @@ DEFAULTS = {
     'rewi.comments.auto_approve_after': 3,
     'rewi.comments.max_per_hour': 10,
     'rewi.comments.max_length': 5000,
-    # Study area maps (study_area.py, rewi-map.js): an optional tile
-    # basemap. Empty URL = Census outlines only, no third-party requests.
-    'rewi.study_area.tiles_url': '',
+    # Study area maps (study_area.py, rewi-map.js): the street map under
+    # the Census outlines (client decision 2026-11-20: on by default). An
+    # empty value in an ini file turns it off (no third-party requests).
+    'rewi.study_area.tiles_url': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     'rewi.study_area.tiles_attribution':
         '&copy; <a href="https://www.openstreetmap.org/copyright">'
         'OpenStreetMap</a> contributors',
@@ -158,13 +164,26 @@ def comment_max_length() -> int:
     return _int('rewi.comments.max_length')
 
 
+def _tiles_url() -> str:
+    """rewi.study_area.tiles_url, where a value set but empty means off
+    (the generic _get would fall back to the default)."""
+    try:
+        from ckan.plugins import toolkit
+        config = toolkit.config
+        if 'rewi.study_area.tiles_url' in config:
+            return str(config.get('rewi.study_area.tiles_url') or '').strip()
+    except Exception:  # no CKAN config (pure-Python tests)
+        pass
+    return str(_get('rewi.study_area.tiles_url') or '').strip()
+
+
 def study_area_tiles() -> Optional[Dict[str, Any]]:
     """The optional tile basemap of the study area maps, or None.
 
     ``rewi.study_area.tiles_url`` must be an https URL template with
     ``{z}``, ``{x}`` and ``{y}`` (``{s}`` allowed); anything else switches
     tiles off rather than failing the page."""
-    url = str(_get('rewi.study_area.tiles_url') or '').strip()
+    url = _tiles_url()
     if not url.startswith('https://') or not all(
             part in url for part in ('{z}', '{x}', '{y}')):
         return None

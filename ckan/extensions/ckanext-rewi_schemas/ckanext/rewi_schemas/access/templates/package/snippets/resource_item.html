@@ -8,14 +8,18 @@
 #}
 
 {#- Download is the main action for people who may download the file; the
-    Explore menu (previews, links) becomes secondary (UX review, 2026-11). -#}
+    Explore menu (previews, links) becomes secondary (UX review, 2026-11).
+    Both sit in one row at the item's top right, Download on the left
+    (client request 2026-11-20); upstream positions Explore alone. -#}
 {% block resource_item_explore %}
-  {% if not url_is_edit and res.url and h.rewi_can_download(res.id) %}
-    <a class="btn btn-primary btn-sm rewi-resource-download" href="{{ res.url }}" data-testid="resource-download">
-      <i class="fa fa-arrow-circle-down" aria-hidden="true"></i> {{ _('Download') }}<span class="visually-hidden"> {{ h.resource_display_name(res) }}</span>
-    </a>
-  {% endif %}
-  {{ super() }}
+  <div class="rewi-resource-actions" data-testid="resource-actions">
+    {% if not url_is_edit and res.url and h.rewi_can_download(res.id) %}
+      <a class="btn btn-primary btn-sm rewi-resource-download" href="{{ res.url }}" data-testid="resource-download">
+        <i class="fa fa-arrow-circle-down" aria-hidden="true"></i> {{ _('Download') }}<span class="visually-hidden"> {{ h.resource_display_name(res) }}</span>
+      </a>
+    {% endif %}
+    {{ super() }}
+  </div>
 {% endblock %}
 
 {% block resource_item_explore_links %}

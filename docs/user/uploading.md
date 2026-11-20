@@ -76,9 +76,8 @@ There are three ways to give the area:
   kept. Names, descriptions and other details in the file are discarded,
   and the file itself is not stored.
 - **Draw on the map**: choose **Area**, **Line or transect** or **Point**
-  and click on the map. Where the portal offers a street map, the switch
-  at the top right of the map changes between **Street map** and
-  **Outlines only**. Finish each area or line with **Finish shape**.
+  and click on the map. The switch at the top right of the map changes
+  between **Street map** and **Outlines only**. Finish each area or line with **Finish shape**.
   Everything you draw is added together.
 - **Paste GeoJSON (advanced)**: a geometry, Feature or FeatureCollection.
 
@@ -99,6 +98,13 @@ the data see the exact shape. Everyone else sees it at the level chosen in
 | **County (recommended)** | One box per state, around the counties the area lies in. Small counties are grouped with their neighbours, so a box always covers at least 2,500 km². A small site, such as a lek or a short transect, is placed in the one county that holds it. |
 | **State** | One box per state the area lies in. |
 | **Exact shape (public datasets only)** | The shape itself, to everyone. Do not choose it for sensitive species, nest or roost sites, or confidential facilities. |
+
+If the dataset's research project also has datasets that are not public,
+**Exact shape** asks you to tick **I understand** before it saves: the
+exact outline of public data, shown next to them, could reveal where
+their sites are. The project map shows such a dataset at county level to
+people without access, but its own page, search and the catalog feed show
+the exact shape.
 
 The preview names the counties or states, and the same list appears under
 the map on the dataset page.
