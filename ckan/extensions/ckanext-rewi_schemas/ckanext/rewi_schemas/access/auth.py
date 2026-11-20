@@ -460,4 +460,7 @@ def get_auth_functions(loaded_plugins=None) -> Dict[str, Any]:
     if 'activity' in loaded:
         from ckanext.rewi_schemas.access import activity
         functions.update(activity.get_auth_functions())
+    if 'comments' in loaded:
+        from ckanext.rewi_schemas.access import comments
+        functions.update(comments.get_auth_functions())
     return functions

@@ -225,7 +225,7 @@ Package-level validation uses the **same** `frictionless==5.18.0` that the fork 
 ```
 ckan.plugins = rewi_theme rewi_access rewi_research rewi_insights rewi_apps rewi_dcat
                rewi_warehouse rewi_schemas
-               scheming_datasets validation activity datastore xloader datatables_view
+               scheming_datasets validation activity comments datastore xloader datatables_view
                harvest dcat dcat_rdf_harvester dcat_json_harvester structured_data
                spatial_metadata spatial_query pages tracking image_view text_view
 ```
@@ -240,7 +240,7 @@ scheming.presets = ckanext.scheming:presets.json ckanext.validation:presets.json
                    ckanext.rewi_schemas:schemas/rewi_presets.json
 ```
 
-`scheming.group_schemas` is **not** set. Research projects are a dataset type (§7), and `research_project_group.json` is retired (§7.4).
+`scheming.group_schemas` is **not** set. Research projects are a dataset type (§7), and `research_project_group.json` is retired (§7.5).
 
 ---
 
@@ -535,6 +535,7 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 | E11 | Side doors | `allow_dataset_collaborators=false`, `reveal_private_datasets=false`, `public_activity_stream_detail=false`, `public_user_details=false`, `user_create_groups=false` | URL redaction also drops `creator_user_id` (an account id, not dataset metadata, which `public_user_details=false` does not strip from package dicts) for non-members, so it cannot be harvested to forge a session for that account |
 | E12 | CSRF | `ckan.csrf_protection.ignore_extensions = false`; `{{ h.csrf_input() }}` in every rewi form | |
 | E13 | Gated tiers require uploads | Validator `rewi_require_upload_for_restricted`: `meta_only` and `private` resources must be `url_type == 'upload'` (an external URL cannot be gated). Exempt when a sysadmin sets `context['rewi_allow_links']`. | |
+| E14 | Dataset comments follow the tier | `access/comments.py` chains every ckanext-comments auth function: only threads on datasets; read and post need a signed-in user who passes `package_show`; a PRIVATE thread is NotFound to non-members; moderators are sysadmins and the org's Administrators (`ckanext.comments.moderator_checker`). Comments are not activities; approvals and removals go to `rewi_audit`. | |
 | E14 | Warehouse | Roles and FORCE RLS (§1.4). Apps read aggregates only; marts filter by tier and `allow_aggregate_use` (§10.2). | |
 | E15 | DCAT | Inherits E4 and E5; META-ONLY distributions have `dcat:accessURL` = the request page and no `downloadURL`; private datasets are never emitted | |
 | E16 | Apps | Caddy `forward_auth` → `/rewi/app-auth/<slug>` enforces the `audience` in `apps/registry.yaml`; client `X-Rewi-*` headers are stripped | |
@@ -674,23 +675,35 @@ Projects and papers are therefore dataset types, which gives them all of the fol
 
   This prevents spam or hostile linking.
 - **Membership in a project is for display and discovery only.** Data access always comes from the org role or a grant (§6).
-- **The project page** has two tabs, Overview (`project.read`) and Datasets (`/project/<id>/datasets`); CKAN's Groups tab is removed (`research/templates/package/read_base.html`). Overview shows the description, the focal taxa, states and methods rolled up from the project's non-private datasets (`research/rollup.py`; methods are the datasets' data-package types), the lead and partner organizations, then:
+- **The project page** has two tabs, Overview (`project.read`) and Datasets (`/project/<id>/datasets`); CKAN's Groups tab is removed (`research/templates/package/read_base.html`). Overview shows the description, the focal taxa, states and methods rolled up from the project's non-private datasets (`research/rollup.py`; methods are the datasets' data-package types), the key questions, the Collaborators section (lead, collaborating `partner_orgs` and free-text `funding_organizations`), then:
   - **Datasets** (own tab): `package_search fq=+dataset_type:dataset +research_project:<id>`.
   - **Papers:** `fq=+dataset_type:paper +research_projects:<id>`.
-  - **People.**
   - **Facilities:** a map of `geom_public`.
   - **Effort:** from `mart.project_effort`.
 
-  Datasets the viewer cannot see are counted as "N restricted datasets", with no titles.
+  Datasets the viewer cannot see are counted as "N restricted datasets", with no titles. People are not shown (client review, 2026-11): `principal_investigator` and `project_members` are stored but not displayed, and are left out of the search index text. The sidebar keeps a follower count and CKAN's Follow button for projects.
+- **Projects search (`/project`).** `IFacets.dataset_facets` drops Groups and adds Taxa and States (`vocab_rewi_taxa`, `vocab_rewi_states`) after Organizations.
 - **Dataset page.** CKAN's Groups tab becomes **Research Projects** (`/dataset/<id>/projects`): the dataset's project, then the projects of papers that list it in `related_datasets`.
 - **Record pages (UX review).** Dataset, project and paper pages open with a header band: badges, a large title, a meta line (organization, project, dates or status; `rewi_page_header`), the description as a lead paragraph and chips for taxa, states and methods. Datasets then show an **Access & use** card (tier, licence, the one action that applies, API, citation); files have a primary Download button and a secondary Explore menu. The sidebar is an "At a glance" box instead of CKAN's followers, organization logo card, social links and licence, and comes after the content on phones. Additional Info leaves out empty fields; a file's schema shows as its data-package type and role, not as Table Schema JSON. A project's effort shows as KPI tiles, with the table collapsed.
 - **Taxon groups.** `research/taxon_groups.py` sorts each taxa value into one of 11 groups (paths such as `Mammals/Bats`), by alias, genus or a higher taxon. Records are indexed with `vocab_rewi_taxon_groups` (parents included), and the Taxa filter is one checklist of groups and species: any checked value matches.
-- **Organization page.** The organization URL redirects to its About tab (a header with the logo and mission, and a stat strip); the Datasets tab is the same URL with `?q=`, so filters and pages still list. A Research Projects tab (`/organization/<id>/projects`) lists the projects it leads or partners in, each marked Lead or Partner. `IFacets.organization_facets` puts a Type filter (`dataset_type`, values shown as Datasets / Research projects / Papers) first and drops the redundant Organizations filter.
-- **Indexing.** `before_dataset_index` flattens `project_member_ids`, `partner_org_ids`, `paper_doi` and the author names into Solr. A project's `vocab_rewi_taxa` / `vocab_rewi_states` are its own focal taxa plus the roll-up; creating, updating or deleting a dataset reindexes its project. "My projects" (`/dashboard/projects`) uses `fq=project_member_ids:<user_id>`.
+- **Organization page.** The organization URL redirects to its About tab (a header with the logo and mission, and a stat strip); the Datasets tab is the same URL with `?q=`, so filters and pages still list. A Research Projects tab (`/organization/<id>/projects`) lists the projects it leads or collaborates on, each marked Lead or Collaborator. `IFacets.organization_facets` puts a Type filter (`dataset_type`, values shown as Datasets / Research projects / Papers) first and drops the redundant Organizations filter.
+- **Indexing.** `before_dataset_index` flattens `project_member_ids`, `partner_org_ids`, `paper_doi` and the author names into Solr, and drops a project's `principal_investigator` from the index. A project's `vocab_rewi_taxa` / `vocab_rewi_states` are its own focal taxa plus the roll-up; creating, updating or deleting a dataset reindexes its project. "My projects" (`/dashboard/projects`) uses `fq=project_member_ids:<user_id>`.
 - **Warehouse mirror.** Links are copied to `catalog.project`, `catalog.paper` and the `literature.*` link tables.
 - **Study definition for the 5/3 rule (R25).** A study is the dataset's `research_project` if it has one, otherwise the dataset itself (`catalog.package.study_id`).
 
-### 7.4 Migration of existing code
+### 7.4 DOI minting (client review, 2026-11)
+
+Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, the REST client and the metadata mapping; `research/minting.py`, the CKAN side). The `rewi_doi` table (`migration/rewi_research`) holds every DOI, its state (draft, findable, registered) and a tombstone; there is no foreign key to `package`, because a DOI outlives its record.
+
+- **Eligible:** an active dataset or paper, PUBLIC or META-ONLY, not harvested, not failed validation, without a DOI of its own (a paper keeps its publisher DOI).
+- **Lifecycle:** Reserve (DataCite draft, deletable) → Publish (findable, permanent) → Withdraw (`event: hide`, registered). Edits after publishing are sent by a background job; `ckan rewi-doi sync` (cron) retries failures.
+- **Landing URL:** `<site>/doi/<doi>` redirects to the record while the visitor can see it and otherwise answers 410 with the tombstone (the metadata last sent, never current fields).
+- **Guards:** a dataset with a findable DOI cannot be made PRIVATE (`rewi_doi_tier_guard`) or deleted (chained `package_delete` auth) except by a sysadmin; a minted DOI cannot be typed into another record or replaced (`rewi_doi_normalize_unique`).
+- **Metadata:** built from an anonymous `package_show` (so through the E4 redaction) through an explicit field list: no emails, file URLs or exact geometry; places are state names.
+- **Output:** `package_show` and search results carry a findable DOI as `doi` (when the record has none) and `rewi_doi`, so citations and the DCAT `adms:identifier` export use it unchanged.
+- **Credentials:** `REWI_DATACITE_PASSWORD` from the environment only; the production API is refused unless `ckan.site_url` equals `rewi.doi.production_site_url`.
+
+### 7.5 Migration of existing code
 
 `research_project_group.json` is retired. Its fields move unchanged into `rewi_project.json`, and the file is deleted with a commit message that explains the change. This is a deliberate break from the original "projects are groups" note in that file. It costs nothing, because the group schema was never wired into any config. `about_url` is standardised on one GitHub org in all schema files and `setup.py`.
 
@@ -992,6 +1005,7 @@ Retention is 30 daily, 12 weekly and 12 monthly snapshots. Solr is not backed up
 | `0 1 * * *` | `ckan tracking update` |
 | `30 1 * * *` | `ckan rewi-access expire` |
 | `45 1 * * *` | `ckan rewi-access reconcile-activity` |
+| `15 2 * * *` | `ckan rewi-doi sync` |
 | `0 3 * * *` | `ckan rewi-insights refresh-marts` |
 | `30 3 * * *` | `ckan rewi-warehouse prune-archive` |
 | `0 4 * * *` | `ckan rewi-warehouse sync-catalog --full` |

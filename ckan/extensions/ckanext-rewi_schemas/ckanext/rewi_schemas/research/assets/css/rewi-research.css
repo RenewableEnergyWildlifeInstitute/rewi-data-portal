@@ -157,3 +157,42 @@
   min-height: 1.5em;
   margin-top: .25rem;
 }
+
+/* The sysadmins' DOI page (rewi_research/doi_manage.html). */
+.rewi-doi-status {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: .25rem 1rem;
+  margin: 1rem 0;
+}
+
+.rewi-doi-status dd {
+  margin: 0;
+}
+
+.rewi-doi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 1rem 0;
+}
+
+.rewi-inline-form {
+  display: inline;
+}
+
+.rewi-doi-withdraw {
+  margin: 1.5rem 0;
+  max-width: 40rem;
+}
+
+.rewi-doi-withdraw textarea {
+  margin-bottom: .5rem;
+}
+
+.rewi-doi-preview__json {
+  max-height: 28rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

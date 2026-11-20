@@ -68,7 +68,9 @@ def test_project_keys_resolve_member_names_to_ids():
     assert doc[L('partner_org_ids')] == ['org-b']
     assert doc[L('research_projects')] == ['proj-1']
     assert doc['year'] == '2019'
-    assert doc['text'] == ['Dr Jane Doe']
+    # People are not a way to find a project (indexing.PEOPLE_KEYS).
+    assert 'Dr Jane Doe' not in (doc.get('text') or [])
+    assert 'principal_investigator' not in doc
     assert 'project_members' not in doc and 'partner_orgs' not in doc
 
 

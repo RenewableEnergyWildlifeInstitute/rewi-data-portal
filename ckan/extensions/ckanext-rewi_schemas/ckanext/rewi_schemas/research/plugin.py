@@ -28,6 +28,7 @@ from ckanext.rewi_schemas.research import (
     helpers,
     indexing,
     links,
+    minting,
     rollup,
     validators,
     views,
@@ -45,6 +46,13 @@ def _user_id(ref):
 #: Values of the Type filter on organization pages.
 TYPE_FACET_LABELS = {cfg.DATASET: 'Datasets', cfg.PROJECT: 'Research projects',
                      cfg.PAPER: 'Papers'}
+
+
+def _project_list_facets():
+    """Taxa and States filters for the Projects search, keyed by their
+    index keys (indexing.py), which the stock search page filters on."""
+    return {cfg.list_key('rewi_taxa'): tk._('Taxa'),
+            cfg.list_key('rewi_states'): tk._('States')}
 
 
 def _organization_lands_on_about():
@@ -122,6 +130,35 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
                                     'rewi.research.project_page_rows']
                                 ).set_description(
             'Datasets and papers listed on a project page.')
+        doi = key.rewi.doi
+        declaration.declare_bool(doi.enabled, False).set_description(
+            'Let sysadmins mint DataCite DOIs for datasets and papers '
+            '(research/minting.py).')
+        declaration.declare(doi.api_url, 'https://api.test.datacite.org'
+                            ).set_description(
+            'DataCite REST API. The test API mints test DOIs, which never '
+            'resolve; https://api.datacite.org is production.')
+        declaration.declare(doi.prefix, '').set_description(
+            'The DOI prefix of the DataCite repository, e.g. 10.12345.')
+        declaration.declare(doi.repository_id, '').set_description(
+            'DataCite repository id (its password is read from the '
+            'REWI_DATACITE_PASSWORD environment variable, never from an '
+            'ini file).')
+        declaration.declare(doi.publisher,
+                            'Renewable Energy Wildlife Institute'
+                            ).set_description(
+            'DataCite publisher of every minted DOI.')
+        declaration.declare(doi.publisher_ror, '').set_description(
+            "The publisher's ROR id (https://ror.org/...), optional.")
+        declaration.declare(doi.production_site_url, '').set_description(
+            'The production ckan.site_url. With the production API, DOIs '
+            'are minted and updated only when ckan.site_url equals it, so a '
+            'staging copy cannot repoint real DOIs.')
+        declaration.declare_list(doi.package_types, ['dataset', 'paper']
+                                 ).set_description(
+            'Record types that can get a DOI.')
+        declaration.declare_int(doi.timeout, 15).set_description(
+            'Seconds to wait for DataCite.')
 
     # ITemplateHelpers
 
@@ -136,10 +173,11 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
     # IActions / IAuthFunctions
 
     def get_actions(self):
-        return actions.get_actions()
+        return dict(actions.get_actions(), **minting.get_actions())
 
     def get_auth_functions(self):
-        return actions.get_auth_functions()
+        return dict(actions.get_auth_functions(),
+                    **minting.get_auth_functions())
 
     # IBlueprint
 
@@ -161,6 +199,26 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
         return app
 
     # IFacets
+
+    def dataset_facets(self, facets_dict, package_type):
+        """The Projects search (/project) filters by Taxa and States (the
+        project's focal taxa plus the taxa and states of its datasets,
+        rollup.py) and has no Groups filter: the portal does not use
+        CKAN groups (projects replace them, architecture.md 7.1)."""
+        if package_type != cfg.PROJECT:
+            return facets_dict
+        facets = {}
+        for key, title in facets_dict.items():
+            if key == 'groups':
+                continue
+            facets[key] = title
+            if key == 'organization':
+                facets.update(_project_list_facets())
+        if cfg.list_key('rewi_taxa') not in facets:
+            facets.update(_project_list_facets())
+        facets_dict.clear()
+        facets_dict.update(facets)
+        return facets_dict
 
     def organization_facets(self, facets_dict, organization_type,
                             package_type):
@@ -186,16 +244,23 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
             for item in (facets.get(field) or {}).get('items') or []:
                 item['display_name'] = tk._(labels.get(
                     item.get('name'), item.get('display_name')))
+        # Minted DOIs (minting.py), for search cards and the DCAT catalog.
+        minting.after_dataset_search(search_results.get('results') or [])
         return search_results
+
+    def after_dataset_show(self, context, pkg_dict):
+        minting.after_dataset_show(context, pkg_dict)
 
     def after_dataset_create(self, context, pkg_dict):
         _reindex_project(pkg_dict)
 
     def after_dataset_update(self, context, pkg_dict):
         _reindex_project(pkg_dict)
+        minting.after_dataset_update(pkg_dict)
 
     def after_dataset_delete(self, context, pkg_dict):
         _reindex_project(pkg_dict)
+        minting.after_dataset_delete(pkg_dict)
 
     def before_dataset_index(self, pkg_dict):
         """Project/paper/link index keys (indexing.py). A failure here must

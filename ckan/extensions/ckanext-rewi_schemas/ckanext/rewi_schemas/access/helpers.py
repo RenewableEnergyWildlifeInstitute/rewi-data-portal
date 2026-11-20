@@ -222,7 +222,10 @@ def rewi_date_after(days: Any) -> str:
 
 
 def get_helpers() -> Dict[str, Any]:
+    from ckanext.rewi_schemas.access import comments
     return {
+        'rewi_comments_enabled': comments.rewi_comments_enabled,
+        'rewi_comments_readable': comments.rewi_comments_readable,
         'rewi_role_label': rewi_role_label,
         'rewi_role_options': rewi_role_options,
         'rewi_role_descriptions': rewi_role_descriptions,

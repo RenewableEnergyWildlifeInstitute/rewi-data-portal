@@ -27,7 +27,7 @@ SEARCH_ITEMS = (
 EXPLORE_KEY = 'explore'
 EXPLORE_LABEL = 'Explore'
 APPS_PATH = '/apps'
-APPS_LABEL = 'Apps and tools'
+APPS_LABEL = 'Apps and insights'
 INSIGHTS_PATH = '/insights'
 
 #: ckanext-pages page; static pages are managed there (section 11).

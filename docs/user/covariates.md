@@ -9,7 +9,7 @@ spatCovExt, which also computes the landscape inputs of the
 !!! note
     The extractor needs about 2 GB of memory, so it is off on a standard
     installation. When a maintainer enables it, it appears in the **Apps
-    and tools** gallery at `/apps/covariates/`, for logged-in users.
+    and insights** gallery at `/apps/covariates/`, for logged-in users.
     [Deploying apps](../maintainer/apps.md) describes how to enable an app.
 
 ## Running an extraction

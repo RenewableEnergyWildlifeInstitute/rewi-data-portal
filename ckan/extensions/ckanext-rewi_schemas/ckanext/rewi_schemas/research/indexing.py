@@ -49,6 +49,16 @@ RAW_COMPOSITE_KEYS = (
     cfg.PARTNER_ORGS_FIELD, cfg.MEMBERS_FIELD, cfg.AUTHORS_FIELD,
 )
 
+#: Keys package_show adds for display (minting.after_dataset_show). Solr
+#: would read the ``rewi_doi`` dict as a child document and refuse it.
+DISPLAY_KEYS = ('rewi_doi',)
+
+#: A project's people (principal investigator), dropped from its index
+#: document so that projects cannot be searched by person. The member list
+#: is in RAW_COMPOSITE_KEYS; its user ids stay under project_member_ids,
+#: which only the signed-in user's own "My projects" page queries.
+PEOPLE_KEYS = ('principal_investigator', 'extras_principal_investigator')
+
 #: List fields of every record type, indexed one value per term.
 LIST_FIELDS = ('rewi_taxa', 'rewi_states')
 
@@ -155,7 +165,10 @@ def _project_keys(pkg_dict: Dict[str, Any],
     year = year_of(pkg_dict.get('start_date'))
     if year:
         keys['year'] = year
-    _extend_text(pkg_dict, [pkg_dict.get('principal_investigator') or ''])
+    # People are not a way to find projects: the principal investigator is
+    # left out of the free text and out of the index document altogether.
+    for key in PEOPLE_KEYS:
+        pkg_dict.pop(key, None)
     return keys
 
 
@@ -200,7 +213,7 @@ def index_keys(pkg_dict: Dict[str, Any],
     # The taxon groups of those taxa, parents included (taxon_groups.py).
     keys[cfg.list_key('rewi_taxon_groups')] = taxon_groups.group_paths(
         keys.get(cfg.list_key('rewi_taxa')) or [])
-    for raw in RAW_COMPOSITE_KEYS:
+    for raw in RAW_COMPOSITE_KEYS + DISPLAY_KEYS:
         pkg_dict.pop(raw, None)
     for key, value in keys.items():
         if value in (None, '', []):

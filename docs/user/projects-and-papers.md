@@ -8,7 +8,8 @@ to create them and link them to datasets.
 ```mermaid
 flowchart LR
   org[Lead organization] -->|owns| proj[Research project]
-  partner[Partner organizations] -.->|take part in| proj
+  partner[Collaborators] -.->|collaborate on| proj
+  funder[Funding organizations] -.->|fund| proj
   people([People<br/>principal investigator, co-investigator,<br/>data manager, field lead, contributor]) -.-> proj
   ds1[Dataset] -->|Research project| proj
   ds2[Dataset] -->|Research project| proj
@@ -27,16 +28,27 @@ A project page, at `/project/<name>`, has two tabs:
 | Section | Shows |
 |---|---|
 | **Description** | What the project studies, and why |
+| **Key questions** | The research questions the project sets out to answer, when the project lists them |
 | **Focal taxa**, **States**, **Methods** | The project's own focal taxa and methods, plus the taxa, states and data types of its datasets. Private datasets are left out, so nothing about them shows here |
-| **Partner Organizations** | The lead organization and the partners |
+| **Collaborators** | The lead organization, the collaborating organizations and the funding organizations |
 | **Papers** | The linked papers |
-| **People** | The members and their roles |
 | **Facilities** | A map and a table of the facilities studied, with each confidential facility at the centre of its county |
 | **Effort** | Survey effort from the project's data: PUBLIC data only if you are not logged in, and also data whose owners allow aggregate use if you are |
-| **Details** | Status, dates, principal investigator, funding and the other recorded fields |
+| **Details** | Status, dates and the other recorded fields |
+
+People are not shown on project pages, and you cannot search for
+projects by person. The principal investigator and the **People** list
+are kept with the project's record; the list decides who may link data
+to the project (see below).
+
+Signed-in users can **Follow** a project from its **At a glance** box.
+Changes to a followed project appear in the **News feed** on your
+**Dashboard**.
 
 Because a project carries its datasets' taxa and states, the **Taxa** and
 **States** filters on `/search` find the project as well as the datasets.
+The Projects search (**Search** > **Projects**) has the same **Taxa** and
+**States** filters.
 
 A dataset page's **Research Projects** tab lists the projects the dataset
 is used in: the project it belongs to, and the projects of papers that cite
@@ -50,9 +62,9 @@ other tabs are:
   **Type** filter shows only its research projects, and the **Access**
   filter only its public or restricted records.
 - **Research Projects**, which lists the projects it leads and those it
-  is a partner in, marked **Lead** or **Partner**.
+  collaborates on, marked **Lead** or **Collaborator**.
 
-![A project page, with its datasets (1), papers (2), people (3) and facility map (4)](../assets/screenshots/project.png){ .screenshot }
+![A project page, with its datasets (1), papers (2) and facility map (4)](../assets/screenshots/project.png){ .screenshot }
 
 The **My Projects** tab of your **Dashboard** lists every project that
 names you in **People**. Being named gives you no access to the project's
@@ -76,9 +88,13 @@ Data Managers and Administrators can create projects. To create one:
 2. Fill in the form. The **Lead organization** owns the project.
    **Visibility** decides who can see the project page, and is **Public**
    by default. Each dataset keeps its own access tier.
-3. Name the other organizations taking part in **Partner organizations**,
-   and the portal users working on the project in **People**.
-4. Save the form.
+3. List the project's **Key questions**, and the organizations that fund
+   it in **Funding organizations** (for example the Renewable Energy
+   Wildlife Research Fund, REWRF). Funders need not be portal
+   organizations.
+4. Name the other organizations working on it in **Collaborators**, and
+   the portal users working on the project in **People**.
+5. Save the form.
 
 ## Linking a dataset to a project
 
@@ -86,7 +102,7 @@ Every dataset you upload belongs to the research project you choose in its
 **Research project** field. Only harvested records have no project. You
 can choose a project in any of these cases:
 
-- you are a member of its lead or partner organization
+- you are a member of its lead organization or of a collaborating organization
 - it names you in **People**
 - you are a sysadmin
 

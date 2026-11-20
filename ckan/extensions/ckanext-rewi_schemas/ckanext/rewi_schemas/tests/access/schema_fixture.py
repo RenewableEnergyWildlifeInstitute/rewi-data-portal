@@ -22,6 +22,7 @@ PRESETS = os.path.join(EXT_DIR, 'schemas', 'rewi_presets.json')
 FOREIGN_VALIDATORS = frozenset([
     'rewi_can_link_project',
     'rewi_research_project_required',
+    'rewi_doi_tier_guard',
 ])
 FOREIGN_HELPERS = frozenset(['rewi_project_choices'])
 #: Validators this component must provide (checked by test_schema_contract).

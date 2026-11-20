@@ -17,6 +17,7 @@
 0      1    *   *   *    /srv/app/cron/run-job.sh tracking_update ckan tracking update
 30     1    *   *   *    /srv/app/cron/run-job.sh access_expire ckan rewi-access expire
 45     1    *   *   *    /srv/app/cron/run-job.sh access_reconcile_activity ckan rewi-access reconcile-activity
+15     2    *   *   *    /srv/app/cron/run-job.sh doi_sync ckan rewi-doi sync
 0      3    *   *   *    /srv/app/cron/run-job.sh insights_refresh_marts ckan rewi-insights refresh-marts
 30     3    *   *   *    /srv/app/cron/run-job.sh warehouse_prune_archive ckan rewi-warehouse prune-archive
 0      4    *   *   *    /srv/app/cron/run-job.sh warehouse_sync_catalog ckan rewi-warehouse sync-catalog --full

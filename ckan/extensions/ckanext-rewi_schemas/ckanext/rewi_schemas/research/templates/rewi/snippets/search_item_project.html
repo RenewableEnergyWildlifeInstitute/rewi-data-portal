@@ -9,7 +9,6 @@
   <h3><a href="{{ url }}">{{ h.truncate(package.title or package.name, 120) }}</a></h3>
   <p class="rewi-meta">
     {%- if package.organization %}{{ package.organization.title or package.organization.name }}{% endif -%}
-    {%- if package.principal_investigator %} &middot; {{ _('PI') }}: {{ package.principal_investigator }}{% endif -%}
     {%- if package.start_date %} &middot; {{ package.start_date[:4] }}{% if package.end_date %}&ndash;{{ package.end_date[:4] }}{% else %}&ndash;{{ _('ongoing') }}{% endif %}{% endif -%}
   </p>
   {% if package.notes %}

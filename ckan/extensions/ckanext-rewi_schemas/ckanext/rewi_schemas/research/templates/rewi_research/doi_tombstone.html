@@ -1,0 +1,44 @@
+{% extends "page.html" %}
+
+{#
+  Where a DOI leads once its record is withdrawn, deleted or no longer
+  public (research/minting.py, views.doi_landing; served as 410 Gone).
+  Only the metadata last sent to DataCite (rewi_doi.tombstone), which was
+  public already, never the record's current fields.
+
+  row - the rewi_doi row; tombstone - its stored metadata; doi_url
+#}
+
+{% block subtitle %}{{ tombstone.title or row.doi }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active"><a href="{{ h.url_for('/doi/' ~ row.doi) }}">{{ row.doi }}</a></li>
+{% endblock %}
+
+{% block primary_content %}
+  <section class="module">
+    <div class="module-content" data-testid="doi-tombstone">
+      <p class="rewi-badges"><span class="rewi-badge">{{ _('No longer available') }}</span></p>
+      <h1 class="page-heading">{{ tombstone.title or row.doi }}</h1>
+      <p>
+        {%- if tombstone.creators %}{{ tombstone.creators|join('; ') }} {% endif -%}
+        {%- if tombstone.publicationYear %}({{ tombstone.publicationYear }}). {% endif -%}
+        {%- if tombstone.title %}{{ tombstone.title }}. {% endif -%}
+        {%- if tombstone.publisher %}{{ tombstone.publisher }}. {% endif -%}
+        <a href="{{ doi_url }}">{{ doi_url }}</a>
+      </p>
+      <p>
+        {% if row.withdrawn_at %}
+          {{ _('This {kind} was withdrawn on {date}.').format(kind=(tombstone.resourceType or _('record'))|lower, date=h.render_datetime(row.withdrawn_at)) }}
+          {% if row.withdrawn_reason %}<br>{{ _('Reason:') }} {{ row.withdrawn_reason }}{% endif %}
+        {% else %}
+          {{ _('This {kind} is no longer publicly available on the portal.').format(kind=(tombstone.resourceType or _('record'))|lower) }}
+        {% endif %}
+      </p>
+      <p class="text-muted small">{{ _('A DOI is permanent, so this page keeps the citation details.') }}
+        <a href="{{ h.url_for('/pages/about') }}">{{ _('Contact the portal team') }}</a> {{ _('with questions.') }}</p>
+    </div>
+  </section>
+{% endblock %}
+
+{% block secondary %}{% endblock %}

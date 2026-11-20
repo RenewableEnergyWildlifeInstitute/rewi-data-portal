@@ -27,14 +27,6 @@ from ckanext.rewi_schemas.research.indexing import as_list, as_records
 
 log = logging.getLogger(__name__)
 
-ROLE_LABELS = {
-    'PI': 'Principal investigator',
-    'Co-I': 'Co-investigator',
-    'Data Manager': 'Data manager',
-    'Field Lead': 'Field lead',
-    'Contributor': 'Contributor',
-}
-
 TYPE_LABELS = {cfg.DATASET: 'Dataset', cfg.PROJECT: 'Project',
                cfg.PAPER: 'Paper'}
 TIER_LABELS = {'public': 'Public', 'meta_only': 'Restricted Access',
@@ -236,27 +228,11 @@ def rewi_org_list(ids: Any) -> List[Dict[str, str]]:
             for row in rows]
 
 
-def rewi_project_people(pkg: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """People listed on a project, with their role labels.
-
-    Users that no longer exist are left out. ``name`` is only for building
-    a profile link; templates link it only for logged-in viewers, because
-    user pages are not public (public_user_details = false).
-    """
-    people = []
-    for record in as_records((pkg or {}).get(cfg.MEMBERS_FIELD)):
-        user = links.get_user(str(record.get('user') or ''))
-        if user is None:
-            continue
-        role = record.get('role') or ''
-        people.append({
-            'name': user.name,
-            'display_name': user.display_name,
-            'role': role,
-            'role_label': toolkit._(ROLE_LABELS.get(role, role)) if role
-            else '',
-        })
-    return people
+def rewi_text_list(value: Any) -> List[str]:
+    """A multiple-text field (key questions, funding organizations) as a
+    list of non-blank strings, whether stored as a list or JSON text."""
+    return [item.strip() for item in as_list(value)
+            if isinstance(item, str) and item.strip()]
 
 
 def rewi_project_summary(pkg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -411,9 +387,6 @@ def rewi_page_header(pkg: Dict[str, Any]) -> Dict[str, Any]:
         elif start:
             meta.append({'text': toolkit._('Started {date}').format(
                 date=start)})
-        if pkg.get('principal_investigator'):
-            meta.append({'text': pkg['principal_investigator'],
-                         'prefix': toolkit._('PI')})
         rolled = rewi_project_rollup(pkg)
         taxa, states, methods = (rolled['taxa'], rolled['states'],
                                  rolled['methods'])
@@ -710,7 +683,7 @@ def get_helpers():
         'rewi_doi_url': rewi_doi_url,
         'rewi_linked_packages': rewi_linked_packages,
         'rewi_org_list': rewi_org_list,
-        'rewi_project_people': rewi_project_people,
+        'rewi_text_list': rewi_text_list,
         'rewi_project_summary': rewi_project_summary,
         'rewi_project_datasets': rewi_project_datasets,
         'rewi_project_papers': rewi_project_papers,

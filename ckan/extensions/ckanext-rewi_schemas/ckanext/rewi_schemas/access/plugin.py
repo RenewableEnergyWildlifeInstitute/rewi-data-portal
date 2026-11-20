@@ -22,6 +22,7 @@ E10   auth.bulk_update_public / bulk_update_private
 E11   20-access.ini
 E12   20-access.ini + h.csrf_input() in every form
 E13   validators.rewi_require_upload_for_restricted
+E14   comments.py (every ckanext-comments auth function, chained)
 ====  ==========================================================
 
 Flat organizations (R28): actions.organization_create/update and
@@ -36,8 +37,9 @@ from ckanext.rewi_schemas.access import (actions, audit, auth, cli,
 from ckanext.rewi_schemas.access import config as cfg
 
 #: Plugins whose actions and auth functions rewi_access chains onto
-#: (actions.py, auth.py, activity.py).
-CHAINED_PLUGINS = ('datastore', 'validation', 'rewi_schemas', 'activity')
+#: (actions.py, auth.py, activity.py, comments.py).
+CHAINED_PLUGINS = ('datastore', 'validation', 'rewi_schemas', 'activity',
+                   'comments')
 
 
 class RewiAccessPlugin(plugins.SingletonPlugin):
@@ -103,6 +105,27 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
         ).set_description(
             'CKAN 2.12: allow sysadmins to purge activities. Keep false: the '
             'activity stream is the governance trail (R12).')
+        comments = key.rewi.comments
+        declaration.declare_list(
+            comments.package_types,
+            defaults['rewi.comments.package_types'].split()
+        ).set_description(
+            'Dataset types whose pages have a discussion (ckanext-comments; '
+            'space-separated). Threads on other records are refused.')
+        declaration.declare_int(
+            comments.auto_approve_after,
+            defaults['rewi.comments.auto_approve_after']).set_description(
+            'Comments by a user in no organization wait for approval until '
+            'this many of their comments have been approved (0: never '
+            'hold comments).')
+        declaration.declare_int(
+            comments.max_per_hour,
+            defaults['rewi.comments.max_per_hour']).set_description(
+            'Most comments one user may post in an hour (sysadmins exempt).')
+        declaration.declare_int(
+            comments.max_length,
+            defaults['rewi.comments.max_length']).set_description(
+            'Longest comment, in characters.')
 
     # IValidators
 
@@ -138,7 +161,17 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
     # ISignal
 
     def get_signal_subscriptions(self):
-        return audit.get_subscriptions()
+        subscriptions = audit.get_subscriptions()
+        # Not plugin_loaded('comments'): ckanext-comments comes after
+        # rewi_access in ckan.plugins, so it is not loaded yet when this
+        # runs. Its signals only fire when it is, so subscribing whenever
+        # the package is installed is harmless.
+        try:
+            from ckanext.rewi_schemas.access import comments
+            subscriptions.update(comments.get_subscriptions())
+        except ImportError:
+            pass
+        return subscriptions
 
     # IClick
 

@@ -10,7 +10,7 @@ and maps, who can see them, and when their numbers change.
 | Portal statistics | `/insights` | Everyone |
 | US data coverage | `/insights/coverage` | Everyone |
 | Explore by state and species | `/insights/explore` | Logged-in users |
-| Apps and tools | `/apps` | Everyone, but each app sets who can open it |
+| Apps and insights | `/apps` | Everyone, but each app sets who can open it |
 | Organization dashboard | `/organization/<name>/dashboard` | Members of the organization, as described in [Organization dashboard](../admin/org-dashboard.md) |
 
 All of these pages except the organization dashboard are in the

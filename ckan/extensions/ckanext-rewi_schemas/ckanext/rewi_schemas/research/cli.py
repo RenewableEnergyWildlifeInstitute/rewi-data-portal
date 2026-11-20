@@ -172,5 +172,65 @@ def reindex_projects():
         sys.exit(1)
 
 
+@click.group(name='rewi-doi', short_help='REWI DOIs (DataCite)')
+def rewi_doi():
+    pass
+
+
+@rewi_doi.command(name='sync')
+@click.option('--all', 'everything', is_flag=True,
+              help='Send every draft and published DOI, not only those '
+                   'waiting after a failed or skipped update.')
+def doi_sync(everything):
+    """Send DOI metadata to DataCite: retries updates that failed or were
+    never run (nightly cron). Does nothing while rewi.doi.enabled is off."""
+    from ckanext.rewi_schemas.research import minting
+    if not minting.enabled():
+        click.echo('DOI minting is off (rewi.doi.enabled); nothing to do.')
+        return
+    query = model.Session.query(minting.MintedDoi).filter(
+        minting.MintedDoi.state.in_([minting.DRAFT, minting.FINDABLE]))
+    if not everything:
+        query = query.filter(minting.MintedDoi.sync_pending.is_(True))
+    ids = [row.package_id for row in query]
+    failed = 0
+    for package_id in ids:
+        error = minting.sync(package_id)
+        if error:
+            failed += 1
+            click.echo('{}: {}'.format(package_id, error), err=True)
+    click.echo('Synced {} DOIs ({} failed).'.format(len(ids) - failed,
+                                                    failed))
+    if failed:
+        sys.exit(1)
+
+
+@rewi_doi.command(name='status')
+def doi_status():
+    """List every DOI the portal minted, with its state, and flag drift: a
+    published DOI whose record is gone, private or waiting to sync."""
+    from ckanext.rewi_schemas.research import minting
+    rows = model.Session.query(minting.MintedDoi).order_by(
+        minting.MintedDoi.created).all()
+    drift = 0
+    for row in rows:
+        pkg = model.Package.get(row.package_id)
+        notes = []
+        if row.state == minting.FINDABLE:
+            if pkg is None or pkg.state != 'active':
+                notes.append('record deleted: withdraw the DOI')
+            elif pkg.private:
+                notes.append('record private: withdraw the DOI')
+        if row.sync_pending:
+            notes.append('sync pending: {}'.format(row.last_error or
+                                                   'queued'))
+        drift += bool(notes)
+        click.echo('{}  {:10}  {}/{}{}'.format(
+            row.doi, row.state, row.package_type,
+            pkg.name if pkg is not None else row.package_id,
+            '  ! ' + '; '.join(notes) if notes else ''))
+    click.echo('{} DOIs, {} need attention.'.format(len(rows), drift))
+
+
 def get_commands():
-    return [rewi_papers, rewi_research]
+    return [rewi_papers, rewi_research, rewi_doi]

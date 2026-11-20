@@ -7,7 +7,7 @@ The option values are declared (with their defaults) in
 functions keeps the defaults in one place and lets the pure-Python tests run
 without a CKAN config.
 """
-from typing import Any
+from typing import Any, List
 
 #: ``rewi_access_tier`` values (R21).
 PUBLIC = 'public'
@@ -46,6 +46,11 @@ DEFAULTS = {
     'rewi.access.meta_only_license_id': 'rewi-restricted-grant',
     'rewi.governance.allow_activity_purge': False,
     'rewi.access.search_extra_fields': '',
+    # Dataset comments (comments.py).
+    'rewi.comments.package_types': 'dataset',
+    'rewi.comments.auto_approve_after': 3,
+    'rewi.comments.max_per_hour': 10,
+    'rewi.comments.max_length': 5000,
 }
 
 #: Roles a membership request may ask for. Administrator is only ever given
@@ -114,3 +119,23 @@ def allow_activity_purge() -> bool:
     if isinstance(value, bool):
         return value
     return str(value).strip().lower() in ('true', '1', 'yes', 'on')
+
+
+def comment_package_types() -> List[str]:
+    """Dataset types whose pages have a discussion (comments.py)."""
+    value = _get('rewi.comments.package_types')
+    if isinstance(value, str):
+        value = value.split()
+    return [str(v) for v in value or ()]
+
+
+def comment_auto_approve_after() -> int:
+    return _int('rewi.comments.auto_approve_after')
+
+
+def comment_max_per_hour() -> int:
+    return _int('rewi.comments.max_per_hour')
+
+
+def comment_max_length() -> int:
+    return _int('rewi.comments.max_length')

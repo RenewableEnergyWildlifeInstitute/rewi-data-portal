@@ -1,0 +1,102 @@
+{% extends "package/read_base.html" %}
+
+{#
+  The sysadmins' DOI page for a dataset or paper (research/minting.py):
+  the record's DOI and its state, why it cannot get one, the metadata
+  DataCite would receive, and Reserve / Publish / Delete draft / Withdraw.
+
+  pkg - the record; status - rewi_doi_show; preview - rewi_doi_preview or
+  None; errors - messages from the last action
+#}
+
+{% block subtitle %}{{ _('DOI') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  {% set doi = status.doi %}
+  <h1 class="page-heading">{{ _('DOI') }}</h1>
+
+  {% for message in errors %}
+    <div class="alert alert-danger" data-testid="doi-error">{{ message }}</div>
+  {% endfor %}
+
+  {% if not status.enabled %}
+    <p class="alert alert-info">{{ _('DOI minting is switched off on this portal (rewi.doi.enabled).') }}</p>
+  {% endif %}
+  {% for problem in status.configuration or [] %}
+    <p class="alert alert-warning">{{ _('Configuration:') }} {{ problem }}</p>
+  {% endfor %}
+
+  {% if doi %}
+    <dl class="rewi-doi-status" data-testid="doi-status">
+      <dt>{{ _('DOI') }}</dt>
+      <dd><a href="{{ doi.url }}">{{ doi.doi }}</a></dd>
+      <dt>{{ _('State') }}</dt>
+      <dd data-testid="doi-state">
+        {% if doi.state == 'draft' %}{{ _('Draft: reserved, does not resolve yet, can be deleted') }}
+        {% elif doi.state == 'findable' %}{{ _('Published: permanent') }}
+        {% else %}{{ _('Withdrawn: leads to a tombstone page') }}{% endif %}
+      </dd>
+      {% if doi.published_at %}<dt>{{ _('Published') }}</dt><dd>{{ h.render_datetime(doi.published_at, with_hours=True) }}</dd>{% endif %}
+      {% if doi.withdrawn_at %}<dt>{{ _('Withdrawn') }}</dt><dd>{{ h.render_datetime(doi.withdrawn_at, with_hours=True) }}: {{ doi.withdrawn_reason }}</dd>{% endif %}
+      {% if doi.last_synced_at %}<dt>{{ _('Last sent to DataCite') }}</dt><dd>{{ h.render_datetime(doi.last_synced_at, with_hours=True) }}</dd>{% endif %}
+      {% if doi.sync_pending %}<dt>{{ _('Waiting to be sent') }}</dt><dd>{{ doi.last_error or _('An update is queued.') }}</dd>{% endif %}
+    </dl>
+  {% elif status.problems %}
+    <p>{{ _('This record cannot get a DOI:') }}</p>
+    <ul data-testid="doi-problems">
+      {% for problem in status.problems %}<li>{{ problem }}</li>{% endfor %}
+    </ul>
+  {% else %}
+    <p>{{ _('This record has no DOI yet.') }}</p>
+  {% endif %}
+
+  {% set can_act = status.enabled and not status.configuration %}
+  {% if can_act %}
+    <div class="rewi-doi-actions">
+      {% if not doi and status.eligible %}
+        <form method="post" class="rewi-inline-form">
+          {{ h.csrf_input() }}
+          <input type="hidden" name="op" value="reserve">
+          <button class="btn btn-default" type="submit" data-testid="doi-reserve">{{ _('Reserve a draft DOI') }}</button>
+        </form>
+      {% endif %}
+      {% if (not doi and status.eligible) or (doi and doi.state == 'draft') %}
+        <form method="post" class="rewi-inline-form" onsubmit="return confirm({{ _('Publishing makes the DOI permanent: it can never be deleted, only withdrawn. Publish it?')|tojson|forceescape }});">
+          {{ h.csrf_input() }}
+          <input type="hidden" name="op" value="publish">
+          <button class="btn btn-primary" type="submit" data-testid="doi-publish">{{ _('Publish DOI (permanent)') }}</button>
+        </form>
+      {% endif %}
+      {% if doi and doi.state == 'draft' %}
+        <form method="post" class="rewi-inline-form">
+          {{ h.csrf_input() }}
+          <input type="hidden" name="op" value="delete_draft">
+          <button class="btn btn-danger" type="submit" data-testid="doi-delete-draft">{{ _('Delete draft DOI') }}</button>
+        </form>
+      {% endif %}
+    </div>
+    {% if doi and doi.state == 'findable' %}
+      <form method="post" class="rewi-doi-withdraw" data-testid="doi-withdraw-form">
+        {{ h.csrf_input() }}
+        <input type="hidden" name="op" value="withdraw">
+        <h2>{{ _('Withdraw this DOI') }}</h2>
+        <p class="text-muted">{{ _('Only for a record that has to be made private or removed. The DOI keeps resolving, to a page with the citation details and your reason.') }}</p>
+        <label for="doi-reason">{{ _('Reason (shown publicly)') }}</label>
+        <textarea id="doi-reason" name="reason" class="form-control" rows="3" required></textarea>
+        <button class="btn btn-danger" type="submit" data-testid="doi-withdraw">{{ _('Withdraw DOI') }}</button>
+      </form>
+    {% endif %}
+  {% endif %}
+
+  {% if preview %}
+    <details class="rewi-doi-preview" {% if preview.missing %}open{% endif %}>
+      <summary>{{ _('What DataCite receives') }}</summary>
+      {% if preview.missing %}
+        <p class="alert alert-warning">{{ _('Missing required fields:') }} {{ preview.missing|join(', ') }}</p>
+      {% endif %}
+      <p class="small">{{ _('The DOI will lead to') }} <code>{{ preview.url }}</code></p>
+      <pre class="rewi-doi-preview__json" data-testid="doi-preview">{{ h.dump_json(preview.attributes, indent=2) }}</pre>
+    </details>
+  {% endif %}
+{% endblock %}

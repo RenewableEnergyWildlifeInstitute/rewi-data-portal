@@ -1,7 +1,7 @@
 {
   "scheming_version": 1,
   "dataset_type": "project",
-  "about": "REWI research project: the primary unit of organization (R5). A project connects people, partner organizations, datasets (which link to it through research_project) and papers (through research_projects). Replaces the retired research_project_group.json group schema; its fields are carried over unchanged.",
+  "about": "REWI research project: the primary unit of organization (R5). A project connects people, collaborating organizations, datasets (which link to it through research_project) and papers (through research_projects). Replaces the retired research_project_group.json group schema; its fields are carried over unchanged.",
   "about_url": "https://github.com/rewi/rewi-data-portal",
   "after_validators": "rewi_drop_blank_records",
   "dataset_fields": [
@@ -22,6 +22,15 @@
       "label": "Description",
       "form_snippet": "markdown.html",
       "form_placeholder": "eg. Objectives, methods, and scope of the project"
+    },
+    {
+      "field_name": "key_questions",
+      "label": "Key questions",
+      "preset": "multiple_text",
+      "validators": "ignore_missing scheming_multiple_text",
+      "form_placeholder": "eg. Do pronghorn use wildlife-permeable gaps in perimeter fencing?",
+      "display_snippet": null,
+      "help_text": "The research questions the project sets out to answer, one per entry. They are listed near the top of the project page."
     },
     {
       "field_name": "project_status",
@@ -56,14 +65,18 @@
       "field_name": "principal_investigator",
       "label": "Principal investigator",
       "validators": "ignore_missing unicode_safe",
-      "form_placeholder": "eg. Dr Jane Doe"
+      "form_placeholder": "eg. Dr Jane Doe",
+      "display_snippet": null,
+      "help_text": "Kept with the project's records. People are not shown on the project page, and projects cannot be searched by person."
     },
     {
-      "field_name": "funding_source",
-      "label": "Funding source",
-      "validators": "ignore_missing unicode_safe",
-      "form_placeholder": "eg. REWI Research Fund",
-      "help_text": "Programme or award that funded the work."
+      "field_name": "funding_organizations",
+      "label": "Funding organizations",
+      "preset": "multiple_text",
+      "validators": "ignore_missing scheming_multiple_text",
+      "form_placeholder": "eg. Renewable Energy Wildlife Research Fund (REWRF)",
+      "display_snippet": null,
+      "help_text": "Organizations that funded the work, one per entry, e.g. the Renewable Energy Wildlife Research Fund (REWRF). They need not be portal organizations; listing one gives it no access to data."
     },
     {
       "field_name": "project_url",
@@ -85,19 +98,19 @@
       "label": "Lead organization",
       "preset": "dataset_organization",
       "form_snippet": "rewi_organization.html",
-      "help_text": "The organization leading the project. Its members, and members of the partner organizations below, can link their datasets and papers to the project."
+      "help_text": "The organization leading the project. Its members, and members of the collaborating organizations below, can link their datasets and papers to the project."
     },
     {
       "field_name": "partner_orgs",
-      "label": "Partner organizations",
+      "label": "Collaborators",
       "form_snippet": "multiple_select.html",
-      "display_snippet": "rewi_org_links.html",
+      "display_snippet": null,
       "choices_helper": "rewi_organization_choices",
       "select_size": 6,
       "sorted_choices": true,
       "validators": "ignore_missing rewi_partner_orgs",
       "output_validators": "scheming_load_json",
-      "help_text": "Other organizations taking part. Their members can link datasets and papers to this project; it gives them no access to anyone's data."
+      "help_text": "Other organizations collaborating on the project. Their members can link datasets and papers to this project; it gives them no access to anyone's data."
     },
     {
       "field_name": "project_members",
@@ -105,7 +118,7 @@
       "repeating_label": "Person",
       "form_blanks": 0,
       "display_snippet": null,
-      "help_text": "Portal users working on the project. People listed here can link their datasets and papers to it, and see it under My projects. Listing someone gives them no access to data.",
+      "help_text": "Portal users working on the project. People listed here can link their datasets and papers to it, and see it under My projects. They are not shown on the project page, and listing someone gives them no access to data.",
       "repeating_subfields": [
         {
           "field_name": "user",

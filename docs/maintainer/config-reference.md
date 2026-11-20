@@ -41,6 +41,43 @@ request:
 | `rewi.insights.min_studies` and `rewi.insights.min_owners`, 5 and 3 by default | `REWI_MIN_STUDIES` and `REWI_MIN_OWNERS` in the `r-batch` service of `deploy/compose.yaml` | The simulator releases species that the dashboards hide, or the other way round. See [Changing the 5/3 rule](insights.md#changing-the-53-rule). |
 | `rewi.access.public_license_id` | `PUBLIC_LICENSE` in `ckanext/rewi_schemas/seed/plan.py`, which dev and staging use | `make seed` fails, because the portal refuses the licence of the demo PUBLIC datasets |
 | `scheming.dataset_schemas` in `10-packages.ini` | `scheming.dataset_schemas` in `30-research.ini` | The later fragment wins, so a schema added only to `10-packages.ini` has no effect |
+| `rewi.doi.production_site_url` | The production `ckan.site_url`, when `rewi.doi.api_url` is DataCite's production API | Minting and DOI updates are refused, so a staging copy cannot repoint real DOIs |
+
+## DOI minting
+
+Sysadmins mint DataCite DOIs for datasets and papers
+([Minting DOIs](../admin/dois.md)). It is off until REWI has a DataCite
+repository: REWI can join DataCite directly, or more cheaply through a
+consortium such as the Lyrasis DataCite US Community (see
+[Hosting costs](costs.md)).
+
+1. Create a **test** repository in DataCite Fabrica
+   (`https://doi.test.datacite.org`). Test DOIs never resolve, so dev and
+   staging always use the test API.
+2. In the environment's `ckan.ini.local.d`, set `rewi.doi.enabled = true`,
+   `rewi.doi.prefix` (for example `10.80000`), `rewi.doi.repository_id`
+   and, for production, `rewi.doi.api_url = https://api.datacite.org` and
+   `rewi.doi.production_site_url` equal to `ckan.site_url`.
+3. Put the repository password in `deploy/.env` as
+   `REWI_DATACITE_PASSWORD`. The portal reads it only from the environment,
+   so it never appears in `ckan.ini`.
+4. Restart the stack. A sysadmin's **Manage DOI** page lists any setting
+   that is still missing.
+
+DOIs are permanent, and the `rewi_doi` table records every DOI and the
+tombstone each withdrawn one leads to. It is in the CKAN database, so the
+nightly backup covers it. Never drop it.
+
+## Dataset comments
+
+The `comments` plugin (DataShades ckanext-comments, pinned in
+`ckan/requirements-ext.txt`) stores the discussions in the CKAN database
+(`comments_threads`, `comments_comments`, created by `ckan db upgrade`).
+`rewi_access` decides who reads, posts and moderates
+(`ckanext/rewi_schemas/access/comments.py`); the `ckanext.comments.*` and
+`rewi.comments.*` settings are in `20-access.ini`. When you move the pin,
+review that module: its tests fail if the extension adds an auth function
+it does not wrap.
 
 ## Settings as deployed
 

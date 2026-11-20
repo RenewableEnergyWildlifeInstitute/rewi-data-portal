@@ -1,0 +1,25 @@
+{#
+  Discussion on a dataset page (ckanext-comments under the access tiers,
+  access/comments.py). Signed-in users who can see the dataset read and
+  post; signed-out visitors are asked to sign in. New comments by people
+  outside every organization wait for the organization's Administrators.
+
+  pkg - the dataset dict
+#}
+<section class="module-content rewi-section rewi-discussion" id="discussion" data-testid="discussion">
+  <h2>{{ _('Discussion') }}</h2>
+  {% if not current_user.is_authenticated %}
+    <p class="rewi-discussion__signin" data-testid="discussion-signin">
+      <a href="{{ h.url_for('user.login', came_from=h.url_for(pkg.type ~ '.read', id=pkg.name) ~ '#discussion') }}">{{ _('Sign in') }}</a>
+      {{ _('to read and join the discussion about this dataset.') }}
+    </p>
+  {% elif h.rewi_comments_readable(pkg) %}
+    <p class="text-muted small">
+      {{ _('Questions and notes about this dataset, visible to signed-in users who can see it.') }}
+      {% if pkg.rewi_access_tier == 'meta_only' %}
+        {{ _('To ask for the files, use Request access above.') }}
+      {% endif %}
+    </p>
+    {% snippet 'comments/snippets/thread.html', subject_id=pkg.id, subject_type='package' %}
+  {% endif %}
+</section>

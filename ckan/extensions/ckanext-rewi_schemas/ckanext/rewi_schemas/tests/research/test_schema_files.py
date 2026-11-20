@@ -41,15 +41,17 @@ def test_dataset_types(project, paper):
 def test_project_fields_are_those_of_section_7_2(project):
     assert set(_fields(project)) == {
         'title', 'name', 'notes', 'project_status', 'start_date',
-        'end_date', 'principal_investigator', 'funding_source',
+        'end_date', 'principal_investigator', 'funding_organizations',
         'project_url', 'image_url', 'owner_org', 'partner_orgs',
         'project_members', 'rewi_facilities', 'spatial', 'taxa_focus',
-        'methods', 'tag_string', 'rewi_access_tier'}
+        'methods', 'tag_string', 'rewi_access_tier', 'key_questions'}
 
 
 def test_every_retired_group_field_is_ported(project):
     """research_project_group.json's fields move to the project schema
-    (architecture.md 7.4); the group file may already be deleted."""
+    (architecture.md 7.5); the group file may already be deleted. The
+    free-text funding_source has since become the funding_organizations
+    list (client review, 2026-11)."""
     retired = ['title', 'name', 'notes', 'project_status', 'start_date',
                'end_date', 'principal_investigator', 'funding_source',
                'project_url', 'image_url']
@@ -57,6 +59,8 @@ def test_every_retired_group_field_is_ported(project):
     if os.path.exists(path):
         with open(path, encoding='utf-8') as fh:
             retired = [f['field_name'] for f in json.load(fh)['fields']]
+    renamed = {'funding_source': 'funding_organizations'}
+    retired = [renamed.get(name, name) for name in retired]
     fields = _fields(project)
     assert set(retired) <= set(fields)
     choices = [c['value'] for c in fields['project_status']['choices']]

@@ -41,3 +41,22 @@ I would like you to work on a unified data management portal that uses CKAN as a
 
 - `ckan/extensions/ckanext-rewi_schemas` — imported from `~/dev/ckanext-rewi_schemas` (with history)
 - `apps/spatcovext` — imported from `~/dev/spatCovExt` (with history, plus uncommitted working changes)
+
+## Client review (2026-11-19)
+
+Verbatim apart from numbering. Decisions taken with the client on the same
+day are noted in brackets.
+
+- C1. Test: data contribution to projects that you are a partner on
+- C2. UI modification: Projects Search: Groups needs to be dropped from side panel
+- C3. UI modification: Side bar panel should include Taxa, States
+- C4. UI modification: Projects Details: Deduplicate description
+- C5. UI modification: Projects Details: Do not show People related projects or allow users to search by people related to projects.
+- C6. New field: Projects: Funding Organizations (for note, REWRF would be a funding organization)
+- C7. Field Renaming: Projects: Redefine Partners into: Collaborators
+- C8. New field: Projects: Key Questions
+- C9. UI modification: Apps and Tools renamed to Apps and Insights
+- C10. Test: Activity stream and governance changes
+- C11. Test: "Follow" feature for projects
+- C12. New Feature: Turning on comments for datasets [signed-in users read and post; new comments wait for approval except from trusted authors; moderators are org Administrators and sysadmins]
+- C13. New Feature: DOI minting to datasets and papers [sysadmins only; built against the DataCite test system until REWI has a DataCite repository]

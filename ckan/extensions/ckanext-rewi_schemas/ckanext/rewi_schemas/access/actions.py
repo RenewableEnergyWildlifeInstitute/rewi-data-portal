@@ -837,4 +837,7 @@ def get_actions(loaded_plugins=None) -> Dict[str, Any]:
         actions['datastore_search'] = datastore_search
     if 'activity' in loaded:
         actions.update(activity.get_actions())
+    if 'comments' in loaded:
+        from ckanext.rewi_schemas.access import comments
+        actions.update(comments.get_actions())
     return actions

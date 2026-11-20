@@ -201,7 +201,9 @@ class TestProjectSummary(object):
         assert resp.status_code == 200
         assert shared_keyword['paper']['title'] in body
         assert hidden_dataset['title'] not in body
-        assert world.listed['display_name'] in body
+        # People are not shown; collaborating organizations are.
+        assert world.listed['display_name'] not in body
+        assert 'data-testid="project-people"' not in body
         assert world.beta['title'] in body
         # Warehouse and insights are not loaded: no empty sections.
         assert 'project-facilities' not in body

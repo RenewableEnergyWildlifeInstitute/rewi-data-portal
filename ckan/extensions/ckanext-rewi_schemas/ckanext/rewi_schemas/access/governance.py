@@ -136,6 +136,14 @@ AUDIT_TITLES = {
     'warehouse.load': 'Warehouse load',
     'warehouse.fail': 'Warehouse load failed',
     'warehouse.retract': 'Warehouse data retracted',
+    # Written by access/comments.py (no comment text).
+    'comment.approve': 'Comment approved',
+    'comment.delete': 'Comment removed',
+    # Written by research/minting.py.
+    'doi.reserve': 'DOI reserved',
+    'doi.publish': 'DOI published',
+    'doi.withdraw': 'DOI withdrawn',
+    'doi.delete_draft': 'Draft DOI deleted',
 }
 
 

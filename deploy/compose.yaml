@@ -63,6 +63,9 @@ x-ckan-env: &ckan-env
   # Sign-up spam protection (R17; used by 20-access.ini).
   CKAN_RECAPTCHA_PUBLICKEY: ${CKAN_RECAPTCHA_PUBLICKEY:-}
   CKAN_RECAPTCHA_PRIVATEKEY: ${CKAN_RECAPTCHA_PRIVATEKEY:-}
+  # DataCite repository password for DOI minting (research/minting.py reads
+  # it from the environment only; it is never written into ckan.ini).
+  REWI_DATACITE_PASSWORD: ${REWI_DATACITE_PASSWORD:-}
 
 x-ckan: &ckan-service
   image: rewi/ckan:${REWI_IMAGE_TAG:-local}
@@ -192,6 +195,7 @@ services:
       HC_URL_TRACKING_UPDATE: ${HC_URL_TRACKING_UPDATE:-}
       HC_URL_ACCESS_EXPIRE: ${HC_URL_ACCESS_EXPIRE:-}
       HC_URL_ACCESS_RECONCILE_ACTIVITY: ${HC_URL_ACCESS_RECONCILE_ACTIVITY:-}
+      HC_URL_DOI_SYNC: ${HC_URL_DOI_SYNC:-}
       HC_URL_INSIGHTS_REFRESH_MARTS: ${HC_URL_INSIGHTS_REFRESH_MARTS:-}
       HC_URL_WAREHOUSE_PRUNE_ARCHIVE: ${HC_URL_WAREHOUSE_PRUNE_ARCHIVE:-}
       HC_URL_WAREHOUSE_SYNC_CATALOG: ${HC_URL_WAREHOUSE_SYNC_CATALOG:-}

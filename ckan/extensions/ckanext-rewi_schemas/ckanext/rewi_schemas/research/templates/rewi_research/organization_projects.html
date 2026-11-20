@@ -2,7 +2,7 @@
 
 {#
   An organization's Research Projects tab: the projects it leads (owns)
-  and those it is a partner in, each with a Lead or Partner badge.
+  and those it collaborates on, each with a Lead or Collaborator badge.
 #}
 
 {% block subtitle %}{{ _('Research Projects') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
@@ -16,7 +16,7 @@
       {% for project in projects %}
         <li class="rewi-org-project">
           <span class="rewi-badge rewi-badge--role rewi-badge--role-{{ project.rewi_org_role }}" data-testid="org-role">
-            {{ _('Lead') if project.rewi_org_role == 'lead' else _('Partner') }}
+            {{ _('Lead') if project.rewi_org_role == 'lead' else _('Collaborator') }}
           </span>
           <ul class="list-unstyled">
             {% snippet 'rewi/snippets/search_item_project.html', package=project %}

@@ -2744,6 +2744,74 @@ table.table-chunky,
   font-weight: var(--rewi-weight-bold);
 }
 
+/* Funders: names only (they need not be portal organizations). */
+.rewi-org-card > span:first-child {
+  font-weight: var(--rewi-weight-bold);
+}
+
+.rewi-subheading {
+  margin: 1.25rem 0 .5rem;
+  font-size: 1.05rem;
+  color: var(--rewi-navy);
+}
+
+/* Key questions under the project description (project/read.html). */
+.rewi-key-questions {
+  margin-top: 1rem;
+}
+
+.rewi-key-questions h2 {
+  margin: 0 0 .375rem;
+  font-size: 1.05rem;
+  color: var(--rewi-navy);
+}
+
+.rewi-key-questions ol {
+  margin: 0;
+  padding-left: 1.5rem;
+  color: var(--rewi-navy-text);
+}
+
+.rewi-key-questions li + li {
+  margin-top: .25rem;
+}
+
+/* Discussion on dataset pages (rewi_access/snippets/discussion.html). */
+.rewi-discussion .comments-thread .comments-thread {
+  margin-left: 1.5rem;
+  border-left: 2px solid var(--rewi-divider);
+  padding-left: .75rem;
+}
+
+.rewi-discussion .comment {
+  margin-bottom: .75rem;
+  padding: .75rem 1rem;
+  border: 1px solid var(--rewi-divider);
+  background-color: var(--rewi-white);
+}
+
+.rewi-discussion .comment-state-draft {
+  border-style: dashed;
+}
+
+.rewi-comment-pending {
+  margin-left: .5rem;
+  padding: .0625rem .375rem;
+  font-size: .75rem;
+  font-weight: var(--rewi-weight-bold);
+  text-transform: uppercase;
+  color: var(--rewi-navy);
+  background-color: var(--rewi-divider);
+}
+
+/* Follow button in the project's "At a glance" box (info.html). */
+.rewi-glance__follow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
 /* ---------------------------------------------------------------------
  * 18. Taxa filter (research rewi_research/snippets/taxa_checklist.html):
  * taxon groups in bold, subgroups and species indented under them.

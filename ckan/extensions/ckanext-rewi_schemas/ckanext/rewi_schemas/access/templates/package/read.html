@@ -3,7 +3,8 @@
 {#
   Dataset pages: the "Access & use" card (tier, licence, the one action
   that applies to this visitor, API and citation) between the description
-  and the files (rewi_access/snippets/access_use_card.html).
+  and the files (rewi_access/snippets/access_use_card.html), and the
+  Discussion (comments.py) at the end of the page.
 #}
 
 {% block package_resources %}
@@ -11,4 +12,11 @@
     {% snippet 'rewi_access/snippets/access_use_card.html', pkg=pkg %}
   {% endif %}
   {{ super() }}
+{% endblock %}
+
+{% block primary_content_inner %}
+  {{ super() }}
+  {% if h.rewi_comments_enabled(pkg) %}
+    {% snippet 'rewi_access/snippets/discussion.html', pkg=pkg %}
+  {% endif %}
 {% endblock %}

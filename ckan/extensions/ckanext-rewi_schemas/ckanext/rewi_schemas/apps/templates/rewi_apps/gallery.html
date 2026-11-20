@@ -10,11 +10,11 @@
   audience, icon, thumbnail_url, docs_url.
 #}
 
-{% block subtitle %}{{ _('Apps and tools') }}{% endblock %}
+{% block subtitle %}{{ _('Apps and insights') }}{% endblock %}
 
 {% block breadcrumb_content %}
   <li>{{ _('Explore') }}</li>
-  <li class="active"><a href="{{ h.url_for('rewi_apps.gallery') }}">{{ _('Apps and tools') }}</a></li>
+  <li class="active"><a href="{{ h.url_for('rewi_apps.gallery') }}">{{ _('Apps and insights') }}</a></li>
 {% endblock %}
 
 {% block secondary %}{% endblock %}
@@ -23,7 +23,7 @@
   <div class="primary col-12" role="main" data-testid="rewi-apps-gallery">
     <article class="module">
       <div class="module-content">
-        <h1 class="page-heading">{{ _('Apps and tools') }}</h1>
+        <h1 class="page-heading">{{ _('Apps and insights') }}</h1>
         <p class="lead">
           {{ _('Interactive tools built on the REWI data portal. Insight pages run inside the portal; apps open in their own workspace and may take a few seconds to start.') }}
         </p>

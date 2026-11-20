@@ -150,6 +150,7 @@ rewi_run_migrations() {
     # applied migration set is a no-op.
     rewi_migrate db upgrade -p rewi_schemas
     rewi_migrate db upgrade -p rewi_access
+    rewi_migrate db upgrade -p rewi_research
     # The Evidence Warehouse (a separate alembic environment, run as wh_owner).
     rewi_migrate rewi-warehouse upgrade
     rewi_build_stale_marts

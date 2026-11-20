@@ -122,6 +122,8 @@ nav:
       - Requesting access: user/request-access.md
       - Downloading data: user/downloading.md
       - Projects and papers: user/projects-and-papers.md
+      - Discussing a dataset: user/discussion.md
+      - DOIs: user/dois.md
       - Uploading data: user/uploading.md
       - Dashboards and maps: user/dashboards.md
       - Simulation app: user/simulation.md
@@ -134,6 +136,8 @@ nav:
       - Organization dashboard: admin/org-dashboard.md
       - Tiers and aggregate use: admin/tiers-and-aggregate-use.md
       - Facility review: admin/facility-review.md
+      - Moderating comments: admin/comments.md
+      - Minting DOIs: admin/dois.md
   - Maintainers:
       - maintainer/index.md
       - Installation: maintainer/install.md

@@ -84,7 +84,7 @@ def test_bad_insight_entries_are_skipped():
     explore = by_key(nav.build_nav_items(url_for, insights=insights,
                                          logged_in=True), 'explore')
     assert [c['label'] for c in explore['children']] == [
-        'By slug', 'Apps and tools']
+        'By slug', 'Apps and insights']
 
 
 def test_url_for_failure_falls_back_to_path():
@@ -140,4 +140,4 @@ def test_translate_hook():
     items = nav.build_nav_items(url_for, translate=str.lower)
     assert by_key(items, 'search')['label'] == 'search'
     assert by_key(items, 'explore')['children'][-1]['label'] == \
-        'apps and tools'
+        'apps and insights'

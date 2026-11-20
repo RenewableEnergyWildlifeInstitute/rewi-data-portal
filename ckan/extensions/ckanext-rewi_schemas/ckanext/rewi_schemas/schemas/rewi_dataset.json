@@ -60,7 +60,7 @@
       "label": "Access",
       "preset": "rewi_tier",
       "default": "meta_only",
-      "validators": "scheming_required scheming_choices rewi_tier_to_private rewi_tier_license"
+      "validators": "scheming_required scheming_choices rewi_doi_tier_guard rewi_tier_to_private rewi_tier_license"
     },
     {
       "field_name": "license_id",

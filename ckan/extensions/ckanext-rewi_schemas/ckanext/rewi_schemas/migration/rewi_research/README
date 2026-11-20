@@ -1,0 +1,7 @@
+Alembic migrations for the rewi_research plugin (the rewi_doi table of DOIs
+the portal mints through DataCite). CKAN finds this directory next to the
+plugin module and applies it with:
+
+    ckan db upgrade -p rewi_research
+
+Revisions are recorded in the rewi_research_alembic_version table.

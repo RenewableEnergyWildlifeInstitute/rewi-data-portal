@@ -4,9 +4,9 @@
   The Overview tab (this page), under the header band (theme
   package/read.html: meta line, lead, and the focal taxa, states and
   methods chips, inherited from the project's datasets whose metadata is
-  public, rollup.py), which carries the full description; then Partner
-  Organizations; Papers;
-  People; Facilities (when the project names facilities the warehouse
+  public, rollup.py), which carries the full description and the key
+  questions; then Collaborators (lead, collaborating and funding
+  organizations); Papers; Facilities (when the project names facilities the warehouse
   knows); Effort (when insights is loaded and has effort for the
   project); then the project's details and documents. The datasets have
   their own tab (rewi_research/project_datasets.html).
@@ -14,6 +14,10 @@
   Papers are listed through package_search as the viewer.
   Records the viewer cannot see are only counted ("N restricted"), never
   named: the count comes from rewi_project_summary.
+
+  People (the principal investigator and project members) are not shown,
+  and projects are not searchable by person (indexing.py); the member list
+  only decides who may link records to the project.
 #}
 {% extends "package/read.html" %}
 
@@ -22,8 +26,9 @@
 {%- set schema = h.scheming_get_dataset_schema(dataset_type) -%}
 {%- set summary = h.rewi_project_summary(pkg_dict) or {} -%}
 {%- set papers = h.rewi_project_papers(pkg_dict) -%}
-{%- set people = h.rewi_project_people(pkg_dict) -%}
 {%- set partners = h.rewi_org_list(pkg_dict.get('partner_orgs')) -%}
+{%- set funders = h.rewi_text_list(pkg_dict.get('funding_organizations')) -%}
+{%- set questions = h.rewi_text_list(pkg_dict.get('key_questions')) -%}
 {%- set facilities = h.rewi_project_facilities(pkg_dict) -%}
 {%- set effort = h.rewi_project_effort(pkg_dict) -%}
 
@@ -39,21 +44,28 @@
       {{ h.render_markdown(h.get_translated(pkg, 'notes')) }}
     </div>
   {% endif %}
+  {% if questions %}
+    <section class="rewi-key-questions" id="project-questions" data-testid="project-questions">
+      <h2>{{ _('Key questions') }}</h2>
+      <ol>
+        {% for question in questions %}<li>{{ question }}</li>{% endfor %}
+      </ol>
+    </section>
+  {% endif %}
 {% endblock %}
 
 {% block package_resources %}
   {% asset 'rewi_research/rewi-research-css' %}
   <nav class="rewi-section-nav" aria-label="{{ _('Project sections') }}">
-    <a href="#project-partners">{{ _('Partner Organizations') }}</a>
+    <a href="#project-collaborators">{{ _('Collaborators') }}</a>
     <a href="#project-papers">{{ _('Papers') }} ({{ summary.papers if summary else papers.count }})</a>
-    <a href="#project-people">{{ _('People') }}</a>
     {% if facilities %}<a href="#project-facilities">{{ _('Facilities') }}</a>{% endif %}
     {% if effort %}<a href="#project-effort">{{ _('Effort') }}</a>{% endif %}
     <a href="#project-details">{{ _('Details') }}</a>
   </nav>
 
-  <section class="rewi-section" id="project-partners" data-testid="project-partners">
-    <h2>{{ _('Partner Organizations') }}</h2>
+  <section class="rewi-section" id="project-collaborators" data-testid="project-collaborators">
+    <h2>{{ _('Collaborators') }}</h2>
     <ul class="rewi-org-cards">
       {% if pkg.organization %}
         <li class="rewi-org-card">
@@ -64,11 +76,19 @@
       {% for org in partners %}
         <li class="rewi-org-card">
           <a href="{{ h.url_for('organization.read', id=org.name) }}">{{ org.title }}</a>
-          <span class="rewi-role">{{ _('Partner') }}</span>
+          <span class="rewi-role">{{ _('Collaborator') }}</span>
         </li>
       {% endfor %}
     </ul>
-    {% if not partners %}<p class="text-muted small">{{ _('No partner organizations are listed for this project.') }}</p>{% endif %}
+    {% if not partners %}<p class="text-muted small">{{ _('No collaborating organizations are listed for this project.') }}</p>{% endif %}
+    {% if funders %}
+      <h3 class="rewi-subheading">{{ _('Funding organizations') }}</h3>
+      <ul class="rewi-org-cards" data-testid="project-funders">
+        {% for funder in funders %}
+          <li class="rewi-org-card"><span>{{ funder }}</span><span class="rewi-role">{{ _('Funder') }}</span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
   </section>
 
   <section class="rewi-section" id="project-papers" data-testid="project-papers">
@@ -87,30 +107,6 @@
     {% endif %}
     {% if summary.restricted_papers %}
       <p class="rewi-restricted-note">{{ _('{count} more papers are not visible to you.').format(count=summary.restricted_papers) }}</p>
-    {% endif %}
-  </section>
-
-  <section class="rewi-section" id="project-people" data-testid="project-people">
-    <h2>{{ _('People') }}</h2>
-    {% if pkg.principal_investigator %}
-      <p><strong>{{ _('Principal investigator') }}:</strong> {{ pkg.principal_investigator }}</p>
-    {% endif %}
-    {% if not people and not pkg.principal_investigator %}
-      <p class="empty">{{ _('No people are listed for this project yet.') }}</p>
-    {% endif %}
-    {% if people %}
-      <ul class="rewi-people">
-        {% for person in people %}
-          <li>
-            {%- if current_user.is_authenticated -%}
-              <a href="{{ h.url_for('user.read', id=person.name) }}">{{ person.display_name }}</a>
-            {%- else -%}
-              {{ person.display_name }}
-            {%- endif -%}
-            {%- if person.role_label %}<span class="rewi-role">{{ person.role_label }}</span>{% endif -%}
-          </li>
-        {% endfor %}
-      </ul>
     {% endif %}
   </section>
 

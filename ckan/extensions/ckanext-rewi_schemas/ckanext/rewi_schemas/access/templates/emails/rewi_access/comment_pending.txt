@@ -1,0 +1,8 @@
+{{ author.fullname or author.name if author else 'A user' }} commented on "{{ package.title or package.name }}". The comment is waiting for approval before others can see it:
+
+{{ comment.content }}
+
+Approve or remove it in the Discussion at the end of the dataset page:
+{{ site_url }}/dataset/{{ package.name }}#discussion
+
+You receive this because you are an Administrator of {{ org.title or org.name if org else 'the dataset\'s organization' }} on {{ site_title }}.

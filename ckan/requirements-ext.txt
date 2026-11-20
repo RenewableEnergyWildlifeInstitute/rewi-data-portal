@@ -32,6 +32,13 @@ ckanext-spatial==2.3.2
 # Dockerfile fails the build if any plugin's declaration file is missing.
 # renovate: datasource=git-refs depName=https://github.com/ckan/ckanext-pages branch=master
 -e git+https://github.com/ckan/ckanext-pages@28eba99ad85d3b9037f5aaddad1f083300c69041#egg=ckanext-pages
+# DataShades/ckanext-comments master @ a957f8be0fc2 (2026-10-13; CI on CKAN
+# 2.10/2.11). PyPI's 0.3.1.post1 (2024-10) is behind master. Its auth
+# functions are open; rewi_access chains every one (access/comments.py), so
+# review that module whenever this pin moves. Needs blinker and
+# typing-extensions, both already in CKAN's requirements.
+# renovate: datasource=git-refs depName=https://github.com/DataShades/ckanext-comments branch=master
+ckanext-comments @ git+https://github.com/DataShades/ckanext-comments@a957f8be0fc2e3d3ad0c9d696476582c02bc67e4
 
 # Libraries used directly by ckanext-rewi_schemas.
 # psycopg2-binary is deliberately absent: ckan-base already ships psycopg2

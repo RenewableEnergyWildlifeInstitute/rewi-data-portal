@@ -35,7 +35,7 @@
     </p>
     <p class="rewi-access-card__cite" data-testid="citation">
       <span class="rewi-access-card__label">{{ _('Cite as') }}:</span>
-      {{ pkg.organization.title if pkg.organization else '' }} ({{ (pkg.metadata_created or '')[:4] }}). {{ pkg.title }}. {{ _('REWI Wildlife Data Portal') }}. {{ h.url_for(pkg.type ~ '.read', id=pkg.name, qualified=true) }}
+      {{ pkg.organization.title if pkg.organization else '' }} ({{ (pkg.metadata_created or '')[:4] }}). {{ pkg.title }}. {{ _('REWI Wildlife Data Portal') }}. {% if pkg.doi %}https://doi.org/{{ pkg.doi }}{% else %}{{ h.url_for(pkg.type ~ '.read', id=pkg.name, qualified=true) }}{% endif %}
     </p>
   </div>
   <div class="rewi-access-card__action">

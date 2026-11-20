@@ -37,7 +37,7 @@ def _crontab():
 
 def test_crontab_is_exactly_the_architecture_schedule(architecture):
     expected = _architecture_schedule(architecture)
-    assert len(expected) == 7, 'could not parse the 12.3 table'
+    assert len(expected) == 8, 'could not parse the 12.3 table'
     actual = [(schedule, command) for schedule, _job, command in _crontab()]
     assert actual == expected
 

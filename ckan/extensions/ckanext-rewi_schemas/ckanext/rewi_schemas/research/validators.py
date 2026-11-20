@@ -257,6 +257,14 @@ def rewi_doi_normalize_unique(key, data, errors, context):
         _error(errors, key, toolkit._(
             'This DOI is already in the portal: {} (/paper/{})').format(
             other.title, other.name))
+        return
+    # DOIs the portal minted (minting.py): never on another record, and a
+    # record's own cannot be replaced.
+    from ckanext.rewi_schemas.research import minting
+    problem = minting.check_doi_field(existing.id if existing else None,
+                                      doi)
+    if problem:
+        _error(errors, key, problem)
 
 
 def rewi_force_public(key, data, errors, context):
@@ -424,4 +432,10 @@ def get_validators():
         'rewi_paper_citation': rewi_paper_citation,
         'rewi_paper_resources_open_access':
             rewi_paper_resources_open_access,
+        'rewi_doi_tier_guard': _doi_tier_guard,
     }
+
+
+def _doi_tier_guard(key, data, errors, context):
+    from ckanext.rewi_schemas.research import minting
+    return minting.rewi_doi_tier_guard(key, data, errors, context)

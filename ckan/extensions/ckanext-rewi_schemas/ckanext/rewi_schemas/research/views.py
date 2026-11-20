@@ -5,7 +5,9 @@
   with All / Datasets / Projects / Papers tabs and the facets of
   architecture.md 8. It is the header's search target;
 - ``/dashboard/projects``: the projects that list the current user as a
-  member.
+  member;
+- ``/doi/<doi>``: where every DOI the portal minted resolves (minting.py),
+  and ``/dataset/<id>/doi``, ``/paper/<id>/doi``: the sysadmins' DOI page.
 
 Both go through the ``rewi_search`` action, so the page and the API return
 the same results. The stock per-type pages (/dataset, /project, /paper)
@@ -281,6 +283,97 @@ def organization_projects(id: str):
         'projects': result['results'], 'count': result['count'],
         'page': page_obj,
     })
+
+
+# -- DOIs (minting.py) -----------------------------------------------------------
+
+@blueprint.route('/doi/<path:doi>')
+def doi_landing(doi: str):
+    """Where a minted DOI resolves: the record while the visitor can see
+    it, otherwise its tombstone (410) from the metadata last sent to
+    DataCite, never from the record's current fields."""
+    from ckanext.rewi_schemas.research import minting
+    row = minting.row_for_doi(doi)
+    if row is None:
+        return toolkit.abort(404, toolkit._('DOI not found'))
+    pkg = model.Package.get(row.package_id)
+    if row.state != minting.REGISTERED and pkg is not None and \
+            pkg.state == 'active':
+        try:
+            toolkit.check_access('package_show', _context(), {'id': pkg.id})
+            return toolkit.redirect_to(toolkit.url_for(
+                '{}.read'.format(pkg.type or cfg.DATASET), id=pkg.name))
+        except (toolkit.NotAuthorized, toolkit.ObjectNotFound):
+            pass
+    if row.state == minting.DRAFT:
+        return toolkit.abort(404, toolkit._('DOI not found'))
+    body = toolkit.render('rewi_research/doi_tombstone.html', {
+        'row': row, 'tombstone': row.tombstone or {},
+        'doi_url': 'https://doi.org/' + row.doi})
+    return body, 410
+
+
+def _doi_page(id: str, dataset_type: str):
+    from ckanext.rewi_schemas.research import minting
+    pkg = _package_or_abort(id, dataset_type)
+    context = _context()
+    try:
+        toolkit.check_access('rewi_doi_reserve', dict(context),
+                             {'id': pkg['id']})
+    except toolkit.NotAuthorized:
+        return toolkit.abort(403, toolkit._('Only sysadmins manage DOIs.'))
+    errors: List[str] = []
+    if toolkit.request.method == 'POST':
+        op = toolkit.request.form.get('op')
+        actions = {'reserve': 'rewi_doi_reserve',
+                   'publish': 'rewi_doi_publish',
+                   'delete_draft': 'rewi_doi_delete_draft',
+                   'withdraw': 'rewi_doi_withdraw'}
+        if op in actions:
+            try:
+                toolkit.get_action(actions[op])(dict(context), {
+                    'id': pkg['id'],
+                    'reason': toolkit.request.form.get('reason', '')})
+                toolkit.h.flash_success({
+                    'reserve': toolkit._('Draft DOI reserved.'),
+                    'publish': toolkit._('DOI published.'),
+                    'delete_draft': toolkit._('Draft DOI deleted.'),
+                    'withdraw': toolkit._('DOI withdrawn.'),
+                }[op])
+                return toolkit.redirect_to(toolkit.url_for(
+                    'rewi_research.{}_doi'.format(dataset_type),
+                    id=pkg['name']))
+            except toolkit.ValidationError as exc:
+                for messages in (exc.error_dict or {}).values():
+                    errors.extend(messages if isinstance(messages, list)
+                                  else [messages])
+    status = toolkit.get_action('rewi_doi_show')(dict(context),
+                                                 {'id': pkg['id']})
+    preview = None
+    if not status.get('configuration') and (
+            status.get('eligible') or (status.get('doi') or {}).get(
+                'state') == minting.DRAFT):
+        try:
+            preview = toolkit.get_action('rewi_doi_preview')(
+                dict(context), {'id': pkg['id']})
+        except toolkit.ValidationError as exc:
+            for messages in (exc.error_dict or {}).values():
+                errors.extend(messages if isinstance(messages, list)
+                              else [messages])
+    return toolkit.render('rewi_research/doi_manage.html', {
+        'pkg_dict': pkg, 'pkg': pkg, 'dataset_type': dataset_type,
+        'status': status, 'preview': preview, 'errors': errors,
+    })
+
+
+@blueprint.route('/dataset/<id>/doi', methods=['GET', 'POST'])
+def dataset_doi(id: str):
+    return _doi_page(id, cfg.DATASET)
+
+
+@blueprint.route('/paper/<id>/doi', methods=['GET', 'POST'])
+def paper_doi(id: str):
+    return _doi_page(id, cfg.PAPER)
 
 
 def get_blueprints():

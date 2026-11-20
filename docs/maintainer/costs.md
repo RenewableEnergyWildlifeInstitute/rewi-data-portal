@@ -77,3 +77,4 @@ These choices keep the cost down:
 | The Warehouse passes about 200 GB, or competes with CKAN for CPU | Move `rewi_evidence` to its own VM or a managed PostgreSQL | +$1,000–2,500/yr |
 | Many concurrent simulator users | Raise the app's memory, or run a second replica | +$500–1,000/yr |
 | Object storage passes 1 TB | Review the restic retention and the media policy | +$100–300/yr per TB |
+| REWI starts minting production DOIs ([DOI minting](config-reference.md#doi-minting)) | Join DataCite through a consortium such as the Lyrasis DataCite US Community, or directly | Through a consortium, DataCite's infrastructure fee of about €200–700/yr plus any consortium charge; directly, about €2,000/yr plus that fee. DataCite dropped per-DOI fees in April 2026. Check current fees before joining. |

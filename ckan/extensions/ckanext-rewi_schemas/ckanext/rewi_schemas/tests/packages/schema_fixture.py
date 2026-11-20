@@ -31,6 +31,7 @@ FOREIGN_VALIDATORS = frozenset([
     'rewi_require_upload_for_restricted',
     'rewi_can_link_project',
     'rewi_research_project_required',
+    'rewi_doi_tier_guard',
     # Component dcat's guard (only sysadmins and the harvester may set
     # rewi_harvest_source). rewi_schemas registers it, but these tests set
     # the field directly to exercise the waivers; tests/dcat re-adds it.

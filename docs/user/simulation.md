@@ -8,7 +8,7 @@ answers this question:
 > methods Y, in landscape Z, what wildlife would I expect camera traps to
 > detect?
 
-The app is at `/apps/solar-camtrap-sim/`, and in the **Apps and tools**
+The app is at `/apps/solar-camtrap-sim/`, and in the **Apps and insights**
 gallery under **Explore**. You must be logged in to use it. It is a
 screening tool for comparing siting and management options and for finding
 questions worth studying. It does not replace site surveys or regulatory

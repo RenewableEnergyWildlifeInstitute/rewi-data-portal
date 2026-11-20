@@ -129,8 +129,10 @@ class TestTabs(object):
         assert 'Groups' not in tab_labels(body)
         # Separate elements on the Overview tab.
         assert 'data-testid="project-description"' not in body
-        partners = body[body.index('data-testid="project-partners"'):]
-        assert world.beta['title'] in partners[:2000]
+        collaborators = body[body.index(
+            'data-testid="project-collaborators"'):]
+        assert world.beta['title'] in collaborators[:2000]
+        assert 'Collaborator' in collaborators[:2000]
         taxa = body[body.index('data-testid="project-taxa"'):]
         assert 'Canis latrans' in taxa[:1000]
         # The datasets moved to their own tab.

@@ -14,7 +14,7 @@ section. Deploying an app is a maintainer task:
 
 Insight pages and container apps appear in the `/apps` gallery, also at
 `/insights/apps`, filtered to what the viewer may open. The header's
-**Explore** menu lists the insight pages and one **Apps and tools** link
+**Explore** menu lists the insight pages and one **Apps and insights** link
 to the gallery.
 
 ![The apps gallery](../assets/screenshots/apps.png){ .screenshot }
