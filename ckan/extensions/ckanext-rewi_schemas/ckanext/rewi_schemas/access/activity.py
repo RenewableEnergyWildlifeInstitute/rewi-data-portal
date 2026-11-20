@@ -31,6 +31,7 @@ import ckan.authz as authz
 import ckan.model as model
 from ckan.plugins import toolkit
 
+from ckanext.rewi_schemas.access import config as cfg
 from ckanext.rewi_schemas.access import policy
 
 log = logging.getLogger(__name__)
@@ -99,7 +100,19 @@ def _redacted(snapshot: Dict[str, Any], viewer: Viewer) -> Dict[str, Any]:
     pkg_dict = dict(snapshot)
     access = policy.PackageAccess(viewer.user, pkg_dict,
                                   member_orgs=viewer.member_orgs())
-    return redaction.redact_package(pkg_dict, access)
+    redaction.redact_package(pkg_dict, access)
+    # An old snapshot's ``spatial`` is the area as it was published then,
+    # which was the exact shape if the dataset was once PUBLIC with exact
+    # precision (security review L2): never show it to outsiders.
+    if not access.sees_exact:
+        pkg_dict.pop('spatial', None)
+        pkg_dict.pop(cfg.PLACES_FIELD, None)
+        if isinstance(pkg_dict.get('extras'), list):
+            pkg_dict['extras'] = [
+                e for e in pkg_dict['extras']
+                if not (isinstance(e, dict) and e.get('key') in (
+                    'spatial', cfg.PLACES_FIELD))]
+    return pkg_dict
 
 
 def protect(activity: Any, viewer: Viewer, detail: bool) -> Any:

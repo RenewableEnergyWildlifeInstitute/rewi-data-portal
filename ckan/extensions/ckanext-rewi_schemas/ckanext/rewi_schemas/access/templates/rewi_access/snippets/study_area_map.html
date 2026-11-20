@@ -1,0 +1,57 @@
+{#
+  A dataset's study area map, under "Access & use" (plan section 4, U4,
+  U6, U11). Built by h.rewi_study_area_map from the already-redacted
+  package dict: the exact layer is only there for members, sysadmins and
+  people holding an access grant. The places are listed as text under the
+  map for screen readers and keyboard users.
+
+  pkg - the dataset dict
+#}
+{%- set area = h.rewi_study_area_map(pkg) -%}
+{%- set can_edit = h.check_access('package_update', {'id': pkg.id}) -%}
+{% if area %}
+  {% asset 'rewi_insights/leaflet-css' %}
+  {% asset 'rewi_access/study-area-css' %}
+  {% asset 'rewi_access/study-area-map-js' %}
+  <section class="rewi-section rewi-study-area-section" id="study-area" data-testid="study-area" aria-labelledby="study-area-title">
+    <h2 id="study-area-title">{{ _('Study area') }}</h2>
+    <p class="rewi-map-caption">
+      {% if area.caption == 'exact' %}
+        {{ _('The exact study area, shown to everyone.') }}
+      {% else %}
+        {{ _('Shown at {level} level to protect site locations.').format(level=_(area.caption)) }}
+        {% if area.sees_exact %}
+          {{ _('The dotted outline is the exact shape: only members of {org} and people granted access see it.').format(org=pkg.organization.title if pkg.organization else _('the organization')) }}
+        {% endif %}
+      {% endif %}
+    </p>
+    <div class="rewi-map rewi-study-area-map" data-module="rewi-study-area-map"
+         data-module-layers="{{ area.layers }}"
+         data-module-legend="{{ area.legend }}"
+         data-module-boundaries="{{ h.url_for('rewi_access.study_area_boundaries', level='states') }}"
+         data-module-counties="{{ h.url_for('rewi_access.study_area_boundaries', level='counties') }}"
+         data-module-tiles="{{ h.rewi_study_area_tiles() }}"
+         role="img" aria-label="{{ _('Map of the study area') }}{% if area.places %}: {{ area.places }}{% endif %}"></div>
+    {% if area.places %}
+      <p class="rewi-map-places"><strong>{{ _('Covers') }}:</strong> {{ area.places }}</p>
+    {% endif %}
+    {% if can_edit and area.source %}
+      <p class="rewi-map-caption">
+        {% if area.source == 'data' %}{{ _('Filled in from your validated data.') }}
+        {% elif area.source == 'harvest' %}{{ _('Taken from the harvested record.') }}
+        {% else %}{{ _('Added by your organization.') }}{% endif %}
+        <a href="{{ h.url_for(pkg.type ~ '.edit', id=pkg.name) }}#rewi-study-area">{{ _('Change') }}</a>
+      </p>
+    {% endif %}
+  </section>
+{% elif can_edit %}
+  <p class="rewi-study-area-nudge" data-testid="study-area-nudge">
+    <i class="fa fa-map-marker" aria-hidden="true"></i>
+    {% if pkg.rewi_package_type and pkg.rewi_package_type != 'unvalidated' and not pkg.rewi_warehouse_load_id %}
+      {{ _('The study area is filled in when your data pass validation.') }}
+    {% else %}
+      <a href="{{ h.url_for(pkg.type ~ '.edit', id=pkg.name) }}#rewi-study-area">{{ _('Add a study area') }}</a>
+      {{ _('so people can find this dataset by location.') }}
+    {% endif %}
+  </p>
+{% endif %}

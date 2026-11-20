@@ -1,0 +1,96 @@
+/* Study area form widget and maps (rewi_study_area.html, rewi-map.js).
+   Colours come from rewi_theme's tokens, with fallbacks. */
+
+.rewi-study-area {
+  border: 1px solid var(--rewi-divider, #d6dbde);
+  background: var(--rewi-surface-sunken, #f3f5f5);
+  padding: 1rem 1rem .5rem;
+  margin: 0 0 1.5rem;
+}
+.rewi-study-area.error { border-color: #b94a48; }
+.rewi-study-area__legend {
+  float: left; width: 100%;
+  font-size: 1.1rem;
+  font-weight: var(--rewi-weight-bold, 700);
+  color: var(--rewi-navy-text, #32394e);
+  margin-bottom: .35rem;
+}
+.rewi-study-area__legend + * { clear: left; }
+.rewi-study-area__intro,
+.rewi-study-area__hint { font-size: .9rem; color: var(--rewi-slate-alt, #425563); }
+.rewi-study-area [hidden] { display: none !important; }
+
+/* Info icon: the tip shows on hover and on keyboard focus. */
+.rewi-info { position: relative; display: inline-block; cursor: help; font-weight: normal; }
+.rewi-info .fa { color: var(--rewi-focus, #1565c0); }
+.rewi-info__tip {
+  position: absolute; z-index: 1000; left: 50%; top: 1.6rem;
+  transform: translateX(-50%);
+  width: min(20rem, 80vw);
+  padding: .6rem .75rem;
+  background: var(--rewi-navy, #33394c); color: #fff;
+  font-size: .85rem; line-height: 1.4;
+  box-shadow: var(--rewi-shadow-card, 0 2px 7px 3px rgba(92,111,124,.15));
+  visibility: hidden; opacity: 0; transition: opacity .15s;
+}
+.rewi-info__tip a { color: #fff; text-decoration: underline; }
+.rewi-info:hover .rewi-info__tip,
+.rewi-info:focus .rewi-info__tip,
+.rewi-info:focus-within .rewi-info__tip { visibility: visible; opacity: 1; }
+
+.rewi-study-area__tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--rewi-border, #adb7bd); margin-bottom: .75rem; }
+.rewi-study-area__tab {
+  border: 1px solid transparent; border-bottom: 0;
+  background: none; padding: .45rem .8rem; margin-bottom: -1px;
+  color: var(--rewi-navy-text, #32394e);
+}
+.rewi-study-area__tab[aria-selected="true"] {
+  background: var(--rewi-surface-card, #fff);
+  border-color: var(--rewi-border, #adb7bd);
+  font-weight: var(--rewi-weight-bold, 700);
+}
+.rewi-study-area__tab:focus-visible { outline: 2px solid var(--rewi-focus, #1565c0); }
+.rewi-study-area__panel { margin-bottom: .75rem; }
+.rewi-study-area__tools { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .35rem; }
+.rewi-study-area__tools { align-items: center; }
+.rewi-study-area__tool {
+  border: 1px solid var(--rewi-border, #adb7bd);
+  background: var(--rewi-surface-card, #fff);
+  color: var(--rewi-navy-text, #32394e);
+  padding: .3rem .7rem; font-size: .9rem;
+}
+.rewi-study-area__tool:hover { border-color: var(--rewi-navy, #33394c); }
+.rewi-study-area__tool:focus-visible { outline: 2px solid var(--rewi-focus, #1565c0); outline-offset: 1px; }
+.rewi-study-area__tool:disabled { opacity: .5; cursor: not-allowed; }
+.rewi-study-area__tool[aria-pressed="true"] {
+  background: var(--rewi-navy, #33394c); border-color: var(--rewi-navy, #33394c); color: #fff;
+}
+.rewi-study-area__text { font-family: monospace; font-size: .8rem; }
+
+.rewi-study-area__views { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: .35rem; }
+.rewi-study-area__views label { font-weight: normal; margin: 0; }
+.rewi-study-area__map { height: 280px; }
+.rewi-study-area__summary { margin: .5rem 0 .25rem; font-weight: var(--rewi-weight-bold, 700); }
+.rewi-study-area__warnings { padding-left: 1.2rem; font-size: .9rem; }
+.rewi-study-area__warn { color: var(--rewi-orange-text, #a95510); font-weight: var(--rewi-weight-bold, 700); }
+.rewi-study-area__status { font-size: .9rem; }
+.rewi-study-area__status--error { color: #b94a48; font-weight: var(--rewi-weight-bold, 700); }
+.rewi-study-area__precision { margin: .75rem 0; max-width: 28rem; }
+.rewi-study-area__from-data p { margin: 0 0 .5rem; }
+
+/* Maps on pages */
+.rewi-map { width: 100%; background: var(--rewi-white, #fff); border: 1px solid var(--rewi-divider, #d6dbde); }
+.rewi-study-area-map { height: 240px; margin: .5rem 0; }
+.rewi-study-area-map--project { height: 360px; }
+@media (max-width: 575px) {
+  .rewi-study-area__map .rewi-map-legend { display: none; }
+  .rewi-study-area__map, .rewi-study-area-map { height: 220px; }
+  .rewi-study-area-map--project { height: 260px; }
+}
+.rewi-map .leaflet-container, .rewi-map.leaflet-container { background: var(--rewi-white, #fff); font-family: inherit; }
+.rewi-map-legend__line { display: inline-block; width: 1.4rem; height: 0; border-top: 2px solid; vertical-align: middle; }
+.rewi-map-caption { font-size: .85rem; color: var(--rewi-slate-alt, #425563); margin: 0 0 .25rem; }
+.rewi-map-places { font-size: .9rem; }
+/* CKAN's base CSS adds a colon after every label; not for radio choices. */
+.rewi-study-area__views label:after,
+.rewi-map .leaflet-control-layers label:after { content: none; }

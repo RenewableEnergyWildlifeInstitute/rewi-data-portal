@@ -1,6 +1,6 @@
 # encoding: utf-8
 """Dataset comments (ckanext-comments) under the access tiers
-(architecture.md 6.4 E14; client review 2026-11).
+(architecture.md 6.4 E18; client review 2026-11).
 
 ckanext-comments brings the threads, comments, approval states, widget
 and API, but its auth functions are open: ``comments_thread_show`` and

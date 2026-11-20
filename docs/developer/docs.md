@@ -140,7 +140,7 @@ what they need:
 | Maintainers | People with SSH access to the servers | Commands, settings, file paths, failure modes and recovery | Design rationale and source-code detail |
 | Developers | People who change the code | Interfaces, modules, enforcement points, requirement and architecture references | Operational procedures (link to Maintainers) |
 
-Requirement numbers (R1 to R32) and enforcement points (E1 to E16) appear
+Requirement numbers (R1 to R32) and enforcement points (E1 to E18) appear
 only in the developer pages, the configuration reference and the
 verification log. Where a page refers to the architecture, it links to the
 section by name.

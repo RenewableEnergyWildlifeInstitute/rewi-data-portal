@@ -56,19 +56,24 @@ data, so turning it on makes them more useful for everyone.
 
 ### Location precision
 
-The option **Location precision shown to others** sets how precisely
-people outside your organization see the dataset's study area:
+The option **Location detail shown to others**, in the **Where were the
+data collected?** section of the dataset form, sets how precisely people
+outside your organization see the dataset's study area:
 
 | Choice | What others see |
 |---|---|
-| **County** | The bounding box of the counties the study area touches. This is the default. |
-| **State** | The bounding box of the states the study area touches. |
-| **Exact (public data only)** | The study area as entered. Only a PUBLIC dataset can use this choice. |
+| **County (recommended)** | One box per state around the counties the study area lies in, never smaller than 2,500 km². This is the default. |
+| **State** | One box per state the study area lies in. |
+| **Exact shape (public datasets only)** | The study area itself. Only a PUBLIC dataset can use this choice. |
 
-Members of the owning organization always see the exact study area.
-Search, the coverage map and the DCAT catalog feed use only the
-generalised one. Public maps show a facility registered from Restricted Access or
-PRIVATE data only at the centre of its county.
+Members of the owning organization, sysadmins and people holding an
+access grant on a Restricted Access dataset see the exact study area: a
+grant already gives them the data, and so its locations. Search, the
+Coverage page under Insights, project maps and the DCAT catalog feed use
+only the generalised one. A project's own study area is always shown at
+county or state level. Public maps show a facility registered from
+Restricted Access or PRIVATE data only at the centre of its county. See
+[Study area](uploading.md#study-area) for adding one.
 
 ## Changing a tier
 

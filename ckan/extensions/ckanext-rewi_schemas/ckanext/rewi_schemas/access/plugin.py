@@ -22,7 +22,9 @@ E10   auth.bulk_update_public / bulk_update_private
 E11   20-access.ini
 E12   20-access.ini + h.csrf_input() in every form
 E13   validators.rewi_require_upload_for_restricted
-E14   comments.py (every ckanext-comments auth function, chained)
+E17   validators.rewi_generalize_spatial, redaction (sees_exact),
+      study_area.py (page maps), activity snapshots
+E18   comments.py (every ckanext-comments auth function, chained)
 ====  ==========================================================
 
 Flat organizations (R28): actions.organization_create/update and
@@ -58,8 +60,9 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
     # IConfigurer
 
     def update_config(self, config_):
-        # Relative to this file: access/templates.
+        # Relative to this file: access/templates and access/assets.
         toolkit.add_template_directory(config_, 'templates')
+        toolkit.add_resource('assets', 'rewi_access')
 
     # IConfigDeclaration
 
@@ -99,6 +102,23 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
                                  ).set_description(
             'Extra Solr fields non-sysadmins may request in package_search '
             'fl / facet.field (space-separated).')
+        study_area = key.rewi.study_area
+        declaration.declare(
+            study_area.tiles_url, defaults['rewi.study_area.tiles_url']
+        ).set_description(
+            'Optional tile basemap for the study area maps, an https URL '
+            'template such as https://tile.openstreetmap.org/{z}/{x}/{y}.png. '
+            'Empty (the default): Census outlines only, with no third-party '
+            'requests. Tiles are never requested above zoom 9.')
+        declaration.declare(
+            study_area.tiles_attribution,
+            defaults['rewi.study_area.tiles_attribution']).set_description(
+            'Attribution shown with the tiles (HTML).')
+        declaration.declare_int(
+            study_area.tiles_max_zoom,
+            defaults['rewi.study_area.tiles_max_zoom']).set_description(
+            'Highest zoom at which tiles are requested; values above 9 are '
+            'treated as 9.')
         declaration.declare_bool(
             key.rewi.governance.allow_activity_purge,
             defaults['rewi.governance.allow_activity_purge']

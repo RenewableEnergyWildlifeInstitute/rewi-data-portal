@@ -3,13 +3,15 @@
 {#
   Dataset pages: the "Access & use" card (tier, licence, the one action
   that applies to this visitor, API and citation) between the description
-  and the files (rewi_access/snippets/access_use_card.html), and the
+  and the files (rewi_access/snippets/access_use_card.html), then the
+  study area map (rewi_access/snippets/study_area_map.html), and the
   Discussion (comments.py) at the end of the page.
 #}
 
 {% block package_resources %}
   {% if pkg.type == 'dataset' %}
     {% snippet 'rewi_access/snippets/access_use_card.html', pkg=pkg %}
+    {% snippet 'rewi_access/snippets/study_area_map.html', pkg=pkg %}
   {% endif %}
   {{ super() }}
 {% endblock %}

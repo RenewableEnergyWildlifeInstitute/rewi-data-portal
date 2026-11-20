@@ -20,7 +20,7 @@ The form applies these rules:
 | PUBLIC data must use the licence **Creative Commons Attribution 4.0 (CC BY 4.0)** | The requirements share public data under "CC-A", which the portal reads as CC BY 4.0 |
 | Restricted Access data get the licence **Restricted – access by owner grant** unless you choose another | The licence then states the same terms as the grants |
 | Restricted Access and PRIVATE files must be uploaded, not linked | The portal cannot control access to a file stored elsewhere. A sysadmin can make an exception. |
-| **Location precision shown to others** can be **Exact (public data only)** only for PUBLIC data | Non-members see the study area of other data only at county or state level |
+| **Location detail shown to others** can be **Exact shape** only for PUBLIC data | Non-members see the study area of other data only at county or state level; people with an active access grant see the exact shape |
 
 When you make a dataset PUBLIC, the form changes an empty or restricted
 licence to CC BY 4.0. It refuses any other licence.

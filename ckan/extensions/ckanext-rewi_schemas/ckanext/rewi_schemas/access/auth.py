@@ -423,6 +423,19 @@ def rewi_governance_show(context, data_dict):
                            {'id': data_dict.get('id')}) else _no()
 
 
+def rewi_study_area_preview(context, data_dict):
+    """Anyone who can add a dataset to some organization (the preview is
+    part of the dataset and project forms). Organizations are created by
+    sysadmins only, so this is not open to every account."""
+    user = context_user(context)
+    if user is None:
+        return _no()
+    if user.sysadmin or authz.has_user_permission_for_some_org(
+            user.name, 'create_dataset'):
+        return _ok()
+    return _no()
+
+
 # -- registration -------------------------------------------------------------
 
 def get_auth_functions(loaded_plugins=None) -> Dict[str, Any]:
@@ -447,6 +460,7 @@ def get_auth_functions(loaded_plugins=None) -> Dict[str, Any]:
         'rewi_membership_request_decide': rewi_membership_request_decide,
         'rewi_membership_request_withdraw': rewi_membership_request_withdraw,
         'rewi_governance_show': rewi_governance_show,
+        'rewi_study_area_preview': rewi_study_area_preview,
     }
     loaded = set(loaded_plugins or ())
     if 'datastore' in loaded:

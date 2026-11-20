@@ -10,7 +10,7 @@ alphabetical order, so by the time ``rewi_access_tier`` is validated the
 later) can read the validated tier.
 """
 import json
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 import ckan.authz as authz
 import ckan.model as model
@@ -123,43 +123,88 @@ def rewi_aggregate_default(key, data, errors, context):
         data[key] = False
 
 
-def _source_geometry(data, context) -> Optional[Any]:
-    """The owner's exact geometry for this save.
+SOURCE_KEY = (cfg.SOURCE_FIELD,)
+PLACES_KEY = (cfg.PLACES_FIELD,)
+#: Study area sources a person may give (the form's upload/draw/paste, or
+#: "use the area from my data" with an empty area). ``data`` with an area
+#: and ``harvest`` are set only by the pipeline and the harvester.
+USER_SOURCES = ('upload', 'drawn')
 
-    ``spatial`` on the form (and in package_show for members) holds the
-    *generalised* area once a dataset has been saved, so an unchanged
-    ``spatial`` must not be generalised again: the stored exact geometry is
-    used instead. A changed ``spatial`` (the owner drew a new area, or the
-    Warehouse wrote the data's extent) is the new exact geometry.
+
+def _source_geometry(data, context) -> Tuple[Optional[Any], bool]:
+    """(the owner's exact geometry for this save, whether it is new).
+
+    ``spatial`` on the form (and in package_show for members) may hold the
+    *generalised* area, or the stored exact area when the study area widget
+    shows members their own shape. Either one unchanged must not be taken
+    as a new area: the stored exact geometry is used instead. Anything else
+    in ``spatial`` (the owner gave a new area, or the Warehouse wrote the
+    data's extent) is the new exact geometry.
     """
     incoming = _value(data, SPATIAL_KEY)
     incoming_exact = _value(data, EXACT_KEY)
     pkg = _existing_package(data, context)
     extras = (pkg.extras or {}) if pkg is not None else {}
-    if incoming is not None and not geo.same_geometry(
-            incoming, extras.get('spatial')):
-        return incoming
-    if incoming_exact is not None:
-        return incoming_exact
+    stored_exact = extras.get(cfg.EXACT_FIELD)
     if incoming is not None:
-        return extras.get(cfg.EXACT_FIELD) or incoming
-    return None
+        unchanged = geo.same_geometry(incoming, extras.get('spatial')) or (
+            stored_exact is not None and geo.same_geometry(incoming,
+                                                           stored_exact))
+        if not unchanged:
+            return incoming, True
+    if incoming_exact is not None:
+        return incoming_exact, not (stored_exact is not None and
+                                    geo.same_geometry(incoming_exact,
+                                                      stored_exact))
+    if incoming is not None:
+        return stored_exact or incoming, False
+    return None, False
 
 
-def _as_text(value: Any) -> str:
-    if isinstance(value, str):
-        return json.dumps(json.loads(value))
-    return json.dumps(value)
+def _spatial_source(data, context, is_new: bool, has_area: bool
+                    ) -> Optional[str]:
+    """``rewi_spatial_source`` for this save (security review S8).
+
+    It only decides whether the Warehouse may overwrite the area with the
+    data's extent (``write_back``); it never gates privacy. A person can
+    say ``upload`` or ``drawn`` for an area they give, or ``data`` to hand
+    the area back to the Warehouse (with an empty area). ``data`` with an
+    area, and ``harvest``, come only from the pipeline and the harvester.
+    """
+    given = _value(data, SOURCE_KEY)
+    internal = bool(context.get('rewi_internal'))
+    pkg = _existing_package(data, context)
+    extras = (pkg.extras or {}) if pkg is not None else {}
+    if not has_area:
+        return 'data' if given == 'data' else None
+    if internal and given in ('data', 'harvest'):
+        return given
+    if not is_new:
+        stored = extras.get(cfg.SOURCE_FIELD)
+        if stored:
+            return stored
+        # Saved before this field existed: Warehouse datasets keep
+        # following their data (reclean-spatial backfills the rest).
+        if extras.get('rewi_warehouse_load_id'):
+            return 'data'
+    if internal and _value(data, HARVEST_KEY) is not None:
+        return 'harvest'
+    return given if given in USER_SOURCES else 'upload'
 
 
 def rewi_generalize_spatial(key, data, errors, context):
-    """Keep the owner's geometry in ``rewi_spatial_exact`` and publish only
-    its county or state envelope in ``spatial`` (architecture.md 6.6).
+    """Keep the owner's cleaned geometry in ``rewi_spatial_exact`` and
+    publish only its county or state boxes in ``spatial`` (architecture.md
+    6.6, E17).
 
-    Runs on ``rewi_location_precision``. ``exact`` is allowed only for
-    PUBLIC data. Solr, DCAT and the coverage map only ever see ``spatial``;
-    ``rewi_spatial_exact`` is stripped for non-members on show and never
-    indexed.
+    Runs on ``rewi_location_precision``, which navl validates before
+    ``rewi_spatial_*`` and ``spatial`` (depth, then alphabetical), so every
+    limit and the source handling live here. ``exact`` is allowed only for
+    PUBLIC data. The stored exact geometry is always :func:`geo.clean`'s
+    output, never the text given: names, notes and other properties in a
+    file are dropped. Solr, DCAT and the maps' public layers only ever see
+    ``spatial``; ``rewi_spatial_exact`` is stripped on show for everyone
+    but members and grantees and never indexed.
     """
     precision = _value(data, key)
     if precision is None:
@@ -167,24 +212,36 @@ def rewi_generalize_spatial(key, data, errors, context):
     tier = _value(data, TIER_KEY)
     if precision == 'exact' and tier not in (cfg.PUBLIC, None):
         _error(errors, key, toolkit._(
-            'Exact locations can only be shown for public data. Choose '
-            'county or state precision.'))
+            'Exact shapes can only be shown for public data. Choose '
+            'county or state.'))
         return
     try:
-        source = _source_geometry(data, context)
+        source, is_new = _source_geometry(data, context)
         if source is None:
             data[SPATIAL_KEY] = missing
             data[EXACT_KEY] = missing
+            data[PLACES_KEY] = missing
+            given = _spatial_source(data, context, False, False)
+            data[SOURCE_KEY] = given if given else missing
             return
-        generalised = geo.generalize(source, precision)
-        exact_text = _as_text(source)
-    except (geo.GeometryError, ValueError, TypeError) as exc:
+        geom, _warnings = geo.clean(source)
+        generalised, places = geo.generalize_with_places(geom, precision)
+    except geo.GeometryError as exc:
         _error(errors, SPATIAL_KEY, toolkit._(
-            'Study area must be a GeoJSON geometry in WGS84 '
-            'longitude/latitude: {}').format(exc))
+            'Study area: {}').format(exc))
         return
-    data[EXACT_KEY] = exact_text
+    data[EXACT_KEY] = json.dumps(geo.to_geojson(geom))
     data[SPATIAL_KEY] = json.dumps(generalised)
+    data[PLACES_KEY] = geo.describe(places, 'state' if precision == 'state'
+                                    else 'county') or missing
+    data[SOURCE_KEY] = _spatial_source(data, context, is_new, True)
+
+
+def rewi_precision_default(key, data, errors, context):
+    """A blank location precision becomes ``county``, so a record saved
+    without one (an older project, an API call) is still generalised."""
+    if _blank(data.get(key)):
+        data[key] = 'county'
 
 
 def _is_sysadmin(context) -> bool:
@@ -224,6 +281,7 @@ def get_validators():
         'rewi_tier_license': rewi_tier_license,
         'rewi_aggregate_default': rewi_aggregate_default,
         'rewi_generalize_spatial': rewi_generalize_spatial,
+        'rewi_precision_default': rewi_precision_default,
         'rewi_require_upload_for_restricted':
             rewi_require_upload_for_restricted,
     }

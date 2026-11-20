@@ -79,14 +79,15 @@
     },
     {
       "field_name": "rewi_location_precision",
-      "label": "Location precision shown to others",
+      "label": "Location detail shown to others",
       "preset": "select",
       "required": true,
       "default": "county",
+      "form_snippet": null,
       "choices": [
-        {"value": "exact", "label": "Exact (public data only)"},
-        {"value": "county", "label": "County"},
-        {"value": "state", "label": "State"}
+        {"value": "county", "label": "County (recommended)"},
+        {"value": "state", "label": "State"},
+        {"value": "exact", "label": "Exact shape (public datasets only)"}
       ],
       "validators": "scheming_required scheming_choices rewi_generalize_spatial",
       "help_text": "People outside your organization see the study area generalised to this level. Exact locations are kept for your organization."
@@ -94,15 +95,29 @@
     {
       "field_name": "spatial",
       "label": "Study area",
-      "form_snippet": "textarea.html",
+      "form_snippet": "rewi_study_area.html",
       "display_snippet": null,
       "validators": "ignore_missing unicode_safe",
       "form_placeholder": "{\"type\": \"Polygon\", \"coordinates\": [...]}",
-      "help_text": "GeoJSON geometry (WGS84). Filled in automatically from validated data where the package type allows."
+      "help_text": "GeoJSON, KML or KMZ (WGS 84). Filled in automatically from validated data where the package type allows."
     },
     {
       "field_name": "rewi_spatial_exact",
       "label": "Exact study area",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "rewi_spatial_source",
+      "label": "Study area source",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "rewi_spatial_places",
+      "label": "Study area places",
       "form_snippet": null,
       "display_snippet": null,
       "validators": "ignore_missing unicode_safe"

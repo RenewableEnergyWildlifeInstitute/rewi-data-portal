@@ -221,6 +221,25 @@ def rewi_date_after(days: Any) -> str:
     return (am.now() + datetime.timedelta(days=days)).strftime('%Y-%m-%d')
 
 
+def rewi_study_area_map(pkg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The dataset page's study area map (study_area.dataset_map), from the
+    already-redacted package dict the page was rendered with."""
+    from ckanext.rewi_schemas.access import study_area
+    try:
+        return study_area.dataset_map(pkg or {})
+    except Exception:  # the page must render without the map
+        log.exception('Study area map failed for %s', (pkg or {}).get('id'))
+        return None
+
+
+def rewi_study_area_tiles() -> str:
+    """The tile basemap settings for the map modules, as JSON text ('' when
+    tiles are off). Plain str, so Jinja escapes it in an attribute."""
+    import json
+    tiles = cfg.study_area_tiles()
+    return json.dumps(tiles) if tiles else ''
+
+
 def get_helpers() -> Dict[str, Any]:
     from ckanext.rewi_schemas.access import comments
     return {
@@ -244,4 +263,6 @@ def get_helpers() -> Dict[str, Any]:
         'rewi_grant_days': rewi_grant_days,
         'rewi_date': rewi_date,
         'rewi_date_after': rewi_date_after,
+        'rewi_study_area_map': rewi_study_area_map,
+        'rewi_study_area_tiles': rewi_study_area_tiles,
     }

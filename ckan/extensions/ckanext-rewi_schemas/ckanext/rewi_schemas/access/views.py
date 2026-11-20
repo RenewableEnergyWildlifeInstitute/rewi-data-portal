@@ -327,5 +327,23 @@ def governance(id: str):
     })
 
 
+#: Census outlines for the study area maps' basemap, served from the
+#: portal itself so no third party sees which area a page shows
+#: (security review M4). Public data; cached for a day.
+BOUNDARY_FILES = {'states': 'state', 'counties': 'county'}
+
+
+@bp.route('/study-area/boundaries/<level>.geojson')
+def study_area_boundaries(level: str):
+    from flask import send_file
+    from ckanext.rewi_schemas.access import geo
+    if level not in BOUNDARY_FILES:
+        toolkit.abort(404)
+    response = send_file(geo.FILES[BOUNDARY_FILES[level]],
+                         mimetype='application/geo+json', max_age=86400)
+    response.headers['Cache-Control'] = 'public, max-age=86400'
+    return response
+
+
 def get_blueprints():
     return [bp]

@@ -160,6 +160,226 @@ class TestLocationPrivacy(object):
         assert all(set(row) == {'id'} for row in result['results'])
 
 
+class TestStudyAreaCleaning(object):
+    """The stored exact area is geo.clean's output, never the text given
+    (docs/developer/study-area-plan.md, security review S6-S8)."""
+
+    FEATURE = {'type': 'FeatureCollection', 'features': [{
+        'type': 'Feature', 'properties': {'site': 'SENTINEL-LEK'},
+        'geometry': {'type': 'Point',
+                     'coordinates': [-97.7431, 30.2672, 151.0]}}]}
+    POINT = {'type': 'Point', 'coordinates': [-97.7431, 30.2672]}
+
+    def test_properties_never_stored(self, org_admin, org):
+        dataset = _create(org_admin, org, 'meta_only',
+                          spatial=json.dumps(self.FEATURE))
+        stored = helpers.call_action('package_show', id=dataset['id'])
+        assert 'SENTINEL' not in json.dumps(stored)
+        assert json.loads(stored['rewi_spatial_exact']) == self.POINT
+        assert stored['rewi_spatial_places'].endswith(', TX')
+        assert stored['rewi_spatial_source'] == 'upload'
+
+    def test_kml_is_accepted(self, org_admin, org):
+        kml = ('<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark>'
+               '<name>SENTINEL</name><Point><coordinates>-97.7431,30.2672'
+               '</coordinates></Point></Placemark></kml>')
+        dataset = _create(org_admin, org, 'meta_only', spatial=kml)
+        stored = helpers.call_action('package_show', id=dataset['id'])
+        assert json.loads(stored['rewi_spatial_exact']) == self.POINT
+        assert 'SENTINEL' not in json.dumps(stored)
+
+    @pytest.mark.parametrize('value', [
+        '[' * 3000 + ']' * 3000,
+        '{"type": "Point", "coordinates": [NaN, 30]}',
+        '{"type": "Point", "coordinates": ["-97", "30"]}',
+    ])
+    def test_hostile_input_is_a_validation_error(self, org_admin, org,
+                                                 value):
+        with pytest.raises(tk.ValidationError) as info:
+            _create(org_admin, org, 'meta_only', spatial=value)
+        assert 'spatial' in info.value.error_dict
+
+    def test_source_kept_across_form_edits(self, org_admin, org):
+        dataset = _create(org_admin, org, 'meta_only',
+                          spatial=json.dumps(self.POINT),
+                          rewi_spatial_source='drawn')
+        assert dataset['rewi_spatial_source'] == 'drawn'
+        shown = helpers.call_action('package_show', ctx(org_admin),
+                                    id=dataset['id'])
+        # A full form round trip: the widget shows members their exact
+        # shape, so the exact geometry comes back in ``spatial``.
+        shown['spatial'] = shown['rewi_spatial_exact']
+        shown.pop('rewi_spatial_source')
+        helpers.call_action('package_update', ctx(org_admin), **shown)
+        updated = helpers.call_action('package_show', id=dataset['id'])
+        assert updated['rewi_spatial_source'] == 'drawn'
+        assert json.loads(updated['rewi_spatial_exact']) == self.POINT
+
+    def test_users_cannot_claim_the_data_or_harvest_source(self, org_admin,
+                                                           org):
+        for claimed in ('data', 'harvest'):
+            dataset = _create(org_admin, org, 'meta_only',
+                              spatial=json.dumps(self.POINT),
+                              rewi_spatial_source=claimed)
+            assert dataset['rewi_spatial_source'] == 'upload', claimed
+
+    def test_removing_the_area(self, org_admin, org):
+        dataset = _create(org_admin, org, 'meta_only',
+                          spatial=json.dumps(self.POINT))
+        helpers.call_action(
+            'package_patch', ctx(org_admin), id=dataset['id'], spatial='',
+            rewi_spatial_exact='', rewi_spatial_source='data')
+        updated = helpers.call_action('package_show', id=dataset['id'])
+        for key in ('spatial', 'rewi_spatial_exact', 'rewi_spatial_places'):
+            assert not updated.get(key), key
+        assert updated['rewi_spatial_source'] == 'data'
+
+    def test_one_box_per_state(self, org_admin, org):
+        line = {'type': 'LineString', 'coordinates': [[-94.3, 33.4],
+                                                      [-93.7, 33.5]]}
+        dataset = _create(org_admin, org, 'meta_only',
+                          spatial=json.dumps(line))
+        assert json.loads(dataset['spatial'])['type'] == 'MultiPolygon'
+
+
+class TestWarehousePrecedence(object):
+    """write_back sets the area only when it follows the data."""
+
+    @pytest.mark.parametrize('pkg,follows', [
+        ({}, True),
+        ({'spatial': '{}'}, False),
+        ({'spatial': '{}', 'rewi_warehouse_load_id': '7'}, True),
+        ({'spatial': '{}', 'rewi_spatial_source': 'data'}, True),
+        ({'spatial': '{}', 'rewi_spatial_source': 'upload',
+          'rewi_warehouse_load_id': '7'}, False),
+        ({'rewi_spatial_source': 'drawn'}, False),
+    ])
+    def test_area_follows_data(self, pkg, follows):
+        from ckanext.rewi_schemas.warehouse import jobs
+        assert jobs.area_follows_data(pkg) is follows
+
+    def test_pipeline_write_keeps_the_owner_area(self, org_admin, org):
+        from ckanext.rewi_schemas.packages.jobs import internal_context
+        point = {'type': 'Point', 'coordinates': [-97.7431, 30.2672]}
+        dataset = _create(org_admin, org, 'meta_only',
+                          spatial=json.dumps(point))
+        helpers.call_action('package_patch', internal_context(),
+                            id=dataset['id'], rewi_states=['TX'])
+        stored = helpers.call_action('package_show', id=dataset['id'])
+        assert json.loads(stored['rewi_spatial_exact']) == point
+        assert stored['rewi_spatial_source'] == 'upload'
+
+    def test_pipeline_may_set_the_data_source(self, org_admin, org):
+        from ckanext.rewi_schemas.packages.jobs import internal_context
+        dataset = _create(org_admin, org, 'meta_only')
+        extent = {'type': 'Polygon', 'coordinates': [[
+            [-98, 30], [-97, 30], [-97, 31], [-98, 31], [-98, 30]]]}
+        helpers.call_action('package_patch', internal_context(),
+                            id=dataset['id'], spatial=json.dumps(extent),
+                            rewi_spatial_source='data')
+        stored = helpers.call_action('package_show', id=dataset['id'])
+        assert stored['rewi_spatial_source'] == 'data'
+
+
+class TestRecleanSpatial(object):
+
+    def test_legacy_raw_text_is_cleaned_and_backfilled(self, org_admin,
+                                                       org):
+        from ckanext.rewi_schemas.access import study_area
+        point = {'type': 'Point', 'coordinates': [-97.7431, 30.2672]}
+        dataset = _create(org_admin, org, 'meta_only',
+                          spatial=json.dumps(point))
+        pkg = model.Package.get(dataset['id'])
+        raw = {'type': 'Feature', 'properties': {'n': 'SENTINEL'},
+               'geometry': point}
+        pkg.extras['rewi_spatial_exact'] = json.dumps(raw)
+        pkg.extras.pop('rewi_spatial_source', None)
+        pkg.extras.pop('rewi_spatial_places', None)
+        model.Session.commit()
+        before = len(helpers.call_action('package_activity_list',
+                                         id=dataset['id']))
+        counts = study_area.reclean_all()
+        assert counts['changed'] >= 1
+        stored = helpers.call_action('package_show', id=dataset['id'])
+        assert 'SENTINEL' not in json.dumps(stored)
+        assert stored['rewi_spatial_source'] == 'upload'
+        assert stored['rewi_spatial_places']
+        assert len(helpers.call_action('package_activity_list',
+                                       id=dataset['id'])) == before
+        assert study_area.reclean_all()['changed'] == 0
+
+    def test_unreadable_area_is_blanked(self):
+        from ckanext.rewi_schemas.access import study_area
+        changes = study_area.recleaned('project', {
+            'spatial': 'Eddy County', 'rewi_spatial_exact': 'Eddy County'})
+        assert changes == {'spatial': None, 'rewi_spatial_exact': None}
+
+    def test_project_area_is_generalised(self):
+        from ckanext.rewi_schemas.access import study_area
+        point = {'type': 'Point', 'coordinates': [-97.7431, 30.2672]}
+        changes = study_area.recleaned('project',
+                                       {'spatial': json.dumps(point)})
+        assert json.loads(changes['rewi_spatial_exact']) == point
+        assert json.loads(changes['spatial'])['type'] == 'Polygon'
+        assert changes['rewi_location_precision'] == 'county'
+
+
+class TestStudyAreaPreview(object):
+
+    POINT = {'type': 'Point', 'coordinates': [-97.7431, 30.2672]}
+
+    def test_editor_gets_both_views(self, org_admin, org):
+        result = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin),
+            geometry=json.dumps(self.POINT), precision='county',
+            tier='meta_only')
+        assert result['exact'] == self.POINT
+        assert result['public']['type'] == 'Polygon'
+        assert result['places'].endswith(', TX')
+        assert result['precision'] == 'county'
+
+    def test_exact_falls_back_to_county_unless_public(self, org_admin, org):
+        result = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin),
+            geometry=json.dumps(self.POINT), precision='exact',
+            tier='meta_only')
+        assert result['precision'] == 'county'
+        public = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin),
+            geometry=json.dumps(self.POINT), precision='exact',
+            tier='public')
+        assert public['public'] == self.POINT
+        assert 'exact_is_public' in public['warnings']
+
+    def test_kmz_file(self, org_admin, org):
+        import base64
+        import io
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w') as zf:
+            zf.writestr('doc.kml', '<kml><Placemark><Point><coordinates>'
+                        '-97.7431,30.2672</coordinates></Point></Placemark>'
+                        '</kml>')
+        result = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin), format='kmz',
+            file=base64.b64encode(buf.getvalue()).decode('ascii'))
+        assert result['exact'] == self.POINT
+
+    def test_bad_input_is_a_validation_error(self, org_admin, org):
+        with pytest.raises(tk.ValidationError):
+            helpers.call_action('rewi_study_area_preview', ctx(org_admin),
+                                geometry='{"type": "Point"}')
+
+    def test_only_for_people_who_can_add_datasets(self, org):
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_action('rewi_study_area_preview',
+                                ctx(factories.User()),
+                                geometry=json.dumps(self.POINT))
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_action('rewi_study_area_preview', ctx(None),
+                                geometry=json.dumps(self.POINT))
+
+
 class TestUploadsForGatedTiers(object):
     """E13: a link cannot be access-controlled."""
 

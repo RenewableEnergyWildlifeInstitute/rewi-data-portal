@@ -7,7 +7,7 @@ The option values are declared (with their defaults) in
 functions keeps the defaults in one place and lets the pure-Python tests run
 without a CKAN config.
 """
-from typing import Any, List
+from typing import Any, Dict, List, Optional
 
 #: ``rewi_access_tier`` values (R21).
 PUBLIC = 'public'
@@ -24,6 +24,11 @@ TYPE_FIELD = 'rewi_package_type'
 HARVEST_FIELD = 'rewi_harvest_source'
 EXACT_FIELD = 'rewi_spatial_exact'
 PRECISION_FIELD = 'rewi_location_precision'
+#: Where a study area came from: upload, drawn, data (the Warehouse) or
+#: harvest. Decides only whether write_back may replace it.
+SOURCE_FIELD = 'rewi_spatial_source'
+#: Plain-text names of the places the public study area stands for.
+PLACES_FIELD = 'rewi_spatial_places'
 
 #: CKAN role names and their REWI labels (R22). The msgids are untouched, so
 #: "Member" is not renamed anywhere else on the site.
@@ -51,7 +56,19 @@ DEFAULTS = {
     'rewi.comments.auto_approve_after': 3,
     'rewi.comments.max_per_hour': 10,
     'rewi.comments.max_length': 5000,
+    # Study area maps (study_area.py, rewi-map.js): an optional tile
+    # basemap. Empty URL = Census outlines only, no third-party requests.
+    'rewi.study_area.tiles_url': '',
+    'rewi.study_area.tiles_attribution':
+        '&copy; <a href="https://www.openstreetmap.org/copyright">'
+        'OpenStreetMap</a> contributors',
+    'rewi.study_area.tiles_max_zoom': 9,
 }
+
+#: Tiles are never requested above this zoom (about 300 m per pixel), so a
+#: tile server cannot follow a member or grantee zooming into an exact
+#: site (security review M4), whatever the configuration says.
+TILES_MAX_ZOOM_CEILING = 9
 
 #: Roles a membership request may ask for. Administrator is only ever given
 #: by an existing Administrator's choice on approval (R27).
@@ -139,3 +156,24 @@ def comment_max_per_hour() -> int:
 
 def comment_max_length() -> int:
     return _int('rewi.comments.max_length')
+
+
+def study_area_tiles() -> Optional[Dict[str, Any]]:
+    """The optional tile basemap of the study area maps, or None.
+
+    ``rewi.study_area.tiles_url`` must be an https URL template with
+    ``{z}``, ``{x}`` and ``{y}`` (``{s}`` allowed); anything else switches
+    tiles off rather than failing the page."""
+    url = str(_get('rewi.study_area.tiles_url') or '').strip()
+    if not url.startswith('https://') or not all(
+            part in url for part in ('{z}', '{x}', '{y}')):
+        return None
+    try:
+        max_zoom = int(_get('rewi.study_area.tiles_max_zoom'))
+    except (TypeError, ValueError):
+        max_zoom = TILES_MAX_ZOOM_CEILING
+    return {
+        'url': url,
+        'attribution': str(_get('rewi.study_area.tiles_attribution') or ''),
+        'maxZoom': max(1, min(max_zoom, TILES_MAX_ZOOM_CEILING)),
+    }

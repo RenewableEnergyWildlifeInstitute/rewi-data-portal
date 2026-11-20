@@ -48,7 +48,8 @@ DEFAULT_LICENSE = 'notspecified'
 INTERNAL_FIELDS = (
     'rewi_package_validated_at', 'rewi_warehouse_load_id',
     'rewi_package_validation_status', 'rewi_unvalidated_ack',
-    'rewi_spatial_exact', 'private',
+    'rewi_spatial_exact', 'rewi_spatial_source', 'rewi_spatial_places',
+    'private',
 )
 #: Resource keys that only apply to files validated here.
 INTERNAL_RESOURCE_FIELDS = (
@@ -65,7 +66,8 @@ CONTRACT_FIELDS = frozenset("""
     maintainer maintainer_email tag_string rewi_access_tier rewi_package_type
     rewi_unvalidated_ack rewi_package_validation_status
     rewi_package_validated_at rewi_allow_aggregate_use rewi_location_precision
-    rewi_spatial_exact research_project rewi_facilities spatial
+    rewi_spatial_exact rewi_spatial_source rewi_spatial_places
+    research_project rewi_facilities spatial
     temporal_start temporal_end rewi_taxa rewi_states rewi_harvest_source
     rewi_warehouse_load_id contact_name contact_email
 """.split())

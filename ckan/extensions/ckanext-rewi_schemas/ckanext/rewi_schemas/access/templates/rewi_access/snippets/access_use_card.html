@@ -22,7 +22,7 @@
         {% if pkg.license_url %}<a href="{{ pkg.license_url }}" rel="license">{{ pkg.license_title or pkg.license_id }}</a>{% else %}{{ pkg.license_title or pkg.license_id or _('No licence given') }}{% endif %}</li>
       {% if pkg.rewi_location_precision %}
         <li><span class="rewi-access-card__label">{{ _('Locations') }}:</span>
-          {% if pkg.rewi_location_precision == 'exact' %}{{ _('exact coordinates are shown.') }}{% else %}{{ _('generalised to the {level} for people outside the organization.').format(level=_(pkg.rewi_location_precision)) }}{% endif %}</li>
+          {% if pkg.rewi_location_precision == 'exact' %}{{ _('the exact study area is shown to everyone.') }}{% else %}{{ _('shown at {level} level to protect site locations; the organization and people granted access see the exact study area.').format(level=_(pkg.rewi_location_precision)) }}{% endif %}{% if pkg.spatial %} <a href="#study-area">{{ _('See the map') }}</a>{% endif %}</li>
       {% endif %}
       {% if pkg.rewi_allow_aggregate_use is not none %}
         <li><span class="rewi-access-card__label">{{ _('Summary statistics and models') }}:</span>

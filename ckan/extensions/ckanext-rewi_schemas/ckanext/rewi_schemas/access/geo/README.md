@@ -1,8 +1,10 @@
 # Census cartographic boundaries (1:20m)
 
 Used by `rewi_generalize_spatial` (architecture.md section 6.6) to replace an
-owner's study area with the envelope of the counties or states it touches,
-so people outside the owning organization never see exact locations.
+owner's study area with one box per state around the county clusters or
+states it lies in, so people outside the owning organization never see
+exact locations, and served to the study area maps as their basemap
+(`/study-area/boundaries/`).
 
 | File | Source | Features |
 |---|---|---|
@@ -22,3 +24,18 @@ county scale.
 To refresh, download a newer `cb_<year>_us_{county,state}_20m.zip`, convert
 the same way, update this table and run the access tests
 (`test_geo.py` checks counts, validity and a few known GEOIDs).
+
+`county_clusters.json` is derived, not downloaded: `{county GEOID: cluster
+id}` from `geo.build_county_clusters()`, which merges counties smaller than
+2,500 km² (equal-area) with neighbours so a generalised study area never
+narrows a site below that size. Rebuild it after replacing the county
+file; `tests/access/test_geo.py` fails while it is out of date:
+
+    python -c "import json; from ckanext.rewi_schemas.access import geo; \
+      json.dump({'min_area_km2': geo.MIN_AREA_KM2, \
+                 'source': 'us_counties_20m.geojson', \
+                 'built_by': 'ckanext.rewi_schemas.access.geo.build_county_clusters', \
+                 'clusters': dict(sorted(geo.build_county_clusters().items()))}, \
+                open(geo.CLUSTERS_FILE, 'w'), indent=0)"
+
+Then run `ckan rewi-access reclean-spatial` (docs/maintainer/upgrades.md).

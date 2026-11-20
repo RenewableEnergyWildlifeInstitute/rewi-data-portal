@@ -808,6 +808,18 @@ def datastore_search(original_action, context, data_dict):
     return original_action(context, data_dict)
 
 
+@toolkit.side_effect_free
+def rewi_study_area_preview(context, data_dict):
+    """Clean and generalise a study area for the form's preview, without
+    saving anything (see study_area.preview). GeoJSON, KML or KMZ."""
+    from ckanext.rewi_schemas.access import geo, study_area
+    toolkit.check_access('rewi_study_area_preview', context, data_dict)
+    try:
+        return study_area.preview(data_dict)
+    except geo.GeometryError as exc:
+        raise _error('geometry', str(exc))
+
+
 def get_actions(loaded_plugins=None) -> Dict[str, Any]:
     """Actions to register. Chains onto other plugins' actions (datastore,
     activity) only when those plugins are loaded: CKAN refuses a chain with
@@ -828,6 +840,7 @@ def get_actions(loaded_plugins=None) -> Dict[str, Any]:
         'rewi_membership_request_withdraw': rewi_membership_request_withdraw,
         'rewi_download_stats': rewi_download_stats,
         'rewi_governance_show': rewi_governance_show,
+        'rewi_study_area_preview': rewi_study_area_preview,
         'organization_create': organization_create,
         'organization_update': organization_update,
         'member_create': member_create,

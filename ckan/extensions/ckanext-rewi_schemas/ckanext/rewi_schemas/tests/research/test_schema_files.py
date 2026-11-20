@@ -44,7 +44,9 @@ def test_project_fields_are_those_of_section_7_2(project):
         'end_date', 'principal_investigator', 'funding_organizations',
         'project_url', 'image_url', 'owner_org', 'partner_orgs',
         'project_members', 'rewi_facilities', 'spatial', 'taxa_focus',
-        'methods', 'tag_string', 'rewi_access_tier', 'key_questions'}
+        'methods', 'tag_string', 'rewi_access_tier', 'key_questions',
+        'rewi_location_precision', 'rewi_spatial_exact', 'rewi_spatial_source',
+        'rewi_spatial_places'}
 
 
 def test_every_retired_group_field_is_ported(project):
@@ -131,7 +133,8 @@ def test_snippets_named_in_schemas_exist(project, paper):
                 name = field.get(kind)
                 if not name or not name.startswith('rewi_') or \
                         name in ('rewi_organization.html',
-                                 'rewi_checkbox.html', 'rewi_bool.html'):
+                                 'rewi_checkbox.html', 'rewi_bool.html',
+                                 'rewi_study_area.html'):
                     continue
                 folder = 'form_snippets' if kind == 'form_snippet' \
                     else 'display_snippets'

@@ -16,7 +16,7 @@ pytest.importorskip('ckan.tests.factories')
 import ckan.plugins.toolkit as tk  # noqa: E402
 from ckan.tests import factories, helpers  # noqa: E402
 
-from .conftest import ckan_markers, ctx, site_context  # noqa: E402
+from .conftest import add_grant, ckan_markers, ctx, site_context  # noqa: E402
 
 pytestmark = ckan_markers()
 
@@ -275,3 +275,75 @@ class TestSysadminsUntouched(object):
                                          ctx(sysadmin),
                                          id=located['meta_only']['id'])
         assert _exact_in(activities)
+
+
+class TestGranteesSeeTheExactArea(object):
+    """Client decision 2026-11-20: someone holding an active grant on a
+    META-ONLY dataset can already download its locations, so they see the
+    exact study area too. Expired and revoked grants, and grants on other
+    datasets, do not count."""
+
+    @pytest.fixture
+    def granted(self, world, located):
+        dataset = located['meta_only']
+        add_grant(world.user('grantee')['id'], dataset['id'])
+        add_grant(world.user('expired_grantee')['id'], dataset['id'],
+                  days=-1)
+        add_grant(world.user('revoked_grantee')['id'], dataset['id'],
+                  revoked=True)
+        return dataset
+
+    def test_package_show(self, world, granted):
+        for user, sees in (('grantee', True), ('expired_grantee', False),
+                           ('revoked_grantee', False),
+                           ('non_member', False), ('anonymous', False)):
+            shown = helpers.call_action('package_show', ctx(world.name(user)),
+                                        id=granted['id'])
+            assert _exact_in(shown) == sees, user
+            assert 'creator_user_id' not in shown, user
+
+    def test_package_search(self, world, granted):
+        for user, sees in (('grantee', True), ('expired_grantee', False)):
+            result = helpers.call_action(
+                'package_search', ctx(world.name(user)),
+                q='name:located-meta-only')
+            assert result['results'], user
+            assert _exact_in(result['results']) == sees, user
+
+    def test_not_on_other_datasets(self, world, granted, located):
+        shown = helpers.call_action('package_show',
+                                    ctx(world.name('grantee')),
+                                    id=located['public']['id'])
+        assert not _exact_in(shown)
+
+    def test_grantee_cannot_edit_the_area(self, world, granted):
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_action('package_patch', ctx(world.name('grantee')),
+                                id=granted['id'], spatial='')
+
+    def test_old_snapshots_never_show_outsiders_the_area(self, world,
+                                                         located,
+                                                         monkeypatch):
+        """Security review L2: with public activity detail on, an old
+        snapshot's ``spatial`` (exact if the dataset was once PUBLIC and
+        exact) is dropped for everyone who cannot see the exact area."""
+        from ckanext.rewi_schemas.access import activity
+        monkeypatch.setattr(activity, 'public_detail', lambda: True)
+        admin = ctx(world.name('administrator'))
+        dataset = helpers.call_action(
+            'package_create', admin, name='once-exact',
+            owner_org=world.org['id'], rewi_package_type='unvalidated',
+            rewi_unvalidated_ack='true', rewi_access_tier='public',
+            rewi_location_precision='exact', spatial=json.dumps(POINT))
+        helpers.call_action('package_patch', admin, id=dataset['id'],
+                            rewi_access_tier='meta_only',
+                            rewi_location_precision='county')
+        activities = helpers.call_action(
+            'package_activity_list', ctx(world.name('non_member')),
+            id=dataset['id'])
+        assert len(activities) >= 2
+        assert not _exact_in(activities)
+        shown = helpers.call_action('package_show',
+                                    ctx(world.name('non_member')),
+                                    id=dataset['id'])
+        assert not _exact_in(shown)

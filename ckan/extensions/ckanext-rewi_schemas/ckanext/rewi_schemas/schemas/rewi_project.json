@@ -152,13 +152,47 @@
       "help_text": "Codes of the energy facilities the project studies, e.g. SOL-TX-0042. They are mapped on the project page."
     },
     {
+      "field_name": "rewi_location_precision",
+      "label": "Location detail shown to others",
+      "preset": "select",
+      "default": "county",
+      "form_snippet": null,
+      "choices": [
+        {"value": "county", "label": "County (recommended)"},
+        {"value": "state", "label": "State"}
+      ],
+      "validators": "rewi_precision_default ignore_missing scheming_choices rewi_generalize_spatial",
+      "help_text": "People outside the lead organization see the project study area as a box around the counties or states it covers. A project's exact shape is never public, because it could reveal the sites of restricted datasets."
+    },
+    {
       "field_name": "spatial",
-      "label": "Study area",
-      "form_snippet": "textarea.html",
+      "label": "Project study area",
+      "form_snippet": "rewi_study_area.html",
       "display_snippet": null,
       "validators": "ignore_missing unicode_safe",
       "form_placeholder": "{\"type\": \"Polygon\", \"coordinates\": [...]}",
-      "help_text": "GeoJSON geometry (WGS84) of the study region. It is shown to everyone who can see the project, so give a generalised area (a county or state outline), never exact site locations."
+      "help_text": "GeoJSON, KML or KMZ outline of the study region (WGS 84). The lead organization sees the exact shape; everyone else sees it at the level chosen above."
+    },
+    {
+      "field_name": "rewi_spatial_exact",
+      "label": "Exact project study area",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "rewi_spatial_source",
+      "label": "Study area source",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "rewi_spatial_places",
+      "label": "Study area places",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "ignore_missing unicode_safe"
     },
     {
       "field_name": "taxa_focus",

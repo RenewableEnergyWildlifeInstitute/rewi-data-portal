@@ -213,6 +213,17 @@ def last_loaded_fingerprint(package_id: str) -> Optional[str]:
     return load.get('fingerprint') if load else None
 
 
+def area_follows_data(pkg: Dict[str, Any]) -> bool:
+    """Whether a load may set the dataset's study area to the data's
+    extent. An area the owner uploaded or drew always wins
+    (``rewi_spatial_source``); one saved before that field existed counts
+    as the owner's unless an earlier load wrote it."""
+    source = pkg.get('rewi_spatial_source')
+    if source:
+        return source == 'data'
+    return not pkg.get('spatial') or bool(pkg.get('rewi_warehouse_load_id'))
+
+
 def write_back(pkg: Dict[str, Any], result: loader.LoadResult) -> None:
     """Step 7: what the load learned, onto the CKAN dataset."""
     patch: Dict[str, Any] = {'id': pkg['id'],
@@ -225,10 +236,11 @@ def write_back(pkg: Dict[str, Any], result: loader.LoadResult) -> None:
         patch['temporal_start'] = result.temporal_start
     if result.temporal_end:
         patch['temporal_end'] = result.temporal_end
-    if result.extent:
-        # rewi_generalize_spatial (component access) keeps this as
-        # rewi_spatial_exact and publishes only its county/state envelope.
+    if result.extent and area_follows_data(pkg):
+        # The access validator rewi_generalize_spatial keeps this as
+        # rewi_spatial_exact and publishes only its county/state boxes.
         patch['spatial'] = result.extent
+        patch['rewi_spatial_source'] = 'data'
     try:
         # The validation fork's chained package_patch returns None: never
         # use its return value.

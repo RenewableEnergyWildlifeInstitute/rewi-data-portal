@@ -204,6 +204,20 @@ class PackageAccess(object):
             self._member = is_member_or_sysadmin(self.user, self.org_id)
         return self._member
 
+    @property
+    def sees_exact(self) -> bool:
+        """Sees the owner's exact study area (``rewi_spatial_exact``):
+        members and sysadmins, and anyone holding an active grant on a
+        META-ONLY dataset (client decision 2026-11-20: people who can get
+        the data already have its locations). PRIVATE datasets have no
+        grants; PUBLIC ones show the exact shape only when the owner chose
+        ``exact`` precision, in ``spatial`` itself."""
+        if self.is_member:
+            return True
+        if self.user is None or self.tier != cfg.META_ONLY:
+            return False
+        return bool(self._grants())
+
     def _grants(self) -> Set[Optional[str]]:
         if self._granted is None:
             self._granted = {

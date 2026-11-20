@@ -162,6 +162,7 @@ nav:
       - Apps: developer/apps.md
       - DCAT crosswalk: developer/dcat-crosswalk.md
       - Warehouse schema: developer/warehouse-schema.md
+      - Study area maps plan: developer/study-area-plan.md
       - Testing: developer/testing.md
       - Documentation: developer/docs.md
   - Architecture: architecture.md

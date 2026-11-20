@@ -31,6 +31,7 @@
 {%- set questions = h.rewi_text_list(pkg_dict.get('key_questions')) -%}
 {%- set facilities = h.rewi_project_facilities(pkg_dict) -%}
 {%- set effort = h.rewi_project_effort(pkg_dict) -%}
+{%- set project_map = h.rewi_project_map(pkg_dict, facilities) -%}
 
 {#- The header band (theme package/read.html) shows the meta line and the
     taxa / states / methods chips; this is its lead: the image and the
@@ -57,12 +58,48 @@
 {% block package_resources %}
   {% asset 'rewi_research/rewi-research-css' %}
   <nav class="rewi-section-nav" aria-label="{{ _('Project sections') }}">
+    {% if project_map %}<a href="#project-map">{{ _('Map') }}</a>{% endif %}
     <a href="#project-collaborators">{{ _('Collaborators') }}</a>
     <a href="#project-papers">{{ _('Papers') }} ({{ summary.papers if summary else papers.count }})</a>
     {% if facilities %}<a href="#project-facilities">{{ _('Facilities') }}</a>{% endif %}
     {% if effort %}<a href="#project-effort">{{ _('Effort') }}</a>{% endif %}
     <a href="#project-details">{{ _('Details') }}</a>
   </nav>
+
+  {% if project_map %}
+    {% asset 'rewi_insights/leaflet-css' %}
+    {% asset 'rewi_access/study-area-css' %}
+    {% asset 'rewi_access/study-area-map-js' %}
+    <section class="rewi-section" id="project-map" data-testid="project-map">
+      <h2>{{ _('Map') }}</h2>
+      <p class="rewi-map-caption">{{ _('Dataset study areas are shown at the level each dataset allows you to see; restricted ones are usually a box around their counties.') }}</p>
+      <div class="rewi-map rewi-study-area-map rewi-study-area-map--project" data-module="rewi-study-area-map"
+           data-module-layers="{{ project_map.layers }}"
+           data-module-legend="{{ project_map.legend }}"
+           data-module-boundaries="{{ h.url_for('rewi_access.study_area_boundaries', level='states') }}"
+           data-module-counties="{{ h.url_for('rewi_access.study_area_boundaries', level='counties') }}"
+           data-module-tiles="{{ h.rewi_study_area_tiles() }}"
+           role="img" aria-label="{{ _('Map of the project study area, its datasets and facilities') }}"></div>
+      {% if project_map.hidden_private %}
+        <p class="rewi-map-caption">{{ ungettext('{n} private dataset is not shown on this map.', '{n} private datasets are not shown on this map.', project_map.hidden_private).format(n=project_map.hidden_private) }}</p>
+      {% endif %}
+      {% if project_map.not_drawn %}
+        <p class="rewi-map-caption">{{ _('{n} more datasets are not drawn; see the table below.').format(n=project_map.not_drawn) }}</p>
+      {% endif %}
+      {% if project_map.rows %}
+      <div class="rewi-table-scroll" tabindex="0" role="region" aria-label="{{ _('Dataset study areas') }}">
+      <table class="table table-striped table-condensed" data-testid="project-map-table">
+        <thead><tr><th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Access') }}</th><th scope="col">{{ _('Shown at') }}</th><th scope="col">{{ _('Covers') }}</th></tr></thead>
+        <tbody>
+          {% for row in project_map.rows %}
+            <tr><td><a href="{{ h.url_for('dataset.read', id=row.name) }}">{{ row.title }}</a></td><td>{{ h.rewi_tier_info(row.tier).label }}</td><td>{{ _(row.shown) }}</td><td>{{ row.places }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </section>
+  {% endif %}
 
   <section class="rewi-section" id="project-collaborators" data-testid="project-collaborators">
     <h2>{{ _('Collaborators') }}</h2>
@@ -113,15 +150,7 @@
   {% if facilities %}
     <section class="rewi-section" id="project-facilities" data-testid="project-facilities">
       <h2>{{ _('Facilities') }}</h2>
-      {% if h.rewi_map_available() %}
-        {% asset 'ckanext-spatial/dataset_map_js' %}
-        {% asset 'ckanext-spatial/dataset_map_css' %}
-        {% asset 'rewi_research/rewi-facility-map-js' %}
-        <div class="rewi-facility-map" data-module="rewi-facility-map"
-             data-module-geojson="{{ h.rewi_facility_geojson(facilities) }}"
-             data-module-map_config="{{ h.dump_json(h.get_common_map_config()) }}"
-             role="img" aria-label="{{ _('Map of the project facilities') }}"></div>
-      {% endif %}
+      {% if project_map %}<p class="rewi-map-caption"><a href="#project-map">{{ _('The facilities are on the project map.') }}</a></p>{% endif %}
       <div class="rewi-table-scroll" tabindex="0" role="region" aria-label="{{ _('Facilities') }}">
       <table class="table table-striped table-condensed">
         <thead><tr><th scope="col">{{ _('Code') }}</th><th scope="col">{{ _('Name') }}</th><th scope="col">{{ _('Technology') }}</th><th scope="col">{{ _('State') }}</th></tr></thead>

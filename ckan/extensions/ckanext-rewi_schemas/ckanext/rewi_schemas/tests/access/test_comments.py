@@ -1,5 +1,5 @@
 # encoding: utf-8
-"""Dataset comments under the access tiers (access/comments.py, E14).
+"""Dataset comments under the access tiers (access/comments.py, E18).
 
 ckanext-comments' own auth functions are open; these tests pin down the
 rules rewi_access chains onto every one of them: who reads and writes a

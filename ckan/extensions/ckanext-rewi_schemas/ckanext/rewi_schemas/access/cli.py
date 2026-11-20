@@ -5,14 +5,17 @@
   ``rewi.access.request_expiry_days`` and send the reminders
   ``rewi.access.reminder_days`` before a grant ends (see lifecycle.py);
 - ``reconcile-activity``: re-label the activities of every PRIVATE dataset
-  ``member-<org>``, catching anything the synchronous re-label missed.
+  ``member-<org>``, catching anything the synchronous re-label missed;
+- ``reclean-spatial``: re-clean and re-generalise every stored study area
+  (see study_area.py). Run once after upgrading, and after changing the
+  generalisation rules; not part of the nightly cron.
 
 Both are idempotent and safe to run at any time; deploy/cron runs them
 daily.
 """
 import click
 
-from ckanext.rewi_schemas.access import audit, lifecycle
+from ckanext.rewi_schemas.access import audit, lifecycle, study_area
 
 
 @click.group(name='rewi-access', short_help='REWI access tiers and grants')
@@ -33,6 +36,15 @@ def reconcile_activity():
     """Restrict the activities of private datasets to their organization."""
     count = audit.reconcile_activity()
     click.echo('re-labelled activities: {}'.format(count))
+
+
+@rewi_access.command(name='reclean-spatial')
+@click.option('--dry-run', is_flag=True,
+              help='Count what would change without writing.')
+def reclean_spatial(dry_run):
+    """Re-clean and re-generalise every dataset and project study area."""
+    for key, value in study_area.reclean_all(dry_run=dry_run).items():
+        click.echo('{}: {}'.format(key, value))
 
 
 def get_commands():

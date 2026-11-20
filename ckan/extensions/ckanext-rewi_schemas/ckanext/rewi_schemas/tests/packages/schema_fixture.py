@@ -28,6 +28,7 @@ FOREIGN_VALIDATORS = frozenset([
     'rewi_tier_license',
     'rewi_aggregate_default',
     'rewi_generalize_spatial',
+    'rewi_precision_default',
     'rewi_require_upload_for_restricted',
     'rewi_can_link_project',
     'rewi_research_project_required',

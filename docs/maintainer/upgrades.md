@@ -65,6 +65,24 @@ Search keeps working while it runs. Releases that need it:
   `["Canis latrans", "Puma concolor"]`. Until the rebuild, the Taxa and
   States filters on `/search` are empty for older records.
 
+## Re-cleaning study areas
+
+Study areas saved before November 2026 kept the text that was uploaded,
+including names and notes from the file, and projects' study areas were
+not generalised. After deploying this release, and whenever the
+generalisation rules in `access/geo.py` or `access/geo/county_clusters.json`
+change, run:
+
+```bash
+ckan -c $CKAN_INI rewi-access reclean-spatial --dry-run   # counts only
+ckan -c $CKAN_INI rewi-access reclean-spatial
+```
+
+It re-cleans every dataset and project study area, recomputes what
+outsiders see, fills in `rewi_spatial_source`, blanks any project area that
+cannot be read, and reindexes the changed records. It creates no activity
+and is safe to run again: a second run changes nothing.
+
 ## Rolling back an upgrade
 
 Images are tagged with the commit they were built from. To go back to the

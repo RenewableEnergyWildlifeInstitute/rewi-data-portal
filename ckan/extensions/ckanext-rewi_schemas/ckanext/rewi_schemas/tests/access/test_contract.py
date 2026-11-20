@@ -154,3 +154,40 @@ def test_search_extra_fields_never_allow_locations(monkeypatch):
                         'validated_data_dict')
     monkeypatch.setattr(cfg, '_get', lambda key: cfg.DEFAULTS[key])
     assert cfg.search_extra_fields() == {'my_field'}
+
+
+class TestStudyAreaTiles(object):
+    """The optional tile basemap (rewi.study_area.tiles_url)."""
+
+    OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+
+    def _tiles(self, monkeypatch, **values):
+        from ckanext.rewi_schemas.access import config as cfg
+        settings = dict(cfg.DEFAULTS)
+        settings.update({'rewi.study_area.' + k: v for k, v in values.items()})
+        monkeypatch.setattr(cfg, '_get', lambda key: settings[key])
+        return cfg.study_area_tiles()
+
+    def test_off_by_default(self, monkeypatch):
+        assert self._tiles(monkeypatch) is None
+
+    def test_osm(self, monkeypatch):
+        tiles = self._tiles(monkeypatch, tiles_url=self.OSM)
+        assert tiles['url'] == self.OSM
+        assert tiles['maxZoom'] == 9
+        assert 'OpenStreetMap' in tiles['attribution']
+
+    @pytest.mark.parametrize('zoom,expected', [(18, 9), (6, 6), (0, 1),
+                                               ('x', 9)])
+    def test_zoom_never_above_nine(self, monkeypatch, zoom, expected):
+        tiles = self._tiles(monkeypatch, tiles_url=self.OSM,
+                            tiles_max_zoom=zoom)
+        assert tiles['maxZoom'] == expected
+
+    @pytest.mark.parametrize('url', [
+        'http://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        'https://tile.openstreetmap.org/tiles.png',
+        'javascript:alert(1)//{z}{x}{y}',
+    ])
+    def test_bad_urls_switch_tiles_off(self, monkeypatch, url):
+        assert self._tiles(monkeypatch, tiles_url=url) is None

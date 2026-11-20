@@ -111,6 +111,8 @@ the architecture's
 | E14 | The Warehouse | Roles and `FORCE ROW LEVEL SECURITY`. Marts filter by tier and aggregate use. | Apps read aggregates only. |
 | E15 | DCAT | The `rewi_dcat` profile, which inherits E4 and E5 | META-ONLY distributions get `dcat:accessURL` set to the request page, and no `downloadURL`. Private datasets are never emitted. |
 | E16 | Apps | Caddy's `forward_auth` asks `/rewi/app-auth/<slug>`, which enforces the registry `audience`. Client `X-Rewi-*` headers are stripped. | See [Apps](apps.md#how-a-request-is-authenticated). |
+| E17 | Study areas | Validator `rewi_generalize_spatial` (`geo.clean`, `geo.generalize_with_places`); `redact_package` strips `rewi_spatial_exact` unless `PackageAccess.sees_exact`; `access/activity.py` drops old snapshots' `spatial` for outsiders; `access/study_area.py` builds page maps from redacted dicts only. | Members, sysadmins and active grantees see the exact shape; everyone else a box per state. See [architecture 6.6](../architecture.md#66-location-privacy). |
+| E18 | Dataset comments | `access/comments.py` chains every ckanext-comments auth function | Threads only on datasets; PRIVATE threads are NotFound to non-members. |
 
 ### Activity snapshots
 

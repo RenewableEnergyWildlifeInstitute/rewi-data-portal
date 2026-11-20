@@ -1,0 +1,34 @@
+# rewi_access front-end, registered by RewiAccessPlugin as the
+# "rewi_access" library. Leaflet comes from rewi_insights' vendored build
+# (rewi_insights/leaflet-js and leaflet-css), always loaded with it.
+#
+# study-area-js: the "Where were the data collected?" fieldset on the
+#   dataset and project forms (templates/scheming/form_snippets/
+#   rewi_study_area.html): upload, draw or paste, and the preview.
+# study-area-map-js: the study area maps on dataset and project pages.
+# study-area-css: both, coloured from rewi_theme's tokens.
+study-area-js:
+  filters: rjsmin
+  output: rewi_access/%(version)s_rewi-study-area.js
+  extra:
+    preload:
+      - base/main
+      - rewi_insights/leaflet-js
+  contents:
+    - js/rewi-map.js
+    - js/rewi-study-area.js
+
+study-area-map-js:
+  filters: rjsmin
+  output: rewi_access/%(version)s_rewi-study-area-map.js
+  extra:
+    preload:
+      - base/main
+      - rewi_insights/leaflet-js
+  contents:
+    - js/rewi-map.js
+
+study-area-css:
+  output: rewi_access/%(version)s_rewi-study-area.css
+  contents:
+    - css/study-area.css

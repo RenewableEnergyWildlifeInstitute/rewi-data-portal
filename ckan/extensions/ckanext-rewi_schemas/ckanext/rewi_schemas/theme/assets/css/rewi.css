@@ -2794,6 +2794,50 @@ table.table-chunky,
   border-style: dashed;
 }
 
+/* Comment actions (Reply, Approve, Edit, Save, Remove): small icon-and-label
+ * links, not full buttons (access/templates/comments/snippets/comment.html). */
+.rewi-discussion .comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .875rem;
+  align-items: center;
+}
+
+.rewi-comment-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .125rem 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: .8125rem;
+  font-weight: var(--rewi-weight-bold);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--rewi-navy);
+  cursor: pointer;
+}
+
+.rewi-comment-link:hover,
+.rewi-comment-link:focus-visible {
+  text-decoration: underline;
+  background: none;
+  color: var(--rewi-navy);
+}
+
+.rewi-comment-link--approve {
+  color: #1e7a3c;
+}
+
+.rewi-comment-link--remove {
+  color: #a4262c;
+}
+
+.rewi-comment-link[hidden] {
+  display: none;
+}
+
 .rewi-comment-pending {
   margin-left: .5rem;
   padding: .0625rem .375rem;

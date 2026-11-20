@@ -145,15 +145,31 @@ def test_presets_used_by_the_schema_exist(schema, presets):
                 assert field['preset'] in builtin | set(presets), field
 
 
+def _template_dirs():
+    """Every template folder this distribution ships: rewi_schemas' own
+    and each component plugin's (access/templates, research/templates, ...).
+    The dataset schema names snippets from several components; e.g. the
+    research_project field's rewi_package_links.html belongs to research,
+    with its helper."""
+    ext = schema_fixture.EXT_DIR
+    dirs = [os.path.join(ext, 'templates')]
+    for name in sorted(os.listdir(ext)):
+        folder = os.path.join(ext, name, 'templates')
+        if os.path.isdir(folder):
+            dirs.append(folder)
+    return dirs
+
+
 def test_form_snippets_named_by_the_schema_are_shipped(schema, presets):
-    ours = os.path.join(schema_fixture.EXT_DIR, 'templates', 'scheming')
+    dirs = _template_dirs()
     for item in list(schema['dataset_fields']) + list(
             schema['resource_fields']) + list(presets.values()):
         for kind in ('form_snippet', 'display_snippet'):
             name = item.get(kind)
             if name and name.startswith('rewi_'):
                 folder = kind.replace('_snippet', '_snippets')
-                assert os.path.isfile(os.path.join(ours, folder, name)), name
+                assert any(os.path.isfile(os.path.join(
+                    d, 'scheming', folder, name)) for d in dirs), name
 
 
 def test_test_schema_strips_only_foreign_names(schema):

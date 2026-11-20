@@ -1,0 +1,152 @@
+{#
+  "Where were the data collected?": the study area fieldset of the dataset
+  and project forms (docs/developer/study-area-plan.md, task 3). Replaces
+  the form snippets of both `spatial` and `rewi_location_precision` (whose
+  own form_snippet is null), so the precision choice sits below the
+  preview it affects.
+
+  Without JavaScript it is a textarea (GeoJSON or KML) and a select, and
+  the validator rewi_generalize_spatial does all the work. The module
+  rewi-study-area adds the file upload (GeoJSON, KML, KMZ), drawing, and a
+  preview of what the owner's organization and everyone else will see,
+  from the rewi_study_area_preview action.
+
+  Members (and grantees) see their own exact shape when editing: the
+  textarea is filled from rewi_spatial_exact when package_show gave it.
+
+  It lives with the rewi_schemas templates because the schemas name it;
+  the upload, drawing and preview come from rewi_access and are left out
+  when that plugin is not loaded (some test configurations).
+#}
+{% import 'macros/form.html' as form %}
+{#- scheming passes object_type, not the schema -#}
+{%- set schema = h.scheming_get_dataset_schema(object_type or 'dataset') -%}
+{%- set is_project = (object_type == 'project') -%}
+{%- set precision_field = h.scheming_field_by_name(schema.dataset_fields, 'rewi_location_precision') if schema else none -%}
+{%- set value = data.get('rewi_spatial_exact') or data.get(field.field_name) or '' -%}
+{%- set precision = data.get('rewi_location_precision') or 'county' -%}
+{%- set source = data.get('rewi_spatial_source') or '' -%}
+{%- set docs = h.url_for('/docs/user/uploading/') ~ '#study-area' -%}
+{%- set error = errors[field.field_name] or (errors['rewi_location_precision'] if 'rewi_location_precision' in errors else none) -%}
+{%- set interactive = h.get('rewi_study_area_map') is not none -%}
+{% if interactive %}
+{% asset 'rewi_insights/leaflet-css' %}
+{% asset 'rewi_access/study-area-css' %}
+{% asset 'rewi_access/study-area-js' %}
+{% endif %}
+<fieldset class="rewi-study-area{% if error %} error{% endif %}" id="rewi-study-area"
+          {% if interactive %}
+          data-module="rewi-study-area"
+          data-module-boundaries="{{ h.url_for('rewi_access.study_area_boundaries', level='states') }}"
+          data-module-counties="{{ h.url_for('rewi_access.study_area_boundaries', level='counties') }}"
+          data-module-tiles="{{ h.rewi_study_area_tiles() }}"
+          data-module-project="{{ 'true' if is_project else 'false' }}"
+          data-module-has-area="{{ 'true' if value else 'false' }}"
+          {% endif %}>
+  <legend class="rewi-study-area__legend">
+    {{ _('Where was the project carried out?') if is_project else _('Where were the data collected?') }}
+    <span class="rewi-info" tabindex="0" role="button" aria-describedby="rewi-study-area-info"
+          aria-label="{{ _('About study area files') }}">
+      <i class="fa fa-info-circle" aria-hidden="true"></i>
+      <span class="rewi-info__tip" role="tooltip" id="rewi-study-area-info">
+        {{ _('Upload a GeoJSON, KML or KMZ file (up to 1 MB, longitude and latitude in WGS 84), draw the area on the map, or paste GeoJSON.') }}
+        {{ _('Have a shapefile?') }}
+        <a href="{{ docs }}" target="_blank" rel="noopener">{{ _('How to convert it') }}</a>
+      </span>
+    </span>
+  </legend>
+  <p class="rewi-study-area__intro">
+    {% if is_project %}
+      {{ _('The study area of the whole project. Your organization sees the exact shape; everyone else sees it at the level you choose below.') }}
+    {% else %}
+      {{ _('Optional, but it lets people find this dataset by location. Your organization and people you grant access see the exact shape; everyone else sees it at the level you choose below.') }}
+    {% endif %}
+  </p>
+
+  {% if not is_project %}
+  <div class="rewi-study-area__from-data" hidden>
+    <p>
+      {{ _("We'll fill this in from your data once it passes validation.") }}
+      <button type="button" class="btn btn-link rewi-study-area__own">{{ _('Use my own area instead') }}</button>
+    </p>
+  </div>
+  {% endif %}
+
+  <div class="rewi-study-area__body">
+    <div class="rewi-study-area__tabs" role="tablist" hidden>
+      <button type="button" role="tab" class="rewi-study-area__tab" data-tab="upload" aria-selected="true">{{ _('Upload a file') }}</button>
+      <button type="button" role="tab" class="rewi-study-area__tab" data-tab="draw" aria-selected="false">{{ _('Draw on the map') }}</button>
+      <button type="button" role="tab" class="rewi-study-area__tab" data-tab="paste" aria-selected="false">{{ _('Paste GeoJSON (advanced)') }}</button>
+    </div>
+
+    <div class="rewi-study-area__panel" data-panel="upload" hidden>
+      <label for="rewi-study-area-file">{{ _('GeoJSON, KML or KMZ file') }}</label>
+      <input type="file" id="rewi-study-area-file" accept=".geojson,.json,.kml,.kmz,application/geo+json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz">
+      <p class="rewi-study-area__hint">{{ _('Only the shapes are kept. Names, descriptions and other details in the file are discarded, and the file itself is not stored.') }}</p>
+    </div>
+
+    <div class="rewi-study-area__panel" data-panel="draw" hidden>
+      <div class="rewi-study-area__tools" role="group" aria-label="{{ _('Drawing tools') }}">
+        <button type="button" class="rewi-study-area__tool" data-draw="Polygon">{{ _('Area') }}</button>
+        <button type="button" class="rewi-study-area__tool" data-draw="LineString">{{ _('Line or transect') }}</button>
+        <button type="button" class="rewi-study-area__tool" data-draw="Point">{{ _('Point') }}</button>
+        <button type="button" class="rewi-study-area__tool" data-draw-action="undo" disabled>{{ _('Undo last point') }}</button>
+        <button type="button" class="btn btn-primary btn-sm" data-draw-action="finish" disabled>{{ _('Finish shape') }}</button>
+        <button type="button" class="btn btn-link" data-draw-action="clear">{{ _('Start again') }}</button>
+      </div>
+      <p class="rewi-study-area__hint rewi-study-area__draw-help">{{ _('Choose a tool, then click on the map. Shapes you finish are added together.') }}</p>
+    </div>
+
+    <div class="rewi-study-area__panel rewi-study-area__paste" data-panel="paste">
+      {{ form.textarea(
+          field.field_name,
+          id='field-' + field.field_name,
+          label=_('GeoJSON (or KML)'),
+          placeholder=h.scheming_language_text(field.form_placeholder) if field.form_placeholder else '',
+          value=value,
+          error=errors[field.field_name],
+          rows=4,
+          attrs={'class': 'form-control rewi-study-area__text', 'spellcheck': 'false'}) }}
+    </div>
+
+    <input type="hidden" name="rewi_spatial_source" value="{{ source }}" class="rewi-study-area__source">
+
+    <div class="rewi-study-area__preview" hidden>
+      <div class="rewi-study-area__views" role="radiogroup" aria-label="{{ _('Preview') }}">
+        <label><input type="radio" name="rewi-study-area-view" value="exact" checked> <span class="rewi-study-area__org-label">{{ _('What your organization sees') }}</span></label>
+        <label><input type="radio" name="rewi-study-area-view" value="public"> {{ _('What everyone else sees') }}</label>
+      </div>
+      <div class="rewi-study-area__map rewi-map" role="img" aria-label="{{ _('Map of the study area') }}"></div>
+      <p class="rewi-study-area__summary" aria-live="polite"></p>
+      <ul class="rewi-study-area__warnings" aria-live="polite"></ul>
+    </div>
+    <p class="rewi-study-area__status" role="status" aria-live="polite" hidden></p>
+
+    <div class="rewi-study-area__precision">
+      {%- set choices = (precision_field.choices if precision_field else []) -%}
+      <label for="field-rewi_location_precision">{{ _('Location detail shown to others') }}</label>
+      <select id="field-rewi_location_precision" name="rewi_location_precision" class="form-control form-select">
+        {% for choice in choices %}
+          <option value="{{ choice.value }}"{% if choice.value == precision %} selected{% endif %}>{{ h.scheming_language_text(choice.label) }}</option>
+        {% endfor %}
+      </select>
+      {% if errors['rewi_location_precision'] %}
+        <span class="error-block">{{ errors['rewi_location_precision']|join(', ') }}</span>
+      {% endif %}
+      <p class="rewi-study-area__hint">
+        {% if is_project %}
+          {{ _("A project's exact shape is never shown publicly, because it could reveal the sites of restricted datasets.") }}
+        {% else %}
+          {{ _('County or state: others see a box around the counties or states the area covers, one box per state. Exact shape: only for public data, and everyone sees it.') }}
+        {% endif %}
+      </p>
+    </div>
+
+    <p class="rewi-study-area__actions" hidden>
+      <button type="button" class="btn btn-link rewi-study-area__remove">{{ _('Remove study area') }}</button>
+      {% if not is_project %}
+      <button type="button" class="btn btn-link rewi-study-area__use-data" hidden>{{ _('Use the area from my data instead') }}</button>
+      {% endif %}
+    </p>
+  </div>
+</fieldset>

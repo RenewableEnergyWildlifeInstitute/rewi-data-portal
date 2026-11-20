@@ -101,9 +101,10 @@ def redact_package(pkg_dict: Dict[str, Any],
                    access: policy.PackageAccess) -> Dict[str, Any]:
     """Mutate ``pkg_dict`` in place (E4, 6.6) and return it.
 
-    The exact geometry is removed both as a top-level field (scheming's
-    package_show) and from an ``extras`` list (plain ``package_dictize``,
-    as dataset_followee_list returns it).
+    The exact geometry is removed, for everyone but members and grantees
+    (:attr:`policy.PackageAccess.sees_exact`), both as a top-level field
+    (scheming's package_show) and from an ``extras`` list (plain
+    ``package_dictize``, as dataset_followee_list returns it).
     """
     if not access.is_member:
         # The dataset creator's user id is not dataset metadata (R2); it
@@ -113,6 +114,7 @@ def redact_package(pkg_dict: Dict[str, Any],
         # of privileged accounts for session-cookie forgery, so drop it for
         # everyone outside the owning organization (E1, E11, 6.4).
         pkg_dict.pop('creator_user_id', None)
+    if not access.sees_exact:
         pkg_dict.pop(cfg.EXACT_FIELD, None)
         if isinstance(pkg_dict.get('extras'), list):
             pkg_dict['extras'] = [

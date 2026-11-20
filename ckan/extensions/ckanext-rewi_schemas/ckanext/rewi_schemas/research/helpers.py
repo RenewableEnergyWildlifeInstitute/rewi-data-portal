@@ -556,6 +556,25 @@ def rewi_facility_geojson(facilities: List[Dict[str, Any]]) -> str:
     return json.dumps({'type': 'FeatureCollection', 'features': features})
 
 
+def rewi_project_map(pkg: Dict[str, Any],
+                     facilities: Optional[List[Dict[str, Any]]] = None
+                     ) -> Optional[Dict[str, Any]]:
+    """The project page's map: its study area, its datasets' study areas
+    and its facilities (access/study_area.project_map). The datasets come
+    from a package_search as the viewer, so each one is already redacted
+    for them; never use ignore_auth here."""
+    from ckanext.rewi_schemas.access import study_area
+    try:
+        found = _search(datasets_fq(pkg['id']),
+                        study_area.MAX_PROJECT_FEATURES + 200)
+        points = json.loads(rewi_facility_geojson(facilities)) \
+            if facilities else None
+        return study_area.project_map(pkg, found['results'], points)
+    except Exception:  # the page must render without the map
+        log.exception('Project map failed for %s', pkg.get('id'))
+        return None
+
+
 def rewi_map_available() -> bool:
     """ckanext-spatial's map assets and config helper are loaded."""
     return toolkit.h.get('get_common_map_config') is not None
@@ -686,6 +705,7 @@ def get_helpers():
         'rewi_text_list': rewi_text_list,
         'rewi_project_summary': rewi_project_summary,
         'rewi_project_datasets': rewi_project_datasets,
+        'rewi_project_map': rewi_project_map,
         'rewi_project_papers': rewi_project_papers,
         'rewi_project_search_url': rewi_project_search_url,
         'rewi_project_rollup': rewi_project_rollup,

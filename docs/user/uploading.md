@@ -55,9 +55,74 @@ These fields need care:
 | **Access** | The tier. The default is Restricted Access. See [Access tiers](tiers.md). |
 | **License** | CC BY 4.0 for PUBLIC data. |
 | **Allow these data to contribute to summary statistics and models** | Off by default. See [Aggregate use](tiers.md#aggregate-use). |
-| **Location precision shown to others** | County by default. See [Location precision](tiers.md#location-precision). |
-| **Study area**, **Data collected from**, **Data collected to**, **Taxa** and **US states** | Nothing, for a type loaded into the Warehouse. The portal fills them in from the validated data. |
+| **Where were the data collected?** | The study area and the **Location detail shown to others**. Optional, but it lets people find the dataset by location. See [Study area](#study-area). |
+| **Data collected from**, **Data collected to**, **Taxa** and **US states** | Nothing, for a type loaded into the Warehouse. The portal fills them in from the validated data. |
 | **Facilities** | The codes of the facilities the data comes from, such as `SOL-TX-0042`. |
+
+## Study area
+
+The **Where were the data collected?** section of the form takes the area
+the data come from. It is optional. For a type loaded into the Warehouse
+you can leave it to the portal, which fills it in from your validated
+data; choose **Use my own area instead** to give your own. An area you
+give always wins: later loads do not replace it. **Use the area from my
+data instead** hands it back to the portal, and **Remove study area**
+deletes it.
+
+There are three ways to give the area:
+
+- **Upload a file**: GeoJSON (`.geojson`, `.json`), KML or KMZ, up to 1 MB,
+  with longitude and latitude in WGS 84 (EPSG:4326). Only the shapes are
+  kept. Names, descriptions and other details in the file are discarded,
+  and the file itself is not stored.
+- **Draw on the map**: choose **Area**, **Line or transect** or **Point**
+  and click on the map. Where the portal offers a street map, the switch
+  at the top right of the map changes between **Street map** and
+  **Outlines only**. Finish each area or line with **Finish shape**.
+  Everything you draw is added together.
+- **Paste GeoJSON (advanced)**: a geometry, Feature or FeatureCollection.
+
+Points, lines and areas can be combined. A file with more than 1,000
+shapes or 50,000 points is refused; an outline with more than 5,000 points
+is simplified, and the preview says so. Upload the outline of the study
+area, not every site or GPS fix.
+
+### What others see
+
+The preview shows **What your organization sees** next to **What everyone
+else sees**. Your organization, sysadmins and people you grant access to
+the data see the exact shape. Everyone else sees it at the level chosen in
+**Location detail shown to others**:
+
+| Choice | What others see |
+|---|---|
+| **County (recommended)** | One box per state, around the counties the area lies in. Small counties are grouped with their neighbours, so a box always covers at least 2,500 km². A small site, such as a lek or a short transect, is placed in the one county that holds it. |
+| **State** | One box per state the area lies in. |
+| **Exact shape (public datasets only)** | The shape itself, to everyone. Do not choose it for sensitive species, nest or roost sites, or confidential facilities. |
+
+The preview names the counties or states, and the same list appears under
+the map on the dataset page.
+
+### Converting a shapefile
+
+The portal does not read shapefiles. Convert one to GeoJSON or KML first,
+in WGS 84:
+
+- **QGIS**: right-click the layer, then **Export** > **Save Features As**.
+  Choose the format **GeoJSON** (or **Keyhole Markup Language [KML]**),
+  set **CRS** to **EPSG:4326 - WGS 84**, and save.
+- **ArcGIS Pro**: run the **Features To JSON** tool with **Output to
+  GeoJSON** and **Project to WGS_1984** ticked, or the **Layer To KML**
+  tool.
+- **GDAL** on the command line:
+  `ogr2ogr -f GeoJSON -t_srs EPSG:4326 study_area.geojson study_area.shp`
+- **Google Earth** or **Google My Maps** already save KML or KMZ: upload
+  that file.
+
+If the portal says the file "uses a map projection the portal cannot
+read", it was saved in a projected system such as UTM: export it again
+with EPSG:4326. If it says the area is outside North America, longitude
+and latitude are probably swapped; **Swap and retry** fixes that.
 
 ## Adding the files
 
