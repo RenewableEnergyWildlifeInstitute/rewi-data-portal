@@ -21,7 +21,7 @@
       attrs=dict({"class": "form-control", "autocomplete": "off"}, **(field.get('form_attrs', {}))),
       is_required=h.scheming_field_required(field)
       ) %}
-    <button type="button" class="btn btn-default mt-2" data-rewi-doi-fill data-testid="doi-fill">
+    <button type="button" class="btn btn-default btn-sm mt-2" data-rewi-doi-fill data-testid="doi-fill">
       <i class="fa fa-magic" aria-hidden="true"></i> {{ _('Fill in from DOI') }}
     </button>
     <span class="rewi-doi-status text-muted" data-rewi-doi-status role="status" aria-live="polite"></span>

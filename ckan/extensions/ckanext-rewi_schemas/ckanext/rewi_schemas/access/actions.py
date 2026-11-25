@@ -429,6 +429,11 @@ def rewi_access_request_decide(context, data_dict):
                       'access_request', req.id, pkg.owner_org, detail,
                       commit=False)
     model.Session.commit()
+    from ckanext.rewi_schemas.access import org_activity
+    org_activity.access_decided(
+        pkg, actor.id, req.requester_id, decision == 'approve',
+        {'scope': detail.get('scope'), 'expires_at': detail.get(
+            'expires_at')} if decision == 'approve' else None)
 
     mail.send(model.User.get(req.requester_id),
               toolkit._('Your access request for {}').format(
@@ -778,13 +783,17 @@ def _refuse_groups(data_dict) -> None:
 
 @toolkit.chained_action
 def organization_create(original_action, context, data_dict):
+    from ckanext.rewi_schemas.access import hidden_orgs
     _refuse_groups(data_dict)
+    hidden_orgs.apply_form_value(context, data_dict)
     return original_action(context, data_dict)
 
 
 @toolkit.chained_action
 def organization_update(original_action, context, data_dict):
+    from ckanext.rewi_schemas.access import hidden_orgs
     _refuse_groups(data_dict)
+    hidden_orgs.apply_form_value(context, data_dict)
     return original_action(context, data_dict)
 
 
@@ -798,7 +807,43 @@ def member_create(original_action, context, data_dict):
                 raise toolkit.ValidationError({'object_type': [toolkit._(
                     'Organizations cannot contain other organizations or '
                     'groups.')]})
-    return original_action(context, data_dict)
+    new_member = _new_org_member(data_dict)
+    result = original_action(context, data_dict)
+    if new_member is not None:
+        from ckanext.rewi_schemas.access import org_activity
+        actor = _context_user_id(context)
+        org_activity.member_added(new_member[0], actor, new_member[1],
+                                  data_dict.get('capacity'))
+    return result
+
+
+def _new_org_member(data_dict) -> Optional[tuple]:
+    """(org id, user id) when this member_create adds a user who is not
+    yet an active member of an organization; None for role changes and
+    anything else (org_activity "member added")."""
+    if data_dict.get('object_type') != 'user':
+        return None
+    group = model.Group.get(data_dict.get('id')) if data_dict.get('id') \
+        else None
+    user = model.User.get(data_dict.get('object')) \
+        if data_dict.get('object') else None
+    if group is None or not group.is_organization or user is None:
+        return None
+    existing = (model.Session.query(model.Member)
+                .filter(model.Member.group_id == group.id,
+                        model.Member.table_name == 'user',
+                        model.Member.table_id == user.id,
+                        model.Member.state == 'active').first())
+    return None if existing is not None else (group.id, user.id)
+
+
+def _context_user_id(context) -> Optional[str]:
+    user = context.get('auth_user_obj')
+    if isinstance(user, model.User):
+        return user.id
+    name = context.get('user')
+    found = model.User.get(name) if name else None
+    return found.id if found is not None else None
 
 
 @toolkit.chained_action
@@ -855,8 +900,9 @@ def get_actions(loaded_plugins=None) -> Dict[str, Any]:
         'member_create': member_create,
     }
     actions.update(redaction.get_actions())
-    from ckanext.rewi_schemas.access import verification
+    from ckanext.rewi_schemas.access import verification, hidden_orgs
     actions['user_create'] = verification.user_create
+    actions.update(hidden_orgs.get_actions())
     if 'datastore' in loaded:
         actions['datastore_search'] = datastore_search
     if 'activity' in loaded:

@@ -344,10 +344,107 @@ a.rewi-button {
   --rewi-btn-accent: var(--rewi-navy);
 }
 
-.btn-link {
+/* Button tiers (client request 2026-11-20; docs/developer/docs.md
+   "Button styles"):
+   - Large: .btn with btn-primary / btn-default / btn-danger and no size
+     class. The one main action of a page or form: header and footer
+     calls to action, form submits, "Request access", "Download files".
+   - Small: add .btn-sm. Actions repeated per row or item, or secondary
+     to the content beside them: Download/Explore on a file, Approve /
+     Deny / Revoke in queues, Withdraw, Apply, "Fill in from DOI".
+   - Minimal: .btn-link or .rewi-btn-minimal (with --danger for removing
+     something). Helpers inside forms and text-like controls: Remove,
+     Add, Cancel, Start again, "Use my own area instead".
+   Small secondary buttons stay white (outlined); only small primary and
+   danger buttons are filled. */
+.btn-default.btn-sm,
+.btn-secondary.btn-sm,
+.btn-outline-primary.btn-sm,
+.btn-outline-secondary.btn-sm {
+  --rewi-btn-fill: var(--rewi-white);
+  --rewi-btn-hover-fill: var(--rewi-navy);
+  --rewi-btn-text: var(--rewi-navy);
+  --rewi-btn-hover-text: var(--rewi-white);
+  --rewi-btn-accent: var(--rewi-orange);
+  border-color: var(--rewi-slate);
+  border-left-color: var(--rewi-orange);
+}
+
+.btn-danger.btn-sm {
+  --rewi-btn-fill: var(--rewi-danger);
+  --rewi-btn-hover-fill: var(--rewi-navy);
+}
+
+.btn-link,
+.btn.rewi-btn-minimal,
+.rewi-btn-minimal,
+.btn.btn-multiple-remove,
+.btn.btn-repeating-remove,
+.form-actions a.btn.btn-default[href]:not([type]) {
+  --rewi-btn-fill: transparent;
+  --rewi-btn-hover-fill: transparent;
+  --rewi-btn-text: var(--rewi-orange-text);
+  --rewi-btn-hover-text: var(--rewi-navy);
+  background: none;
+  background-image: none;
+  border: 0;
   border-left: 0;
-  text-transform: none;
+  box-shadow: none;
   color: var(--rewi-orange-text);
+  font-size: .9375rem;
+  font-weight: var(--rewi-weight-bold);
+  letter-spacing: 0;
+  padding: .25rem .5rem;
+  text-transform: none;
+  text-decoration: none;
+}
+
+.btn-link:hover,
+.btn-link:focus-visible,
+.btn.rewi-btn-minimal:hover,
+.btn.rewi-btn-minimal:focus-visible,
+.rewi-btn-minimal:hover,
+.rewi-btn-minimal:focus-visible,
+.form-actions a.btn.btn-default[href]:not([type]):hover {
+  background: none;
+  color: var(--rewi-navy);
+  text-decoration: underline;
+}
+
+/* Removing something: slate at rest, the danger colour on hover. */
+.btn.btn-multiple-remove,
+.btn.btn-repeating-remove,
+.rewi-btn-minimal--danger {
+  color: var(--rewi-slate-alt);
+  font-weight: normal;
+  font-size: .875rem;
+}
+
+.btn.btn-multiple-remove:hover,
+.btn.btn-multiple-remove:focus-visible,
+.btn.btn-repeating-remove:hover,
+.btn.btn-repeating-remove:focus-visible,
+.rewi-btn-minimal--danger:hover,
+.rewi-btn-minimal--danger:focus-visible {
+  background: none;
+  color: var(--rewi-danger);
+  text-decoration: underline;
+}
+
+.btn.btn-multiple-remove::before,
+.btn.btn-repeating-remove::before {
+  content: "\00d7\00a0";
+}
+
+/* scheming's multiple-text rows: the input and its Remove on one line. */
+.multiple-text-field {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.multiple-text-field > .form-control {
+  flex: 1 1 auto;
 }
 
 .btn:disabled,
@@ -3230,3 +3327,12 @@ table.table-chunky,
 .rewi-org-hero > div {
   flex: 1 1 18rem;
 }
+
+/* Organization governance activities (access/org_activity.py). */
+.activity .item.member-added .icon { color: var(--rewi-navy, #33394c); }
+.activity .item.access-granted .icon { color: #2e7d32; }
+.activity .item.access-denied .icon { color: #b94a48; }
+
+/* Sysadmin "Hidden organization" checkbox (access/hidden_orgs.py). */
+.rewi-org-hidden__label { display: flex; gap: .5rem; align-items: center; font-weight: var(--rewi-weight-bold, 700); }
+.rewi-org-hidden__label:after { content: none; }

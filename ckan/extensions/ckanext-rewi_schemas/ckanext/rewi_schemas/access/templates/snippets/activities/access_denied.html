@@ -1,0 +1,20 @@
+{#
+  "Access Denied" (access/org_activity.py): an access request for a
+  Restricted Access dataset was denied. Members and sysadmins only.
+#}
+<li class="item access-denied">
+  <span class="fa-stack fa-lg">
+    <i class="fa fa-circle fa-stack-2x icon"></i>
+    <i class="fa fa-ban fa-stack-1x fa-inverse"></i>
+  </span>
+  {%- set requester = activity.data.requester or {} -%}
+  {{ _('{actor} denied {requester} access to {dataset}').format(
+    actor=ah.actor(activity),
+    requester=h.linked_user(requester.name) if requester.name else _('a user'),
+    dataset=ah.dataset(activity)
+  )|safe }}
+  <br />
+  <span class="date" title="{{ h.render_datetime(activity.timestamp, with_hours=True) }}">
+    {{ h.time_ago_from_timestamp(activity.timestamp) }}
+  </span>
+</li>

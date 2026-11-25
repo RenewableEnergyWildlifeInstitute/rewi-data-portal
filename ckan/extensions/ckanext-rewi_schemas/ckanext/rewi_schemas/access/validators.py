@@ -70,12 +70,20 @@ def remember_previous(data, context) -> None:
 
 def rewi_tier_to_private(key, data, errors, context):
     """CKAN's ``private`` flag follows the tier (E1): only PRIVATE datasets
-    are hidden; PUBLIC and META-ONLY metadata stay discoverable (R2)."""
+    are hidden; PUBLIC and META-ONLY metadata stay discoverable (R2).
+    Datasets, projects and papers of a hidden organization
+    (hidden_orgs.py) must be PRIVATE."""
     tier = _value(data, key)
     if tier is None:
         return
     remember_previous(data, context)
     data[PRIVATE_KEY] = tier == cfg.PRIVATE
+    if tier != cfg.PRIVATE:
+        from ckanext.rewi_schemas.access import hidden_orgs
+        if hidden_orgs.is_hidden(_value(data, ('owner_org',))):
+            _error(errors, key, toolkit._(
+                'The owning organization is hidden, so everything it owns '
+                'must be Private: anything else would show its name.'))
 
 
 def _is_user_dataset(data) -> bool:

@@ -1,0 +1,57 @@
+{% extends "page.html" %}
+
+{#
+  "Request to Join" a project (research/join.py). Asks the Administrators
+  of the lead organization to add the person to the project's People.
+#}
+
+{% block subtitle %}{{ _('Request to join') }} {{ g.template_title_delimiter }} {{ pkg_dict.title or pkg_dict.name }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for('project.search') }}">{{ _('Projects') }}</a></li>
+  <li><a href="{{ h.url_for('project.read', id=pkg_dict.name) }}">{{ h.truncate(pkg_dict.title or pkg_dict.name, 40) }}</a></li>
+  <li class="active"><a href="#">{{ _('Request to join') }}</a></li>
+{% endblock %}
+
+{% block primary_content %}
+  <section class="module">
+    <div class="module-content" data-testid="project-request-join">
+      <h1 class="page-heading">{{ _('Request to join {project}').format(project=pkg_dict.title or pkg_dict.name) }}</h1>
+      {% if already %}
+        <p>{{ _('You already work on this project: you can link your datasets and papers to it.') }}</p>
+      {% elif pending %}
+        <p>{{ _('You asked to join on {date}. The Administrators of the lead organization will decide.').format(date=h.rewi_date(pending.created)) }}</p>
+        <form method="post" action="{{ h.url_for('rewi_research.project_join_request_act', rid=pending.id, verb='withdraw') }}">
+          {{ h.csrf_input() }}
+          <input type="hidden" name="came_from" value="{{ h.url_for('project.read', id=pkg_dict.name) }}">
+          <button class="btn btn-default btn-sm" type="submit">{{ _('Withdraw request') }}</button>
+        </form>
+      {% else %}
+        <p>{{ _("Joining lists you among the project's People, so you can link your datasets and papers to it. It gives you no access to anyone's data, and your organization is not named on the project.") }}</p>
+        <form method="post" class="rewi-join-form">
+          {{ h.csrf_input() }}
+          <div class="mb-3">
+            <label class="form-label" for="field-role">{{ _('Your role') }}</label>
+            <select class="form-control form-select" id="field-role" name="requested_role">
+              {% for role in roles %}
+                <option value="{{ role }}"{% if role == (form.requested_role or default_role) %} selected{% endif %}>{{ _(role) }}</option>
+              {% endfor %}
+            </select>
+            {% if errors.requested_role %}<span class="error-block">{{ errors.requested_role|join(', ') }}</span>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="field-message">{{ _('Message to the project leads (optional)') }}</label>
+            <textarea class="form-control" id="field-message" name="message" rows="4" maxlength="2000" placeholder="{{ _('Who you are and what you will contribute') }}">{{ form.message or '' }}</textarea>
+          </div>
+          {% if errors.project_id %}<p class="error-block">{{ errors.project_id|join(', ') }}</p>{% endif %}
+          <div class="form-actions">
+            <a class="btn btn-link rewi-btn-minimal" href="{{ h.url_for('project.read', id=pkg_dict.name) }}">{{ _('Cancel') }}</a>
+            <button class="btn btn-primary" type="submit">{{ _('Send request') }}</button>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block secondary %}{% endblock %}

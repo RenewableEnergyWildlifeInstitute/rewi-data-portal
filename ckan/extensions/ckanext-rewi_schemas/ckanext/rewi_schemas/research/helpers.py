@@ -141,19 +141,38 @@ def rewi_project_choices(field: Optional[Dict[str, Any]] = None
             sorted(choices.items(), key=lambda item: item[1].lower())]
 
 
+def _hidden_filter(ids: List[str]) -> List[str]:
+    """``ids`` without the hidden organizations (access/hidden_orgs.py)
+    the current viewer may not see. Without rewi_access, all of them."""
+    try:
+        from ckanext.rewi_schemas.access import hidden_orgs
+    except ImportError:
+        return ids
+    viewer = _viewer()
+    return hidden_orgs.visible_to(viewer.name if viewer else None, ids)
+
+
 def rewi_organization_choices(field: Optional[Dict[str, Any]] = None
                               ) -> List[Dict[str, str]]:
-    """Every active organization (partner organizations of a project).
-
-    Organization names and titles are public in CKAN, so listing them all
-    reveals nothing.
-    """
-    rows = model.Session.query(model.Group.id, model.Group.title,
-                               model.Group.name).filter(
+    """Organizations offered as project collaborators: every active one,
+    except hidden organizations (access/hidden_orgs.py) the editor is not
+    a member of, so the dropdown cannot be used to find them."""
+    rows = list(model.Session.query(model.Group.id, model.Group.title,
+                                    model.Group.name).filter(
         model.Group.is_organization.is_(True),
-        model.Group.state == 'active').order_by(model.Group.title)
+        model.Group.state == 'active').order_by(model.Group.title))
+    allowed = set(_hidden_filter([row.id for row in rows]))
     return [{'value': row.id, 'label': row.title or row.name}
-            for row in rows]
+            for row in rows if row.id in allowed]
+
+
+def rewi_kept_partner_orgs(selected: Any) -> List[str]:
+    """Already-selected collaborators the editor cannot see (a hidden
+    organization added by one of its members): kept as hidden inputs so
+    saving the form does not drop them, and never named."""
+    ids = as_list(selected)
+    visible = set(_hidden_filter(ids))
+    return [i for i in ids if i not in visible]
 
 
 def rewi_package_ref_lines(value: Any) -> str:
@@ -217,8 +236,9 @@ def rewi_linked_packages(ids: Any, dataset_type: Optional[str] = None
 
 
 def rewi_org_list(ids: Any) -> List[Dict[str, str]]:
-    """{name, title} of the organizations with these ids, in title order."""
-    ids = as_list(ids)
+    """{name, title} of the organizations with these ids, in title order,
+    leaving out hidden organizations the viewer may not see."""
+    ids = _hidden_filter(as_list(ids))
     if not ids:
         return []
     rows = model.Session.query(model.Group.name, model.Group.title).filter(
@@ -575,6 +595,34 @@ def rewi_project_map(pkg: Dict[str, Any],
         return None
 
 
+def rewi_project_join_state(pkg: Dict[str, Any]) -> Dict[str, Any]:
+    """What the project page offers the viewer for "Request to Join"
+    (join.py): ``can_request``, ``pending`` (their open request),
+    ``can_decide`` and ``pending_count`` (for the lead's Administrators)."""
+    from ckanext.rewi_schemas.research import join
+    state = {'can_request': False, 'pending': None, 'can_decide': False,
+             'pending_count': 0, 'logged_in': False}
+    project = links.get_project(pkg.get('id'))
+    user = _viewer()
+    if project is None:
+        return state
+    state['logged_in'] = user is not None
+    try:
+        state['pending'] = join.pending_for(user, project)
+        state['can_request'] = state['pending'] is None and \
+            join.can_request(user, project)
+        state['can_decide'] = join.can_decide(user, project)
+        if state['can_decide']:
+            from ckanext.rewi_schemas.access import model as am
+            state['pending_count'] = (
+                model.Session.query(am.ProjectJoinRequest)
+                .filter(am.ProjectJoinRequest.project_id == project.id,
+                        am.ProjectJoinRequest.status == am.PENDING).count())
+    except Exception:  # the page must render without it
+        log.exception('Join state failed for %s', pkg.get('id'))
+    return state
+
+
 def rewi_map_available() -> bool:
     """ckanext-spatial's map assets and config helper are loaded."""
     return toolkit.h.get('get_common_map_config') is not None
@@ -706,6 +754,8 @@ def get_helpers():
         'rewi_project_summary': rewi_project_summary,
         'rewi_project_datasets': rewi_project_datasets,
         'rewi_project_map': rewi_project_map,
+        'rewi_kept_partner_orgs': rewi_kept_partner_orgs,
+        'rewi_project_join_state': rewi_project_join_state,
         'rewi_project_papers': rewi_project_papers,
         'rewi_project_search_url': rewi_project_search_url,
         'rewi_project_rollup': rewi_project_rollup,

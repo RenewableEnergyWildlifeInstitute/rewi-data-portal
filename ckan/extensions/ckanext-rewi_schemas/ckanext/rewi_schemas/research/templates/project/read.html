@@ -118,6 +118,19 @@
       {% endfor %}
     </ul>
     {% if not partners %}<p class="text-muted small">{{ _('No collaborating organizations are listed for this project.') }}</p>{% endif %}
+    {%- set join = h.rewi_project_join_state(pkg_dict) -%}
+    <div class="rewi-join" data-testid="project-join">
+      {% if join.can_decide %}
+        <p><a class="btn btn-default btn-sm" href="{{ h.url_for('rewi_research.project_join_requests', id=pkg.name) }}" data-testid="join-requests-link"><i class="fa fa-user-plus" aria-hidden="true"></i> {{ _('Join requests') }}{% if join.pending_count %} ({{ join.pending_count }}){% endif %}</a></p>
+      {% elif join.pending %}
+        <p class="text-muted small" data-testid="join-pending">{{ _('You asked to join this project; the lead organization will decide.') }} <a href="{{ h.url_for('rewi_research.project_request_join', id=pkg.name) }}">{{ _('View or withdraw') }}</a></p>
+      {% elif join.can_request %}
+        <p class="rewi-join__cta">{{ _('Working on this project from another organization?') }}
+          <a class="btn btn-primary btn-sm" href="{{ h.url_for('rewi_research.project_request_join', id=pkg.name) }}" data-testid="request-join">{{ _('Request to join') }}</a></p>
+      {% elif not join.logged_in %}
+        <p class="text-muted small">{{ _('Working on this project?') }} <a href="{{ h.url_for('user.login', came_from=h.url_for('rewi_research.project_request_join', id=pkg.name)) }}">{{ _('Log in to request to join') }}</a></p>
+      {% endif %}
+    </div>
     {% if funders %}
       <h3 class="rewi-subheading">{{ _('Funding organizations') }}</h3>
       <ul class="rewi-org-cards" data-testid="project-funders">

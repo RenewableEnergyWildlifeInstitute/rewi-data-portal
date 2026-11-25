@@ -1,0 +1,34 @@
+{#
+  Collaborators: a searchable many-to-many picker of the portal's
+  organizations (CKAN's autocomplete module, select2 over the options).
+  Hidden organizations (access/hidden_orgs.py) are offered only to their
+  own members; one that is already selected but hidden from this editor is
+  kept as a hidden input, never named, so saving does not drop it.
+#}
+{% import 'macros/form.html' as form %}
+{%- set selected = data.get(field.field_name) -%}
+{%- set selected = selected if selected is not string else (h.rewi_text_list(selected) if selected.startswith('[') else [selected]) -%}
+{%- set selected = selected or [] -%}
+{%- set choices = h.rewi_organization_choices(field) -%}
+{%- set kept = h.rewi_kept_partner_orgs(selected) -%}
+{% call form.input_block(
+    'field-' + field.field_name,
+    h.scheming_language_text(field.label),
+    errors[field.field_name],
+    ['control-full'],
+    is_required=h.scheming_field_required(field)) %}
+  <select id="field-{{ field.field_name }}" name="{{ field.field_name }}" multiple
+          class="form-control rewi-org-multiselect" data-module="autocomplete"
+          data-module-placeholder="{{ _('Search organizations…') }}">
+    {% for choice in choices %}
+      <option value="{{ choice.value }}"{% if choice.value in selected %} selected{% endif %}>{{ choice.label }}</option>
+    {% endfor %}
+  </select>
+  {% for org_id in kept %}
+    <input type="hidden" name="{{ field.field_name }}" value="{{ org_id }}">
+  {% endfor %}
+  {% if kept %}
+    <p class="info-block">{{ ungettext('This project also has {n} collaborator you cannot see; it is kept.', 'This project also has {n} collaborators you cannot see; they are kept.', kept|length).format(n=kept|length) }}</p>
+  {% endif %}
+  {%- snippet 'scheming/form_snippets/help_text.html', field=field -%}
+{% endcall %}

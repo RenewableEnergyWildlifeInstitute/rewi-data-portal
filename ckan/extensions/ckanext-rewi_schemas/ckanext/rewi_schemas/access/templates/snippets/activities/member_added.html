@@ -1,0 +1,22 @@
+{#
+  "Member Added" (access/org_activity.py): someone joined the organization,
+  by an approved membership request or added directly. Shown only to the
+  organization's members and sysadmins (access/activity.py).
+#}
+<li class="item member-added">
+  <span class="fa-stack fa-lg">
+    <i class="fa fa-circle fa-stack-2x icon"></i>
+    <i class="fa fa-user-plus fa-stack-1x fa-inverse"></i>
+  </span>
+  {%- set member = activity.data.member or {} -%}
+  {{ _('{actor} added {member} to {organization} as {role}').format(
+    actor=ah.actor(activity),
+    member=h.linked_user(member.name) if member.name else _('a user'),
+    organization=ah.organization(activity),
+    role=h.rewi_role_label(activity.data.capacity) if activity.data.capacity else _('member')
+  )|safe }}
+  <br />
+  <span class="date" title="{{ h.render_datetime(activity.timestamp, with_hours=True) }}">
+    {{ h.time_ago_from_timestamp(activity.timestamp) }}
+  </span>
+</li>

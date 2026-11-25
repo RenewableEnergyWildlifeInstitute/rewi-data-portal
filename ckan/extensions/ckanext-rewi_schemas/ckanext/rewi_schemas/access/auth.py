@@ -462,6 +462,8 @@ def get_auth_functions(loaded_plugins=None) -> Dict[str, Any]:
         'rewi_governance_show': rewi_governance_show,
         'rewi_study_area_preview': rewi_study_area_preview,
     }
+    from ckanext.rewi_schemas.access import hidden_orgs
+    functions.update(hidden_orgs.get_auth_functions())
     loaded = set(loaded_plugins or ())
     if 'datastore' in loaded:
         functions['datastore_search'] = datastore_search

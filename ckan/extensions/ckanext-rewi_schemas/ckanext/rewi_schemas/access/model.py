@@ -245,6 +245,55 @@ class MembershipRequest(toolkit.BaseModel):
         }
 
 
+class ProjectJoinRequest(toolkit.BaseModel):
+    """A user asking to join a research project as a person (client request
+    2026-11-20: lets members of hidden organizations take part without
+    their organization being named).
+
+    Approval by an Administrator of the project's lead organization adds
+    the user to the project's ``project_members`` with ``decided_role``
+    (research/join.py). The request itself grants nothing.
+    """
+    __tablename__ = 'rewi_project_join_request'
+    __table_args__ = (
+        Index('rewi_project_join_request_one_pending_idx',
+              'user_id', 'project_id', unique=True,
+              postgresql_where=text("status = 'pending'")),
+        Index('rewi_project_join_request_project_status_idx', 'project_id',
+              'status'),
+        CheckConstraint(_in('status', MEMBERSHIP_STATUSES),
+                        name='rewi_project_join_request_status_check'),
+    )
+
+    id = Column(UnicodeText, primary_key=True, default=_uuid)
+    project_id = Column(UnicodeText, nullable=False)
+    user_id = Column(UnicodeText, nullable=False)
+    message = Column(UnicodeText)
+    requested_role = Column(UnicodeText, nullable=False,
+                            default='Contributor')
+    status = Column(UnicodeText, nullable=False, default=PENDING)
+    created = Column(DateTime(timezone=True), nullable=False, default=now)
+    decided_by = Column(UnicodeText)
+    decided_at = Column(DateTime(timezone=True))
+    decision_note = Column(UnicodeText)
+    decided_role = Column(UnicodeText)
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            'id': self.id,
+            'project_id': self.project_id,
+            'user_id': self.user_id,
+            'message': self.message,
+            'requested_role': self.requested_role,
+            'status': self.status,
+            'created': _iso(self.created),
+            'decided_by': self.decided_by,
+            'decided_at': _iso(self.decided_at),
+            'decision_note': self.decision_note,
+            'decided_role': self.decided_role,
+        }
+
+
 # -- queries -----------------------------------------------------------------
 
 def active_grants(user_id: str, package_id: str,

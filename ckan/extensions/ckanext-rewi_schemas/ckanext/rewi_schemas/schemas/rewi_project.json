@@ -103,14 +103,14 @@
     {
       "field_name": "partner_orgs",
       "label": "Collaborators",
-      "form_snippet": "multiple_select.html",
+      "form_snippet": "rewi_org_multiselect.html",
       "display_snippet": null,
       "choices_helper": "rewi_organization_choices",
       "select_size": 6,
       "sorted_choices": true,
       "validators": "ignore_missing rewi_partner_orgs",
       "output_validators": "scheming_load_json",
-      "help_text": "Other organizations collaborating on the project. Their members can link datasets and papers to this project; it gives them no access to anyone's data."
+      "help_text": "Other organizations collaborating on the project: type to search, and add as many as you need. Their members can link datasets and papers to this project; it gives them no access to anyone's data. People from organizations not listed here can use Request to Join on the project page."
     },
     {
       "field_name": "project_members",

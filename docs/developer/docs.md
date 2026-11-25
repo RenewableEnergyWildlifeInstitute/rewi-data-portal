@@ -113,6 +113,23 @@ compose `db` network, as its docstring shows. Cross-schema links are drawn
 by hand, in Mermaid, on the
 [Warehouse schema](warehouse-schema.md#how-the-schemas-connect) page.
 
+## Button styles
+
+The theme (`theme/assets/css/rewi.css`) has three tiers of buttons. Pick
+by the button's role, not its looks:
+
+| Tier | Markup | Use for |
+|---|---|---|
+| Large | `.btn` with `btn-primary`, `btn-default` or `btn-danger`, no size class | The one main action of a page or form: the header and footer calls to action, form submits, **Request access**, **Download files**, **Send request** |
+| Small | add `.btn-sm` | Actions repeated per row or item, or secondary to the content beside them: **Download** and **Explore** on a file, **Approve**, **Deny** and **Revoke** in queues, **Withdraw**, **Apply**, **Fill in from DOI**, **Request to join**, **Join requests** |
+| Minimal | `.btn-link` or `.rewi-btn-minimal` (`.rewi-btn-minimal--danger` to remove something) | Helpers inside forms and text-like controls: **Remove**, **Add**, **Cancel**, **Start again**, **Use my own area instead** |
+
+Small secondary (`btn-default btn-sm`) buttons stay white and outlined;
+only small primary and danger buttons are filled. ckanext-scheming's
+**Remove** controls (`.btn-multiple-remove`, `.btn-repeating-remove`) and
+CKAN's **Cancel** links in `.form-actions` are mapped to the minimal tier
+in CSS, so their templates need no change.
+
 ## Writing style
 
 The pages follow the conventions of the PostgreSQL documentation. They
@@ -140,7 +157,7 @@ what they need:
 | Maintainers | People with SSH access to the servers | Commands, settings, file paths, failure modes and recovery | Design rationale and source-code detail |
 | Developers | People who change the code | Interfaces, modules, enforcement points, requirement and architecture references | Operational procedures (link to Maintainers) |
 
-Requirement numbers (R1 to R32) and enforcement points (E1 to E18) appear
+Requirement numbers (R1 to R32) and enforcement points (E1 to E19) appear
 only in the developer pages, the configuration reference and the
 verification log. Where a page refers to the architecture, it links to the
 section by name.

@@ -139,15 +139,37 @@ def protect_all(activities: Iterable[Any], viewer: Viewer) -> None:
         protect(activity, viewer, detail)
 
 
+def visible(activity: Any, viewer: Viewer) -> bool:
+    """Organization governance activities (org_activity.py: member added,
+    access granted or denied) are for the organization's members and
+    sysadmins only; CKAN's own permission labels only cover package
+    activities."""
+    from ckanext.rewi_schemas.access import org_activity
+    if viewer.sees_everything or not org_activity.is_org_governance(
+            activity):
+        return True
+    return viewer.is_member(activity.get('object_id'))
+
+
+def filter_list(activities: Any, viewer: Viewer) -> Any:
+    """The list with governance activities the viewer may not see
+    removed, and the rest protected (protect_all)."""
+    if not isinstance(activities, list):
+        return activities
+    kept = [a for a in activities if visible(a, viewer)]
+    protect_all(kept, viewer)
+    return kept
+
+
 def _chain(name: str):
     @toolkit.chained_action
     @toolkit.side_effect_free
     def chained(original_action, context, data_dict):
         viewer = Viewer(context)
-        result = original_action(context, data_dict)
-        if isinstance(result, list):
-            protect_all(result, viewer)
-        return result
+        if name in ('organization_activity_list', 'group_activity_list'):
+            from ckanext.rewi_schemas.access import hidden_orgs
+            hidden_orgs.raise_if_unseen(context, data_dict.get('id'))
+        return filter_list(original_action(context, data_dict), viewer)
 
     chained.__name__ = name
     chained.__doc__ = ('{}: package snapshots shrink to a stub for people '
@@ -162,7 +184,15 @@ def activity_show(original_action, context, data_dict):
     """``include_data=false`` only skips the update-permission check; the
     action still returns the whole snapshot."""
     viewer = Viewer(context)
-    result = original_action(context, data_dict)
+    try:
+        result = original_action(context, data_dict)
+    except toolkit.NotAuthorized:
+        # A governance activity is not even confirmed to exist.
+        if _governance_org(data_dict.get('id')) is not None:
+            raise toolkit.ObjectNotFound()
+        raise
+    if not visible(result, viewer):
+        raise toolkit.ObjectNotFound()
     protect_all([result], viewer)
     return result
 
@@ -183,9 +213,7 @@ def package_activity_list(original_action, context, data_dict):
         if policy.hidden_from_context(context, data_dict.get('id')):
             raise toolkit.ObjectNotFound()
         raise
-    if isinstance(result, list):
-        protect_all(result, viewer)
-    return result
+    return filter_list(result, viewer)
 
 
 def get_actions() -> Dict[str, Any]:
@@ -244,6 +272,34 @@ def activity_diff(next_auth, context, data_dict):
                          [data_dict.get('id')])
 
 
+def _governance_org(activity_id: Optional[str]) -> Optional[str]:
+    """The organization of a governance activity (org_activity.py), or
+    None for any other activity."""
+    from ckanext.activity.model import Activity
+    from ckanext.rewi_schemas.access import org_activity
+    row = model.Session.query(Activity).get(activity_id) \
+        if activity_id else None
+    if row is None or row.activity_type not in org_activity.TYPES:
+        return None
+    return row.object_id
+
+
+@toolkit.chained_auth_function
+@toolkit.auth_allow_anonymous_access
+def activity_show_auth(next_auth, context, data_dict):
+    """CKAN's activity_show auth only knows package activities. Governance
+    activities on an organization are for its members and sysadmins."""
+    org_id = _governance_org(data_dict.get('id'))
+    if org_id is None:
+        return next_auth(context, data_dict)
+    user = policy.user_object(context.get('auth_user_obj')
+                              or context.get('user') or None)
+    if policy.is_member_or_sysadmin(user, org_id):
+        return {'success': True}
+    return {'success': False, 'msg': toolkit._('Activity not found')}
+
+
 def get_auth_functions() -> Dict[str, Any]:
     return {'activity_data_show': activity_data_show,
-            'activity_diff': activity_diff}
+            'activity_diff': activity_diff,
+            'activity_show': activity_show_auth}

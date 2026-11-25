@@ -1,0 +1,70 @@
+{% extends "page.html" %}
+
+{#
+  The lead organization's Administrators' queue of "Request to Join" for a
+  project (research/join.py). Approving adds the person to the project's
+  People with the role chosen here. The email and account age help spot
+  fake accounts.
+#}
+
+{% block subtitle %}{{ _('Join requests') }} {{ g.template_title_delimiter }} {{ pkg_dict.title or pkg_dict.name }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for('project.search') }}">{{ _('Projects') }}</a></li>
+  <li><a href="{{ h.url_for('project.read', id=pkg_dict.name) }}">{{ h.truncate(pkg_dict.title or pkg_dict.name, 40) }}</a></li>
+  <li class="active"><a href="#">{{ _('Join requests') }}</a></li>
+{% endblock %}
+
+{% block primary_content %}
+  <section class="module">
+    <div class="module-content">
+      <h1 class="page-heading">{{ _('Requests to join {project}').format(project=pkg_dict.title or pkg_dict.name) }}</h1>
+      <p class="rewi-status-filter">
+        {% for s in statuses %}
+          {% if s == status %}<strong>{{ _(s|capitalize) }}</strong>{% else %}<a href="{{ h.url_for('rewi_research.project_join_requests', id=pkg_dict.name, status=s) }}">{{ _(s|capitalize) }}</a>{% endif %}{% if not loop.last %} · {% endif %}
+        {% endfor %}
+      </p>
+      {% set here = h.url_for('rewi_research.project_join_requests', id=pkg_dict.name, status=status) %}
+      {% if not requests %}<p class="empty" data-testid="no-join-requests">{{ _('No requests.') }}</p>{% endif %}
+      {% for req in requests %}
+        <section class="border mb-3 p-3" data-testid="join-request" data-status="{{ req.status }}">
+          <h2 class="h5">
+            {% if req.user %}{{ h.linked_user(req.user.name) }}{% if req.user.email %} <span class="rewi-requester-email" data-testid="join-requester-email">&lt;{{ req.user.email }}&gt;</span>{% endif %}{% endif %}
+            <span class="badge bg-secondary">{{ _(req.status|capitalize) }}</span>
+          </h2>
+          <p>{{ _('Asked to join as {role} on {date}.').format(role=_(req.requested_role), date=h.rewi_date(req.created)) }}</p>
+          {% if req.user and req.user.created %}<p class="text-muted small">{{ _('Username {name}; account created {date}.').format(name=req.user.name, date=h.rewi_date(req.user.created)) }}</p>{% endif %}
+          {% if req.message %}<p><strong>{{ _('Message:') }}</strong> {{ req.message }}</p>{% endif %}
+          {% if req.status == 'pending' %}
+            <form method="post" action="{{ h.url_for('rewi_research.project_join_request_act', rid=req.id, verb='decide') }}" class="row g-2 align-items-end">
+              {{ h.csrf_input() }}
+              <input type="hidden" name="came_from" value="{{ here }}">
+              <div class="col-md-3">
+                <label class="form-label" for="role-{{ req.id }}">{{ _('Role') }}</label>
+                <select class="form-control form-select" id="role-{{ req.id }}" name="role">
+                  {% for role in roles %}<option value="{{ role }}"{% if role == req.requested_role %} selected{% endif %}>{{ _(role) }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-5">
+                <label class="form-label" for="note-{{ req.id }}">{{ _('Note to the requester') }}</label>
+                <input class="form-control" type="text" id="note-{{ req.id }}" name="note">
+              </div>
+              <div class="col-md-4">
+                <button class="btn btn-primary btn-sm" type="submit" name="decision" value="approve">{{ _('Approve') }}</button>
+                <button class="btn btn-danger btn-sm" type="submit" name="decision" value="deny">{{ _('Deny') }}</button>
+              </div>
+            </form>
+          {% else %}
+            <p class="text-muted">
+              {% if req.decided_at %}{{ _('Decided') }} {{ h.rewi_date(req.decided_at) }}{% if req.decider %} {{ _('by') }} {{ req.decider.display_name }}{% endif %}.{% endif %}
+              {% if req.decided_role %}{{ _('Role:') }} {{ _(req.decided_role) }}.{% endif %}
+              {% if req.decision_note %}{{ req.decision_note }}{% endif %}
+            </p>
+          {% endif %}
+        </section>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block secondary %}{% endblock %}

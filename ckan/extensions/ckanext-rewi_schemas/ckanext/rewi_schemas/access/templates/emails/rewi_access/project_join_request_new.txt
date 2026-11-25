@@ -1,0 +1,11 @@
+{{ requester.fullname or requester.name }} ({{ requester.name }}, {{ requester.email or 'no email address' }}) has asked to join the project "{{ project.title or project.name }}" as {{ request.requested_role }}.
+
+Message:
+{{ request.message or '-' }}
+
+Approve or deny the request here:
+{{ site_url }}/project/{{ project.name }}/join-requests
+
+Approving adds them to the project's People, so they can link their datasets and papers to it. It gives them no access to anyone's data and does not make them a member of your organization.
+
+You receive this because you are an Administrator of the organization leading this project on {{ site_title }}.

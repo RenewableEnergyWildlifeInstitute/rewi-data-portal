@@ -92,9 +92,27 @@ Data Managers and Administrators can create projects. To create one:
    it in **Funding organizations** (for example the Renewable Energy
    Wildlife Research Fund, REWRF). Funders need not be portal
    organizations.
-4. Name the other organizations working on it in **Collaborators**, and
-   the portal users working on the project in **People**.
+4. Add the other organizations working on it in **Collaborators**: type
+   part of a name to search, and pick as many as you need. Add the portal
+   users working on the project in **People**.
 5. Save the form.
+
+## Joining a project from another organization
+
+If you work on a project but your organization is not its lead or one of
+its collaborators, ask to join it as a person:
+
+1. Open the project page and select **Request to join** in the
+   **Collaborators** section. You must be logged in.
+2. Choose your role and, optionally, write a message to the project
+   leads, then select **Send request**.
+3. The Administrators of the lead organization approve or deny the
+   request. You get an email either way.
+
+Approval adds you to the project's **People**, so you can link your
+datasets and papers to it. It gives you no access to anyone's data, and
+your own organization is not added to the project or named on it. Until
+the decision you can withdraw the request from the same page.
 
 ## Linking a dataset to a project
 

@@ -173,11 +173,15 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
     # IActions / IAuthFunctions
 
     def get_actions(self):
-        return dict(actions.get_actions(), **minting.get_actions())
+        from ckanext.rewi_schemas.research import join
+        return dict(actions.get_actions(), **minting.get_actions(),
+                    **join.get_actions())
 
     def get_auth_functions(self):
+        from ckanext.rewi_schemas.research import join
         return dict(actions.get_auth_functions(),
-                    **minting.get_auth_functions())
+                    **minting.get_auth_functions(),
+                    **join.get_auth_functions())
 
     # IBlueprint
 

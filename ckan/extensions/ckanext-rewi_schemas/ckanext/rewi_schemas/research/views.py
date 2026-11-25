@@ -376,5 +376,109 @@ def paper_doi(id: str):
     return _doi_page(id, cfg.PAPER)
 
 
+# -- "Request to Join" a project (join.py) -------------------------------------
+
+def _project_or_404(id: str) -> Dict[str, Any]:
+    try:
+        return toolkit.get_action('package_show')(_context(), {'id': id})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        toolkit.abort(404, toolkit._('Project not found'))
+
+
+def _back_to(project: Dict[str, Any]):
+    return toolkit.redirect_to('{}.read'.format(project.get('type') or
+                                                cfg.PROJECT),
+                               id=project['name'])
+
+
+@blueprint.route('/project/<id>/request-join', methods=['GET', 'POST'])
+def project_request_join(id: str):
+    from ckanext.rewi_schemas.research import join
+    user = links.current_user()
+    if user is None:
+        return toolkit.redirect_to('user.login',
+                                   came_from=toolkit.request.path)
+    project = _project_or_404(id)
+    errors: Dict[str, Any] = {}
+    form = toolkit.request.form
+    if toolkit.request.method == 'POST':
+        try:
+            toolkit.get_action('rewi_project_join_request_create')(
+                _context(), {'project_id': project['id'],
+                             'requested_role': form.get('requested_role'),
+                             'message': form.get('message')})
+        except toolkit.ValidationError as exc:
+            errors = exc.error_dict
+        except toolkit.NotAuthorized:
+            toolkit.abort(403)
+        else:
+            toolkit.h.flash_success(toolkit._(
+                'Your request was sent to the Administrators of the lead '
+                'organization.'))
+            return _back_to(project)
+    row = links.get_project(project['id'])
+    return toolkit.render('rewi_research/project_request_join.html', {
+        'pkg_dict': project, 'errors': errors, 'form': form,
+        'roles': join.ROLES, 'default_role': join.DEFAULT_ROLE,
+        'already': links.can_link(user, row),
+        'pending': join.pending_for(user, row)})
+
+
+@blueprint.route('/project/<id>/join-requests')
+def project_join_requests(id: str):
+    from ckanext.rewi_schemas.research import join
+    if links.current_user() is None:
+        return toolkit.redirect_to('user.login',
+                                   came_from=toolkit.request.path)
+    project = _project_or_404(id)
+    status = toolkit.request.args.get('status') or 'pending'
+    data = {'project_id': project['id']}
+    if status != 'all':
+        data['status'] = status
+    try:
+        requests = toolkit.get_action('rewi_project_join_request_list')(
+            _context(), data)
+    except toolkit.NotAuthorized:
+        toolkit.abort(403, toolkit._(
+            'Only Administrators of the lead organization can see these '
+            'requests.'))
+    return toolkit.render('rewi_research/project_join_requests.html', {
+        'pkg_dict': project, 'requests': requests, 'status': status,
+        'statuses': ('pending', 'approved', 'denied', 'withdrawn', 'all'),
+        'roles': join.ROLES})
+
+
+@blueprint.route('/project-join-request/<rid>/<verb>', methods=['POST'])
+def project_join_request_act(rid: str, verb: str):
+    form = toolkit.request.form
+    action = {'decide': 'rewi_project_join_request_decide',
+              'withdraw': 'rewi_project_join_request_withdraw'}.get(verb)
+    if action is None:
+        toolkit.abort(404)
+    data = {'id': rid}
+    if verb == 'decide':
+        data.update(decision=form.get('decision'), role=form.get('role'),
+                    note=form.get('note'))
+    try:
+        toolkit.get_action(action)(_context(), data)
+    except toolkit.NotAuthorized:
+        toolkit.abort(403)
+    except toolkit.ObjectNotFound:
+        toolkit.abort(404)
+    except toolkit.ValidationError as exc:
+        toolkit.h.flash_error(' '.join(
+            ' '.join(v) if isinstance(v, list) else str(v)
+            for v in exc.error_dict.values()))
+    else:
+        toolkit.h.flash_success({
+            'approve': toolkit._('Approved: they are now on the project.'),
+            'deny': toolkit._('Request denied.'),
+        }.get(form.get('decision'), toolkit._('Request withdrawn.')))
+    came_from = form.get('came_from') or '/'
+    if not came_from.startswith('/') or came_from.startswith('//'):
+        came_from = '/'
+    return toolkit.redirect_to(came_from)
+
+
 def get_blueprints():
     return [blueprint]

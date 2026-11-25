@@ -9,7 +9,7 @@ behind it.
 | Page | Covers |
 |---|---|
 | [Repository map](repo-map.md) | Where everything lives |
-| [Plugins and hooks](plugins-and-hooks.md) | The nine `rewi_*` plugins, their CKAN interfaces, and enforcement points E1 to E18 |
+| [Plugins and hooks](plugins-and-hooks.md) | The nine `rewi_*` plugins, their CKAN interfaces, and enforcement points E1 to E19 |
 | [Package types](package-types.md) | The manifest contract, and a tutorial adding `bat_acoustic_v1` |
 | [Built-in package types](package-types/built-in.md) | Generated pages for every shipped type |
 | [Example: bat_acoustic_v1](examples/bat_acoustic_v1/README.md) | The tutorial's type, as uploaders see it |

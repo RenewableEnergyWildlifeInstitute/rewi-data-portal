@@ -22,12 +22,12 @@
 
   <p class="rewi-paper-links">
     {% if pkg.doi %}
-      <a class="btn btn-default" href="{{ h.rewi_doi_url(pkg.doi) }}" rel="noopener noreferrer" target="_blank" data-testid="paper-doi-link">
+      <a class="btn btn-default btn-sm" href="{{ h.rewi_doi_url(pkg.doi) }}" rel="noopener noreferrer" target="_blank" data-testid="paper-doi-link">
         <i class="fa fa-external-link" aria-hidden="true"></i> {{ _('DOI') }}: {{ pkg.doi }}
       </a>
     {% endif %}
     {% if pkg.url %}
-      <a class="btn btn-default" href="{{ pkg.url }}" rel="noopener noreferrer" target="_blank">
+      <a class="btn btn-default btn-sm" href="{{ pkg.url }}" rel="noopener noreferrer" target="_blank">
         <i class="fa fa-external-link" aria-hidden="true"></i> {{ _('Article') }}
       </a>
     {% endif %}

@@ -24,7 +24,7 @@
       <input id="field-upload" type="file" name="upload" accept=".zip,.json,application/zip,application/json" required>
     {% endcall %}
     <div class="form-actions">
-      <a class="btn btn-default" href="{{ h.url_for(pkg_dict.type ~ '.read', id=pkg_dict.name) }}">{{ _('Cancel') }}</a>
+      <a class="btn btn-link rewi-btn-minimal" href="{{ h.url_for(pkg_dict.type ~ '.read', id=pkg_dict.name) }}">{{ _('Cancel') }}</a>
       <button class="btn btn-primary" type="submit">{{ _('Import') }}</button>
     </div>
   </form>

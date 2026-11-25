@@ -14,7 +14,7 @@
   <p class="form-actions">
     <form id="organization-confirm-delete-form" action="{{ h.url_for(group_type + '.delete', id=group_dict.id) }}" method="post">
       {{ h.csrf_input() }}
-      <a class="btn btn-danger rewi-confirm-cancel" href="{{ h.url_for(group_type + '.edit', id=group_dict.name) }}">{{ _('Cancel') }}</a>
+      <a class="btn btn-link rewi-btn-minimal rewi-confirm-cancel" href="{{ h.url_for(group_type + '.edit', id=group_dict.name) }}">{{ _('Cancel') }}</a>
       <button class="btn btn-primary" type="submit" name="delete" >{{ _('Confirm Delete') }}</button>
     </form>
   </p>

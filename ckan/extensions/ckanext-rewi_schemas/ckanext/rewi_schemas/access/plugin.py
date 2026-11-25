@@ -63,6 +63,8 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
         # Relative to this file: access/templates and access/assets.
         toolkit.add_template_directory(config_, 'templates')
         toolkit.add_resource('assets', 'rewi_access')
+        from ckanext.rewi_schemas.access import org_activity
+        org_activity.register_types()
 
     # IConfigDeclaration
 

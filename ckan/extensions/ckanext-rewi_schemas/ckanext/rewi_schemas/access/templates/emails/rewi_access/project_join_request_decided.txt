@@ -1,0 +1,11 @@
+Hello {{ recipient.fullname or recipient.name }},
+
+{% if request.status == 'approved' -%}
+Your request to join the project "{{ project.title or project.name }}" was approved. You are listed as {{ request.decided_role }}, and you can now link your datasets and papers to the project.
+{%- else -%}
+Your request to join the project "{{ project.title or project.name }}" was not approved.
+{%- endif %}
+{% if request.decision_note %}
+Note: {{ request.decision_note }}
+{% endif %}
+{{ site_url }}/project/{{ project.name }}

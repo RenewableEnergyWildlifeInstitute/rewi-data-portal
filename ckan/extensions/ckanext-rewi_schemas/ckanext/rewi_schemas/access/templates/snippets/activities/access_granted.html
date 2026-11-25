@@ -1,0 +1,21 @@
+{#
+  "Access Granted" (access/org_activity.py): an access request for a
+  Restricted Access dataset was approved. Members and sysadmins only.
+#}
+<li class="item access-granted">
+  <span class="fa-stack fa-lg">
+    <i class="fa fa-circle fa-stack-2x icon"></i>
+    <i class="fa fa-key fa-stack-1x fa-inverse"></i>
+  </span>
+  {%- set requester = activity.data.requester or {} -%}
+  {%- set grant = activity.data.grant or {} -%}
+  {{ _('{actor} granted {requester} access to {dataset}').format(
+    actor=ah.actor(activity),
+    requester=h.linked_user(requester.name) if requester.name else _('a user'),
+    dataset=ah.dataset(activity)
+  )|safe }}{% if grant.expires_at %} {{ _('until {date}').format(date=h.rewi_date(grant.expires_at)) }}{% endif %}
+  <br />
+  <span class="date" title="{{ h.render_datetime(activity.timestamp, with_hours=True) }}">
+    {{ h.time_ago_from_timestamp(activity.timestamp) }}
+  </span>
+</li>

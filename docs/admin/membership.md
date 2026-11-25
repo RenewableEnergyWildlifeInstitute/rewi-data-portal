@@ -60,8 +60,43 @@ select **Delete**, the cross icon, and confirm.
 An Administrator cannot change their own role. Another Administrator or a
 sysadmin must do it.
 
-## Audit record
+## Project join requests
+
+People from other organizations can ask to join a project your
+organization leads (**Request to join** on the project page). Every
+Administrator of the lead organization gets an email. To decide:
+
+1. On the project page, select **Join requests** in the **Collaborators**
+   section. The number in brackets counts the pending requests.
+2. Read the request: the person's name, email address, username, account
+   age, the role they asked for and their message.
+3. Choose the **Role** to give, optionally write a note, and select
+   **Approve** or **Deny**.
+
+Approving adds the person to the project's **People**. It does not make
+them a member of your organization and gives them no access to data.
+
+## Hidden organizations
+
+A sysadmin can tick **Hidden organization** on an organization's edit
+form. Only its members and sysadmins can then see it: it is left out of
+the organization list, search and the project **Collaborators** list,
+and its pages answer "not found" to everyone else. Everything it owns
+must be Private, so it can only be hidden while it owns nothing public,
+and its papers (always public) cannot be added. Its members take part in
+other organizations' projects with **Request to join**, which never names
+their organization. Unticking the box makes the organization visible
+again.
+
+## Activity and audit record
+
+The organization's **Activity Stream** shows **Member Added**, **Access
+Granted** and **Access Denied** next to the dataset changes, and its
+**Activity type** filter offers them. Only the organization's members and
+sysadmins see these three; they never appear to anyone else, on the
+acting Administrator's profile or on followers' dashboards.
 
 The portal's audit log records every membership change: requests and their
-decisions, members added and removed, role changes, and invitations.
-Sysadmins can read it for any organization.
+decisions, members added and removed, role changes, and invitations, as
+well as project join requests. Sysadmins can read it in the database
+(`rewi_audit`); there is no page for it yet.

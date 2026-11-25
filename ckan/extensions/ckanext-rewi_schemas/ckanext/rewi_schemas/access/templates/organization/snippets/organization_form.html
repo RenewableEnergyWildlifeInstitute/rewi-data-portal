@@ -1,0 +1,26 @@
+{% ckan_extends %}
+
+{#
+  Sysadmins can hide an organization (access/hidden_orgs.py): only its
+  members and sysadmins can then see it, and everything it owns must be
+  Private. The hidden "_shown" input tells the server the box was on the
+  form, so unticking it un-hides the organization.
+#}
+{% block custom_fields %}
+  {{ super() }}
+  {% if h.check_access('sysadmin') %}
+    {%- set extras = data.extras or [] -%}
+    {%- set hidden = data.rewi_hidden in ('true', 'on', true) or (extras | selectattr('key', 'equalto', 'rewi_hidden') | selectattr('value', 'equalto', 'true') | list | length > 0) -%}
+    <div class="form-group control-medium rewi-org-hidden" data-testid="org-hidden">
+      <input type="hidden" name="rewi_hidden_shown" value="1">
+      <label class="form-check-label rewi-org-hidden__label">
+        <input class="form-check-input" type="checkbox" name="rewi_hidden" value="true"{% if hidden %} checked{% endif %}>
+        {{ _('Hidden organization') }}
+      </label>
+      <div class="info-block">
+        {{ _('Only its members and sysadmins can see a hidden organization: it is left out of the organization list, search and the project Collaborators list, and its page answers "not found" to everyone else. Its members can still join other organizations\' projects with "Request to Join". Everything it owns must be Private, so it can only be hidden while it owns nothing public. Sysadmins only.') }}
+      </div>
+      {% if errors and errors.rewi_hidden %}<span class="error-block">{{ errors.rewi_hidden | join(', ') }}</span>{% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

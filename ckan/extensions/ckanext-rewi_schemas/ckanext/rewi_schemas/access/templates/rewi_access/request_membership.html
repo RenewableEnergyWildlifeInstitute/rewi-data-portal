@@ -32,7 +32,7 @@
       </ul>
       {{ form.textarea('message', label=_('Message to the Administrators'), value=data.message, error=errors.message) }}
       <div class="form-actions">
-        <a class="btn btn-default" href="{{ h.url_for(group_type ~ '.read', id=group_dict.name) }}">{{ _('Cancel') }}</a>
+        <a class="btn btn-link rewi-btn-minimal" href="{{ h.url_for(group_type ~ '.read', id=group_dict.name) }}">{{ _('Cancel') }}</a>
         <button class="btn btn-primary" type="submit" name="save">{{ _('Send request') }}</button>
       </div>
     </form>
