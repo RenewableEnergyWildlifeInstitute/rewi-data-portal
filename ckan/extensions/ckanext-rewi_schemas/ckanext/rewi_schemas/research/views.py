@@ -1,17 +1,18 @@
 # encoding: utf-8
 """Pages: unified search and "My projects" (architecture.md 7.3, 8; R16).
 
-- ``/search``: one relevance-ranked list of datasets, projects and papers,
-  with All / Datasets / Projects / Papers tabs and the facets of
-  architecture.md 8. It is the header's search target;
+- ``/search`` ("Browse"): one relevance-ranked list of datasets, projects
+  and papers, with All / Datasets / Projects / Papers / Organizations tabs
+  and the facets of architecture.md 8. It is the header's search target
+  and the only listing page: the old /dataset, /project, /paper and
+  /organization lists redirect to its tabs (plugin._listing_pages_to_search);
 - ``/dashboard/projects``: the projects that list the current user as a
   member;
 - ``/doi/<doi>``: where every DOI the portal minted resolves (minting.py),
   and ``/dataset/<id>/doi``, ``/paper/<id>/doi``: the sysadmins' DOI page.
 
-Both go through the ``rewi_search`` action, so the page and the API return
-the same results. The stock per-type pages (/dataset, /project, /paper)
-remain as filtered views.
+Records go through the ``rewi_search`` action, so the page and the API
+return the same results; organizations through ``org_listing``.
 """
 from typing import Any, Dict, List, Tuple
 from urllib.parse import urlencode
@@ -23,7 +24,7 @@ from ckan.plugins import toolkit
 from flask import Blueprint
 
 from ckanext.rewi_schemas.research import config as cfg
-from ckanext.rewi_schemas.research import links, search_params
+from ckanext.rewi_schemas.research import links, org_listing, search_params
 
 blueprint = Blueprint('rewi_research', __name__)
 
@@ -90,21 +91,83 @@ def _readable_facets(search_facets: Dict[str, Any]) -> None:
                 field, item['name'])
 
 
+#: Organizations per page on the Organizations tab. CKAN clamps an
+#: all_fields organization_list to ckan.group_and_organization_list_all_fields_max
+#: (25 by default).
+def _org_rows() -> int:
+    try:
+        limit = int(toolkit.config.get(
+            'ckan.group_and_organization_list_all_fields_max') or 25)
+    except (TypeError, ValueError):
+        limit = 25
+    return max(1, min(cfg.search_rows(), limit))
+
+
+#: Organizations named in the All tab's strip.
+ORG_STRIP_SIZE = 3
+
+
+def _search_url(params: List[Tuple[str, str]]) -> str:
+    base = toolkit.url_for('rewi_research.search')
+    return base + ('?' + urlencode(params) if params else '')
+
+
+def _dataset_type_redirect(args):
+    """An old link that picks one type with the dataset_type filter (the
+    home page's former radios) opens that type's tab instead, so the tab
+    and its count agree with the results. Several values, or a tab already
+    given, are left alone; the API is not affected."""
+    if args.get('tab'):
+        return None
+    values = args.getlist('dataset_type')
+    if len(values) != 1:
+        return None
+    tab = search_params.tab_for_type(values[0])
+    if tab is None:
+        return None
+    params = [(k, v) for k, v in args.items(multi=True)
+              if k != 'dataset_type']
+    return toolkit.redirect_to(_search_url(params + [('tab', tab)]))
+
+
+def _visible_orgs_only(search_facets: Dict[str, Any],
+                       visible: List[str]) -> None:
+    """Keep only organizations the viewer's organization_list returns in
+    the organization facet. Permission labels already keep a hidden
+    organization's records out of a non-member's results; this is the
+    second check, should the index ever disagree (architecture.md 8)."""
+    facet = search_facets.get('organization') or {}
+    allowed = set(visible)
+    if facet.get('items'):
+        facet['items'] = [item for item in facet['items']
+                          if item.get('name') in allowed]
+
+
 @blueprint.route('/search')
 def search():
-    """Unified search page."""
+    """Unified search page: the record tabs, plus Organizations."""
     args = toolkit.request.args
+    redirect = _dataset_type_redirect(args)
+    if redirect is not None:
+        return redirect
+
     rows = cfg.search_rows()
     page = _page_number()
-    tab = search_params.normalize_tab(args.get('tab'))
+    tab = search_params.normalize_view_tab(args.get('tab'))
+    on_orgs = tab == search_params.ORGS_TAB
+    record_tab = 'all' if on_orgs else tab
+    q = args.get('q', '')
     filters = _filters()
     filter_dict: Dict[str, List[str]] = {}
     for field, value in filters:
         filter_dict.setdefault(field, []).append(value)
     data_dict = {
-        'q': args.get('q', ''), 'tab': tab, 'fq': args.get('fq', ''),
-        'rows': rows, 'start': (page - 1) * rows, 'sort': _sort(),
-        'ext_bbox': args.get('ext_bbox', ''), 'filters': filter_dict,
+        'q': q, 'tab': record_tab, 'fq': args.get('fq', ''),
+        # The Organizations tab needs only the counts and facets.
+        'rows': 0 if on_orgs else rows,
+        'start': 0 if on_orgs else (page - 1) * rows,
+        'sort': _sort(), 'ext_bbox': args.get('ext_bbox', ''),
+        'filters': filter_dict,
     }
     try:
         result = toolkit.get_action('rewi_search')(_context(), data_dict)
@@ -122,16 +185,60 @@ def search():
     _project_titles(search_facets)
     _readable_facets(search_facets)
 
+    # Organizations: only what the viewer's organization_list returns.
+    context = _context()
+    all_visible = org_listing.visible_org_names(context)
+    _visible_orgs_only(search_facets, all_visible)
+    matching = (org_listing.visible_org_names(context, q) if q.strip()
+                else all_visible)
+    type_counts = dict(result.get('type_counts') or {})
+    type_counts[search_params.ORGS_TAB] = len(matching)
+
+    record_filters_active = bool(filters or args.get('ext_bbox')
+                                 or args.get('fq'))
+    org_holders = []
+    if q.strip() or record_filters_active:
+        org_holders = [
+            dict(item, url=_search_url(
+                [(k, v) for k, v in args.items(multi=True)
+                 if k not in ('tab', 'page', 'organization')]
+                + [('organization', item['name'])]))
+            for item in (search_facets.get('organization') or {}).get(
+                'items') or []]
+
+    orgs: List[Dict[str, Any]] = []
+    org_matches: List[Dict[str, Any]] = []
+    if on_orgs:
+        org_rows = _org_rows()
+        sort_by_selected = search_params.org_sort(args.get('sort'))
+        orgs = org_listing.org_page(context, q, sort_by_selected, org_rows,
+                                    (page - 1) * org_rows)
+        counts = org_listing.org_type_counts(
+            context, [org['name'] for org in orgs])
+        for org in orgs:
+            org['counts'] = counts.get(org['name'], {})
+        count = len(matching)
+        sort_options = search_params.ORG_SORT_OPTIONS
+        page_items, page_count, per_page = orgs, count, org_rows
+    else:
+        sort_by_selected = _sort()
+        count = result.get('count', 0)
+        sort_options = search_params.SORT_OPTIONS
+        page_items = result.get('results') or []
+        page_count, per_page = count, rows
+        if q.strip() and matching:
+            org_matches = org_listing.org_page(context, q, 'title asc',
+                                               ORG_STRIP_SIZE, 0)
+
     def pager_url(q=None, page=None):
         params = [(k, v) for k, v in args.items(multi=True) if k != 'page']
         params.append(('page', page))
-        return toolkit.url_for('rewi_research.search') + '?' + \
-            urlencode(params)
+        return _search_url(params)
 
-    page_obj = Page(
-        collection=result.get('results') or [], page=page, url=pager_url,
-        item_count=result.get('count', 0), items_per_page=rows)
-    page_obj.items = result.get('results') or []
+    page_obj = Page(collection=page_items, page=page, url=pager_url,
+                    item_count=page_count, items_per_page=per_page,
+                    presliced_list=True)
+    page_obj.items = page_items
 
     def remove_field(key, value=None, replace=None):
         return toolkit.h.remove_url_param(
@@ -140,38 +247,58 @@ def search():
 
     # Each tab switches the type and keeps the query and filters: the
     # current parameters without tab (it replaces, never adds) and page
-    # (the new tab starts at its first page).
-    kept = [(k, v) for k, v in args.items(multi=True)
-            if k not in ('tab', 'page')]
+    # (the new tab starts at its first page). A sort only means something
+    # on its own side of the record/organization split.
+    record_sorts = {value for value, _label in search_params.SORT_OPTIONS}
+    org_sorts = {value for value, _label in search_params.ORG_SORT_OPTIONS}
     tab_urls = {}
-    for key, _type in search_params.TABS:
-        params = kept + ([('tab', key)] if key != 'all' else [])
-        tab_urls[key] = toolkit.url_for('rewi_research.search') + (
-            '?' + urlencode(params) if params else '')
+    for key in search_params.VIEW_TAB_KEYS:
+        target_sorts = org_sorts if key == search_params.ORGS_TAB \
+            else record_sorts
+        params = [(k, v) for k, v in args.items(multi=True)
+                  if k not in ('tab', 'page')
+                  and not (k == 'sort' and v not in target_sorts)]
+        if key != 'all':
+            params.append(('tab', key))
+        tab_urls[key] = _search_url(params)
 
     # Kept as hidden inputs, so a new query keeps the tab and filters.
     hidden = [('tab', tab)] + list(filters)
     if args.get('fq'):
         hidden.append(('fq', args.get('fq')))
 
+    # "Clear all" keeps the search text and the tab, nothing else.
+    clear_url = _search_url([(k, v) for k, v in args.items(multi=True)
+                             if k in ('q', 'tab')])
+
+    heading_text = search_params.heading(
+        tab, count, q, toolkit.ungettext, number=toolkit.h.localised_number)
+
     return toolkit.render('rewi/search.html', {
         'remove_field': remove_field,
         'fields': hidden,
-        'q': args.get('q', ''),
+        'q': q,
         'tab': tab,
-        'tabs': search_params.TABS,
+        'tab_keys': search_params.VIEW_TAB_KEYS,
         'tab_urls': tab_urls,
-        'type_counts': result.get('type_counts') or {},
+        'type_counts': type_counts,
         'page': page_obj,
-        'count': result.get('count', 0),
-        'results': result.get('results') or [],
+        'count': count,
+        'results': [] if on_orgs else page_items,
+        'orgs': orgs,
+        'org_matches': org_matches,
+        'org_match_count': len(matching),
+        'org_holders': org_holders,
+        'record_filters_active': record_filters_active,
+        'heading_text': heading_text,
+        'clear_url': clear_url,
         'search_facets': search_facets,
-        'facet_fields': search_params.FACET_FIELDS,
+        'facet_fields': search_params.SIDEBAR_FACETS,
         'facet_titles': {f: toolkit.h.rewi_facet_title(f)
                          for f in search_params.FACET_FIELDS},
         'fields_grouped': filter_dict,
-        'sort_by_selected': _sort(),
-        'sort_options': search_params.SORT_OPTIONS,
+        'sort_by_selected': sort_by_selected,
+        'sort_options': sort_options,
         'query_error': error,
         'fq': args.get('fq', ''),
     })

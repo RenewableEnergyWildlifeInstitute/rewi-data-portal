@@ -31,6 +31,9 @@ SERIOUS = ('serious', 'critical')
 PAGES = [
     ('home', ANONYMOUS, '/'),
     ('search', ANONYMOUS, '/search?q=camera'),
+    ('search-organizations', ANONYMOUS,
+     '/search?tab=organizations&q=alpha'),
+    ('search-papers', ANONYMOUS, '/search?tab=papers'),
     ('dataset', ANONYMOUS, '/dataset/{}'.format(
         PLAN.MATRIX_DATASETS[PLAN.PUBLIC])),
     ('dashboard', PLAN.ADMIN_ALPHA, '/organization/{}/dashboard'.format(

@@ -1,0 +1,30 @@
+{#
+  An organization card on the Organizations tab of /search.
+
+  org - an organization_list (all_fields) dict, plus ``counts``
+        ({datasets, projects, papers}) from the viewer's own search
+        (org_listing.org_type_counts). CKAN's package_count is never read:
+        it ignores access levels.
+#}
+{%- set title = org.title or org.name -%}
+{%- set counts = org.counts or {} -%}
+<li class="rewi-org-result" data-testid="org-card" data-org="{{ org.name }}">
+  {% if org.image_display_url %}
+    <img class="rewi-org-result__logo" src="{{ org.image_display_url }}" alt="" loading="lazy" />
+  {% endif %}
+  <div class="rewi-org-result__body">
+    <h3 class="rewi-org-result__title"><a href="{{ h.url_for('organization.about', id=org.name) }}">{{ title }}</a></h3>
+    {% if org.description %}
+      <p>{{ h.markdown_extract(org.description, extract_length=180) }}</p>
+    {% endif %}
+    <p class="rewi-meta" data-testid="org-card-counts">
+      {{ ungettext('{n} dataset', '{n} datasets', counts.datasets or 0).format(n=h.localised_number(counts.datasets or 0)) }}
+      &middot; {{ ungettext('{n} project', '{n} projects', counts.projects or 0).format(n=h.localised_number(counts.projects or 0)) }}
+      &middot; {{ ungettext('{n} paper', '{n} papers', counts.papers or 0).format(n=h.localised_number(counts.papers or 0)) }}
+    </p>
+    <p class="rewi-org-result__links">
+      <a href="{{ h.url_for('organization.about', id=org.name) }}">{{ _('Profile') }}<span class="visually-hidden">: {{ title }}</span></a>
+      <a href="{{ h.url_for('rewi_research.search', organization=org.name) }}" data-testid="org-card-records">{{ _('See records') }}<span class="visually-hidden">: {{ title }}</span></a>
+    </p>
+  </div>
+</li>

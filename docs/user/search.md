@@ -1,15 +1,19 @@
 # Searching
 
-This page explains how to find datasets, research projects and papers, how
-to narrow the results, and how to search through the API.
+This page explains how to find datasets, research projects, papers and
+organizations, how to narrow the results, and how to search through the
+API.
 
-## Unified search
+## Browse
 
-The search box on the home page and the search field in the header open the
-**Search** page, `/search`. On a phone the header's field is at the top of
-the menu. It searches datasets, projects and papers
-together and ranks them by relevance. A badge on each result shows its
-kind:
+**Browse** in the header opens `/search`, the one page that lists and
+searches everything in the portal. The search box on the home page and the
+search field in the header open the same page with your search. On a phone
+the header's field and Browse are in the menu. The home page also has a
+**Browse** row with links to each kind of record and how many there are.
+
+Browse searches datasets, projects and papers together and ranks them by
+relevance. A badge on each result shows its kind:
 
 | Badge | Record | Address |
 |---|---|---|
@@ -25,8 +29,22 @@ You see only the records you are allowed to see. A PRIVATE dataset appears
 only to members of the owning organization and to sysadmins, and the
 portal does not tell anyone else that it exists.
 
-The **Projects**, **Datasets** and **Papers** entries under **Search** in the header each
-list one kind of record; **Organizations** lists the organizations that share data.
+Older links to `/dataset`, `/project`, `/paper` and `/organization` open
+the matching Browse tab. If such a link used a filter that Browse does not
+have, a short notice says so.
+
+The tabs at the top of the results each show one kind of record:
+
+- **All**, **Datasets**, **Projects** and **Papers** list records.
+- **Organizations** lists the organizations that share data, by name, with
+  how many of their datasets, projects and papers you can see. With a
+  search or a filter, it also lists the organizations holding matching
+  records. Select **See records** on an organization to browse everything
+  it shares.
+
+Each tab keeps your search and filters, so you can switch between them
+freely. Data Managers and Administrators see an **Add** button for the
+tab's kind of record (**Add Dataset**, **Add Project**, **Add Paper**).
 
 ![Search results, with the type tabs (1), the filters (2), and the type and tier badges (3)](../assets/screenshots/search.png){ .screenshot }
 
@@ -34,9 +52,8 @@ list one kind of record; **Organizations** lists the organizations that share da
 
 You can narrow and order the results in these ways:
 
-- The tabs **All**, **Datasets**, **Projects** and **Papers** limit the
-  list to one kind of record.
-- The filters on the left limit the list by **Type**, **Organizations**,
+- The tabs limit the list to one kind of record.
+- The filters on the left limit the list by **Organizations**,
   **Access**, **Data package type**, **Validation**, **Research projects**,
   **Taxa**, **States**, **Formats**, **Tags** and **Year**. Each filter
   opens and closes when you select its name; a filter you are using stays
@@ -48,7 +65,10 @@ You can narrow and order the results in these ways:
   **Apply**: the list shows every record with at least one of them. The
   other filters narrow the list further, and choosing two values in one of
   them shows only records with both.
-- **Order by** sorts by relevance, by name or by the last change.
+- **Order by** sorts by relevance, by name, by the last change or with
+  the newest first. On the **Organizations** tab it sorts by name.
+- Above the results, each filter in use has a **×** to remove it, and
+  **Clear all** removes them all but keeps your search.
 - Search terms match titles, descriptions, tags, species, author names and
   DOIs. Put a phrase in double quotes, such as `"greater sage-grouse"`, and
   put `-` before a word to exclude it.
@@ -61,7 +81,8 @@ reveals exact sites. See [Location precision](tiers.md#location-precision).
 
 ## Searching through the API
 
-The `rewi_search` action returns the same results as the **Search** page.
+The `rewi_search` action returns the same records as **Browse** (the
+**Organizations** tab is not part of it; use `organization_list`).
 It takes the same `q`, `tab` and `ext_bbox` parameters:
 
 ```sh

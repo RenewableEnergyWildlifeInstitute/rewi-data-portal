@@ -17,6 +17,7 @@ linking by partner organizations, and groups are absent from package_search
 (architecture.md 7.1).
 """
 import logging
+from urllib.parse import urlencode
 
 import ckan.model as model
 import ckan.plugins as plugins
@@ -30,6 +31,7 @@ from ckanext.rewi_schemas.research import (
     links,
     minting,
     rollup,
+    search_params,
     validators,
     views,
 )
@@ -64,6 +66,49 @@ def _organization_lands_on_about():
         return tk.redirect_to(tk.url_for(
             'organization.about', id=(request.view_args or {}).get('id')))
     return None
+
+
+#: Old listing endpoints -> the /search tab they now open.
+_LISTING_ENDPOINTS = {'{}.search'.format(t): search_params.tab_for_type(t)
+                      for t in cfg.SEARCH_TYPES}
+_ORG_INDEX_ENDPOINT = 'organization.index'
+
+
+def _listing_pages_to_search():
+    """The old listing pages (/dataset, /project, /paper, /organization)
+    answer with a 302 to the matching tab of /search (architecture.md 8),
+    carrying over the filters /search has. When some were dropped, the
+    page says so (GET only, so a HEAD request leaves no notice waiting in
+    the session). The target is always /search: nothing in the request
+    picks the redirect's destination. Off with
+    rewi.search.redirect_listing_pages = false."""
+    from flask import request
+    if request.method not in ('GET', 'HEAD'):
+        return None
+    endpoint = request.endpoint
+    if endpoint in _LISTING_ENDPOINTS:
+        tab = _LISTING_ENDPOINTS[endpoint]
+        args, dropped = search_params.map_listing_args(
+            request.args.items(multi=True),
+            [value for value, _label in search_params.SORT_OPTIONS])
+    elif endpoint == _ORG_INDEX_ENDPOINT:
+        tab = search_params.ORGS_TAB
+        args, dropped = search_params.map_org_index_args(
+            request.args.items(multi=True))
+    else:
+        return None
+    if not cfg.redirect_listing_pages():
+        return None
+    # CKAN marks an anonymous response public unless it rendered a
+    # template, and a redirect renders none. This one may put a notice in
+    # the visitor's session, so a shared cache must not keep it (the flag
+    # makes CKAN send 'private'; apps/views.py does the same).
+    request.environ['__no_cache__'] = True
+    if dropped and request.method == 'GET':
+        tk.h.flash_notice(tk._(
+            'Some filters from the old link are not available here.'))
+    return tk.redirect_to(tk.url_for('rewi_research.search') + '?'
+                          + urlencode([('tab', tab)] + args))
 
 
 def _reindex_project(pkg_dict):
@@ -130,6 +175,13 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
                                     'rewi.research.project_page_rows']
                                 ).set_description(
             'Datasets and papers listed on a project page.')
+        declaration.declare_bool(
+            key.rewi.search.redirect_listing_pages,
+            cfg.DEFAULTS['rewi.search.redirect_listing_pages']
+        ).set_description(
+            'Send the old listing pages (/dataset, /project, /paper, '
+            '/organization) to the matching tab of /search with a 302. '
+            'False restores the stock CKAN pages.')
         doi = key.rewi.doi
         declaration.declare_bool(doi.enabled, False).set_description(
             'Let sysadmins mint DataCite DOIs for datasets and papers '
@@ -200,12 +252,15 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
     def make_middleware(self, app, config):
         if hasattr(app, 'before_request'):
             app.before_request(_organization_lands_on_about)
+            app.before_request(_listing_pages_to_search)
         return app
 
     # IFacets
 
     def dataset_facets(self, facets_dict, package_type):
-        """The Projects search (/project) filters by Taxa and States (the
+        """Used when rewi.search.redirect_listing_pages is false (the
+        stock pages are back). The Projects search (/project) filters by
+        Taxa and States (the
         project's focal taxa plus the taxa and states of its datasets,
         rollup.py) and has no Groups filter: the portal does not use
         CKAN groups (projects replace them, architecture.md 7.1)."""
@@ -229,12 +284,14 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
         """An organization's page lists its datasets, projects and papers
         together; a Type filter (first) picks out its research projects,
         and an Access filter its public or restricted datasets.
-        The Organizations filter is dropped: it can only name this one."""
+        The Organizations filter is dropped: it can only name this one;
+        so is Groups, which the portal does not use (projects replace
+        CKAN groups, architecture.md 7.1)."""
         facets = {'dataset_type': tk._('Type'),
                   'rewi_access_tier': tk._('Access')}
         facets.update((k, v) for k, v in facets_dict.items()
                       if k not in ('organization', 'dataset_type',
-                                   'rewi_access_tier'))
+                                   'rewi_access_tier', 'groups'))
         facets_dict.clear()
         facets_dict.update(facets)
         return facets_dict

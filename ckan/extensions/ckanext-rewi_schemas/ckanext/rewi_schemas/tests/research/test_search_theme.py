@@ -30,6 +30,8 @@ def test_search_page_taxa_checklist_and_collapsible_filters(app, world):
     # The checklist keeps the query; it replaces its own values.
     assert '<input type="hidden" name="q" value="cats" />' in form
     assert 'type="hidden" name="rewi_taxa"' not in form
-    # Filter groups collapse; the one in use, Type and Access start open.
-    assert body.count('class="rewi-facet__group" open') == 3
+    # Filter groups collapse; the one in use and Access start open. There
+    # is no Type group: Browse's tabs pick the type.
+    assert body.count('class="rewi-facet__group" open') == 2
+    assert 'data-facet="dataset_type"' not in body
     assert body.count('class="rewi-facet__group"') > 5

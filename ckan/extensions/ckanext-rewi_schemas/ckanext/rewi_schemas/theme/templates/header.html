@@ -4,9 +4,11 @@
   rewi.org header (architecture.md section 11).
 
   header_wrapper replaces CKAN's two-row masthead with one fixed bar: the
-  logo, then nav (Search, Projects, Datasets, Papers, Explore, About,
-  Contribute data) and account CTA, with the site search always shown
-  on the same row, left of the nav (a magnifying-glass submit button). On narrow screens the search, nav and
+  logo, then nav (Browse, Explore, About, Contribute data) and account
+  CTA, with the site search always shown on the same row, left of the nav
+  (a magnifying-glass submit button). Browse is a plain link to /search,
+  the one page that lists and searches datasets, projects, papers and
+  organizations; the search box submits there too. On narrow screens the search, nav and
   account slot move into a panel that slides in from the right (rewi.js).
 
   Logged-in users get a "Logged in: NAME" button that opens the account
@@ -51,7 +53,7 @@
       {% block header_site_search %}
       <div class="search-bar" id="rewi-search-bar" data-testid="site-search">
         <form class="search-bar__form" action="{{ h.url_for('/search') }}" method="get" role="search">
-          <label class="visually-hidden" for="field-sitewide-search">{% block header_site_search_label %}{{ _('Search projects, datasets and papers') }}{% endblock %}</label>
+          <label class="visually-hidden" for="field-sitewide-search">{% block header_site_search_label %}{{ _('Search datasets, projects, papers and organizations') }}{% endblock %}</label>
           <input id="field-sitewide-search" class="search-bar__field" type="search" name="q"
                  placeholder="{{ _('Search by species, technology, state, author...') }}" autocomplete="off" />
           <button class="search-bar__submit" type="submit" data-testid="site-search-submit">
@@ -82,7 +84,7 @@
                   </li>
                 {% else %}
                   <li class="nav-list__item{% if item.active %} active{% endif %}" data-nav="{{ item.key }}">
-                    <a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+                    <a href="{{ item.url }}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>{{ item.label }}</a>
                   </li>
                 {% endif %}
               {% endfor %}

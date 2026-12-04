@@ -1,21 +1,41 @@
 {#
-  Unified search (architecture.md 8, R16): one relevance-ranked list of
-  datasets, projects and papers, with type tabs and the facets of section
-  8 in the sidebar. Rendered by rewi_research.search from the rewi_search
-  action.
+  Browse (/search; architecture.md 8, R16): the one place to list and
+  search datasets, projects, papers and organizations. One relevance-ranked
+  list of records with type tabs and the facets of section 8, plus an
+  Organizations tab. Rendered by rewi_research.search from the rewi_search
+  action (records) and org_listing (organizations). The old listing pages
+  redirect here.
 #}
 {% extends "page.html" %}
 
-{% block subtitle %}{{ _('Search') }}{% endblock %}
+{% block subtitle %}{{ _('Browse') }}{% endblock %}
 
 {% block breadcrumb_content %}
-  <li class="active"><a href="{{ h.url_for('rewi_research.search') }}">{{ _('Search') }}</a></li>
+  <li class="active"><a href="{{ h.url_for('rewi_research.search') }}" aria-current="page">{{ _('Browse') }}</a></li>
 {% endblock %}
 
 {% block primary_content %}
   {% asset 'rewi_research/rewi-research-css' %}
-  <section class="module">
+  {%- set on_orgs = tab == 'organizations' -%}
+  <section class="module rewi-browse rewi-browse--{{ tab }}">
     <div class="module-content">
+      {#- The "Add ..." button the old listing pages had, for the tab's
+          type (All: datasets), to those allowed to create one. -#}
+      {% block page_primary_action %}
+        {%- set add_type = {'projects': 'project', 'papers': 'paper'}.get(tab, 'dataset') -%}
+        {#- A block cannot see on_orgs (set in the enclosing block). -#}
+        {% if tab == 'organizations' %}
+          {% if h.check_access('organization_create') %}
+            <div class="page_primary_action" data-testid="browse-add">
+              {% link_for _('Add Organization'), named_route='organization.new', class_='btn btn-primary', icon='plus-square' %}
+            </div>
+          {% endif %}
+        {% elif h.check_access('package_create', {'type': add_type}) %}
+          <div class="page_primary_action" data-testid="browse-add">
+            {% snippet 'snippets/add_dataset.html', dataset_type=add_type %}
+          </div>
+        {% endif %}
+      {% endblock %}
       {% block search_form %}
         {% set facets = {
           'fields': fields_grouped,
@@ -27,34 +47,59 @@
         {% for value, label in sort_options %}{% do sorting.append((_(label), value)) %}{% endfor %}
         {% snippet 'rewi_research/snippets/search_form.html', form_id='rewi-search-form',
           query=q, sorting=sorting, sorting_selected=sort_by_selected, count=count,
-          placeholder=_('Search projects, datasets and papers'), facets=facets,
-          show_empty=request.args, error=query_error, fields=fields %}
+          placeholder=_('Search datasets, projects, papers and organizations'), facets=facets,
+          show_empty=request.args, error=query_error, fields=fields,
+          tab=tab, tab_keys=tab_keys, tab_urls=tab_urls, type_counts=type_counts,
+          heading_text=heading_text, clear_url=clear_url %}
       {% endblock %}
 
-      {% block search_tabs %}
-        <ul class="rewi-search-tabs" role="list" data-testid="search-tabs">
-          {% for key, _type in tabs %}
-            {% set label = {'all': _('All'), 'datasets': _('Datasets'), 'projects': _('Projects'), 'papers': _('Papers')}[key] %}
-            <li>
-              <a href="{{ tab_urls[key] }}"
-                 {% if tab == key %}aria-current="page"{% endif %} data-tab="{{ key }}">
-                {{ label }}<span class="rewi-count">({{ type_counts.get(key, 0) }})</span>
-              </a>
-            </li>
-          {% endfor %}
-        </ul>
-      {% endblock %}
-
-      {% block search_results %}
-        {% if results %}
-          <ul class="rewi-search-results" data-testid="search-results">
-            {% for package in results %}
-              {% set item_type = package.type if package.type in ('project', 'paper') else 'dataset' %}
-              {% snippet 'rewi/snippets/search_item_' ~ item_type ~ '.html', package=package %}
-            {% endfor %}
-          </ul>
-        {% endif %}
-      {% endblock %}
+      {% if on_orgs %}
+        {% block org_results %}
+          {% if record_filters_active %}
+            <p class="rewi-notice" role="status" data-testid="org-filter-notice">{{ _('Filters apply to datasets, projects and papers; organizations below are matched by name.') }}</p>
+          {% endif %}
+          {% if orgs %}
+            <ul class="rewi-org-results" data-testid="org-cards">
+              {% for org in orgs %}
+                {% snippet 'rewi/snippets/search_item_organization.html', org=org %}
+              {% endfor %}
+            </ul>
+          {% endif %}
+          {% if org_holders %}
+            <section class="rewi-org-holders" aria-labelledby="org-holders-title" data-testid="org-holders">
+              <h2 class="h4" id="org-holders-title">{{ _('Organizations holding matching records') }}</h2>
+              <ul>
+                {% for item in org_holders %}
+                  <li><a href="{{ item.url }}">{{ item.display_name or item.name }}</a>
+                    &mdash; {{ ungettext('{n} matching record', '{n} matching records', item.count).format(n=h.localised_number(item.count)) }}</li>
+                {% endfor %}
+              </ul>
+            </section>
+          {% endif %}
+        {% endblock %}
+      {% else %}
+        {% block org_strip %}
+          {% if org_matches %}
+            <p class="rewi-org-strip" data-testid="org-strip">
+              <span class="rewi-org-strip__lead">{{ _('Organizations matching “{query}” ({n}):').format(query=q, n=h.localised_number(org_match_count)) }}</span>
+              {% for org in org_matches %}
+                <a href="{{ h.url_for('organization.about', id=org.name) }}">{{ org.title or org.name }}</a>{% if not loop.last %} &middot;{% endif %}
+              {% endfor %}
+              &mdash; <a href="{{ tab_urls['organizations'] }}" data-testid="org-strip-all">{{ _('see all') }}</a>
+            </p>
+          {% endif %}
+        {% endblock %}
+        {% block search_results %}
+          {% if results %}
+            <ul class="rewi-search-results" data-testid="search-results">
+              {% for package in results %}
+                {% set item_type = package.type if package.type in ('project', 'paper') else 'dataset' %}
+                {% snippet 'rewi/snippets/search_item_' ~ item_type ~ '.html', package=package %}
+              {% endfor %}
+            </ul>
+          {% endif %}
+        {% endblock %}
+      {% endif %}
     </div>
     {% block page_pagination %}
       {{ page.pager(q=q) }}
@@ -69,6 +114,12 @@
       </small>
     </div>
   </section>
+{% endblock %}
+
+{#- The Organizations tab has no sidebar: its only control is the sort, in
+    the form. Record filters stay in the URL, so the other tabs keep them. -#}
+{% block secondary %}
+  {% if tab != 'organizations' %}{{ super() }}{% endif %}
 {% endblock %}
 
 {% block secondary_content %}

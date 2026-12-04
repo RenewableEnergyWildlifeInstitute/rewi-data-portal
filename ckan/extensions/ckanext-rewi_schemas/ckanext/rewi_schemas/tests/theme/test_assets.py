@@ -187,7 +187,8 @@ def test_access_owned_templates_are_not_overridden():
                      'account-menu-toggle']),
     ('footer.html', ['site-footer']),
     ('home/index.html', ['home-hero', 'home-search', 'home-stats',
-                         'home-stats-more']),
+                         'home-stats-more', 'home-browse',
+                         'home-recent-more', 'home-contributors-all']),
     ('snippets/package_item.html', ['card-badges']),
     ('package/read.html', ['page-badges']),
 ])
@@ -210,3 +211,10 @@ def test_ini_fragment_sets_required_keys():
     assert section['ckan.site_title']
     assert section['ckan.site_logo'].endswith('rewi-logo.svg')
     assert section['rewi.theme.typekit_enabled'] == 'false'
+
+
+def test_browse_tabs_strip_is_gone():
+    """The per-type pages' tab strip was replaced by Browse (/search)."""
+    assert '.rewi-browse-tabs' not in read(ASSETS, 'css', 'rewi.css')
+    assert not os.path.exists(os.path.join(TEMPLATES, 'snippets',
+                                           'rewi_browse_tabs.html'))

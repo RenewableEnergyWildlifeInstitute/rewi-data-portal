@@ -1416,20 +1416,29 @@ body.rewi-home .hero--home-page {
   border-left: 4px solid var(--rewi-orange);
 }
 
-.home-search__types {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem 1.25rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  border: 0;
+/* The Browse row under the search box: one link per tab of /search, with
+   its count in bold. Wraps on phones; the lead-in sits on the first line. */
+.home-search__browse-lead {
+  display: inline;
+  margin: 0 .5rem 0 0;
+  font-weight: var(--rewi-weight-bold);
 }
 
-.home-search__types legend {
-  float: left;
-  width: auto;
-  margin: 0 .75rem 0 0;
-  font-size: 1rem;
+.home-search__browse {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-search__browse a {
+  display: inline-block;
+  padding: .25rem 0;
+}
+
+.home-search__count {
   font-weight: var(--rewi-weight-bold);
 }
 
@@ -1475,18 +1484,6 @@ body.rewi-home .hero--home-page {
   margin: 20px auto 40px;
   padding: 0 var(--rewi-gutter);
   text-align: right;
-}
-
-/* A floated legend is a flex item of the fieldset, so when the radios
-   wrap the second row starts under it. They wrap up to about 570px, so
-   below the card's 48em step the legend takes its own row and every row
-   of radios starts at the same x. */
-@media (max-width: 47.99em) {
-  .home-search__types legend {
-    float: none;
-    width: 100%;
-    margin: 0 0 .25rem;
-  }
 }
 
 /* Phones: one value/label line per card (a .5rem gap keeps the longest

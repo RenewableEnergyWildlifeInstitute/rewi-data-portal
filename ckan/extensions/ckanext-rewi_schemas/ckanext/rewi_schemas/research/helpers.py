@@ -19,7 +19,7 @@ from markupsafe import Markup, escape
 
 from ckanext.rewi_schemas import registry
 from ckanext.rewi_schemas.research import config as cfg
-from ckanext.rewi_schemas.research import links, search_params
+from ckanext.rewi_schemas.research import links, org_listing, search_params
 from ckanext.rewi_schemas.research.actions import datasets_fq, papers_fq
 from ckanext.rewi_schemas.research.citation import format_citation
 from ckanext.rewi_schemas.research.doi import doi_url
@@ -522,6 +522,28 @@ def rewi_project_search_url(pkg: Dict[str, Any], tab: str) -> str:
                               search_params.quote_value(pkg['id'])))
 
 
+def rewi_browse_counts() -> Dict[str, Optional[int]]:
+    """{datasets, projects, papers, organizations}: what the viewer can
+    find under each Browse tab, for the home page's Browse row. Each part
+    is worked out on its own; one that fails is None (the link then shows
+    no count) rather than breaking the home page."""
+    counts: Dict[str, Optional[int]] = {
+        'datasets': None, 'projects': None, 'papers': None,
+        'organizations': None}
+    try:
+        found = toolkit.get_action('rewi_search')(_context(), {'rows': 0})
+        for key in ('datasets', 'projects', 'papers'):
+            counts[key] = (found.get('type_counts') or {}).get(key, 0)
+    except Exception:  # noqa: BLE001 - a number on the home page
+        log.exception('Browse counts: record search failed')
+    try:
+        counts['organizations'] = len(
+            org_listing.visible_org_names(_context()))
+    except Exception:  # noqa: BLE001
+        log.exception('Browse counts: organization list failed')
+    return counts
+
+
 def _optional_action(name: str):
     try:
         return toolkit.get_action(name)
@@ -758,6 +780,7 @@ def get_helpers():
         'rewi_project_join_state': rewi_project_join_state,
         'rewi_project_papers': rewi_project_papers,
         'rewi_project_search_url': rewi_project_search_url,
+        'rewi_browse_counts': rewi_browse_counts,
         'rewi_project_rollup': rewi_project_rollup,
         'rewi_dataset_projects': rewi_dataset_projects,
         'rewi_nav_replace': rewi_nav_replace,

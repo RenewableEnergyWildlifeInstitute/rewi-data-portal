@@ -10,7 +10,8 @@
  * Plain DOM code with no dependency on CKAN's module loader or jQuery, so it
  * works on every page including ones that load few CKAN assets. All state is
  * reflected in aria-expanded so assistive technology hears the same thing
- * the CSS shows.
+ * the CSS shows. Search sidebar filter groups remember which ones the
+ * visitor opened across the reloads that filtering causes.
  */
 (function () {
   'use strict';
@@ -285,8 +286,60 @@
     });
   }
 
+  // Search sidebar filter groups (snippets/facet_list.html) remember being
+  // opened or closed, per page path (and Browse tab), for the browser tab's session: picking
+  // a filter reloads the page, which would otherwise close every group the
+  // visitor had opened. Only clicks on a group's heading are recorded, so
+  // the server's defaults (open when a value is selected) still apply to
+  // groups the visitor never touched. A group with a selected value is
+  // never closed by the stored state, so the selection stays in view.
+  var FACET_STORE = 'rewi-facets:';
+
+  function readFacetState(key) {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(key)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function initFacets() {
+    var groups = document.querySelectorAll('.rewi-facet[data-facet] > details.rewi-facet__group');
+    if (!groups.length) { return; }
+    // Per page and, on Browse (/search), per tab: each tab has its own
+    // filters worth opening.
+    var tab = null;
+    try {
+      tab = new window.URLSearchParams(window.location.search).get('tab');
+    } catch (e) { /* no URLSearchParams: one state per page */ }
+    var key = FACET_STORE + window.location.pathname + (tab ? '?tab=' + tab : '');
+    var state = readFacetState(key);
+
+    Array.prototype.forEach.call(groups, function (details) {
+      var name = details.parentNode.getAttribute('data-facet');
+      var summary = details.querySelector('summary');
+      var selected = details.querySelector('.rewi-facet__active-count');
+      if (state[name] === true) {
+        details.open = true;
+      } else if (state[name] === false && !selected) {
+        details.open = false;
+      }
+      if (!summary) { return; }
+      // Click also covers Enter and Space on the focused summary. It runs
+      // before the browser toggles, so the new state is the opposite.
+      summary.addEventListener('click', function () {
+        var current = readFacetState(key);
+        current[name] = !details.open;
+        try {
+          window.sessionStorage.setItem(key, JSON.stringify(current));
+        } catch (e) { /* storage off or full: groups just reset */ }
+      });
+    });
+  }
+
   function init() {
     initHtmxButtons();
+    initFacets();
 
     var header = document.querySelector('[data-rewi-header]');
     if (!header) { return; }

@@ -1,0 +1,16 @@
+{#
+  Core's tag list, with each tag opening Browse filtered to that tag
+  (every record type) instead of the old /dataset list.
+
+  tags - list of tag dicts
+#}
+{% set _class = _class or 'tag-list' %}
+{% block tag_list %}
+  <ul class="{{ _class }}">
+    {% for tag in tags %}
+      <li>
+        <a class="{% block tag_list_item_class %}tag{% endblock %}" href="{{ h.url_for('rewi_research.search', tags=tag.name) }}" title="{{ tag.display_name }}">{{ tag.display_name|truncate(22) }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

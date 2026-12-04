@@ -1,12 +1,15 @@
 {% ckan_extends %}
 
 {#
-  Every filter group in the search sidebars (/dataset, /search, the
-  organization and group pages) is a collapsible <details>: closed by
+  Every filter group in the search sidebars (/search, an organization's
+  Datasets tab, and the stock listing pages when
+  rewi.search.redirect_listing_pages is off) is a collapsible <details>: closed by
   default so the sidebar is short, open when one of its values is in use.
   Type (dataset_type: datasets, research projects, papers) and Access
   (the tier) always start open: what a record is and who may use it.
-  The summary keeps CKAN's .module-heading look. Works without JavaScript.
+  The summary keeps CKAN's .module-heading look. Works without JavaScript;
+  with it, rewi.js (initFacets) reopens the groups the visitor opened, so
+  picking a filter does not close them.
 
   checklist=true shows the values as checkboxes with an Apply button
   instead of CKAN's links, so several can be chosen at once (the Taxa

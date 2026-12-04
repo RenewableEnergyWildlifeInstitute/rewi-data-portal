@@ -11,6 +11,13 @@
   organization URL redirects to About.
 #}
 
+{#- The "Organizations" crumb opens Browse's Organizations tab directly
+    (the old /organization list redirects there anyway). -#}
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for('rewi_research.search', tab='organizations') }}">{{ h.humanize_entity_type('organization', group_type, 'breadcrumb') or _('Organizations') }}</a></li>
+  <li class="active">{% link_for group_dict.display_name|truncate(35), named_route=group_type+'.read', id=group_dict.name, title=group_dict.display_name %}</li>
+{% endblock %}
+
 {% block content_primary_nav %}
   {%- set about_url = h.url_for(group_type ~ '.about', id=group_dict.name) -%}
   {%- set read_url = h.url_for(group_type ~ '.read', id=group_dict.name) -%}

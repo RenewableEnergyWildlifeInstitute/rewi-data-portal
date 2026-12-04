@@ -3,11 +3,14 @@
  * fallback so the pages still read correctly without rewi_theme. */
 
 /* -- /search tabs ------------------------------------------------------- */
+/* Links, one per result type, inside the search form between the box and
+   the heading. The current tab is bold with the orange bar, so it is not
+   told by colour alone. They wrap on phones rather than scroll. */
 .rewi-search-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: .25rem;
-  margin: 0 0 1rem;
+  margin: 1rem 0;
   padding: 0;
   list-style: none;
   border-bottom: 2px solid var(--rewi-divider, #d6dbde);
@@ -17,20 +20,99 @@
   padding: .5rem 1rem;
   color: var(--rewi-navy-text, #32394e);
   text-decoration: none;
-  font-weight: var(--rewi-weight-bold, 700);
+  font-weight: var(--rewi-weight-light, 300);
   border-bottom: 3px solid transparent;
   margin-bottom: -2px;
 }
-.rewi-search-tabs a:hover,
-.rewi-search-tabs a:focus {
+.rewi-search-tabs a:hover {
   border-bottom-color: var(--rewi-border, #adb7bd);
+  text-decoration: underline;
+}
+.rewi-search-tabs a:focus-visible {
+  outline: 3px solid var(--rewi-focus, #2b6cb0);
+  outline-offset: -3px;
 }
 .rewi-search-tabs a[aria-current="page"] {
+  font-weight: var(--rewi-weight-bold, 700);
   border-bottom-color: var(--rewi-orange, #dd7527);
 }
 .rewi-search-tabs .rewi-count {
-  font-weight: var(--rewi-weight-light, 300);
   margin-left: .25rem;
+}
+
+/* "Clear all" after the active-filter pills. */
+.rewi-clear-filters {
+  margin-left: .5rem;
+  white-space: nowrap;
+}
+
+/* -- Organizations on /search --------------------------------------------- */
+.rewi-notice {
+  padding: .5rem .75rem;
+  border-left: var(--rewi-accent-border, 5px) solid var(--rewi-slate, #5c6f7c);
+  background: var(--rewi-off-white, #f7f8f8);
+}
+.rewi-org-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rewi-org-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rewi-divider, #d6dbde);
+}
+.rewi-org-result__logo {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 64px;
+  object-fit: contain;
+}
+.rewi-org-result__body {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.rewi-org-result__title {
+  margin: 0 0 .25rem;
+  font-size: 1.15rem;
+}
+.rewi-org-result__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin: .25rem 0 0;
+}
+.rewi-org-result__links a {
+  font-weight: var(--rewi-weight-bold, 700);
+}
+.rewi-org-holders {
+  margin-top: 1.5rem;
+}
+.rewi-org-holders ul {
+  padding-left: 1.25rem;
+}
+/* Links inside running text are underlined, so colour is not their only
+   cue (WCAG 1.4.1). */
+.rewi-org-holders a,
+.rewi-org-strip a,
+.rewi-org-search-all a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rewi-org-strip {
+  padding: .5rem 0;
+  border-bottom: 1px solid var(--rewi-divider, #d6dbde);
+}
+.rewi-org-strip__lead {
+  font-weight: var(--rewi-weight-bold, 700);
+  margin-right: .25rem;
+}
+
+/* The link from an organization's Datasets tab to Browse. */
+.rewi-org-search-all {
+  margin: 0 0 1rem;
 }
 
 /* -- result cards ------------------------------------------------------- */
@@ -195,4 +277,11 @@
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* Browse's Organizations tab has no sidebar (page.html marks the row
+   .no-nav): the results take the full width. */
+.wrapper.no-nav > .primary:has(.rewi-browse--organizations) {
+  flex: 0 0 100%;
+  max-width: 100%;
 }

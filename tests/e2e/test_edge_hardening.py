@@ -24,7 +24,9 @@ SECRET_ROWS = re.compile(
     r'CKAN_SQLALCHEMY_URL|api_token\.jwt\.(?:en|de)code\.secret)\s*</td>')
 DB_URL_WITH_PASSWORD = re.compile(r'postgres(?:ql)?://[^:/\s"<]+:[^@/\s"<]+@')
 
-HTML_PAGES = ['/', '/dataset', '/user/login', '/organization',
+# /dataset and /organization only redirect to Browse now (portal.get does
+# not follow redirects), so the listing pages are checked at /search.
+HTML_PAGES = ['/', '/search', '/user/login', '/search?tab=organizations',
               '/this-page-does-not-exist-rewi-e2e']
 
 
@@ -53,7 +55,7 @@ def test_debug_toolbar_absent_for_logged_in_pages(portal):
         assert marker not in response.text, marker
 
 
-FRAMED_PATHS = ['/', '/dataset', '/user/login', '/dashboard/datasets',
+FRAMED_PATHS = ['/', '/search', '/user/login', '/dashboard/datasets',
                 '/apps/solar-camtrap-sim/', '/docs/']
 
 

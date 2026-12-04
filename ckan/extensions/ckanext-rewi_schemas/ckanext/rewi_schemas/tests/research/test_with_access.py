@@ -134,3 +134,107 @@ def test_pages_render_with_access_templates(app, world):
     assert app.get('/paper/{}'.format(paper['name'])).status_code == 200
     resp = app.get('/search', query_string={'q': 'pronghorn'})
     assert paper['title'] in resp.body
+
+
+# -- Browse: organizations as the viewer may see them ------------------------
+
+def _org_tab_count(body):
+    import re
+    match = re.search(r'data-tab="organizations"[^>]*>Organizations'
+                      r'<span class="rewi-count">\((\d+)\)', body)
+    return int(match.group(1))
+
+
+def _org_surfaces(body):
+    """The parts of a Browse page that name organizations: the cards, the
+    "holding matching records" block, the All tab's strip and the sidebar's
+    Organizations filter. (A record's own card names its owner; in the
+    forced state below that record is public, so it may be listed.)"""
+    import re
+    parts = []
+    for pattern in (r'data-testid="org-cards".*?</ul>',
+                    r'data-testid="org-holders".*?</section>',
+                    r'data-testid="org-strip".*?</p>',
+                    r'<aside class="secondary.*?</aside>'):
+        parts.extend(re.findall(pattern, body, re.S))
+    return parts
+
+
+@pytest.fixture
+def hidden_org(world):
+    """Organization 'Secret Lab', hidden, owning one private dataset that
+    is then made public behind the action layer's back: the inconsistent
+    state the second check exists for."""
+    import ckan.model as model
+    from ckan.lib import search
+    from ckan.tests import factories, helpers
+    member = factories.User()
+    org = factories.Organization(title='Secret Lab', users=[
+        {'name': member['name'], 'capacity': 'editor'}])
+    project = world.make_project(member, org, title='Secret project',
+                                 rewi_access_tier='private')
+    dataset = world.make_dataset(member, org, title='Secret bats',
+                                 tags=[{'name': 'bats'}],
+                                 rewi_access_tier='private',
+                                 research_project=project['id'])
+    helpers.call_action('organization_patch',
+                        {'user': world.sysadmin['name']},
+                        id=org['id'], rewi_hidden='true')
+    # check_can_hide and rewi_tier_to_private keep a hidden organization's
+    # records private; go around them on purpose.
+    model.Session.query(model.Package).filter_by(id=dataset['id']).update(
+        {'private': False})
+    model.Session.commit()
+    search.rebuild(dataset['id'])
+    return {'org': org, 'member': member, 'dataset': dataset}
+
+
+def test_hidden_org_never_surfaces_on_browse(app, world, hidden_org, token):
+    org = hidden_org['org']
+    # Precondition: the record facet does name the hidden organization,
+    # so the pages below must be filtering it out themselves.
+    raw = tk.get_action('package_search')(
+        {'user': ''}, {'q': 'Secret bats', 'rows': 0,
+                       'facet.field': ['organization']})
+    assert org['name'] in {i['name'] for i in
+                           raw['search_facets']['organization']['items']}
+
+    for headers in ({}, token(world.outsider)):
+        visible = tk.get_action('organization_list')(
+            {'user': world.outsider['name'] if headers else ''}, {})
+        assert org['name'] not in visible
+        for query in ({}, {'tab': 'organizations'}, {'q': 'Secret'},
+                      {'tab': 'organizations', 'q': 'Secret'},
+                      {'tab': 'organizations', 'tags': 'bats'},
+                      {'tags': 'bats'}):
+            body = app.get('/search', query_string=query,
+                           headers=headers).body
+            # No link anywhere filters by it (facet, holders, cards).
+            assert 'organization=' + org['name'] not in body, query
+            for part in _org_surfaces(body):
+                assert 'Secret Lab' not in part, query
+                assert org['name'] not in part, query
+        body = app.get('/search', query_string={'tab': 'organizations'},
+                       headers=headers).body
+        assert _org_tab_count(body) == len(visible)
+
+    body = app.get('/search', query_string={'tab': 'organizations'},
+                   headers=token(world.sysadmin)).body
+    assert 'Secret Lab' in body
+
+
+def test_card_counts_follow_the_viewer(app, world, token):
+    world.make_dataset(world.alpha_editor, world.alpha, title='Open',
+                       rewi_access_tier='public')
+    world.make_dataset(world.alpha_editor, world.alpha, title='Closed',
+                       rewi_access_tier='private')
+    query = {'tab': 'organizations', 'q': world.alpha['title']}
+
+    def counts(headers):
+        body = app.get('/search', query_string=query, headers=headers).body
+        start = body.index('data-org="{}"'.format(world.alpha['name']))
+        card = body[start:body.index('</li>', start)]
+        return card[card.index('data-testid="org-card-counts"'):]
+
+    assert '1 dataset' in counts({})
+    assert '2 datasets' in counts(token(world.alpha_editor))

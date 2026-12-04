@@ -1,0 +1,20 @@
+{#
+  The type tabs of /search: links (each loads its page), not an ARIA
+  tablist. The current one has aria-current="page"; counts are visible
+  text.
+
+  tab - the current tab key; tab_keys - keys in order;
+  tab_urls - {key: url}; type_counts - {key: count}
+#}
+{%- set labels = {'all': _('All'), 'datasets': _('Datasets'), 'projects': _('Projects'), 'papers': _('Papers'), 'organizations': _('Organizations')} -%}
+<nav class="rewi-search-tabs-nav" aria-label="{{ _('Result type') }}">
+  <ul class="rewi-search-tabs" role="list" data-testid="search-tabs">
+    {% for key in tab_keys %}
+      <li>
+        <a href="{{ tab_urls[key] }}" data-tab="{{ key }}"{% if tab == key %} aria-current="page"{% endif %}>
+          {{- labels[key] }}<span class="rewi-count">({{ h.localised_number(type_counts.get(key, 0)) }})</span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+</nav>

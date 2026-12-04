@@ -151,9 +151,15 @@ class TestThemePages:
         nav_keys = [li['data-nav'] for li in soup.select(
             '[data-testid=site-nav] > li')]
         assert nav_keys == ['search', 'explore', 'about', 'contribute']
-        search_links = [a['href'] for a in soup.select('#rewi-subnav-search a')]
-        assert search_links == ['/project', '/dataset', '/paper',
-                                '/organization']
+        # Browse is one plain link to /search: no dropdown, no toggle.
+        assert soup.select_one('#rewi-subnav-search') is None
+        assert soup.select_one('[data-nav=search] .nav-list__toggle') is None
+        browse = soup.select_one('[data-nav=search] > a')
+        assert (browse['href'], browse.get_text(strip=True)) == \
+            ('/search', 'Browse')
+        assert not browse.has_attr('aria-current')
+        assert soup.select_one('label[for=field-sitewide-search]').get_text(
+            strip=True) == 'Search datasets, projects, papers and organizations'
         contribute = soup.select_one('[data-nav=contribute] a')
         assert contribute.get_text(strip=True) == 'Contribute data'
         # A visitor goes through the login form, as in the footer.
@@ -333,6 +339,70 @@ class TestThemePages:
         assert card.find(attrs={'data-testid': 'badge-tier'}).get_text() == \
             'PUBLIC'
 
+    def test_home_browse_row(self, app):
+        from urllib.parse import parse_qs, urlsplit
+        soup, _ids, _classes = structure(app.get('/').body)
+        # The type radios are gone: Browse's tabs do that job.
+        assert soup.select_one('input[name=dataset_type]') is None
+        links = soup.select('[data-testid=home-browse] a')
+        assert [a['data-testid'] for a in links] == [
+            'home-browse-datasets', 'home-browse-projects',
+            'home-browse-papers', 'home-browse-organizations']
+        for link, tab in zip(links, ('datasets', 'projects', 'papers',
+                                     'organizations')):
+            url = urlsplit(link['href'])
+            assert url.path == '/search'
+            assert parse_qs(url.query) == {'tab': [tab]}
+            # Without rewi_research (not loaded here) there is no count.
+            assert link.select_one('.home-search__count') is None
+
+    def test_home_browse_counts_from_research(self, app, monkeypatch):
+        monkeypatch.setitem(
+            ckan_helpers.helper_functions, 'rewi_browse_counts',
+            lambda: {'datasets': 36, 'projects': 30, 'papers': None,
+                     'organizations': 4})
+        soup, _ids, _classes = structure(app.get('/').body)
+        counts = {a['data-testid']: (a.select_one('.home-search__count')
+                                     .get_text() if a.select_one(
+                                         '.home-search__count') else None)
+                  for a in soup.select('[data-testid=home-browse] a')}
+        assert counts == {'home-browse-datasets': '36',
+                          'home-browse-projects': '30',
+                          'home-browse-papers': None,
+                          'home-browse-organizations': '4'}
+
+    def test_home_browse_survives_a_failing_count(self, app, monkeypatch):
+        def broken():
+            raise RuntimeError('solr down')
+        monkeypatch.setitem(ckan_helpers.helper_functions,
+                            'rewi_browse_counts', broken)
+        soup, _ids, _classes = structure(app.get('/').body)
+        assert len(soup.select('[data-testid=home-browse] a')) == 4
+        assert soup.select_one('.home-search__count') is None
+
+    def test_flash_roles(self, app, monkeypatch):
+        """Errors interrupt (role=alert); notices are polite (status)."""
+        monkeypatch.setitem(
+            ckan_helpers.helper_functions, 'get_flashed_messages',
+            lambda **kwargs: [('alert-danger', 'Broken thing'),
+                              ('alert-info', 'Some filters dropped')])
+        soup, _ids, _classes = structure(app.get('/about').body)
+        roles = {div.get_text(strip=True): div.get('role')
+                 for div in soup.select('.flash-messages .alert')}
+        assert roles == {'Broken thing': 'alert',
+                         'Some filters dropped': 'status'}
+
+    def test_page_landmarks_survive_the_flash_override(self, app):
+        org = factories.Organization()
+        dataset = factories.Dataset(owner_org=org['id'])
+        soup, _ids, _classes = structure(
+            app.get('/dataset/' + dataset['name']).body)
+        assert soup.select_one('aside.secondary')['aria-label'] == \
+            'Dataset summary'
+        soup, _ids, _classes = structure(
+            app.get('/organization/' + org['name']).body)
+        assert soup.select_one('nav[aria-label="Page sections"] ul.nav-tabs')
+
     def test_home_recent_datasets_and_contributors(self, app):
         public_org = factories.Organization(title='Public Org')
         meta_org = factories.Organization(title='Meta Org')
@@ -347,6 +417,13 @@ class TestThemePages:
         recent = soup.find(attrs={'data-testid': 'home-recent'})
         titles = [label(a) for a in recent.select('.dataset-heading a')]
         assert titles[:2] == ['New birds', 'Old bats']
+        from urllib.parse import parse_qs, urlsplit
+        more = urlsplit(soup.find(attrs={'data-testid': 'home-recent-more'})[
+            'href'])
+        assert (more.path, parse_qs(more.query)) == (
+            '/search', {'tab': ['datasets'], 'sort': ['metadata_created desc']})
+        assert soup.find(attrs={'data-testid': 'home-contributors-all'})[
+            'href'] == '/search?tab=organizations'
 
         # Only organizations with a PUBLIC dataset; the first copy of the
         # list is the one assistive technology reads.

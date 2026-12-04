@@ -47,6 +47,10 @@ DEFAULTS = {
     'rewi.research.search_rows': 20,
     # Datasets and papers listed on a project page before "see all".
     'rewi.research.project_page_rows': 20,
+    # Send the old listing pages (/dataset, /project, /paper,
+    # /organization) to the matching tab of /search (302). False brings the
+    # stock CKAN pages back, as a rollback with no code change.
+    'rewi.search.redirect_listing_pages': True,
 }
 
 
@@ -93,3 +97,10 @@ def project_page_rows() -> int:
 def list_key(name: str) -> str:
     """Solr field holding the list-valued index key ``name``."""
     return solr_list_prefix() + name
+
+
+def redirect_listing_pages() -> bool:
+    value = _get('rewi.search.redirect_listing_pages')
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in ('true', 'yes', 'on', '1')

@@ -1,7 +1,8 @@
 """Main navigation model for the REWI header (architecture.md section 11).
 
-The header shows: Search (a dropdown of Projects, Datasets, Papers and Organizations),
-Explore, About, and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
+The header shows: Browse (a plain link to /search, the one page that lists
+and searches datasets, projects, papers and organizations), Explore, About,
+and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
 component ``insights``, when that plugin is loaded) followed by the app
 gallery at ``/apps`` (component ``apps-platform``).
 
@@ -11,18 +12,16 @@ request. ``helpers.rewi_nav_items`` supplies CKAN's ``url_for`` and request
 path.
 """
 
-#: Fixed top-level entries: (key, label, path). Paths rather than endpoint
-#: names, because ``/project`` and ``/paper`` only exist when component
-#: ``research`` is loaded, and ``url_for`` raises for unknown endpoints but
-#: passes paths through with ``root_path`` applied.
+#: Browse: the one listing and search page (/search, component research).
+#: A path rather than an endpoint name: ``url_for`` raises for unknown
+#: endpoints but passes paths through with ``root_path`` applied.
 SEARCH_KEY = 'search'
-SEARCH_LABEL = 'Search'
-SEARCH_ITEMS = (
-    ('projects', 'Projects', '/project'),
-    ('datasets', 'Datasets', '/dataset'),
-    ('papers', 'Papers', '/paper'),
-    ('organizations', 'Organizations', '/organization'),
-)
+SEARCH_LABEL = 'Browse'
+SEARCH_PATH = '/search'
+#: Browse is the current section on /search and on the pages of what it
+#: lists (the old listing URLs only redirect to /search).
+BROWSE_ACTIVE_PATHS = (SEARCH_PATH, '/dataset', '/project', '/paper',
+                       '/organization')
 
 EXPLORE_KEY = 'explore'
 EXPLORE_LABEL = 'Explore'
@@ -134,26 +133,20 @@ def build_nav_items(url_for, insights=None, current_path='',
                     translate=_identity):
     """Ordered list of top-level nav dicts.
 
-    Each item is ``{'key', 'label', 'url', 'active', 'children'}``;
-    ``children`` is a list (empty except for the dropdowns).
+    Each item is ``{'key', 'label', 'url', 'active', 'current',
+    'children'}``; ``children`` is a list (empty except for Explore);
+    ``current`` is the aria-current value or None.
     """
     items = []
-    search_children = []
-    for key, label, path in SEARCH_ITEMS:
-        url = _safe_url(url_for, path) or path
-        search_children.append({
-            'key': key,
-            'label': translate(label),
-            'url': url,
-            'icon': None,
-            'active': is_active(url, current_path),
-        })
+    search_url = _safe_url(url_for, SEARCH_PATH) or SEARCH_PATH
     items.append({
         'key': SEARCH_KEY,
         'label': translate(SEARCH_LABEL),
-        'url': search_children[0]['url'],
-        'active': any(child['active'] for child in search_children),
-        'children': search_children,
+        'url': search_url,
+        'active': any(is_active(_safe_url(url_for, path) or path,
+                                current_path)
+                      for path in BROWSE_ACTIVE_PATHS),
+        'children': [],
     })
 
     children = explore_children(insights, url_for, logged_in=logged_in,
@@ -197,4 +190,22 @@ def build_nav_items(url_for, insights=None, current_path='',
         'active': contribute_active,
         'children': [],
     })
+    # aria-current: "page" on the page a link opens; Browse is "true"
+    # (the current section) on the record and organization pages below it.
+    for item in items:
+        item['current'] = None
+        if item['active']:
+            item['current'] = 'page'
+            if item['key'] == SEARCH_KEY and not is_exact(item['url'],
+                                                          current_path):
+                item['current'] = 'true'
     return items
+
+
+def is_exact(path, current_path):
+    """True when ``current_path`` is ``path`` itself (ignoring a trailing
+    slash and the query string)."""
+    if not current_path or not path:
+        return False
+    current = current_path.split('?', 1)[0].rstrip('/') or '/'
+    return current == (path.split('?', 1)[0].rstrip('/') or '/')

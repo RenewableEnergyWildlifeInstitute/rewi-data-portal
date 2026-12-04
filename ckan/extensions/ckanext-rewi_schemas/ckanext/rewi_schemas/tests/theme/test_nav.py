@@ -38,18 +38,46 @@ def test_order_matches_architecture():
     items = nav.build_nav_items(url_for)
     assert keys(items) == ['search', 'explore', 'about', 'contribute']
     assert [i['label'] for i in items] == [
-        'Search', 'Explore', 'About', 'Contribute data']
+        'Browse', 'Explore', 'About', 'Contribute data']
 
 
-def test_search_is_a_dropdown_of_the_listings():
-    search = by_key(nav.build_nav_items(url_for), 'search')
-    assert [(c['label'], c['url']) for c in search['children']] == [
-        ('Projects', '/project'), ('Datasets', '/dataset'),
-        ('Papers', '/paper'), ('Organizations', '/organization')]
-    items = nav.build_nav_items(url_for, current_path='/paper/x')
-    assert by_key(items, 'search')['active'] is True
-    assert [c['key'] for c in by_key(items, 'search')['children']
-            if c['active']] == ['papers']
+def test_browse_is_one_plain_link_to_search():
+    browse = by_key(nav.build_nav_items(url_for), 'search')
+    assert browse['children'] == []
+    assert browse['url'] == '/search'
+    assert browse['label'] == 'Browse'
+
+
+@pytest.mark.parametrize('path', [
+    '/search', '/search/', '/dataset/x', '/project/x', '/paper/x',
+    '/organization/about/x', '/dataset/x/resource/y'])
+def test_browse_is_active_below_what_it_lists(path):
+    items = nav.build_nav_items(url_for, current_path=path)
+    assert [i['key'] for i in items if i['active']] == ['search']
+
+
+@pytest.mark.parametrize('path', ['/dashboard/projects', '/apps', '/'])
+def test_browse_is_inactive_elsewhere(path):
+    items = nav.build_nav_items(url_for, current_path=path)
+    assert by_key(items, 'search')['active'] is False
+    assert by_key(items, 'search')['current'] is None
+
+
+def test_aria_current_values():
+    items = nav.build_nav_items(url_for, current_path='/search')
+    assert by_key(items, 'search')['current'] == 'page'
+    # A record page is in the Browse section, not the Browse page.
+    items = nav.build_nav_items(url_for, current_path='/dataset/x')
+    assert by_key(items, 'search')['current'] == 'true'
+    items = nav.build_nav_items(url_for, current_path='/pages/about')
+    assert by_key(items, 'about')['current'] == 'page'
+    assert by_key(items, 'search')['current'] is None
+    # /dataset/new belongs to Contribute data, not Browse.
+    items = nav.build_nav_items(url_for, contribute_url='/dataset/new',
+                                current_path='/dataset/new')
+    assert by_key(items, 'search')['active'] is False
+    assert by_key(items, 'search')['current'] is None
+    assert by_key(items, 'contribute')['current'] == 'page'
 
 
 def test_explore_without_insights_has_only_apps():
@@ -91,8 +119,7 @@ def test_url_for_failure_falls_back_to_path():
     def broken(_target):
         raise RuntimeError('no request')
     items = nav.build_nav_items(broken)
-    assert [c['url'] for c in by_key(items, 'search')['children']] == [
-        '/project', '/dataset', '/paper', '/organization']
+    assert by_key(items, 'search')['url'] == '/search'
     assert by_key(items, 'explore')['url'] == '/apps'
 
 
@@ -138,6 +165,6 @@ def test_contribute_defaults_to_the_guide_and_takes_the_form_url():
 
 def test_translate_hook():
     items = nav.build_nav_items(url_for, translate=str.lower)
-    assert by_key(items, 'search')['label'] == 'search'
+    assert by_key(items, 'search')['label'] == 'browse'
     assert by_key(items, 'explore')['children'][-1]['label'] == \
         'apps and insights'

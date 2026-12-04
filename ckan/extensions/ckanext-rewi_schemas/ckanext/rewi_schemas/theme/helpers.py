@@ -177,6 +177,38 @@ def rewi_nav_items():
     )
 
 
+#: The home page's Browse row: (tab key, label), in tab order.
+HOME_BROWSE = (
+    ('datasets', 'Datasets'),
+    ('projects', 'Projects'),
+    ('papers', 'Papers'),
+    ('organizations', 'Organizations'),
+)
+
+
+def rewi_home_browse():
+    """[{key, label, url, count}] for the home page's Browse row: links to
+    the tabs of /search, with what the viewer can find under each.
+
+    The counts come from research's ``rewi_browse_counts`` when that plugin
+    is loaded; without it, or if it fails, ``count`` is None and the links
+    show no number.
+    """
+    counts = {}
+    browse_counts = _optional_helper('rewi_browse_counts')
+    if browse_counts is not None:
+        try:
+            counts = browse_counts() or {}
+        except Exception:  # noqa: BLE001 - a number must not 500 the home page
+            log.exception('rewi_browse_counts() failed; Browse shows no counts')
+    return [{
+        'key': key,
+        'label': _translate(label),
+        'url': tk.h.url_for(nav.SEARCH_PATH, tab=key),
+        'count': counts.get(key),
+    } for key, label in HOME_BROWSE]
+
+
 def rewi_contribute_url():
     """Where "Contribute data" leads (header nav and footer CTA): the
     Create Dataset page. CKAN answers a visitor there with a bare 403
@@ -326,6 +358,7 @@ def get_helpers():
         'rewi_type_badge': rewi_type_badge,
         'rewi_package_badges': rewi_package_badges,
         'rewi_nav_items': rewi_nav_items,
+        'rewi_home_browse': rewi_home_browse,
         'rewi_contribute_url': rewi_contribute_url,
         'rewi_collapse_questions': pages.collapse_questions,
         'rewi_home_stat_cards': rewi_home_stat_cards,

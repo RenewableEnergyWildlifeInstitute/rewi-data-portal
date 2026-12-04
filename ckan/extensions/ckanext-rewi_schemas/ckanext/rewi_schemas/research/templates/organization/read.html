@@ -1,0 +1,9 @@
+{% ckan_extends %}
+
+{#- An organization's Datasets tab stays CKAN's in-organization list (its
+    members need the private records and the Access filter here). Above
+    it, a link to the same records on Browse, which has every filter. -#}
+{% block groups_search_form %}
+  <p class="rewi-org-search-all"><a href="{{ h.url_for('rewi_research.search', organization=group_dict.name) }}" data-testid="org-search-all">{{ _("Search all of {org}'s records with every filter").format(org=group_dict.display_name) }} <span aria-hidden="true">&rarr;</span></a></p>
+  {{ super() }}
+{% endblock %}

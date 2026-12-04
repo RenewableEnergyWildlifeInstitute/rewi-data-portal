@@ -119,7 +119,7 @@ class TestUnifiedSearch(object):
         assert shared_keyword['other']['title'] not in body
         for item_type in ('dataset', 'project', 'paper'):
             assert 'data-type="{}"'.format(item_type) in body
-        assert '3 results found' in body
+        assert '3 records for “pronghorn”' in body
         assert 'data-tab="papers"' in body
 
     def test_search_page_tab_and_facet_titles(self, app, world,
@@ -151,6 +151,345 @@ class TestUnifiedSearch(object):
     def test_search_page_survives_a_bad_query(self, app, world):
         resp = app.get('/search', query_string={'q': 'title:"unbalanced'})
         assert resp.status_code == 200
+
+
+# -- Browse: the old listing pages, the hub, organizations --------------------
+
+def _location(resp):
+    """(path, {key: [values]}) of a redirect's target."""
+    from urllib.parse import parse_qs, urlsplit
+    url = urlsplit(resp.headers['Location'])
+    return url.path, parse_qs(url.query)
+
+
+def _tab_links(body):
+    import re
+    from html import unescape
+    return [(key, unescape(href)) for href, key in re.findall(
+        r'<a href="([^"]*)" data-tab="(\w+)"', body)]
+
+
+class TestListingRedirects(object):
+
+    @pytest.mark.parametrize('path, tab', [
+        ('/dataset', 'datasets'), ('/dataset/', 'datasets'),
+        ('/project', 'projects'), ('/project/', 'projects'),
+        ('/paper', 'papers'), ('/paper/', 'papers'),
+        ('/organization', 'organizations'),
+        ('/organization/', 'organizations'),
+    ])
+    def test_each_listing_opens_its_tab(self, app, world, path, tab):
+        resp = app.get(path, follow_redirects=False)
+        assert resp.status_code == 302
+        assert _location(resp) == ('/search', {'tab': [tab]})
+
+    def test_filters_are_carried(self, app, world):
+        resp = app.get('/dataset', follow_redirects=False, query_string=[
+            ('q', 'bat'), ('tags', 'x'), ('organization', 'y'),
+            ('sort', 'title_string asc'), ('page', '2')])
+        assert _location(resp) == ('/search', {
+            'tab': ['datasets'], 'q': ['bat'], 'tags': ['x'],
+            'organization': ['y'], 'sort': ['title_string asc'],
+            'page': ['2']})
+
+    def test_projects_index_keys_become_public_names(self, app, world):
+        resp = app.get('/project', follow_redirects=False, query_string={
+            cfg.list_key('rewi_taxa'): 'Pronghorn',
+            cfg.list_key('rewi_states'): 'WY'})
+        assert _location(resp) == ('/search', {
+            'tab': ['projects'], 'rewi_taxa': ['Pronghorn'],
+            'rewi_states': ['WY']})
+
+    def test_unsupported_filters_are_dropped_with_a_notice(self, app,
+                                                           world):
+        client = app.test_client()  # one client: the notice is in its session
+        resp = client.get('/dataset', follow_redirects=False, query_string={
+            'groups': 'a', 'license_id': 'cc-by', 'fq': 'private:true'})
+        assert _location(resp) == ('/search', {'tab': ['datasets']})
+        notice = 'Some filters from the old link are not available here.'
+        assert notice in client.get('/search?tab=datasets').body
+        # Shown once.
+        assert notice not in client.get('/search?tab=datasets').body
+
+    def test_no_notice_when_nothing_was_dropped(self, app, world):
+        client = app.test_client()
+        client.get('/dataset', follow_redirects=False,
+                   query_string={'q': 'bat'})
+        assert 'Some filters from the old link' not in client.get(
+            '/search').body
+
+    def test_unknown_sort_is_dropped(self, app, world):
+        resp = app.get('/dataset', follow_redirects=False,
+                       query_string={'sort': 'views_recent desc'})
+        assert _location(resp) == ('/search', {'tab': ['datasets']})
+
+    def test_organization_list_keeps_search_text_page_and_name_sort(
+            self, app, world):
+        resp = app.get('/organization', follow_redirects=False,
+                       query_string={'q': 'alpha', 'page': '2',
+                                     'sort': 'title desc'})
+        assert _location(resp) == ('/search', {
+            'tab': ['organizations'], 'q': ['alpha'], 'page': ['2'],
+            'sort': ['title desc']})
+
+    def test_head_leaves_no_notice_behind(self, app, world):
+        client = app.test_client()
+        resp = client.head('/dataset?groups=a', follow_redirects=False)
+        assert resp.status_code == 302
+        assert 'Some filters from the old link' not in client.get(
+            '/search').body
+
+    def test_records_forms_and_apis_are_not_redirected(self, app, world,
+                                                       token):
+        dataset = world.make_dataset(world.alpha_editor, world.alpha)
+        org = world.alpha['name']
+        for path in ('/dataset/' + dataset['name'],
+                     '/project/' + world.project['name'],
+                     '/organization/about/' + org,
+                     '/organization/{}?q='.format(org),
+                     '/organization/{}/projects'.format(org),
+                     '/api/3/action/package_search',
+                     '/api/3/action/rewi_search'):
+            resp = app.get(path, follow_redirects=False)
+            assert resp.status_code == 200, path
+        resp = app.get('/dataset/new', headers=token(world.alpha_editor),
+                       follow_redirects=False)
+        assert resp.status_code == 200
+        # A POST is never redirected (CKAN answers it as before).
+        resp = app.post('/dataset/', follow_redirects=False)
+        assert resp.status_code != 302
+
+    def test_listing_endpoints_exist(self, app):
+        endpoints = app.flask_app.view_functions
+        for name in ('dataset.search', 'project.search', 'paper.search',
+                     'organization.index'):
+            assert name in endpoints
+
+    @pytest.mark.ckan_config('rewi.search.redirect_listing_pages', 'false')
+    def test_switch_off_restores_the_stock_pages(self, app, world):
+        for path in ('/dataset/', '/project/', '/paper/', '/organization/'):
+            resp = app.get(path, follow_redirects=False)
+            assert resp.status_code == 200, path
+            assert 'rewi-browse-tabs' not in resp.body
+
+
+class TestBrowsePage(object):
+
+    def test_one_dataset_type_opens_its_tab(self, app, world):
+        resp = app.get('/search', follow_redirects=False, query_string={
+            'dataset_type': 'paper', 'q': 'eagle'})
+        assert resp.status_code == 302
+        assert _location(resp) == ('/search', {'q': ['eagle'],
+                                               'tab': ['papers']})
+
+    def test_several_types_or_a_tab_are_left_alone(self, app, world):
+        for query in ([('dataset_type', 'paper'),
+                       ('dataset_type', 'project')],
+                      [('dataset_type', 'paper'), ('tab', 'all')]):
+            resp = app.get('/search', query_string=query,
+                           follow_redirects=False)
+            assert resp.status_code == 200
+
+    def test_no_type_facet_in_the_sidebar_but_the_api_keeps_it(
+            self, app, world, shared_keyword):
+        body = app.get('/search').body
+        assert 'data-facet="dataset_type"' not in body
+        result = world.call('rewi_search', None, q='pronghorn')
+        assert 'dataset_type' in result['search_facets']
+
+    def test_newest_first(self, app, world):
+        body = app.get('/search', query_string={
+            'tab': 'datasets', 'sort': 'metadata_created desc'}).body
+        assert '<option value="metadata_created desc" selected' in body
+
+    def test_five_tabs_keep_filters_and_drop_page(self, app, world,
+                                                  shared_keyword):
+        from urllib.parse import parse_qs, urlsplit
+        body = app.get('/search', query_string=[
+            ('q', 'pronghorn'), ('tags', 'x'), ('tab', 'datasets'),
+            ('page', '2'), ('sort', 'title_string asc')]).body
+        links = _tab_links(body)
+        assert [key for key, _ in links] == [
+            'all', 'datasets', 'projects', 'papers', 'organizations']
+        for key, href in links:
+            query = parse_qs(urlsplit(href).query)
+            assert query['q'] == ['pronghorn'] and query['tags'] == ['x']
+            assert 'page' not in query
+            # A record sort means nothing on the Organizations tab.
+            assert ('sort' in query) == (key != 'organizations')
+        assert 'data-tab="datasets" aria-current="page"' in body
+
+    def test_heading_names_tab_and_query(self, app, world, shared_keyword):
+        body = app.get('/search', query_string={
+            'q': 'pronghorn', 'tab': 'datasets'}).body
+        assert '1 dataset for “pronghorn”' in body
+
+    def test_tabs_sit_between_the_box_and_the_heading(self, app, world,
+                                                      shared_keyword):
+        body = app.get('/search', query_string=[
+            ('q', 'pronghorn'), ('tags', 'x')]).body
+        tabs = body.index('aria-label="Result type"')
+        heading = body.index('data-testid="search-count"')
+        pills = body.index('class="filter-list"')
+        assert body.index('id="field-giant-search"') < tabs < heading < pills
+
+    def test_pills_have_names_and_clear_all(self, app, world,
+                                            shared_keyword):
+        body = app.get('/search', query_string=[
+            ('q', 'pronghorn'), ('tags', 'x'), ('tab', 'papers')]).body
+        assert 'aria-label="Remove filter Tags: x"' in body
+        assert 'href="/search?q=pronghorn&amp;tab=papers" ' \
+            'data-testid="clear-filters"' in body
+
+    @pytest.mark.parametrize('tab, href', [
+        ('all', '/dataset/new'), ('datasets', '/dataset/new'),
+        ('projects', '/project/new'), ('papers', '/paper/new'),
+        ('organizations', '/organization/new'),
+    ])
+    def test_add_button_for_the_tab(self, app, world, token, tab, href):
+        """The old listing pages' Add buttons live on Browse's tabs."""
+        body = app.get('/search', query_string={'tab': tab},
+                       headers=token(world.sysadmin)).body
+        start = body.index('data-testid="browse-add"')
+        assert 'href="{}"'.format(href) in body[start:start + 400]
+        # Visitors who cannot create anything see no button.
+        assert 'data-testid="browse-add"' not in app.get(
+            '/search', query_string={'tab': tab}).body
+
+    def test_search_text_is_escaped(self, app, world):
+        body = app.get('/search', query_string={
+            'q': '<script>alert(1)</script>'}).body
+        assert '<script>alert(1)</script>' not in body
+        assert '&lt;script&gt;' in body
+
+
+@pytest.fixture
+def named_orgs(world):
+    """Three organizations named Quokka A-C, and one other."""
+    from ckan.tests import factories
+    return [factories.Organization(title=title) for title in (
+        'Quokka Aardvark', 'Quokka Bobcat', 'Quokka Coyote', 'Dipper Club')]
+
+
+class TestOrganizationsTab(object):
+
+    def test_lists_and_counts_the_organizations(self, app, world,
+                                                named_orgs):
+        body = app.get('/search', query_string={'tab': 'organizations',
+                                                'q': 'quokka'}).body
+        assert 'data-testid="org-cards"' in body
+        for org in named_orgs[:3]:
+            assert org['title'] in body
+        assert 'Dipper Club' not in body
+        assert 'data-tab="organizations" aria-current="page"' in body
+        assert 'data-testid="search-results"' not in body
+
+    @pytest.mark.ckan_config(
+        'ckan.group_and_organization_list_all_fields_max', '2')
+    def test_pages_by_name(self, app, world, named_orgs):
+        import re
+        pages = []
+        for page in ('1', '2'):
+            body = app.get('/search', query_string={
+                'tab': 'organizations', 'q': 'quokka', 'sort': 'title desc',
+                'page': page}).body
+            pages.append(re.findall(r'data-org="([^"]+)"', body))
+        names = {o['name']: o['title'] for o in named_orgs}
+        titles = [[names.get(n, n) for n in page] for page in pages]
+        # Z-A, two per page (the all_fields maximum here).
+        assert titles == [['Quokka Coyote', 'Quokka Bobcat'],
+                          ['Quokka Aardvark']]
+        assert '3 organizations for “quokka”' in body
+
+    def test_cards_show_the_viewers_counts(self, app, world):
+        world.make_dataset(world.alpha_editor, world.alpha)
+        body = app.get('/search', query_string={
+            'tab': 'organizations', 'q': world.alpha['title']}).body
+        assert '1 dataset' in body and '1 project' in body
+        assert 'package_count' not in body
+
+    def test_record_filters_bring_a_notice_and_the_holders(self, app, world):
+        world.make_dataset(world.alpha_editor, world.alpha, tags=[
+            {'name': 'bats'}])
+        body = app.get('/search', query_string={
+            'tab': 'organizations', 'tags': 'bats'}).body
+        assert 'data-testid="org-filter-notice"' in body
+        assert 'data-testid="org-holders"' in body
+        assert '1 matching record' in body
+        # Switching to Datasets keeps the filter.
+        links = dict(_tab_links(body))
+        assert 'tags=bats' in links['datasets']
+
+    def test_no_notice_or_holders_without_filters(self, app, world):
+        body = app.get('/search', query_string={'tab': 'organizations'}).body
+        assert 'data-testid="org-filter-notice"' not in body
+        assert 'data-testid="org-holders"' not in body
+
+    def test_all_tab_strip(self, app, world, named_orgs):
+        body = app.get('/search', query_string={'q': 'quokka'}).body
+        assert 'data-testid="org-strip"' in body
+        strip = body[body.index('data-testid="org-strip"'):]
+        strip = strip[:strip.index('</p>')]
+        assert strip.count('/organization/about/') <= 3
+        assert 'data-testid="org-strip"' not in app.get('/search').body
+
+    def test_bad_organization_sort_falls_back(self, app, world):
+        resp = app.get('/search', query_string={
+            'tab': 'organizations', 'sort': 'package_count desc'})
+        assert resp.status_code == 200
+        assert '<option value="title asc" selected' in resp.body
+
+
+class TestOldLinksPointAtBrowse(object):
+
+    def test_organization_profile(self, app, world):
+        world.make_dataset(world.alpha_editor, world.alpha)
+        body = app.get('/organization/{}'.format(world.alpha['name']),
+                       query_string={'q': ''}).body
+        assert 'href="/search?organization={}" data-testid="org-search-all"'\
+            .format(world.alpha['name']) in body
+        # No Groups filter (core's facet heading; the header's own Groups
+        # link is not a filter).
+        import re
+        assert not re.search(r'fa-filter"></i>\s*Groups', body)
+
+    def test_record_breadcrumbs_and_tags(self, app, world):
+        dataset = world.make_dataset(world.alpha_editor, world.alpha,
+                                     tags=[{'name': 'bats'}])
+        body = app.get('/dataset/' + dataset['name']).body
+        crumbs = body[body.index('class="breadcrumb"'):]
+        crumbs = crumbs[:crumbs.index('</ol>')]
+        assert 'href="/search?tab=organizations"' in crumbs
+        assert '/dataset/"' not in crumbs and '/organization/"' not in crumbs
+        assert 'href="/search?tags=bats"' in body
+        body = app.get('/organization/about/' + world.alpha['name']).body
+        assert 'href="/search?tab=organizations"' in body
+
+    def test_join_breadcrumbs(self, app, world, token):
+        body = app.get('/project/{}/request-join'.format(world.project['name']),
+                       headers=token(world.outsider)).body
+        assert 'href="/search?tab=projects"' in body
+
+    def test_no_template_links_to_the_old_listings(self):
+        import re
+        root = os.path.dirname(os.path.dirname(HERE))
+        pattern = re.compile(
+            r"(dataset|project|paper)\.search'|organization\.index'"
+            r"|rewi_browse_tabs|build_browse_tabs")
+        found = []
+        for folder, _dirs, files in os.walk(root):
+            if os.sep + 'tests' in folder:
+                continue
+            for name in files:
+                if not name.endswith(('.html', '.py')):
+                    continue
+                path = os.path.join(folder, name)
+                with open(path, encoding='utf-8') as handle:
+                    text = handle.read()
+                if pattern.search(text):
+                    found.append(os.path.relpath(path, root))
+        # Only the redirect itself names the old endpoints.
+        assert found == [os.path.join('research', 'plugin.py')]
 
 
 # -- project summary and page -------------------------------------------------

@@ -721,12 +721,20 @@ Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, th
 
 ## 8. Unified search (R16)
 
-- **Route.** `/search` is a `rewi_research` blueprint and the header search target. It runs **one** `package_search` with:
+- **Route.** `/search` ("Browse") is a `rewi_research` blueprint, the header search target and the **only** page that lists records and organizations. The header's **Browse** link and the home page's Browse row open its tabs. For records it runs **one** `package_search` with:
   - `fq=+dataset_type:(dataset OR project OR paper)`;
   - `include_private=True` (permission labels still apply);
   - `facet.field=["dataset_type","organization","rewi_access_tier","rewi_package_type","rewi_package_validation_status","research_project","rewi_taxa","rewi_states","res_format","tags","year"]`;
   - `ext_bbox` support from ckanext-spatial (`ckanext.spatial.search_backend = solr-bbox`).
-- **Results.** One relevance-ranked list of type-specific cards, `rewi/snippets/search_item_{dataset,project,paper}.html`, each with a DATASET / PROJECT / PAPER badge plus the tier and validation badges. Tabs filter on `dataset_type`.
+- **Results.** One relevance-ranked list of type-specific cards, `rewi/snippets/search_item_{dataset,project,paper}.html`, each with a DATASET / PROJECT / PAPER badge plus the tier and validation badges.
+- **Tabs.** All · Datasets · Projects · Papers · Organizations, with counts, inside the search form between the box and the results heading (`rewi/snippets/search_tabs.html`). The record tabs filter on `dataset_type`, which therefore has no sidebar group; it stays a facet because the counts and the API use it. Switching tab keeps the search text and filters and drops the page (and a sort that only applies to the other side of the record/organization split). A request with no `tab` and exactly one `dataset_type` value (old links) is redirected to that type's tab. The heading names the tab and query ("9 datasets for “pronghorn”").
+- **Organizations tab.** Organizations are CKAN groups, not packages, so the tab is outside `rewi_search` (the API's `tab=organizations` still means all records). Every organization read goes through `research/org_listing.py`, the only caller of `organization_list`, always as the viewer (never `ignore_auth`); rewi_access's chained `organization_list` removes hidden organizations before CKAN sorts and pages them.
+  - The list: `organization_list(q, all_fields=True, sort=title asc|desc, limit, offset)` with `include_dataset_count=False`. CKAN's `package_count` ignores access levels, so it is never shown. `q` matches name, title or description (SQL `ILIKE`), unlike the records' Solr relevance.
+  - Each card's "N datasets · M projects · K papers" comes from the viewer's own `package_search` (one rows=0 search per type, limited to the organizations on the page).
+  - With a search text or a record filter, "Organizations holding matching records" lists the `organization` facet of the same record search, and a notice says the filters apply to records only. The All tab shows up to three organizations whose names match the search text.
+  - **Defense in depth.** Every organization named on the page (the facet, the holders, the sidebar) is intersected with the viewer's `organization_list`. Permission labels already keep a hidden organization's records (always private) from non-members; the intersection covers an index that disagrees (a record made public behind the action layer's back). `tests/research/test_with_access.py` forces that state.
+- **Old listing pages.** With `rewi.search.redirect_listing_pages = true` (the default, `30-research.ini`), a `before_request` hook in `rewi_research` answers GET and HEAD to `dataset.search`, `project.search`, `paper.search` (`/dataset`, `/project`, `/paper`) and `organization.index` (`/organization`) with a 302 to the matching tab. It keeps `q`, `page`, `ext_bbox`, the Browse facets and a known sort; renames the stock Projects page's `vocab_rewi_taxa` / `vocab_rewi_states` to `rewi_taxa` / `rewi_states`; drops `dataset_type` silently; and drops anything else (`groups`, `license_id`, `fq`, unknown sorts) with a one-time notice ("Some filters from the old link are not available here", GET only). The target is always `/search`. The redirect is sent `Cache-Control: private` because the notice lives in the session. Record pages, forms, organization profiles, the API and DCAT are untouched. Setting the option to `false` brings the stock pages back with no code change (`ckan.search.show_all_types = false` keeps each to its own type).
+- **Internal links** go to Browse directly rather than through the redirect: record and organization breadcrumbs (`research/templates/package/base.html`, `organization/read_base.html`), tag links (`snippets/tag_list.html`), the home page and the project-join pages. An organization's Datasets tab stays CKAN's in-organization list (its members need the private records and Access filter there), without the Groups filter, under a link to the same records on Browse.
 - **Indexing.** In `before_dataset_index`, `rewi_schemas` and `rewi_research` write top-level index keys:
   - `rewi_access_tier`, `rewi_package_type`, `rewi_package_validation_status`;
   - `rewi_taxa` (list), `rewi_states` (list), indexed one term per value as `vocab_rewi_taxa` / `vocab_rewi_states` (the stock schema's catch-all field holds one string per key; `rewi_search` maps the public facet names to these keys and back);
@@ -735,7 +743,6 @@ Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, th
   - authors appended to `text`.
 - **Filters.** Every filter group in a search sidebar is a collapsible `<details>` (rewi_theme's `snippets/facet_list.html`), open when one of its values is in use. **Taxa** is a checklist: checked taxa match records carrying any of them (OR); other facets, and several values of one facet, narrow the search (AND). Its counts come from one extra rows=0 search without the taxa filter, so unchecked taxa stay listed.
 - **API.** `GET /api/3/action/package_search?fq=dataset_type:(dataset OR project OR paper)`. A thin `rewi_search` action returns the same results with the type facets.
-- **Stock per-type pages** (`/dataset`, `/project`, `/paper`) remain as filtered views.
 
 ---
 
@@ -966,8 +973,8 @@ Bootstrap 5 mapping: `--bs-primary:#dd7527; --bs-body-color:#32394e; --bs-link-c
 - **`header.html`** blocks:
   - `header_wrapper`: the `site-header` structure, with the light fixed bar by default, one row from 1024 px (the nav takes a second row only where translated labels do not fit);
   - `header_logo`: `https://rewi.org/wp-content/uploads/2022/01/rewi-logo.svg`, alt "REWI";
-  - `header_site_navigation_tabs`: Search (a dropdown of Projects, Datasets, Papers and Organizations), Explore (insights and apps), About, Contribute data (the Create Dataset page, through the login form for visitors; same target as the footer's button);
-  - `header_site_search`: search to `/search`, always shown: from 1024 px on the same row of the 90 px bar as the nav, left of it (16 px text, a magnifying-glass submit button; the field shrinks before the nav does); below that at the top of the mobile panel, where its font size scales with the window. It has the home search's placeholder;
+  - `header_site_navigation_tabs`: Browse (a plain link to `/search`, §8; `aria-current="page"` there and `"true"` on the record and organization pages it lists), Explore (insights and apps), About, Contribute data (the Create Dataset page, through the login form for visitors; same target as the footer's button);
+  - `header_site_search`: search to `/search` (labelled "Search datasets, projects, papers and organizations"), always shown: from 1024 px on the same row of the 90 px bar as the nav, left of it (16 px text, a magnifying-glass submit button; the field shrinks before the nav does); below that at the top of the mobile panel, where its font size scales with the window. It has the home search's placeholder;
   - `header_account`: the account slot: "Log in" for visitors; for logged-in users a "Logged in: NAME" dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for sysadmins, Log out) plus "Add dataset" when the user can create datasets.
 - **`footer.html`:**
   - CTA band: two statements, each with its button. "Contribute data" opens the new-dataset form for users who can create datasets and the uploading guide for everyone else; "See our other work and our mission" links to rewi.org. Stacked on phones, side by side from 768 px;
@@ -1131,6 +1138,7 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 5. Workers: pass `--no-scheduler` to every worker except one, and consider moving `ckan-cron` jobs to the scheduler *(verify)*.
 6. Restrict `activity_delete` and `ckan clean activities` (§5.4). CKAN 2.11 has neither, so nothing guards them yet: add a `@toolkit.chained_auth_function` on `activity_delete` in `ext/access/auth.py` that denies unless `rewi.governance.allow_activity_purge` (already declared, default false) is true and the user is a sysadmin.
 7. Optionally adopt 2.12 file storages with S3 presigned URLs *(verify)*.
+8. Browse (§8) leans on core details; recheck each: the endpoint names `dataset.search`, `project.search`, `paper.search`, `organization.index` (a test asserts them); the block order of `snippets/search_form.html` (`search_input`, `search_sortby`, `search_title`, `search_facets`), since the tabs sit in `search_title`; the copied core markup in `search_facets`, `page.html`'s `flash_inner`, `package/base.html`'s and `organization/read_base.html`'s `breadcrumb_content` and `snippets/tag_list.html`; `organization/read.html`'s `groups_search_form`; `organization_list`'s `include_*` flags, its 25/1000 limits and the `ValidationError` it raises for a bad sort; and the `__no_cache__` flag that makes a redirect `private`.
 
 ---
 

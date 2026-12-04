@@ -4,7 +4,8 @@
   Home page (architecture.md section 11; stat cards for R24).
 
   A photo hero with the rewi.org scrim, a white card that overlaps it by
-  120px (90px on tablets) holding the unified search, then stat cards from
+  120px (90px on tablets) holding the search box (it submits to /search,
+  Browse) and a Browse row linking to its tabs, then stat cards from
   h.rewi_home_stat_cards(), which wraps rewi_public_stats() from component
   insights and returns [] (hiding the row) when that plugin is not loaded.
   The "More statistics and maps" button to /insights sits below the list,
@@ -38,22 +39,20 @@
   <section class="content-card home-search" data-testid="home-search" aria-labelledby="home-search-title">
     <h2 class="content-card__title" id="home-search-title">{{ _('Search the portal') }}</h2>
     <form class="home-search__form" action="{{ h.url_for('/search') }}" method="get" role="search">
-      <fieldset class="home-search__types">
-        <legend>{{ _('Show') }}</legend>
-        {% for value, label in [('', _('Everything')), ('dataset', _('Datasets')), ('project', _('Projects')), ('paper', _('Papers'))] %}
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" name="dataset_type" id="home-search-type-{{ value or 'all' }}" value="{{ value }}"{% if not value %} checked{% endif %} />
-            <label class="form-check-label" for="home-search-type-{{ value or 'all' }}">{{ label }}</label>
-          </div>
-        {% endfor %}
-      </fieldset>
       <div class="home-search__row">
-        <label class="visually-hidden" for="field-home-search">{{ _('Search terms') }}</label>
+        <label class="visually-hidden" for="field-home-search">{{ _('Search datasets, projects, papers and organizations') }}</label>
         <input id="field-home-search" class="form-control" type="search" name="q"
                placeholder="{{ _('Search by species, technology, state, author...') }}" autocomplete="off" />
         <button class="btn btn-primary" type="submit">{{ _('Search') }}</button>
       </div>
     </form>
+    {#- One link per Browse tab, with what the visitor can find there. -#}
+    <p class="home-search__browse-lead" id="home-browse-lead">{{ _('Browse:') }}</p>
+    <ul class="home-search__browse" aria-labelledby="home-browse-lead" data-testid="home-browse">
+      {% for tab in h.rewi_home_browse() %}
+        <li><a href="{{ tab.url }}" data-testid="home-browse-{{ tab.key }}">{{ tab.label }}{% if tab.count is not none %} <span class="home-search__count">{{ h.localised_number(tab.count) }}</span>{% endif %}</a></li>
+      {% endfor %}
+    </ul>
   </section>
   {% endblock %}
 
@@ -85,7 +84,7 @@
   <section class="home-section" aria-labelledby="home-recent-title" data-testid="home-recent">
     <div class="home-section__head">
       <h2 class="home-section__title" id="home-recent-title">{{ _('Recently published datasets') }}</h2>
-      <a class="rewi-button rewi-button--white" href="{{ h.url_for('dataset.search', sort='metadata_created desc') }}" data-testid="home-recent-more">{{ _('All datasets') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a>
+      <a class="rewi-button rewi-button--white" href="{{ h.url_for('/search', tab='datasets', sort='metadata_created desc') }}" data-testid="home-recent-more">{{ _('All datasets') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a>
     </div>
     {% snippet 'snippets/package_list.html', packages=datasets %}
   </section>
@@ -117,7 +116,10 @@
   {%- set repeats = ((12 / orgs|length)|round(0, 'ceil'))|int -%}
   {%- set logos = orgs * repeats -%}
   <section class="home-contributors" aria-labelledby="home-contributors-title" data-testid="home-contributors">
-    <h2 class="home-section__title" id="home-contributors-title">{{ _('Contributing Organizations') }}</h2>
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-contributors-title">{{ _('Contributing Organizations') }}</h2>
+      <a class="rewi-button rewi-button--white" href="{{ h.url_for('/search', tab='organizations') }}" data-testid="home-contributors-all">{{ _('All organizations') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
     <div class="logo-strip">
       <div class="logo-strip__track" style="--logo-count: {{ logos|length }};">
         {% for copy in [false, true] %}

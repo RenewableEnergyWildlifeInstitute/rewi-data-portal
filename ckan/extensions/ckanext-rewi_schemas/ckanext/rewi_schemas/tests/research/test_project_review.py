@@ -33,7 +33,10 @@ def _facet_titles(body):
     return re.findall(r'rewi-facet__title">([^<]+)<', body)
 
 
+@pytest.mark.ckan_config('rewi.search.redirect_listing_pages', 'false')
 class TestProjectsSearch(object):
+    """The stock Projects page, which comes back when Browse's redirects
+    are switched off (the rollback)."""
 
     def test_taxa_and_states_filters_replace_groups(self, app, world):
         world.make_dataset(world.alpha_editor, world.alpha,
@@ -67,6 +70,34 @@ class TestProjectsSearch(object):
         assert 'Taxa' not in titles
 
 
+class TestProjectsOnBrowse(object):
+    """The same filters on Browse's Projects tab, where /project now
+    leads."""
+
+    def test_state_and_taxon_filters_find_the_project(self, app, world):
+        world.make_dataset(world.alpha_editor, world.alpha,
+                           rewi_taxa=['Antilocapra americana'],
+                           rewi_states=['WY'])
+        other = world.make_project(world.alpha_editor, world.alpha,
+                                   title='Bats in Texas')
+        for key, value in (('rewi_states', 'WY'),
+                           ('rewi_taxa', 'Antilocapra americana')):
+            body = app.get('/search', query_string={
+                'tab': 'projects', key: value}).body
+            assert world.project['title'] in body
+            assert other['title'] not in body
+
+    def test_old_projects_links_keep_their_filters(self, app, world):
+        world.make_dataset(world.alpha_editor, world.alpha,
+                           rewi_states=['WY'])
+        other = world.make_project(world.alpha_editor, world.alpha,
+                                   title='Bats in Texas')
+        body = app.get('/project/', query_string={
+            'vocab_rewi_states': 'WY'}, follow_redirects=True).body
+        assert world.project['title'] in body
+        assert other['title'] not in body
+
+
 class TestNoPeople(object):
 
     @pytest.fixture
@@ -94,7 +125,8 @@ class TestNoPeople(object):
             assert result['count'] == 0, q
         # Not on the search pages either.
         assert 'Grouse telemetry' not in app.get(
-            '/project/', query_string={'q': 'Quackenbush'}).body
+            '/project/', query_string={'q': 'Quackenbush'},
+            follow_redirects=True).body
         assert 'Grouse telemetry' not in app.get(
             '/search', query_string={'q': 'Quackenbush'}).body
         # Still found by its title.
