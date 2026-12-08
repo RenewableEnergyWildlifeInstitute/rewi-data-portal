@@ -28,6 +28,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import threading
 from dataclasses import dataclass, field as dc_field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
@@ -624,6 +625,7 @@ def template_choices(type_key: Optional[str] = None,
                 'label': '{}: {}'.format(ptype.title, spec.label)
                 if not type_key else spec.label,
                 'package_type': ptype.key,
+                'role': spec.role,
             })
     if include_supplementary and (
             not types or any(t.supplementary_allowed for t in types)):
@@ -633,6 +635,98 @@ def template_choices(type_key: Optional[str] = None,
             'package_type': '',
         })
     return choices
+
+
+# -- role from a file name ------------------------------------------------
+#
+# The resource form (rewi-template-filter in packages/assets/js/
+# rewi-packages.js, which mirrors file_stem and role_for_filename) and
+# resource_create (plugin.before_resource_create) pick a file's role from its
+# name when none was given. These functions are the reference version.
+
+_SEPARATORS = re.compile(r'[\s._-]+')
+#: " (2)" / "(2)" that browsers and file managers add to duplicate downloads.
+_COPY_MARKER = re.compile(r'\s*\(\d+\)$')
+
+
+def _name_key(text: str) -> str:
+    """Lower case, with runs of spaces, dots, hyphens and underscores as one
+    ``_``: "Survey Covariates" and "survey-covariates" -> survey_covariates.
+    """
+    return _SEPARATORS.sub('_', str(text or '').lower()).strip('_')
+
+
+def file_stem(filename: Optional[str]) -> str:
+    """The comparable base name of a file name, path or URL.
+
+    "C:\\data\\Camtrap Observations (2).CSV" -> camtrap_observations;
+    "https://x.org/a/surveys.csv?dl=1" -> surveys. Only the last extension is
+    removed, so "sites.csv.gz" -> sites_csv.
+    """
+    base = str(filename or '').split('#', 1)[0].split('?', 1)[0]
+    base = re.split(r'[\\/]', base)[-1]
+    base, _ext = os.path.splitext(base)
+    return _name_key(_COPY_MARKER.sub('', base))
+
+
+def _extension(filename: Optional[str]) -> str:
+    base = str(filename or '').split('#', 1)[0].split('?', 1)[0]
+    return os.path.splitext(re.split(r'[\\/]', base)[-1])[1].lstrip('.') \
+        .lower()
+
+
+def role_for_filename(filename: Optional[str],
+                      roles: Iterable[str]) -> Optional[str]:
+    """The one role in ``roles`` that ``filename`` names, or None.
+
+    Case, hyphens, underscores and spaces are ignored. A role whose name is
+    the whole base name wins ("Surveys.csv" -> surveys). Otherwise the role
+    must appear as whole words in it ("surveys_2025.csv",
+    "plot-A surveys.csv"); a role found only inside a longer matching role
+    is dropped ("opportunistic_observations_v2" -> opportunistic_observations,
+    not observations). No match, or two unrelated matches ("sites and
+    surveys.csv"), gives None: the caller must not guess.
+    """
+    stem = file_stem(filename)
+    if not stem:
+        return None
+    by_key = {}
+    for role in roles:
+        key = _name_key(role)
+        if key:
+            by_key.setdefault(key, role)
+    if stem in by_key:
+        return by_key[stem]
+    padded = '_{}_'.format(stem)
+    found = [key for key in by_key if '_{}_'.format(key) in padded]
+    found = [key for key in found
+             if not any(other != key and '_{}_'.format(key) in
+                        '_{}_'.format(other) for other in found)]
+    return by_key[found[0]] if len(found) == 1 else None
+
+
+def default_role(ptype: Optional[PackageType], url: Optional[str] = None,
+                 name: Optional[str] = None,
+                 fmt: Optional[str] = None) -> Optional[str]:
+    """Role of ``ptype`` for a new file that was given none, or None.
+
+    Tries the file name in ``url`` first (an upload's url is its file name),
+    then the resource ``name``. The role is only returned when the file's
+    format (or, without one, its extension) is one the role accepts, so a
+    "surveys.pdf" report is never put up for validation as the surveys table.
+    """
+    if ptype is None:
+        return None
+    for candidate in (url, name):
+        role = role_for_filename(candidate, ptype.resources)
+        if role is None:
+            continue
+        kind = (fmt or '').strip().lower() or _extension(url) or \
+            _extension(name)
+        if kind and kind not in ptype.resources[role].formats:
+            return None
+        return role
+    return None
 
 
 def type_choices(include_unlisted: bool = False,

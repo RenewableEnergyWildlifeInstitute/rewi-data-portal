@@ -167,6 +167,11 @@ is checked against. For example, a Camtrap DP package has the roles
 as protocols, reports and site photos, which the portal stores but never
 validates or loads.
 
+If the role is still empty when you choose the file, the form selects the
+role the file name names, such as **Surveys** for `Surveys.csv` or
+`surveys_2025.csv`, and shows "Role set from the file name"; check it, and
+change it if it is wrong.
+
 The files of a Restricted Access or PRIVATE dataset must be uploaded, not linked,
 because the portal cannot control access to a file on another site. Each
 uploaded file can be up to 1 GB. Do not upload camera-trap photos and

@@ -4,7 +4,9 @@
   Like scheming's select.html, but each option carries data-package-type so
   the rewi-template-filter module can narrow the list to the dataset's type
   and pre-select a role from the uploaded file name (camtrap
-  "observations.csv" -> observations).
+  "observations.csv" -> observations; registry.role_for_filename has the
+  rules). The status paragraph below is a polite live region that the JS
+  fills when it does so, and the select points at it with aria-describedby.
 #}
 {% import 'macros/form.html' as form %}
 {%- set choices = h.scheming_field_choices(field) or [] -%}
@@ -18,13 +20,18 @@
   <select id="field-{{ field.field_name }}" name="{{ field.field_name }}"
           class="form-control form-select"
           data-module="rewi-template-filter"
-          data-module-package-type="{{ package_type }}">
+          data-module-package-type="{{ package_type }}"
+          data-module-auto-message="{{ _('Role set from the file name. You can change it.') }}"
+          aria-describedby="field-{{ field.field_name }}-auto">
     <option value=""{% if not selected %} selected{% endif %}></option>
     {% for c in choices %}
       <option value="{{ c.value }}" data-package-type="{{ c.package_type or '' }}"
+              data-role="{{ c.role or '' }}"
               {%- if c.value == selected %} selected{% endif %}>{{ h.scheming_language_text(c.label) }}</option>
     {% endfor %}
   </select>
+  <p id="field-{{ field.field_name }}-auto" class="help-block rewi-role-auto"
+     role="status" aria-live="polite"></p>
   {% if package_type == 'unvalidated' %}
     <p class="help-block">{{ _('This dataset holds unvalidated files: they are stored as files only and get no role.') }}</p>
   {% elif package_type %}

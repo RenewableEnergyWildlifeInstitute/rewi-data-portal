@@ -79,10 +79,13 @@ def rewi_validation_template_choices(field: Dict[str, Any]) -> List[Dict]:
             choices.insert(0, {'value': current,
                                'label': '{} (legacy)'.format(label),
                                'package_type': ptype.key if ptype else ''})
-    # package_type rides along for the rewi_template_select form snippet
-    # (data-package-type on each option); scheming ignores extra keys.
+    # package_type and role ride along for the rewi_template_select form
+    # snippet (data-package-type and data-role on each option, read by the
+    # rewi-template-filter JS); scheming ignores extra keys. The legacy
+    # choice gets no role, so it is never picked from a file name.
     return [{'value': c['value'], 'label': c['label'],
-             'package_type': c.get('package_type', '')} for c in choices]
+             'package_type': c.get('package_type', ''),
+             'role': c.get('role', '')} for c in choices]
 
 
 def rewi_form_package_type() -> Optional[str]:

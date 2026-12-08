@@ -135,6 +135,88 @@ class TestTemplateKeys(object):
         assert patched['rewi_resource_role'] == 'schedule'
 
 
+# -- role from the file name (registry.default_role) ------------------------
+
+class TestRoleFromFileName(object):
+    """resource_create sent without validation_template takes the role its
+    file name names; anything explicit or unclear is left alone."""
+
+    TYPE = 'solsource_plot_1_0_0'
+
+    def _dataset(self, make_dataset):
+        return make_dataset(self.TYPE, rewi_access_tier='meta_only')
+
+    def test_url_names_the_role(self, make_dataset, enqueued):
+        dataset = self._dataset(make_dataset)
+        res = _resource(dataset['id'], url='http://example.com/Surveys.csv')
+        assert res['validation_template'] == self.TYPE + '/surveys'
+        assert res['rewi_resource_role'] == 'surveys'
+        assert res['schema']
+
+    def test_name_is_used_when_the_url_names_nothing(self, make_dataset,
+                                                     enqueued):
+        dataset = self._dataset(make_dataset)
+        res = _resource(dataset['id'], url='http://example.com/export.csv',
+                        name='Site facilities 2025')
+        assert res['rewi_resource_role'] == 'site_facilities'
+
+    def test_upload_without_url_uses_the_file_name(
+            self, make_dataset, create_with_upload, enqueued):
+        dataset = self._dataset(make_dataset)
+        res = create_with_upload(
+            _plot_example('taxa'), 'taxa_2025.csv',
+            package_id=dataset['id'], format='CSV')
+        assert res['rewi_resource_role'] == 'taxa'
+
+    def test_explicit_role_is_kept(self, make_dataset, enqueued):
+        dataset = self._dataset(make_dataset)
+        res = _resource(dataset['id'], url='http://example.com/surveys.csv',
+                        validation_template=self.TYPE + '/observations')
+        assert res['rewi_resource_role'] == 'observations'
+
+    def test_explicit_empty_role_stays_supplementary(self, make_dataset,
+                                                     enqueued):
+        dataset = self._dataset(make_dataset)
+        res = _resource(dataset['id'], url='http://example.com/surveys.csv',
+                        validation_template='')
+        assert res['rewi_resource_role'] == 'supplementary'
+
+    @pytest.mark.parametrize('url, fmt', [
+        ('http://example.com/sites_and_surveys.csv', 'CSV'),  # ambiguous
+        ('http://example.com/data.csv', 'CSV'),               # no match
+        ('http://example.com/surveys.pdf', ''),               # wrong format
+        ('http://example.com/surveys.csv', 'PDF'),
+    ])
+    def test_unclear_files_get_no_role(self, make_dataset, enqueued, url,
+                                       fmt):
+        dataset = self._dataset(make_dataset)
+        res = _resource(dataset['id'], url=url, format=fmt, name='file')
+        assert not res.get('rewi_resource_role')
+        assert not res.get('schema')
+
+    def test_supplied_schema_is_left_alone(self, make_dataset, enqueued):
+        dataset = make_dataset('rewi_operations_v1')
+        res = _resource(dataset['id'], url='http://example.com/schedule.csv',
+                        schema=SCHEMA_JSON)
+        assert res['schema'] == json.loads(SCHEMA_JSON)
+        assert not res.get('rewi_resource_role')
+
+    def test_unvalidated_datasets_still_get_blobs(self, make_dataset,
+                                                  enqueued):
+        dataset = make_dataset('unvalidated')
+        res = _resource(dataset['id'], url='http://example.com/surveys.csv')
+        assert res['rewi_resource_role'] == 'blob'
+        assert not res.get('schema')
+
+    def test_update_does_not_default(self, make_dataset, enqueued):
+        dataset = self._dataset(make_dataset)
+        res = _resource(dataset['id'], url='http://example.com/data.csv')
+        patched = helpers.call_action(
+            'resource_patch', id=res['id'],
+            url='http://example.com/surveys.csv')
+        assert not patched.get('rewi_resource_role')
+
+
 # -- unvalidated data (R8-R10) -----------------------------------------------
 
 class TestUnvalidated(object):

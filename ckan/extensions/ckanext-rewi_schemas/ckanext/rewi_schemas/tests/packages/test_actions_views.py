@@ -311,6 +311,12 @@ class TestPages(object):
         assert 'value="rewi_operations_v1/schedule"' in response.body
         assert 'camtrap_dp_1_0_2/' not in response.body
         assert 'data-module="rewi-template-filter"' in response.body
+        # What the JS needs to pre-select a role from the file name, and
+        # the live status line it reports that in.
+        assert 'data-role="schedule"' in response.body
+        assert 'aria-describedby="field-validation_template-auto"' in \
+            response.body
+        assert 'id="field-validation_template-auto"' in response.body
 
     def test_dataset_form_has_no_visibility_select(self, app, org):
         sysadmin = factories.SysadminWithToken()

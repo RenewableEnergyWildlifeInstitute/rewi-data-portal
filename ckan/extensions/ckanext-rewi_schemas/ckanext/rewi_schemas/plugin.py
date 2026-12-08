@@ -240,6 +240,7 @@ class RewiSchemasPlugin(plugins.SingletonPlugin):
     # IResourceController
 
     def before_resource_create(self, context, resource):
+        self._default_template(resource)
         self._apply_template(resource)
 
     def before_resource_update(self, context, current, resource):
@@ -266,6 +267,32 @@ class RewiSchemasPlugin(plugins.SingletonPlugin):
         res = model.Resource.get(resource.get('id'))
         if res is not None:
             context['_rewi_deleting_package_id'] = res.package_id
+
+    def _default_template(self, resource):
+        """Give a new file sent without a role the role its file name names.
+
+        Only when ``validation_template`` is absent altogether (an API or
+        script call; the form always sends the field, empty or not) and no
+        ``schema`` was supplied, and only for a unique match whose format
+        the role accepts (registry.default_role). Anything else is left to
+        _apply_template unchanged.
+        """
+        if TEMPLATE_FIELD in resource or resource.get('schema'):
+            return
+        type_key = package_type_of(resource.get('package_id'))
+        if not type_key or type_key == registry.UNVALIDATED:
+            return
+        ptype = registry.get_type(type_key)
+        # CKAN's uploader turns an upload's file name into ``url`` only
+        # after this hook, so an API upload sent without a url names its
+        # file through the upload object.
+        url = resource.get('url') or getattr(resource.get('upload'),
+                                             'filename', None)
+        role = registry.default_role(ptype, url=url,
+                                     name=resource.get('name'),
+                                     fmt=resource.get('format'))
+        if role is not None:
+            resource[TEMPLATE_FIELD] = ptype.template_key(role)
 
     def _apply_template(self, resource, current=None):
         """Materialise the chosen template into ``schema`` and the role.

@@ -320,3 +320,91 @@ def test_to_dict_has_no_filesystem_paths():
     for ptype in registry.REGISTRY.values():
         text = json.dumps(ptype.to_dict())
         assert registry.HERE not in text
+
+
+# -- role from a file name (the form's pre-selection, resource_create) ------
+
+PLOT_ROLES = sorted(SHIPPED['solsource_plot_1_0_0'])
+
+
+@pytest.mark.parametrize('filename, stem', [
+    ('surveys.csv', 'surveys'),
+    ('Surveys.CSV', 'surveys'),
+    ('C:\\data\\Camtrap Observations (2).csv', 'camtrap_observations'),
+    ('/home/me/site-facilities.csv', 'site_facilities'),
+    ('https://x.org/a/surveys.csv?dl=1#top', 'surveys'),
+    ('survey  covariates', 'survey_covariates'),
+    ('sites.csv.gz', 'sites_csv'),
+    ('', ''),
+    (None, ''),
+])
+def test_file_stem(filename, stem):
+    assert registry.file_stem(filename) == stem
+
+
+@pytest.mark.parametrize('filename, role', [
+    ('surveys.csv', 'surveys'),
+    ('Surveys.csv', 'surveys'),
+    ('SURVEYS', 'surveys'),
+    ('surveys_2025.csv', 'surveys'),
+    ('2025-surveys.csv', 'surveys'),
+    ('plot A surveys.csv', 'surveys'),
+    ('Site Facilities.csv', 'site_facilities'),
+    ('site-facilities.csv', 'site_facilities'),
+    ('locations (1).csv', 'locations'),
+    ('sites.2025.csv', 'sites'),
+    ('location_groups_v2.csv', 'location_groups'),
+    # "observations" only appears inside the longer matching role.
+    ('opportunistic_observations_2025.csv', 'opportunistic_observations'),
+    ('opportunistic-observations.csv', 'opportunistic_observations'),
+    ('https://example.org/files/taxa.csv', 'taxa'),
+])
+def test_role_for_filename_matches(filename, role):
+    assert registry.role_for_filename(filename, PLOT_ROLES) == role
+
+
+@pytest.mark.parametrize('filename', [
+    'data.csv',            # no role named
+    'survey.csv',          # not a whole word: no singular/plural guessing
+    'surveysite.csv',
+    'sites_and_surveys.csv',  # two unrelated roles: ambiguous
+    'datapackage.json',
+    '',
+    None,
+])
+def test_role_for_filename_gives_none(filename):
+    assert registry.role_for_filename(filename, PLOT_ROLES) is None
+
+
+def test_role_for_filename_treats_hyphens_in_role_names_alike():
+    roles = SHIPPED['rewi_movement_v1']
+    assert registry.role_for_filename('Reference Data.csv', roles) == \
+        'reference-data'
+    assert registry.role_for_filename('reference_data.csv', roles) == \
+        'reference-data'
+    assert registry.role_for_filename('gps-2024.csv', roles) == 'gps'
+
+
+def test_default_role_tries_the_url_then_the_name():
+    ptype = registry.get_type('solsource_plot_1_0_0')
+    assert registry.default_role(ptype, url='surveys.csv',
+                                 name='Observations') == 'surveys'
+    assert registry.default_role(ptype, url='upload.csv',
+                                 name='Observations') == 'observations'
+    assert registry.default_role(ptype, url='', name='') is None
+    assert registry.default_role(None, url='surveys.csv') is None
+
+
+def test_default_role_needs_a_format_the_role_accepts():
+    ptype = registry.get_type('solsource_plot_1_0_0')
+    assert registry.default_role(ptype, url='surveys.pdf') is None
+    assert registry.default_role(ptype, url='surveys.csv', fmt='PDF') is None
+    assert registry.default_role(ptype, url='surveys', fmt='CSV') == 'surveys'
+    assert registry.default_role(ptype, url='surveys') == 'surveys'
+    assert registry.default_role(ptype, url='report.pdf',
+                                 name='Surveys') is None
+
+
+def test_template_choices_carry_the_role():
+    choices = registry.template_choices('rewi_movement_v1')
+    assert [c.get('role') for c in choices] == ['reference-data', 'gps', None]

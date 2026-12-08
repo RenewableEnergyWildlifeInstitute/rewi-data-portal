@@ -10,9 +10,14 @@
  *   1. Removes roles that belong to another package type than the dataset's
  *      (the server already filters when it knows the dataset; this covers
  *      forms rendered without one).
- *   2. When a file is chosen and no role is selected yet, pre-selects the
- *      role whose name matches the file name, e.g. "observations.csv" ->
- *      observations. The uploader can still change it.
+ *   2. When a file is chosen (or a URL entered) and no role is selected
+ *      yet, pre-selects the one role the file name names, e.g.
+ *      "Observations.csv" or "observations_2025.csv" -> observations, and
+ *      says so in the select's live status line. A role the uploader chose
+ *      is never replaced; a role this module set is replaced when another
+ *      file is chosen. stem() and matchRole() mirror file_stem() and
+ *      role_for_filename() in registry.py, which are the tested reference
+ *      (tests/packages/test_registry.py); keep them in step.
  */
 this.ckan.module('rewi-package-type', function ($) {
   'use strict';
@@ -41,29 +46,66 @@ this.ckan.module('rewi-package-type', function ($) {
 this.ckan.module('rewi-template-filter', function ($) {
   'use strict';
 
-  /* "Camtrap_Observations (2).CSV" -> "camtrap_observations" */
-  function stem(filename) {
-    var base = String(filename || '').split(/[\\/]/).pop();
-    base = base.replace(/\.[^.]*$/, '').replace(/\s*\(\d+\)$/, '');
-    return base.toLowerCase().replace(/[\s-]+/g, '_');
+  /* Mirrors registry._name_key: lower case, runs of space/./-/_ as one "_". */
+  function nameKey(text) {
+    return String(text || '').toLowerCase().replace(/[\s._-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
   }
 
-  function roleOf(value) {
-    var parts = String(value || '').split('/');
-    return parts.length === 2 ? parts[1].toLowerCase().replace(/-/g, '_') : '';
+  /* Mirrors registry.file_stem:
+     "C:\\x\\Camtrap Observations (2).CSV" -> "camtrap_observations". */
+  function stem(filename) {
+    var base = String(filename || '').split('#')[0].split('?')[0];
+    base = base.split(/[\\/]/).pop();
+    base = base.replace(/(.)\.[^.]*$/, '$1').replace(/\s*\(\d+\)$/, '');
+    return nameKey(base);
+  }
+
+  /* Mirrors registry.role_for_filename: the whole name, else the one role
+     found as whole words (dropping roles found only inside a longer match);
+     null when there is none or more than one. */
+  function matchRole(name, roles) {
+    if (!name) {
+      return null;
+    }
+    var byKey = {};
+    $.each(roles, function (_i, role) {
+      var key = nameKey(role);
+      if (key && !byKey.hasOwnProperty(key)) {
+        byKey[key] = role;
+      }
+    });
+    if (byKey.hasOwnProperty(name)) {
+      return byKey[name];
+    }
+    var padded = '_' + name + '_';
+    var found = $.grep(Object.keys(byKey), function (key) {
+      return padded.indexOf('_' + key + '_') !== -1;
+    });
+    found = $.grep(found, function (key) {
+      return !found.some(function (other) {
+        return other !== key &&
+          ('_' + other + '_').indexOf('_' + key + '_') !== -1;
+      });
+    });
+    return found.length === 1 ? byKey[found[0]] : null;
   }
 
   return {
     options: {
-      packageType: ''
+      packageType: '',
+      autoMessage: 'Role set from the file name.'
     },
 
     initialize: function () {
       $.proxyAll(this, /_on/);
       this._filter();
       this.form = this.el.closest('form');
+      this.status = $('#' + this.el.attr('id') + '-auto');
+      this.autoValue = null;
       this.form.on('change', '#field-resource-upload, #field-resource-url',
                    this._onFile);
+      this.el.on('change', this._onSelect);
     },
 
     _filter: function () {
@@ -79,26 +121,40 @@ this.ckan.module('rewi-template-filter', function ($) {
       });
     },
 
+    /* The uploader picked a role themselves: it is theirs from now on. */
+    _onSelect: function () {
+      if (this.settingRole) {
+        return;
+      }
+      this.autoValue = null;
+      this.status.text('');
+    },
+
     _onFile: function (event) {
-      if (this.el.val()) {
+      var current = this.el.val();
+      if (current && current !== this.autoValue) {
         return;
       }
-      var name = stem(event.target.files && event.target.files.length ?
-                      event.target.files[0].name : event.target.value);
-      if (!name) {
-        return;
-      }
-      var match = null;
+      var target = event.target;
+      var name = stem(target.files && target.files.length ?
+                      target.files[0].name : target.value);
+      var byRole = {};
       this.el.find('option').each(function () {
-        var role = roleOf(this.value);
-        if (role && (name === role || name.slice(-role.length - 1) === '_' + role)) {
-          match = this.value;
-          return false;
+        var role = $(this).attr('data-role');
+        if (role && !byRole.hasOwnProperty(role)) {
+          byRole[role] = this.value;
         }
       });
-      if (match) {
-        this.el.val(match).trigger('change');
+      var role = matchRole(name, Object.keys(byRole));
+      var value = role ? byRole[role] : '';
+      if (value === current) {
+        return;
       }
+      this.settingRole = true;
+      this.el.val(value).trigger('change');
+      this.settingRole = false;
+      this.autoValue = value || null;
+      this.status.text(value ? this.options.autoMessage : '');
     }
   };
 });

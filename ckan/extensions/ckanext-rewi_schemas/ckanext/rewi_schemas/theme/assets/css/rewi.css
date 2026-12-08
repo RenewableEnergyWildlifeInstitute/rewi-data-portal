@@ -3385,3 +3385,8 @@ table.table-chunky,
 /* Sysadmin "Hidden organization" checkbox (access/hidden_orgs.py). */
 .rewi-org-hidden__label { display: flex; gap: .5rem; align-items: center; font-weight: var(--rewi-weight-bold, 700); }
 .rewi-org-hidden__label:after { content: none; }
+
+/* "Role set from the file name" status under the resource form's role
+   select (rewi_template_select.html). Kept in the page while empty so
+   screen readers announce it when filled. */
+.rewi-role-auto:empty { margin: 0; }
