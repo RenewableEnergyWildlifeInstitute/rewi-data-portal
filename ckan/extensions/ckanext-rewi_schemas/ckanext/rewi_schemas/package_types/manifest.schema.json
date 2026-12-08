@@ -90,6 +90,7 @@
       }
     },
     "supplementary_allowed": {"type": "boolean", "default": true},
+    "listed": {"type": "boolean", "default": true, "description": "false hides the type from the dataset form and the /package-types list for everyone but sysadmins; it stays valid"},
     "package_checks": {
       "type": "array",
       "items": {"type": "string", "pattern": "^[a-z][a-z0-9_:.-]*$"},

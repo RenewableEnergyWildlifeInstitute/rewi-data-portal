@@ -21,7 +21,7 @@ from ckanext.rewi_schemas.research.indexing import as_list
 log = logging.getLogger(__name__)
 
 #: Data-package types that say nothing about how the data was collected.
-NOT_A_METHOD = ('', 'unvalidated', 'legacy_table_v1')
+NOT_A_METHOD = ('', 'unvalidated')
 
 
 def _extras(pkg: model.Package) -> Dict[str, str]:

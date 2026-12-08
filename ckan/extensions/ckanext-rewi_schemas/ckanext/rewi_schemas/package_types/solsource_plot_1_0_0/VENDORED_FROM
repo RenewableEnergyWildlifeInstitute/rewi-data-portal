@@ -1,0 +1,60 @@
+# Written by ckan/tools/vendor_rewi_standards.py. Do not edit.
+repository: https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
+commit: 831729c4aa65f09182c6f9cf07addcc881e234f3
+checks_py:
+  source: scripts/checks.py
+  sha256: 9040aef283183c877b504b7472044788d8fc5f306038ddfd987f3e17f260f356
+  vendored_as: packages/standard_checks.py
+files:
+  LICENSE: LICENSE
+  rules/core-rules.yaml: core/rules/core-rules.yaml
+  rules/plot-rules.yaml: profiles/solsource-plot/rules/plot-rules.yaml
+  schemas/location_facilities-table-schema.json: profiles/solsource-plot/table-schemas/location_facilities-table-schema.json
+  schemas/location_groups-table-schema.json: profiles/solsource-plot/table-schemas/location_groups-table-schema.json
+  schemas/location_habitats-table-schema.json: profiles/solsource-plot/table-schemas/location_habitats-table-schema.json
+  schemas/location_management-table-schema.json: profiles/solsource-plot/table-schemas/location_management-table-schema.json
+  schemas/locations-table-schema.json: profiles/solsource-plot/table-schemas/locations-table-schema.json
+  schemas/observations-table-schema.json: profiles/solsource-plot/table-schemas/observations-table-schema.json
+  schemas/opportunistic_observations-table-schema.json: profiles/solsource-plot/table-schemas/opportunistic_observations-table-schema.json
+  schemas/site_facilities-table-schema.json: core/table-schemas/site_facilities-table-schema.json
+  schemas/sites-table-schema.json: core/table-schemas/sites-table-schema.json
+  schemas/survey_covariates-table-schema.json: profiles/solsource-plot/table-schemas/survey_covariates-table-schema.json
+  schemas/surveys-table-schema.json: profiles/solsource-plot/table-schemas/surveys-table-schema.json
+  schemas/taxa-table-schema.json: core/table-schemas/taxa-table-schema.json
+  solsource-plot-profile.bundled.json: profiles/solsource-plot/profile/solsource-plot-profile.bundled.json
+  vocabularies/area-reduction-reasons.csv: profiles/solsource-plot/vocabularies/area-reduction-reasons.csv
+  vocabularies/area-types.csv: profiles/solsource-plot/vocabularies/area-types.csv
+  vocabularies/bait-types.csv: profiles/solsource-plot/vocabularies/bait-types.csv
+  vocabularies/behaviors.csv: profiles/solsource-plot/vocabularies/behaviors.csv
+  vocabularies/contributor-roles.csv: core/vocabularies/contributor-roles.csv
+  vocabularies/covariate-sources.csv: profiles/solsource-plot/vocabularies/covariate-sources.csv
+  vocabularies/covariate-statistics.csv: profiles/solsource-plot/vocabularies/covariate-statistics.csv
+  vocabularies/covariate-units.csv: profiles/solsource-plot/vocabularies/covariate-units.csv
+  vocabularies/covariate-variables.csv: profiles/solsource-plot/vocabularies/covariate-variables.csv
+  vocabularies/detection-filters.csv: profiles/solsource-plot/vocabularies/detection-filters.csv
+  vocabularies/distance-uncertainty-types.csv: profiles/solsource-plot/vocabularies/distance-uncertainty-types.csv
+  vocabularies/eia-status.csv: core/vocabularies/eia-status.csv
+  vocabularies/facility-elements.csv: profiles/solsource-plot/vocabularies/facility-elements.csv
+  vocabularies/group-types.csv: profiles/solsource-plot/vocabularies/group-types.csv
+  vocabularies/habitat-classes.csv: profiles/solsource-plot/vocabularies/habitat-classes.csv
+  vocabularies/historical-land-uses.csv: profiles/solsource-plot/vocabularies/historical-land-uses.csv
+  vocabularies/keyword-themes.csv: core/vocabularies/keyword-themes.csv
+  vocabularies/license-scopes.csv: core/vocabularies/license-scopes.csv
+  vocabularies/life-stages.csv: profiles/solsource-plot/vocabularies/life-stages.csv
+  vocabularies/management-regimes.csv: profiles/solsource-plot/vocabularies/management-regimes.csv
+  vocabularies/observation-sources.csv: profiles/solsource-plot/vocabularies/observation-sources.csv
+  vocabularies/observation-types.csv: profiles/solsource-plot/vocabularies/observation-types.csv
+  vocabularies/planting-contexts.csv: profiles/solsource-plot/vocabularies/planting-contexts.csv
+  vocabularies/quantity-types.csv: profiles/solsource-plot/vocabularies/quantity-types.csv
+  vocabularies/related-identifier-types.csv: core/vocabularies/related-identifier-types.csv
+  vocabularies/relation-types.csv: core/vocabularies/relation-types.csv
+  vocabularies/sampling-designs.csv: core/vocabularies/sampling-designs.csv
+  vocabularies/seed-mix-types.csv: profiles/solsource-plot/vocabularies/seed-mix-types.csv
+  vocabularies/sexes.csv: profiles/solsource-plot/vocabularies/sexes.csv
+  vocabularies/shapes.csv: profiles/solsource-plot/vocabularies/shapes.csv
+  vocabularies/site-types.csv: core/vocabularies/site-types.csv
+  vocabularies/species-group-members.csv: core/vocabularies/species-group-members.csv
+  vocabularies/species-groups.csv: core/vocabularies/species-groups.csv
+  vocabularies/survey-statuses.csv: profiles/solsource-plot/vocabularies/survey-statuses.csv
+  vocabularies/taxon-ranks.csv: core/vocabularies/taxon-ranks.csv
+  vocabularies/tracking-types.csv: profiles/solsource-plot/vocabularies/tracking-types.csv

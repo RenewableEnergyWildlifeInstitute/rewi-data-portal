@@ -26,7 +26,6 @@ setup(
     package_data={
         'ckanext.rewi_schemas': [
             'schemas/*.json',
-            'validation_templates/*.json',
             'package_types/**/*',
             'templates/**/*',
             'migration/**/*',

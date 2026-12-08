@@ -17,14 +17,25 @@ differently from the other types:
   centroid only (architecture.md 6.6).
 - Codes that disappeared from the package are deleted at the end of the
   load (their links elsewhere become NULL, i.e. unresolved).
+- ``eia_plant_code`` becomes the alias ``EIA-<code>``, the form seeding
+  uses, so other packages can name the facility as ``EIA-<code>`` (alias
+  step of architecture.md 1.6). An EIA alias must name one facility: if
+  ``EIA-<code>`` already belongs to a *different* facility (a seeded
+  USWTDB/USPVDB facility, another package's, or another row of this
+  package), the load fails with an error naming both facility codes and
+  the previous load stays current. Registering the facility under the
+  holder's own code (a seeded code is taken over) is not a conflict.
 """
 import sqlalchemy as sa
 
-from ckanext.rewi_schemas.warehouse import catalog
+from ckanext.rewi_schemas.warehouse import catalog, loader
 from ckanext.rewi_schemas.warehouse.mappings.common import (
     count_rows, execute, point)
 
 MAPPING_VERSION = '1'
+
+#: Most EIA conflicts listed in the load error.
+MAX_EIA_CONFLICTS = 5
 
 
 def delete_slice(conn, ctx):
@@ -60,6 +71,52 @@ _FOOTPRINT = (
     "THEN NULL ELSE ST_Multi(ST_CollectionExtract(ST_MakeValid("
     "ST_Transform(ST_SetSRID(ST_GeomFromText(s.\"footprint_wkt\"), 4326), "
     "5070)), 3)) END AS g) z)")
+
+
+_EIA_CONFLICTS = """
+    SELECT CAST(s._src_row AS integer), f.facility_code,
+           s."eia_plant_code", h.facility_code, h.source, p.name
+      FROM {facilities} s
+      JOIN core.facility f ON f.facility_code = upper(btrim(s."facility_code"))
+       AND f.package_id = CAST(:p AS uuid)
+      JOIN core.facility_alias a
+        ON upper(a.alias) = 'EIA-' || s."eia_plant_code"
+       AND a.facility_id <> f.facility_id
+      JOIN core.facility h ON h.facility_id = a.facility_id
+      LEFT JOIN catalog.package p ON p.id = h.package_id
+     WHERE s."eia_plant_code" IS NOT NULL
+     ORDER BY 1, 4
+"""
+
+
+def _holder(code, source, package_name):
+    if source == 'package':
+        return '{} (registered by {})'.format(
+            code, package_name or 'another package')
+    return '{} (seeded from {})'.format(code, (source or '?').upper())
+
+
+def _check_eia_conflicts(conn, facilities, package_id):
+    """Fail the load when an ``eia_plant_code`` names a facility other than
+    the row's own (see the module docstring). Runs after this package's
+    aliases are written, so a clash with an ``aliases`` entry or between
+    two rows of the package is caught too."""
+    rows = conn.execute(sa.text(_EIA_CONFLICTS.format(
+        facilities=facilities)), {'p': package_id}).fetchall()
+    if not rows:
+        return
+    listed = ['row {}: {} has eia_plant_code {}, but EIA-{} already '
+              'belongs to {}'.format(row, code, eia, eia,
+                                     _holder(holder, source, name))
+              for row, code, eia, holder, source, name
+              in rows[:MAX_EIA_CONFLICTS]]
+    more = len(rows) - len(listed)
+    raise loader.LoadError(
+        'An EIA plant code can name only one facility. {}{}. Use the '
+        'existing facility_code for that plant (a seeded facility is taken '
+        'over) or correct eia_plant_code.'.format(
+            '; '.join(listed),
+            ' (and {} more)'.format(more) if more else ''))
 
 
 def load(conn, staging, ctx):
@@ -123,10 +180,14 @@ def load(conn, staging, ctx):
           FROM {facilities} s
           JOIN core.facility f ON f.facility_code = upper(btrim(s."facility_code"))
            AND f.package_id = CAST(:package_id AS uuid)
-          CROSS JOIN LATERAL unnest(string_to_array(s."aliases", '|')) a(alias)
+          CROSS JOIN LATERAL unnest(array_cat(
+                string_to_array(s."aliases", '|'),
+                CASE WHEN s."eia_plant_code" IS NOT NULL
+                     THEN ARRAY['EIA-' || s."eia_plant_code"] END)) a(alias)
          WHERE nullif(btrim(a.alias), '') IS NOT NULL
         ON CONFLICT (facility_id, alias) DO NOTHING
     """.format(facilities=facilities), params)
+    _check_eia_conflicts(conn, facilities, ctx.package_id)
 
     if 'characteristics' in staging:
         counts['facility.characteristics'] = execute(conn, """

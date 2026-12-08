@@ -156,10 +156,10 @@ def rewi_internal_only(key, data, errors, context):
 def rewi_validation_template_valid(value, context):
     """Resource field: the key must resolve in the registry.
 
-    Replaces ``scheming_choices`` so that legacy stems stored before package
-    types existed (``site_metadata_v1``) stay valid even though the form no
-    longer offers them. Resolution is registry lookup only, so a traversal
-    attempt such as ``../x`` is just an unknown key.
+    Replaces ``scheming_choices`` so that the choices are the registry's
+    (``<type_key>/<role>`` or ``supplementary``). Resolution is registry
+    lookup only, so a traversal attempt such as ``../x`` is just an unknown
+    key.
     """
     if _blank(value):
         return value

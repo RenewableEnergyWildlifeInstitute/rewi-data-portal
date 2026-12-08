@@ -185,20 +185,6 @@ class TestHelpers(object):
         assert values == ['rewi_movement_v1/reference-data',
                           'rewi_movement_v1/gps', 'supplementary']
 
-    def test_template_choices_keep_a_stored_legacy_stem(
-            self, make_dataset, enqueued, test_request_context):
-        dataset = make_dataset('legacy_table_v1')
-        res = helpers.call_action(
-            'resource_create', package_id=dataset['id'],
-            url='http://example.com/a.csv',
-            validation_template='site_metadata_v1')
-        url = '/dataset/{}/resource/{}/edit'.format(dataset['name'],
-                                                    res['id'])
-        with test_request_context(url):
-            values = [c['value'] for c in
-                      rewi_helpers.rewi_validation_template_choices({})]
-        assert values[0] == 'site_metadata_v1'
-
     def test_package_type_choices_end_with_unvalidated(self):
         choices = rewi_helpers.rewi_package_type_choices()
         assert choices[-1]['value'] == 'unvalidated'
@@ -223,6 +209,19 @@ class TestPages(object):
         assert response.status_code == 200
         assert 'Camera trap data package (Camtrap DP 1.0.2)' in response.body
         assert 'Other data' in response.body
+        # the facility register is listed: false
+        assert 'Facility register' not in response.body
+        assert 'package-type-unlisted' not in response.body
+
+    def test_package_types_index_shows_unlisted_to_sysadmins(self, app):
+        sysadmin = factories.SysadminWithToken()
+        response = app.get('/package-types',
+                           headers={'Authorization': sysadmin['token']})
+        assert 'Facility register' in response.body
+        assert 'package-type-unlisted' in response.body
+
+    def test_unlisted_type_page_is_still_reachable(self, app):
+        assert app.get('/package-types/rewi_facility_v1').status_code == 200
 
     def test_package_type_page_renders_the_readme(self, app):
         response = app.get('/package-types/camtrap_dp_1_0_2')

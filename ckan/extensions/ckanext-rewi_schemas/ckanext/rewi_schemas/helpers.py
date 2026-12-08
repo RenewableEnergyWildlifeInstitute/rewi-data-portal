@@ -93,8 +93,15 @@ def rewi_form_package_type() -> Optional[str]:
 
 def rewi_package_type_choices(field: Optional[Dict[str, Any]] = None
                               ) -> List[Dict[str, str]]:
-    """Dataset-form choices; 'Other data - not a data package' is last."""
-    return registry.type_choices()
+    """Dataset-form choices; 'Other data - not a data package' is last.
+    Unlisted types appear only for sysadmins, or when the dataset being
+    edited already has that type."""
+    return registry.type_choices(include_unlisted=_viewer_is_sysadmin(),
+                                 keep=_form_dataset_type())
+
+
+def _viewer_is_sysadmin() -> bool:
+    return bool(getattr(toolkit.current_user, 'sysadmin', False))
 
 
 def rewi_package_type_show(key: Optional[str]) -> Optional[Dict[str, Any]]:

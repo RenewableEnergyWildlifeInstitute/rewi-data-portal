@@ -26,7 +26,7 @@ from .conftest import ckan_markers  # noqa: E402
 
 pytestmark = ckan_markers()
 
-LEGACY_SITE = 'legacy_table_v1/site_metadata_v1'
+EFFORT = 'rewi_effort_v1/effort'
 SCHEMA_JSON = json.dumps({'fields': [{'name': 'a', 'type': 'string'}]})
 
 
@@ -65,7 +65,7 @@ def _stored_resource(resource_id):
 class TestTemplateKeys(object):
 
     def test_absent_key_leaves_schema_alone(self, make_dataset, enqueued):
-        dataset = make_dataset('legacy_table_v1')
+        dataset = make_dataset('rewi_effort_v1')
         res = _resource(dataset['id'], schema=SCHEMA_JSON)
         assert res['schema'] == json.loads(SCHEMA_JSON)
         assert 'validation_template' not in res or \
@@ -73,7 +73,7 @@ class TestTemplateKeys(object):
 
     def test_empty_key_clears_schema_and_marks_supplementary(
             self, make_dataset, enqueued):
-        dataset = make_dataset('legacy_table_v1')
+        dataset = make_dataset('rewi_effort_v1')
         res = _resource(dataset['id'], schema=SCHEMA_JSON,
                         validation_template='')
         assert not res.get('schema')
@@ -81,34 +81,35 @@ class TestTemplateKeys(object):
 
     def test_unknown_key_raises_validation_error(self, make_dataset,
                                                  enqueued):
-        dataset = make_dataset('legacy_table_v1')
+        dataset = make_dataset('rewi_effort_v1')
         with pytest.raises(tk.ValidationError) as exc:
             _resource(dataset['id'], validation_template='nope')
         assert 'validation_template' in exc.value.error_dict
 
     @pytest.mark.parametrize('key', ['../x', '../../setup',
-                                     'legacy_table_v1/../registry',
+                                     'rewi_effort_v1/../registry',
                                      '/etc/passwd'])
     def test_traversal_key_is_rejected(self, make_dataset, enqueued, key):
-        dataset = make_dataset('legacy_table_v1')
+        dataset = make_dataset('rewi_effort_v1')
         with pytest.raises(tk.ValidationError) as exc:
             _resource(dataset['id'], validation_template=key)
         assert 'validation_template' in exc.value.error_dict
 
     def test_valid_key_sets_schema_and_role(self, make_dataset, enqueued):
-        dataset = make_dataset('legacy_table_v1')
-        res = _resource(dataset['id'], validation_template=LEGACY_SITE)
-        _ptype, _role, text = registry.resolve_template(LEGACY_SITE)
+        dataset = make_dataset('rewi_effort_v1')
+        res = _resource(dataset['id'], validation_template=EFFORT)
+        _ptype, _role, text = registry.resolve_template(EFFORT)
         assert res['schema'] == json.loads(text)
-        assert res['rewi_resource_role'] == 'site_metadata_v1'
-        assert res['validation_template'] == LEGACY_SITE
+        assert res['rewi_resource_role'] == 'effort'
+        assert res['validation_template'] == EFFORT
 
-    def test_legacy_stem_still_resolves(self, make_dataset, enqueued):
-        dataset = make_dataset('legacy_table_v1')
-        res = _resource(dataset['id'],
-                        validation_template='water_quality_sample_v1')
-        assert res['rewi_resource_role'] == 'water_quality_sample_v1'
-        assert res['schema']['fields']
+    def test_bare_stem_is_rejected(self, make_dataset, enqueued):
+        # The flat starter templates (legacy_table_v1) were removed; a key
+        # without a type is now just unknown.
+        dataset = make_dataset('rewi_effort_v1')
+        with pytest.raises(tk.ValidationError) as exc:
+            _resource(dataset['id'], validation_template='site_metadata_v1')
+        assert 'validation_template' in exc.value.error_dict
 
     def test_role_of_another_type_is_rejected(self, make_dataset, enqueued):
         dataset = make_dataset('rewi_effort_v1')
@@ -126,12 +127,12 @@ class TestTemplateKeys(object):
 
     def test_update_without_key_keeps_the_resolved_schema(
             self, make_dataset, enqueued):
-        dataset = make_dataset('legacy_table_v1')
-        res = _resource(dataset['id'], validation_template=LEGACY_SITE)
+        dataset = make_dataset('rewi_effort_v1')
+        res = _resource(dataset['id'], validation_template=EFFORT)
         patched = helpers.call_action('resource_patch', id=res['id'],
                                       description='metadata only')
         assert patched['schema'] == res['schema']
-        assert patched['rewi_resource_role'] == 'site_metadata_v1'
+        assert patched['rewi_resource_role'] == 'effort'
 
 
 # -- unvalidated data (R8-R10) -----------------------------------------------

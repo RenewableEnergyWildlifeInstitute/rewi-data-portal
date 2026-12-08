@@ -1,6 +1,6 @@
 # encoding: utf-8
-# Vendored verbatim from https://github.com/RenewableEnergyWildlifeInstitute/ckanext-rewi_schemas
-# standards/scripts/checks.py at commit 42319f63c419e2c5a53f73efdda99a0dc0b41d8c. Do not edit: change it in the
+# Vendored verbatim from https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
+# scripts/checks.py at commit 831729c4aa65f09182c6f9cf07addcc881e234f3. Do not edit: change it in the
 # standards repository and re-run ckan/tools/vendor_rewi_standards.py.
 # Everything below this header is byte-identical to the vendored file.
 """REWI frictionless checks for what frictionless 5.18 does not enforce.

@@ -63,7 +63,6 @@ LABELS = {
     'rewi_operations_v1': 'Facility operations',
     'rewi_effort_v1': 'Survey effort',
     'solsource_plot_1_0_0': 'Plot surveys (SolSource 1.0.0)',
-    'legacy_table_v1': 'Legacy table',
     'success': 'Valid',
     'failure': 'Failed validation',
     'pending': 'Validation pending',

@@ -14,6 +14,7 @@
     {"name": "latitude", "type": "number", "title": "Centroid latitude (WGS84)", "constraints": {"required": true, "minimum": -90, "maximum": 90}},
     {"name": "longitude", "type": "number", "title": "Centroid longitude (WGS84)", "constraints": {"required": true, "minimum": -180, "maximum": 180}},
     {"name": "footprint_wkt", "type": "string", "title": "Footprint (WKT, WGS84)", "description": "POLYGON or MULTIPOLYGON in EPSG:4326. Optional; the centroid is used when absent."},
+    {"name": "eia_plant_code", "type": "integer", "title": "EIA plant code", "description": "The U.S. EIA plant code (EIA-860 plant ID), when the facility has one. Same range as eiaPlantCode in the REWI standards (site_facilities). Loaded into core.facility_alias as EIA-<code>, so other packages can name the facility as EIA-<code>.", "constraints": {"unique": true, "minimum": 1, "maximum": 999999}},
     {"name": "aliases", "type": "string", "title": "Aliases", "description": "Other names or codes for this facility, separated by |. Loaded into core.facility_alias."}
   ]
 }

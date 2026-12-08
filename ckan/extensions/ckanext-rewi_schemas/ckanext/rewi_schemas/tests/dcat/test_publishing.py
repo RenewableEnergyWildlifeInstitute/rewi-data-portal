@@ -133,12 +133,15 @@ class TestCrosswalkRows:
         graph, _ = serialize(show(pkg['id']))
         assert not objects(graph, dataset_ref(pkg), DCT + 'conformsTo')
 
-    def test_type_without_conforms_to_points_at_type_page(self, make_dataset,
-                                                          serialize):
-        pkg = make_dataset(rewi_package_type='legacy_table_v1')
+    def test_type_without_conforms_to_points_at_type_page(
+            self, make_dataset, serialize, monkeypatch):
+        from ckanext.rewi_schemas import registry
+        monkeypatch.setattr(registry.get_type('rewi_effort_v1'),
+                            'conforms_to', None)
+        pkg = make_dataset(rewi_package_type='rewi_effort_v1')
         graph, _ = serialize(show(pkg['id']))
         assert objects(graph, dataset_ref(pkg), DCT + 'conformsTo') == {
-            U(BASE_URI + '/package-types/legacy_table_v1')}
+            U(BASE_URI + '/package-types/rewi_effort_v1')}
 
     def test_is_part_of_project(self, make_dataset, make_project, serialize):
         project = make_project()

@@ -26,6 +26,9 @@ resources:
     required: false
     formats: [csv]
 supplementary_allowed: true
+# Curated reference data, not research data: hidden from the dataset form and
+# the /package-types list except for sysadmins.
+listed: false
 package_checks: [foreign_keys]
 warehouse:
   mapping: ckanext.rewi_schemas.warehouse.mappings.facility:load

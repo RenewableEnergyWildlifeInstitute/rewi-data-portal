@@ -46,12 +46,9 @@ SUPPLEMENTARY = 'supplementary'
 BLOB = 'blob'
 #: Roles that mean "store the file, never validate or load it" (R10).
 BLOB_ROLES = frozenset([SUPPLEMENTARY, BLOB])
-#: The compatibility type whose roles are the original flat templates.
-LEGACY_TYPE = 'legacy_table_v1'
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILTIN_DIR = os.path.join(HERE, 'package_types')
-LEGACY_TEMPLATE_DIR = os.path.join(HERE, 'validation_templates')
 MANIFEST_NAME = 'package_type.yaml'
 MANIFEST_SCHEMA_PATH = os.path.join(BUILTIN_DIR, 'manifest.schema.json')
 
@@ -141,6 +138,10 @@ class PackageType:
     #: withhold or round single columns, so a type with any of these cannot
     #: be PUBLIC (access.validators.rewi_tier_protected_fields).
     protected_fields: Tuple[Tuple[str, str], ...] = ()
+    #: False hides the type from the dataset form and the /package-types
+    #: list for everyone but sysadmins. The type stays valid: existing
+    #: datasets keep it, the API accepts it, and its page is reachable.
+    listed: bool = True
 
     @property
     def readme_path(self) -> str:
@@ -197,6 +198,7 @@ class PackageType:
                 for spec in self.resources.values()
             ],
             'supplementary_allowed': self.supplementary_allowed,
+            'listed': self.listed,
             'package_checks': list(self.package_checks),
             'warehouse': self.warehouse,
             'facility_resolution': self.facility_resolution,
@@ -395,9 +397,8 @@ def load_package_type(base_dir: str, source: str = 'builtin',
             'key {} does not match directory name {}'.format(
                 key, os.path.basename(base_dir)))
 
-    # Built-in types may reference the shared validation_templates/ (the
-    # legacy shim); drop-in types must stay inside their own directory.
-    roots = [base_dir] + ([HERE] if source == 'builtin' else [])
+    # Every type, built-in or drop-in, must stay inside its own directory.
+    roots = [base_dir]
 
     profile = manifest.get('profile')
     profile_path = profile_sha = None
@@ -454,6 +455,7 @@ def load_package_type(base_dir: str, source: str = 'builtin',
         profile_sha256=profile_sha,
         resources=resources,
         supplementary_allowed=manifest.get('supplementary_allowed', True),
+        listed=manifest.get('listed', True),
         package_checks=checks,
         warehouse=manifest.get('warehouse'),
         facility_resolution=manifest.get('facility_resolution'),
@@ -466,37 +468,7 @@ def load_package_type(base_dir: str, source: str = 'builtin',
         source=source,
         protected_fields=protected,
     )
-    if key == LEGACY_TYPE and source == 'builtin':
-        _add_legacy_templates(ptype)
     return ptype
-
-
-def _add_legacy_templates(ptype: PackageType) -> None:
-    """Legacy shim: every validation_templates/*.json is a role of
-    legacy_table_v1, so dropping a file there keeps working as the original
-    README promised. Declared roles keep their manifest settings."""
-    if not os.path.isdir(LEGACY_TEMPLATE_DIR):
-        return
-    roles = set(ptype.resources) | {
-        os.path.splitext(name)[0] for name in os.listdir(LEGACY_TEMPLATE_DIR)
-        if name.endswith('.json')}
-    for filename in sorted(os.listdir(LEGACY_TEMPLATE_DIR)):
-        stem, ext = os.path.splitext(filename)
-        if ext != '.json' or stem in ptype.resources:
-            continue
-        path = os.path.join(LEGACY_TEMPLATE_DIR, filename)
-        try:
-            with open(path, encoding='utf-8') as template_file:
-                descriptor = json.load(template_file)
-            _check_table_schema(stem, descriptor, roles)
-        except (ValueError, IOError, InvalidPackageTypeError) as exc:
-            log.error('Skipping invalid legacy template %s: %s',
-                      filename, exc)
-            continue
-        ptype.resources[stem] = ResourceSpec(
-            role=stem, schema_path=path, required=False,
-            formats=('csv', 'xlsx', 'xls'),
-            title=descriptor.get('title', stem))
 
 
 def load_registry(extra_paths: Optional[Iterable[str]] = None,
@@ -578,9 +550,7 @@ def resolve_template(key: str) -> Tuple[Optional[PackageType], str, str]:
 
     Accepted forms:
     - ``'<type_key>/<role>'``;
-    - ``'supplementary'``, which returns ``(None, 'supplementary', '')``;
-    - a legacy flat stem such as ``'site_metadata_v1'``, resolved through
-      the legacy_table_v1 shim.
+    - ``'supplementary'``, which returns ``(None, 'supplementary', '')``.
 
     Raises UnknownTemplateError for anything else. Resolution is pure
     dictionary lookup, so no key can name a file outside the registry.
@@ -590,10 +560,9 @@ def resolve_template(key: str) -> Tuple[Optional[PackageType], str, str]:
     if key == SUPPLEMENTARY:
         return None, SUPPLEMENTARY, ''
     registry = ensure_loaded()
-    if '/' in key:
-        type_key, _, role = key.partition('/')
-    else:
-        type_key, role = LEGACY_TYPE, key
+    if '/' not in key:
+        raise UnknownTemplateError(key)
+    type_key, _, role = key.partition('/')
     ptype = registry.get(type_key)
     if ptype is None or role not in ptype.resources:
         raise UnknownTemplateError(key)
@@ -634,12 +603,18 @@ def template_choices(type_key: Optional[str] = None,
     return choices
 
 
-def type_choices() -> List[Dict[str, str]]:
-    """Dataset-form choices: every registered type, then the unvalidated
-    pseudo-type last (architecture.md section 4.5)."""
+def type_choices(include_unlisted: bool = False,
+                 keep: Optional[str] = None) -> List[Dict[str, str]]:
+    """Dataset-form choices: every listed type, then the unvalidated
+    pseudo-type last (architecture.md section 4.5).
+
+    Unlisted types (``listed: false``) are left out unless
+    ``include_unlisted`` (sysadmins) or the type is ``keep``, the type the
+    dataset already has, so editing it never loses its value."""
     registry = ensure_loaded()
     choices = [{'value': key, 'label': registry[key].title}
-               for key in sorted(registry, key=lambda k: registry[k].title)]
+               for key in sorted(registry, key=lambda k: registry[k].title)
+               if registry[key].listed or include_unlisted or key == keep]
     choices.append({
         'value': UNVALIDATED,
         'label': 'Other data – not a data package (unvalidated)',

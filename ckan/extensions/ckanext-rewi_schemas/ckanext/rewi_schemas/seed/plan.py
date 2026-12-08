@@ -45,11 +45,10 @@ MOVEMENT = 'rewi_movement_v1'
 FACILITY = 'rewi_facility_v1'
 OPERATIONS = 'rewi_operations_v1'
 EFFORT = 'rewi_effort_v1'
-LEGACY = 'legacy_table_v1'
 UNVALIDATED = 'unvalidated'
 #: Every package type shipped in v1 (architecture.md 4.4); each one's
 #: example/ data is seeded at least once.
-SHIPPED_TYPES = (CAMTRAP, MOVEMENT, FACILITY, OPERATIONS, EFFORT, LEGACY)
+SHIPPED_TYPES = (CAMTRAP, MOVEMENT, FACILITY, OPERATIONS, EFFORT)
 
 
 @dataclass(frozen=True)
@@ -439,14 +438,6 @@ SHOWCASE_DATASETS = (
             facilities=('WND-WY-0007',),
             temporal=('2023-07-01', '2023-08-01'),
             technology_after_load='wind_onshore'),
-    Dataset('demo-legacy-tables', 'Water quality starter tables (demo)',
-            GAMMA, PUBLIC, LEGACY, PROJECT_PUBLIC, ('TX',),
-            _example(LEGACY, ('site_metadata_v1', 'site_metadata_v1.csv'),
-                     ('water_quality_sample_v1',
-                      'water_quality_sample_v1.csv')),
-            notes='Validated against the legacy starter templates; not '
-                  'loaded into the Warehouse.',
-            temporal=('2022-04-01', '2023-06-01')),
     Dataset(UNVALIDATED_DATASET, 'Site photographs and field notes (demo, '
             'unvalidated)', GAMMA, PUBLIC, UNVALIDATED, PROJECT_PUBLIC,
             ('CA',),

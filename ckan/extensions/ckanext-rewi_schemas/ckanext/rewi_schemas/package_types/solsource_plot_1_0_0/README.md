@@ -6,7 +6,7 @@ Use this type for field surveys of wildlife at established plots, transects and
 points: who surveyed which location when, what they saw, and sightings made
 outside surveys. It follows the REWI SolSource Established Plot profile 1.0.0
 from the REWI portal standards; the full user guide is in the standards
-repository (`standards/profiles/solsource-plot/docs/user-guide.md`).
+repository, [rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards) (`profiles/solsource-plot/docs/user-guide.md`).
 
 ## Resources
 

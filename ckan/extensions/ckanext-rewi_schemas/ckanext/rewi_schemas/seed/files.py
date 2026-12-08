@@ -110,7 +110,6 @@ SPATIAL_COLUMNS = {
     'rewi_movement_v1': ('gps', 'location-lat', 'location-long'),
     'rewi_facility_v1': ('facilities', 'latitude', 'longitude'),
     'rewi_effort_v1': ('effort', 'latitude', 'longitude'),
-    'legacy_table_v1': ('site_metadata_v1', 'latitude', 'longitude'),
 }
 
 

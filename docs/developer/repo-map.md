@@ -40,7 +40,6 @@ rewi-data-portal/
 │           ├── package_types/    built-in types + manifest.schema.json
 │           ├── packages/         package validation job, fingerprint, import, /package-types
 │           ├── schemas/          scheming: rewi_dataset/project/paper.json, presets
-│           ├── validation_templates/  original starter Table Schemas (legacy_table_v1)
 │           ├── access/           rewi_access: tiers, download gate, requests, grants, audit
 │           ├── research/         rewi_research: projects, papers, /search, Crossref
 │           ├── warehouse/        rewi_warehouse: alembic/ (rewi_evidence DDL), loader, mappings/, dossier

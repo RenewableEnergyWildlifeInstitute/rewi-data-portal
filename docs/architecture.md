@@ -115,6 +115,13 @@ The loader tries each method in order and records which one matched in `facility
 
 `core.facility` is seeded from the public USGS USWTDB and USPVDB databases (check their licences before seeding) and from `rewi_facility_v1` packages.
 
+**EIA plant codes.** A facility's EIA plant code is stored as the alias `EIA-<code>`, for example `EIA-65511`. Seeding writes it from the USGS rows, and a `rewi_facility_v1` package writes it from its optional `eia_plant_code` column (an integer from 1 to 999999, as `eiaPlantCode` in the REWI standards). The rules are:
+
+- **Reference form.** A reference names a facility by EIA plant code as `EIA-<code>`, wherever a facility code is accepted: `facility:EIA-65511` in a manifest's explicit field, or `EIA-65511` in the dataset field `rewi_facilities`. It resolves at the alias step, so `facility_match` is `alias`. A bare number is not read as an EIA plant code, because digits alone are also a valid facility code and a common site or plot ID.
+- **One facility per code.** If a package's `eia_plant_code` is already the alias of a different facility (a seeded one, another package's, or another row of the same package), the load fails. The error names both facility codes, and the previous load stays current. Registering the plant under the seeded facility's own code is not a conflict: the package takes that facility over, alias included. An alias that seeding gave to two facilities (a wind and solar hybrid, or a plant across a state line) is ambiguous and resolves to neither.
+
+**SolSource plots (planned).** `solsource_plot_1_0_0` is validated but not warehoused yet. When it is, `site_facilities.eiaPlantCode` will link the way a `rewi_facility_v1` reference does. The mapping will build the reference `EIA-<eiaPlantCode>` for each site (`site_facilities` has one row per `siteID`), resolve it at the alias step, and give the site's plots and surveys that `facility_id`, with `facility_match = alias`. A site whose `eiaPlantCode` names no facility falls back to the spatial step and then to the review queue. The mapping will not create facilities from `site_facilities`, because only facility packages and seeding register facilities. `eiaPlantCode` is `rewi:sensitive`, and the alias is not shown on public pages or in `v_facility_public`.
+
 ---
 
 ## 2. Component diagram
@@ -253,7 +260,7 @@ scheming.presets = ckanext.scheming:presets.json ckanext.validation:presets.json
 | **Package type** | A Frictionless Data Package profile, plus one Table Schema per **resource role**, plus an optional Warehouse mapping. Keys are identifier-safe: `camtrap_dp_1_0_2`. |
 | `rewi_package_type` (dataset field) | The type the uploader chose (R32). The reserved value `unvalidated` means "not a data package" (R8, R9). |
 | `rewi_resource_role` (resource field) | The resource's role within the type, e.g. `deployments`. The reserved role `supplementary` means a blob that is never validated or loaded (e.g. protocols, PDFs). |
-| `validation_template` (existing resource field) | Now holds `"<type_key>/<role>"`. Legacy flat stems such as `site_metadata_v1` still resolve through a compatibility shim. |
+| `validation_template` (existing resource field) | Now holds `"<type_key>/<role>"`. The original flat stems (`site_metadata_v1`, `water_quality_sample_v1`) and their compatibility type `legacy_table_v1` were removed on 2026-12-08: the portal is a prototype with no older data to keep. |
 
 ### 4.2 Registration
 
@@ -331,11 +338,10 @@ sync_validation_max_bytes: 10485760       # smaller files validate synchronously
 |---|---|---|
 | `camtrap_dp_1_0_2` | TDWG Camtrap DP 1.0.2 | `camtrap.*`, `effort.v_camtrap_effort` |
 | `rewi_movement_v1` | `reference-data`, `gps` (Movebank attribute names) | `movement.*` |
-| `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure` | `core.facility`, `core.facility_alias`, `facility.*` |
+| `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure`. `listed: false`: curated reference data, offered only to sysadmins | `core.facility`, `core.facility_alias`, `facility.*` |
 | `rewi_operations_v1` | `schedule` | `operations.schedule` |
 | `rewi_effort_v1` | `effort` (carcass search, acoustic, point counts, telemetry) | `effort.survey_effort` |
 | `solsource_plot_1_0_0` | SolSource Established Plot 1.0.0 from the REWI portal standards (Data Package v2): `sites`, `site_facilities`, `taxa`, `locations`, `location_*`, `surveys`, `survey_covariates`, `observations`, `opportunistic_observations`. Vendored from a pinned commit with `SHA256SUMS`; PUBLIC refused (§6.1) | none: **validated, not warehoused** |
-| `legacy_table_v1` | Roles `site_metadata_v1` and `water_quality_sample_v1`, from the existing starter templates (still marked STARTER and due for replacement) | none: **validated, not warehoused** |
 | `unvalidated` | Built-in pseudo-type: any file, any format | none: blob only |
 
 ### 4.5 Form, save flow and type lock

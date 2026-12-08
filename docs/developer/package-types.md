@@ -15,7 +15,7 @@ Three fields record a dataset's type and its files' roles:
 |---|---|---|
 | `rewi_package_type` | Dataset | The type the uploader chose. The reserved value `unvalidated` means "not a data package". |
 | `rewi_resource_role` | Resource | The file's role within the type, such as `deployments`. The reserved role `supplementary` is never validated or loaded. Every file of an `unvalidated` dataset gets the role `blob`. |
-| `validation_template` | Resource | `<type_key>/<role>`. Legacy flat stems such as `site_metadata_v1` still resolve, to `legacy_table_v1`. |
+| `validation_template` | Resource | `<type_key>/<role>`, or `supplementary`. |
 
 ## How types are registered
 
@@ -259,6 +259,7 @@ uploaders can find the type.
 | `resources.<role>.required` | No, default true | Boolean | Package validation fails while a required role is missing. |
 | `resources.<role>.formats` | No, default `[csv]` | List | The accepted file formats. |
 | `supplementary_allowed` | No, default true | Boolean | Whether the `supplementary` role is offered. |
+| `listed` | No, default true | Boolean | `false` hides the type from the dataset form, the import form and the `/package-types` list for everyone but sysadmins. The type stays valid: datasets that have it keep it (and see it in their own form), the API accepts it, and its page is reachable by URL. `rewi_facility_v1` is unlisted. |
 | `package_checks` | No, default `[foreign_keys]` | List | Package-level checks: the built-in `foreign_keys`; `profile`, which needs a profile; `unique_keys`, which enforces Table Schema `uniqueKeys` (frictionless 5.18 ignores them); `exclusive_minimum`, which rejects a value equal to a field's `rewi:exclusiveMinimum`; plus any check an `IRewiPackageType` plugin provides. |
 | `warehouse` | No | `{mapping, targets}` or null | If omitted or null, the type is validated but never loaded. |
 | `warehouse.mapping` | With `warehouse` | `module:function` | The [load function](#the-load-function). |
@@ -313,13 +314,16 @@ in `ext/warehouse/mappings/common.py`. The shipped mappings in
 ## Types vendored from the REWI portal standards
 
 `solsource_plot_1_0_0` is not written here. It is the SolSource Established
-Plot profile from the REWI portal standards, which live in `standards/` of
-the [ckanext-rewi_schemas](https://github.com/RenewableEnergyWildlifeInstitute/ckanext-rewi_schemas)
-repository. The type directory holds a byte-for-byte copy of a pinned commit:
+Plot profile from the REWI portal standards, which live in the
+[rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards)
+repository. The type directory holds a byte-for-byte copy of a pinned commit, flattened
+so that it looks like any other type directory:
 
 | Path in the type directory | What it is |
 |---|---|
-| `standards/` | The vendored files, with `VENDORED_FROM` (repository and commit) and `SHA256SUMS`. Never edit them. |
+| `solsource-plot-profile.bundled.json`, `schemas/`, `vocabularies/`, `rules/`, `LICENSE` | The vendored files. Core and plot table schemas share `schemas/`, as do their vocabularies. Never edit them. |
+| `SHA256SUMS` | The sha256 of every vendored file. |
+| `VENDORED_FROM` | The repository, the commit, the source path of every vendored file, and the sha256 of `checks.py`. |
 | `package_type.yaml` | Written by hand once; the vendoring script updates the commit and the profile sha256. |
 | `example/` | Generated: the standards' example plus a header-only CSV for every unused role. |
 | `README.md` | Written here: what the portal checks and how access works. |
@@ -332,12 +336,12 @@ under a header, and provides the `unique_keys` and `exclusive_minimum` checks.
 To move to a new commit of the standards:
 
 ```
-python ckan/tools/vendor_rewi_standards.py --from ~/dev/ckanext-rewi_schemas --ref <commit>
+python ckan/tools/vendor_rewi_standards.py --from ~/dev/rewi_portal-standards --ref <commit>
 docker exec rewi-ckan-1 rewi-test ckanext/rewi_schemas/tests/packages -q
 ```
 
 The tests check every vendored file against `SHA256SUMS`, the checks module against the
-vendored `checks.py`, and each role's `schema_url` against the profile. A new **major**
+sha256 in `VENDORED_FROM`, and each role's `schema_url` against the profile. A new **major**
 version of a standard needs a new type key (for example `solsource_plot_2_0_0`),
 because the type of a dataset with data cannot change.
 

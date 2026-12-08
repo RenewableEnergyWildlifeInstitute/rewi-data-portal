@@ -32,9 +32,15 @@ def _type_or_404(key):
     return ptype
 
 
+
+def _viewer_is_sysadmin() -> bool:
+    return bool(getattr(toolkit.current_user, 'sysadmin', False))
+
 @package_types.route('/package-types')
 def index():
+    show_unlisted = _viewer_is_sysadmin()
     types = [registry.get_type(key) for key in registry.type_keys()]
+    types = [t for t in types if t.listed or show_unlisted]
     types.sort(key=lambda t: t.title)
     return toolkit.render('rewi/package_types/index.html', {
         'package_types': types,
@@ -129,7 +135,9 @@ def import_package(id):
         'errors': errors,
         'package_type_options': [
             {'value': c['value'], 'text': c['label']}
-            for c in registry.type_choices()
+            for c in registry.type_choices(
+                include_unlisted=_viewer_is_sysadmin(),
+                keep=(pkg.get('rewi_package_type') or None))
             if c['value'] != registry.UNVALIDATED],
     })
 

@@ -1,58 +1,74 @@
 #!/usr/bin/env python3
 """Vendor a pinned commit of the REWI portal standards into the portal.
 
-    python ckan/tools/vendor_rewi_standards.py --from ~/dev/ckanext-rewi_schemas --ref <sha>
+    python ckan/tools/vendor_rewi_standards.py --from ~/dev/rewi_portal-standards --ref <sha>
 
-The standards live in ``standards/`` of the ckanext-rewi_schemas repository
-(github.com/RenewableEnergyWildlifeInstitute/ckanext-rewi_schemas). This
+The standards live in the rewi_portal-standards repository
+(github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards). This
 script copies the files the SolSource Established Plot package type needs,
-byte for byte and with no rewriting, out of ``git show <ref>:<path>`` (so the
-working tree of the checkout does not matter), then:
+byte for byte, out of ``git show <ref>:<path>`` (so the working tree of the
+checkout does not matter), into a flat layout in the package type directory:
 
-- writes ``standards/VENDORED_FROM`` (repository and commit) and
-  ``standards/SHA256SUMS`` in the package type directory;
-- updates the profile sha256 in ``package_type.yaml``;
-- copies ``standards/scripts/checks.py`` to ``packages/standard_checks.py``
-  with a header naming the commit (the body stays verbatim).
+    solsource-plot-profile.bundled.json   the profile
+    schemas/        every table schema (core and plot)
+    vocabularies/   every vocabulary CSV (core and plot)
+    rules/          core-rules.yaml, plot-rules.yaml
+    example/        the tortoise example, plus header-only CSVs for unused roles
+    LICENSE
+
+It then:
+
+- writes ``SHA256SUMS`` (vendored path, not the example) and
+  ``VENDORED_FROM`` (repository, commit, and the source path of every file);
+- updates the profile sha256 and the commit in ``package_type.yaml``;
+- copies ``scripts/checks.py`` to ``packages/standard_checks.py`` with a
+  header naming the commit (the body stays verbatim; its sha256 is recorded
+  in ``VENDORED_FROM``).
 
 Run the extension tests afterwards: they check every file against
-SHA256SUMS and the checks module against the vendored checks.py.
+SHA256SUMS and the checks module against VENDORED_FROM.
 """
 import argparse
+import csv
 import hashlib
+import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+
+import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXT = os.path.join(HERE, '..', 'extensions', 'ckanext-rewi_schemas',
                    'ckanext', 'rewi_schemas')
 TYPE_KEY = 'solsource_plot_1_0_0'
 TYPE_DIR = os.path.join(EXT, 'package_types', TYPE_KEY)
-DEST = os.path.join(TYPE_DIR, 'standards')
 CHECKS_DEST = os.path.join(EXT, 'packages', 'standard_checks.py')
-REPOSITORY = 'https://github.com/RenewableEnergyWildlifeInstitute/ckanext-rewi_schemas'
+REPOSITORY = 'https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards'
 PROFILE = 'profiles/solsource-plot/profile/solsource-plot-profile.bundled.json'
+EXAMPLE = 'profiles/solsource-plot/examples/example-tortoise'
+CHECKS = 'scripts/checks.py'
 
-#: Paths under standards/ to vendor. Directories are copied whole (*.json,
-#: *.csv, *.yaml files directly inside them).
+#: (source directory or file in the standards repository, vendored directory).
+#: A directory's *.json, *.csv and *.yaml files are copied flat.
 WANTED = [
-    PROFILE,
-    'core/table-schemas',
-    'core/vocabularies',
-    'core/rules',
-    'profiles/solsource-plot/table-schemas',
-    'profiles/solsource-plot/vocabularies',
-    'profiles/solsource-plot/rules',
-    'profiles/solsource-plot/examples/example-tortoise',
-    'scripts/checks.py',
-    'LICENSE',
+    (PROFILE, ''),
+    ('core/table-schemas', 'schemas'),
+    ('profiles/solsource-plot/table-schemas', 'schemas'),
+    ('core/vocabularies', 'vocabularies'),
+    ('profiles/solsource-plot/vocabularies', 'vocabularies'),
+    ('core/rules', 'rules'),
+    ('profiles/solsource-plot/rules', 'rules'),
+    ('LICENSE', ''),
 ]
+#: Vendored directories this script owns (emptied before each run).
+OWNED_DIRS = ('schemas', 'vocabularies', 'rules', 'example')
 
 CHECKS_HEADER = '''# encoding: utf-8
 # Vendored verbatim from {repo}
-# standards/scripts/checks.py at commit {sha}. Do not edit: change it in the
+# scripts/checks.py at commit {sha}. Do not edit: change it in the
 # standards repository and re-run ckan/tools/vendor_rewi_standards.py.
 # Everything below this header is byte-identical to the vendored file.
 '''
@@ -63,81 +79,100 @@ def git(source, *args):
                           capture_output=True).stdout
 
 
-def list_files(source, ref, path):
-    out = git(source, 'ls-tree', '--name-only', '{}:standards/{}'.format(ref, path)) \
-        if not path.endswith(('.json', '.py')) and path != 'LICENSE' else None
-    if out is None:
-        return [path]
-    names = out.decode().split()
-    return ['{}/{}'.format(path, name) for name in names
-            if name.endswith(('.json', '.csv', '.yaml'))]
+def show(source, sha, path):
+    return git(source, 'show', '{}:{}'.format(sha, path))
 
 
-def write_example():
-    """``example/`` for the registry: the standards' tortoise example, plus
-    a header-only CSV for every optional role it does not use, so the
-    shipped example exercises every role's schema."""
-    import csv
-    import json
-    import shutil
-    src = os.path.join(DEST, 'profiles', 'solsource-plot', 'examples', 'example-tortoise')
+def list_dir(source, sha, path, suffixes=('.json', '.csv', '.yaml')):
+    names = git(source, 'ls-tree', '--name-only', '{}:{}'.format(sha, path)).decode().split()
+    return ['{}/{}'.format(path, name) for name in names if name.endswith(suffixes)]
+
+
+def sources(source, sha):
+    """{vendored path: source path}; refuses two sources for one name."""
+    out = {}
+    for src, dest in WANTED:
+        is_dir = not os.path.splitext(src)[1] and src != 'LICENSE'
+        for path in (list_dir(source, sha, src) if is_dir else [src]):
+            local = os.path.join(dest, os.path.basename(path)) if dest else os.path.basename(path)
+            if local in out:
+                sys.exit('two sources vendor to {}: {} and {}'.format(local, out[local], path))
+            out[local] = path
+    return out
+
+
+def write_example(source, sha):
+    """``example/``: the standards' tortoise example, plus a header-only CSV
+    for every role it does not use, so the shipped example exercises every
+    role's schema."""
     out = os.path.join(TYPE_DIR, 'example')
-    if os.path.isdir(out):
-        shutil.rmtree(out)
-    shutil.copytree(src, out)
-    for base in ('core', os.path.join('profiles', 'solsource-plot')):
-        schemas = os.path.join(DEST, base, 'table-schemas')
-        for name in sorted(os.listdir(schemas)):
-            role = name[:-len('-table-schema.json')]
-            target = os.path.join(out, role + '.csv')
-            if os.path.exists(target):
-                continue
-            with open(os.path.join(schemas, name), encoding='utf-8') as fh:
-                fields = [f['name'] for f in json.load(fh)['fields']]
-            with open(target, 'w', encoding='utf-8', newline='') as fh:
-                csv.writer(fh, lineterminator='\n').writerow(fields)
+    for path in list_dir(source, sha, EXAMPLE, suffixes=('.json', '.csv')):
+        with open(os.path.join(out, os.path.basename(path)), 'wb') as fh:
+            fh.write(show(source, sha, path))
+    schemas = os.path.join(TYPE_DIR, 'schemas')
+    for name in sorted(os.listdir(schemas)):
+        target = os.path.join(out, name[:-len('-table-schema.json')] + '.csv')
+        if os.path.exists(target):
+            continue
+        with open(os.path.join(schemas, name), encoding='utf-8') as fh:
+            fields = [f['name'] for f in json.load(fh)['fields']]
+        with open(target, 'w', encoding='utf-8', newline='') as fh:
+            csv.writer(fh, lineterminator='\n').writerow(fields)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument('--from', dest='source', required=True,
-                        help='a checkout of ckanext-rewi_schemas')
+                        help='a checkout of rewi_portal-standards')
     parser.add_argument('--ref', required=True, help='commit to vendor')
     args = parser.parse_args(argv)
     sha = git(args.source, 'rev-parse', '--verify', args.ref + '^{commit}').decode().strip()
 
-    files = []
-    for wanted in WANTED:
-        files.extend(list_files(args.source, sha, wanted))
-    sums = []
-    for rel in sorted(files):
-        content = git(args.source, 'show', '{}:standards/{}'.format(sha, rel))
-        target = os.path.join(DEST, rel)
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target, 'wb') as fh:
-            fh.write(content)
-        sums.append('{}  {}'.format(hashlib.sha256(content).hexdigest(), rel))
-    with open(os.path.join(DEST, 'SHA256SUMS'), 'w', encoding='utf-8') as fh:
-        fh.write('\n'.join(sums) + '\n')
-    with open(os.path.join(DEST, 'VENDORED_FROM'), 'w', encoding='utf-8') as fh:
-        fh.write('repository: {}\ncommit: {}\npath: standards/\n'.format(REPOSITORY, sha))
+    for name in OWNED_DIRS:
+        path = os.path.join(TYPE_DIR, name)
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+        os.makedirs(path)
 
-    profile_sha = hashlib.sha256(
-        git(args.source, 'show', '{}:standards/{}'.format(sha, PROFILE))).hexdigest()
+    files = sources(args.source, sha)
+    sums = []
+    for local in sorted(files):
+        content = show(args.source, sha, files[local])
+        with open(os.path.join(TYPE_DIR, local), 'wb') as fh:
+            fh.write(content)
+        sums.append('{}  {}'.format(hashlib.sha256(content).hexdigest(), local))
+    with open(os.path.join(TYPE_DIR, 'SHA256SUMS'), 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(sums) + '\n')
+
+    checks = show(args.source, sha, CHECKS)
+    with open(os.path.join(TYPE_DIR, 'VENDORED_FROM'), 'w', encoding='utf-8') as fh:
+        fh.write('# Written by ckan/tools/vendor_rewi_standards.py. Do not edit.\n')
+        yaml.safe_dump({
+            'repository': REPOSITORY,
+            'commit': sha,
+            'checks_py': {'source': CHECKS,
+                          'sha256': hashlib.sha256(checks).hexdigest(),
+                          'vendored_as': 'packages/standard_checks.py'},
+            'files': {local: files[local] for local in sorted(files)},
+        }, fh, sort_keys=False, default_flow_style=False)
+
+    profile_sha = hashlib.sha256(show(args.source, sha, PROFILE)).hexdigest()
     manifest = os.path.join(TYPE_DIR, 'package_type.yaml')
     with open(manifest, encoding='utf-8') as fh:
         text = fh.read()
     text, count = re.subn(r'(\n  sha256: )[0-9a-f]{64}', r'\g<1>' + profile_sha, text)
     if count != 1:
         sys.exit('could not find the profile sha256 line in ' + manifest)
-    text = re.sub(r'(# Vendored from standards/ at commit )[0-9a-f]{40}',
-                  r'\g<1>' + sha, text)
+    text, count = re.subn(r'(# Vendored from )\S+ at commit\s+(#\s*)?[0-9a-f]{40}',
+                          lambda m: '{}{} at commit\n# {}'.format(
+                              m.group(1), REPOSITORY.replace('https://', ''), sha), text)
+    if count != 1:
+        sys.exit('could not find the "Vendored from" comment in ' + manifest)
     with open(manifest, 'w', encoding='utf-8') as fh:
         fh.write(text)
 
-    write_example()
+    write_example(args.source, sha)
 
-    checks = git(args.source, 'show', '{}:standards/scripts/checks.py'.format(sha))
     with open(CHECKS_DEST, 'wb') as fh:
         fh.write(CHECKS_HEADER.format(repo=REPOSITORY, sha=sha).encode() + checks)
     print('vendored {} files from {}'.format(len(files), sha))

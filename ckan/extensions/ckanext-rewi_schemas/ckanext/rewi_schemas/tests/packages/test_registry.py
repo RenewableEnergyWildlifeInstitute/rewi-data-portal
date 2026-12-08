@@ -21,7 +21,6 @@ SHIPPED = {
     'rewi_facility_v1': {'facilities', 'characteristics', 'infrastructure'},
     'rewi_operations_v1': {'schedule'},
     'rewi_effort_v1': {'effort'},
-    'legacy_table_v1': {'site_metadata_v1', 'water_quality_sample_v1'},
     'solsource_plot_1_0_0': {
         'sites', 'site_facilities', 'taxa', 'locations', 'location_groups',
         'location_habitats', 'location_facilities', 'location_management',
@@ -30,7 +29,7 @@ SHIPPED = {
 }
 
 #: Shipped types that are validated but not loaded into the Warehouse.
-NOT_WAREHOUSED = {'legacy_table_v1', 'solsource_plot_1_0_0'}
+NOT_WAREHOUSED = {'solsource_plot_1_0_0'}
 
 
 @pytest.fixture(autouse=True)
@@ -245,17 +244,6 @@ def test_resolve_supplementary():
         None, 'supplementary', '')
 
 
-@pytest.mark.parametrize('stem', ['site_metadata_v1',
-                                  'water_quality_sample_v1'])
-def test_resolve_legacy_stem_through_the_shim(stem):
-    ptype, role, text = registry.resolve_template(stem)
-    assert ptype.key == 'legacy_table_v1'
-    assert role == stem
-    path = os.path.join(registry.LEGACY_TEMPLATE_DIR, stem + '.json')
-    with open(path, encoding='utf-8') as fh:
-        assert text == fh.read()
-
-
 @pytest.mark.parametrize('key', [
     '../x',
     '../../etc/passwd',
@@ -265,6 +253,7 @@ def test_resolve_legacy_stem_through_the_shim(stem):
     'camtrap_dp_1_0_2/../../registry.py',
     'validation_templates/site_metadata_v1',
     'site_metadata_v1.json',
+    'site_metadata_v1',  # bare stems went with legacy_table_v1
     'manifest.schema',
     'camtrap_dp_1_0_2/nonexistent',
     'nonexistent_type/deployments',
@@ -296,10 +285,30 @@ def test_template_choices_without_a_type_list_every_role():
     assert {c['package_type'] for c in choices} == set(SHIPPED) | {''}
 
 
+#: Shipped types with ``listed: false``: hidden from the form except for
+#: sysadmins and datasets that already have the type.
+UNLISTED = {'rewi_facility_v1'}
+
+
 def test_type_choices_put_unvalidated_last():
     choices = registry.type_choices()
     assert choices[-1]['value'] == 'unvalidated'
-    assert {c['value'] for c in choices[:-1]} == set(SHIPPED)
+    assert {c['value'] for c in choices[:-1]} == set(SHIPPED) - UNLISTED
+
+
+def test_unlisted_types_are_flagged_but_still_known():
+    assert {k for k, t in registry.REGISTRY.items() if not t.listed} == UNLISTED
+    for key in UNLISTED:
+        assert registry.is_known_type_key(key)
+        assert registry.REGISTRY[key].to_dict()['listed'] is False
+
+
+def test_unlisted_types_offered_to_sysadmins_and_to_their_own_datasets():
+    every = {c['value'] for c in registry.type_choices(include_unlisted=True)}
+    assert every - {'unvalidated'} == set(SHIPPED)
+    kept = {c['value'] for c in registry.type_choices(keep='rewi_facility_v1')}
+    assert 'rewi_facility_v1' in kept
+    assert kept - {'rewi_facility_v1', 'unvalidated'} == set(SHIPPED) - UNLISTED
 
 
 def test_sync_max_bytes_prefers_the_type_value():

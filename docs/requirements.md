@@ -39,7 +39,7 @@ I would like you to work on a unified data management portal that uses CKAN as a
 
 ## Starting points (per client, 2026-10-14)
 
-- `ckan/extensions/ckanext-rewi_schemas` — imported from `~/dev/ckanext-rewi_schemas` (with history)
+- `ckan/extensions/ckanext-rewi_schemas` — imported from `~/dev/ckanext-rewi_schemas` (with history). That repository has since dropped its CKAN plugin and become [rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards), which the portal vendors (see [package types](developer/package-types.md#types-vendored-from-the-rewi-portal-standards))
 - `apps/spatcovext` — imported from `~/dev/spatCovExt` (with history, plus uncommitted working changes)
 
 ## Client review (2026-11-19)

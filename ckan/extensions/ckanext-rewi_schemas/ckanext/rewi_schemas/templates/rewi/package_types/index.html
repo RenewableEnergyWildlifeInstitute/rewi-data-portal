@@ -19,6 +19,7 @@
     {% for ptype in package_types %}
       <li class="mb-4">
         <h2 class="h4 mb-1"><a href="{{ h.url_for('rewi_package_types.read', key=ptype.key) }}">{{ ptype.title }}</a></h2>
+        {% if not ptype.listed %}<p class="small mb-1"><span class="badge bg-secondary" data-testid="package-type-unlisted">{{ _('Sysadmins only') }}</span> {{ _('Hidden from the dataset form for other users.') }}</p>{% endif %}
         {% if ptype.description %}<p class="mb-1">{{ ptype.description }}</p>{% endif %}
         <p class="text-muted small mb-0">
           {{ _('Files:') }}

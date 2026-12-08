@@ -9,13 +9,21 @@ deployment, an effort or operations row) is resolved by trying, in order:
    ``facility:SOL-TX-0042``) names a known ``core.facility.facility_code``;
 2. ``alias``: that value (or the code it yields) is a known
    ``core.facility_alias``, or the dataset's ``rewi_facilities`` names the
-   facility (the only one listed, or the nearest listed one to the row);
+   facility by code or alias (the only one listed, or the nearest listed
+   one to the row);
 3. ``spatial``: the row's point lies within ``spatial_match_m`` (manifest,
    else ``rewi.warehouse.spatial_match_m``, default 2000 m) of a facility
    footprint (or its centroid when there is no footprint); the nearest wins;
 4. ``none``: the value is recorded in ``lineage.unresolved_facility`` for
    the org dashboard's review queue, with the nearest facility within ten
    times the match distance as a suggestion.
+
+EIA plant codes are aliases of the form ``EIA-<code>`` (written by
+seeding and by a facility package's ``eia_plant_code``), so a reference
+names a facility by its EIA plant code as ``EIA-65511`` (``facility:EIA-65511``
+in Camtrap ``deploymentGroups``) and resolves at the alias step. A bare
+number is not read as an EIA code: digits alone are also a valid facility
+code and a common site or plot id.
 
 The decision per row lands in a temporary table the mapping joins on
 ``_src_row``; ``facility_match`` records which step matched.
@@ -118,6 +126,18 @@ def _aliases_to_ids(conn, values: Iterable[str]) -> Dict[str, str]:
     return {alias: fid for alias, fid, n in rows if n == 1}
 
 
+def _references_to_ids(conn, references: Iterable[str]) -> List[str]:
+    """Distinct facility ids named by codes or (unambiguous) aliases, such
+    as the dataset's ``rewi_facilities``; unknown references are skipped."""
+    references = sorted({r.strip().upper() for r in references
+                         if r and r.strip()})
+    by_code = _codes_to_ids(conn, references)
+    by_alias = _aliases_to_ids(
+        conn, [r for r in references if r not in by_code])
+    ids = list(by_code.values()) + list(by_alias.values())
+    return sorted(set(ids))
+
+
 _NEAREST = sa.text(
     'SELECT p.src_row, f.facility_id::text, f.dist '
     'FROM unnest(CAST(:rows AS bigint[]), CAST(:lons AS float8[]), '
@@ -177,8 +197,7 @@ def resolve(conn, candidates: List[Candidate], pattern: Optional[str],
                 break
 
     # ... or the dataset's own rewi_facilities.
-    listed = list(_codes_to_ids(conn, (c.strip().upper()
-                                       for c in dataset_codes or [])).values())
+    listed = _references_to_ids(conn, dataset_codes or [])
     pending = [r for r in candidates if r.facility_id is None]
     if listed and pending:
         if len(listed) == 1:

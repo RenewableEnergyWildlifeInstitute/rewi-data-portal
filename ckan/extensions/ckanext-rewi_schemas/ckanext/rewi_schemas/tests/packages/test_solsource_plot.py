@@ -22,7 +22,10 @@ from ckanext.rewi_schemas import registry
 from ckanext.rewi_schemas.packages import standard_checks, validation
 
 KEY = 'solsource_plot_1_0_0'
-STANDARDS = os.path.join(registry.BUILTIN_DIR, KEY, 'standards')
+TYPE_DIR = os.path.join(registry.BUILTIN_DIR, KEY)
+#: What the vendoring script writes and SHA256SUMS covers.
+VENDORED = ('solsource-plot-profile.bundled.json', 'LICENSE', 'schemas',
+            'vocabularies', 'rules')
 PLOT_URL = ('https://standards.rewi.org/profiles/solsource-plot/1.0.0/'
             'solsource-plot-profile.json')
 
@@ -97,17 +100,22 @@ def _task_errors(report):
 # -- the vendored copy -------------------------------------------------------
 
 def _sums():
-    with open(os.path.join(STANDARDS, 'SHA256SUMS'), encoding='utf-8') as fh:
+    with open(os.path.join(TYPE_DIR, 'SHA256SUMS'), encoding='utf-8') as fh:
         return dict(reversed(line.split('  ', 1)) for line in fh.read().splitlines())
+
+
+def _vendored_from():
+    with open(os.path.join(TYPE_DIR, 'VENDORED_FROM'), encoding='utf-8') as fh:
+        return yaml.safe_load(fh)
 
 
 def test_every_vendored_file_matches_sha256sums():
     sums = _sums()
     on_disk = set()
-    for root, _dirs, names in os.walk(STANDARDS):
+    for root, _dirs, names in os.walk(TYPE_DIR):
         for name in names:
-            rel = os.path.relpath(os.path.join(root, name), STANDARDS)
-            if rel in ('SHA256SUMS', 'VENDORED_FROM'):
+            rel = os.path.relpath(os.path.join(root, name), TYPE_DIR)
+            if rel.split(os.sep)[0] not in VENDORED:
                 continue
             on_disk.add(rel)
             with open(os.path.join(root, name), 'rb') as fh:
@@ -116,13 +124,14 @@ def test_every_vendored_file_matches_sha256sums():
 
 
 def test_vendored_from_names_a_commit_and_the_manifest_agrees(ptype):
-    with open(os.path.join(STANDARDS, 'VENDORED_FROM'), encoding='utf-8') as fh:
-        info = yaml.safe_load(fh)
+    info = _vendored_from()
     assert re.match(r'^[0-9a-f]{40}$', info['commit'])
     with open(os.path.join(ptype.base_dir, registry.MANIFEST_NAME), encoding='utf-8') as fh:
         assert info['commit'] in fh.read()
     with open(ptype.profile_path, 'rb') as fh:
         assert hashlib.sha256(fh.read()).hexdigest() == ptype.profile_sha256
+    # every vendored file names where it came from in the standards
+    assert set(info['files']) == set(_sums())
 
 
 def test_checks_module_is_the_vendored_checks_py_verbatim():
@@ -131,7 +140,7 @@ def test_checks_module_is_the_vendored_checks_py_verbatim():
     marker = 'byte-identical to the vendored file.\n'
     body = text[text.index(marker) + len(marker):]
     assert hashlib.sha256(body.encode('utf-8')).hexdigest() == \
-        _sums()['scripts/checks.py']
+        _vendored_from()['checks_py']['sha256']
 
 
 def test_schema_urls_are_the_profile_consts(ptype):

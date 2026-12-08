@@ -30,10 +30,10 @@ uploaded or changed, and the files are then checked together as one Data Package
 |---|---|---|
 | `camtrap_dp_1_0_2` | `deployments`, `media`, `observations` (TDWG Camtrap DP 1.0.2, vendored byte for byte) | yes |
 | `rewi_movement_v1` | `reference-data`, `gps` (Movebank attribute names) | yes |
-| `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure` | yes |
+| `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure` (unlisted: sysadmins only) | yes |
 | `rewi_operations_v1` | `schedule` | yes |
 | `rewi_effort_v1` | `effort` | yes |
-| `legacy_table_v1` | `site_metadata_v1`, `water_quality_sample_v1` (the original starter templates) | no: validated only |
+| `solsource_plot_1_0_0` | SolSource Established Plot 1.0.0, vendored from rewi_portal-standards | no: validated only |
 | `unvalidated` | any file | no: stored as a file only |
 
 Every type also accepts `supplementary` files (protocols, reports, photos), which are stored
@@ -175,7 +175,8 @@ installed; they load only `rewi_schemas scheming_datasets validation` and a copy
 ## History
 
 This distribution began as a ckanext-scheming schema plus a resource-level template picker
-(`validation_templates/`). Those templates live on as the roles of `legacy_table_v1`, and
-resources that stored a bare stem such as `site_metadata_v1` keep resolving.
+(`validation_templates/`). Those starter templates lived on for a while as the roles of
+`legacy_table_v1`; both were removed on 2026-12-08. The standalone repository it was
+imported from is now [rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards).
 `schemas/research_project_group.json` is retired: research projects are now a dataset type
 (`schemas/rewi_project.json`, architecture.md section 7).

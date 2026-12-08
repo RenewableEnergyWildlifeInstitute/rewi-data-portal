@@ -244,9 +244,9 @@ def test_unvalidated_packages_are_refused_by_code(warehouse, registry_types,
     request = helpers.make_request(registry_types, 'unvalidated')
     with pytest.raises(loader.LoadRefused):
         _load(warehouse, request, settings)
-    legacy = helpers.make_request(registry_types, 'legacy_table_v1')
+    not_warehoused = helpers.make_request(registry_types, 'solsource_plot_1_0_0')
     with pytest.raises(loader.LoadRefused):
-        _load(warehouse, legacy, settings)
+        _load(warehouse, not_warehoused, settings)
     assert helpers.scalar(warehouse['loader'],
                           'SELECT count(*) FROM lineage.load_run') == 0
 
@@ -385,7 +385,7 @@ def test_facility_package_registers_facilities(warehouse, registry_types,
     result = _load(warehouse, request, settings)
     assert result.status == 'succeeded', result.error
     assert result.row_counts == {
-        'core.facility': 2, 'core.facility_alias': 2,
+        'core.facility': 2, 'core.facility_alias': 3,
         'facility.characteristics': 3, 'facility.infrastructure_unit': 3}
     facilities = dict((r[0], r[1:]) for r in helpers.rows(
         warehouse['loader'], 'SELECT facility_code, technology, '
@@ -406,8 +406,11 @@ def test_facility_package_registers_facilities(warehouse, registry_types,
     assert dict(helpers.rows(
         warehouse['loader'], 'SELECT facility_code, facility_id::text FROM '
         'core.facility')) == facility_ids
-    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
-                          'core.facility_alias') == 2
+    assert sorted(helpers.rows(
+        warehouse['loader'], 'SELECT f.facility_code, a.alias FROM '
+        'core.facility_alias a JOIN core.facility f USING (facility_id)')) == [
+        ('SOL-TX-0042', 'Concho Valley PV'), ('SOL-TX-0042', 'EIA-999042'),
+        ('SOL-TX-0042', 'USPVDB-48123')]
 
 
 def test_another_package_cannot_take_over_a_facility(
@@ -421,6 +424,186 @@ def test_another_package_cannot_take_over_a_facility(
     assert {r[0] for r in helpers.rows(
         warehouse['loader'], 'SELECT DISTINCT package_id::text FROM '
         'core.facility')} == {first.package.id}
+
+
+# -- EIA plant codes (eia_plant_code -> alias EIA-<code>) ----------------------
+
+EIA = 'EIA-999042'  # the example's eia_plant_code
+
+
+def _alias(engine, facility_id, alias):
+    import sqlalchemy as sa
+    with engine.begin() as conn:
+        conn.execute(sa.text(
+            'INSERT INTO core.facility_alias (facility_id, alias) VALUES '
+            '(CAST(:f AS uuid), :a)'), {'f': facility_id, 'a': alias})
+
+
+def _seeded(engine, code, alias=EIA, source='uspvdb'):
+    """A facility as seeding writes it: its own code, an EIA alias."""
+    import sqlalchemy as sa
+    fid = helpers.add_facility(engine, code, -100.44, 31.453)
+    with engine.begin() as conn:
+        conn.execute(sa.text(
+            'UPDATE core.facility SET source = :s WHERE facility_id = '
+            'CAST(:f AS uuid)'), {'s': source, 'f': fid})
+    _alias(engine, fid, alias)
+    return fid
+
+
+def _eia_holders(engine, alias=EIA):
+    return sorted(r[0] for r in helpers.rows(
+        engine, 'SELECT f.facility_code FROM core.facility_alias a JOIN '
+        'core.facility f USING (facility_id) WHERE a.alias = :a', a=alias))
+
+
+def test_eia_code_of_a_seeded_facility_fails_the_load(
+        warehouse, registry_types, settings):
+    _seeded(warehouse['loader'], 'SOL-TX-E999042')
+    request = helpers.make_request(registry_types, 'rewi_facility_v1')
+    result = _load(warehouse, request, settings)
+
+    assert result.status == 'failed'
+    assert 'LoadError' in result.error
+    assert 'row 1: SOL-TX-0042 has eia_plant_code 999042' in result.error
+    assert 'EIA-999042 already belongs to SOL-TX-E999042 (seeded from ' \
+        'USPVDB)' in result.error
+    # Nothing of the package was written; the seeded facility is untouched.
+    assert helpers.rows(warehouse['loader'], 'SELECT facility_code, source '
+                        'FROM core.facility') == [('SOL-TX-E999042',
+                                                   'uspvdb')]
+    assert _eia_holders(warehouse['loader']) == ['SOL-TX-E999042']
+    assert helpers.scalar(
+        warehouse['loader'], 'SELECT status FROM lineage.load_run') == 'failed'
+
+
+def test_eia_code_of_the_same_facility_is_not_a_conflict(
+        warehouse, registry_types, settings):
+    # The package registers the seeded facility under its own code, so it
+    # takes the facility over, alias included.
+    fid = _seeded(warehouse['loader'], 'SOL-TX-0042')
+    request = helpers.make_request(registry_types, 'rewi_facility_v1')
+    result = _load(warehouse, request, settings)
+    assert result.status == 'succeeded', result.error
+    assert _eia_holders(warehouse['loader']) == ['SOL-TX-0042']
+    assert helpers.scalar(
+        warehouse['loader'], "SELECT facility_id::text FROM core.facility "
+        "WHERE facility_code = 'SOL-TX-0042'") == fid
+
+
+def test_eia_code_of_another_package_fails_the_load(
+        warehouse, registry_types, settings, tmp_path):
+    first = helpers.make_request(registry_types, 'rewi_facility_v1')
+    assert _load(warehouse, first, settings).status == 'succeeded'
+
+    def recode(rows):
+        for row in rows:
+            row['facility_code'] = row['facility_code'] + '-B'
+        return rows
+    paths = {role: helpers.variant(tmp_path, 'rewi_facility_v1', role,
+                                   recode)
+             for role in ('facilities', 'characteristics', 'infrastructure')}
+    second = helpers.make_request(registry_types, 'rewi_facility_v1',
+                                  paths=paths)
+    result = _load(warehouse, second, settings)
+    assert result.status == 'failed'
+    assert ('SOL-TX-0042-B has eia_plant_code 999042, but EIA-999042 '
+            'already belongs to SOL-TX-0042 (registered by ') in result.error
+    assert _eia_holders(warehouse['loader']) == ['SOL-TX-0042']
+    assert helpers.scalar(
+        warehouse['loader'], 'SELECT count(*) FROM core.facility WHERE '
+        'package_id = CAST(:p AS uuid)', p=second.package.id) == 0
+
+
+def test_eia_code_also_listed_on_another_row_fails_the_load(
+        warehouse, registry_types, settings, tmp_path):
+    def clash(rows):
+        rows[1]['aliases'] = 'eia-999042'
+        return rows
+    paths = {'facilities': helpers.variant(tmp_path, 'rewi_facility_v1',
+                                           'facilities', clash)}
+    request = helpers.make_request(registry_types, 'rewi_facility_v1',
+                                   paths=paths)
+    result = _load(warehouse, request, settings)
+    assert result.status == 'failed'
+    assert 'already belongs to WND-WY-0007' in result.error
+    assert helpers.scalar(warehouse['loader'],
+                          'SELECT count(*) FROM core.facility') == 0
+
+
+def test_reloading_and_moving_an_eia_code_within_the_package(
+        warehouse, registry_types, settings, tmp_path):
+    request = helpers.make_request(registry_types, 'rewi_facility_v1')
+    assert _load(warehouse, request, settings).status == 'succeeded'
+    request.fingerprint = 'e' * 40
+    assert _load(warehouse, request, settings).status == 'succeeded'
+    assert _eia_holders(warehouse['loader']) == ['SOL-TX-0042']
+
+    def move(rows):
+        rows[0]['eia_plant_code'], rows[1]['eia_plant_code'] = '', '999042'
+        return rows
+    moved = helpers.make_request(
+        registry_types, 'rewi_facility_v1', package_id=request.package.id,
+        paths={'facilities': helpers.variant(
+            tmp_path, 'rewi_facility_v1', 'facilities', move)},
+        fingerprint='d' * 40)
+    result = _load(warehouse, moved, settings)
+    assert result.status == 'succeeded', result.error
+    assert _eia_holders(warehouse['loader']) == ['WND-WY-0007']
+
+
+@pytest.mark.parametrize('reference', ['explicit', 'dataset'])
+def test_deployments_resolve_an_eia_reference(
+        warehouse, registry_types, settings, tmp_path, reference):
+    facility = helpers.make_request(registry_types, 'rewi_facility_v1')
+    assert _load(warehouse, facility, settings).status == 'succeeded'
+    kwargs = {}
+    if reference == 'explicit':
+        groups = 'facility:EIA-999042'
+    else:
+        groups = ''
+        kwargs['facility_codes'] = ['EIA-999042']
+    paths = {'deployments': helpers.variant(tmp_path, CAMTRAP, 'deployments',
+                                            _groups(groups))}
+    request = helpers.make_request(registry_types, CAMTRAP, paths=paths,
+                                   **kwargs)
+    result = _load(warehouse, request, settings)
+    assert result.status == 'succeeded', result.error
+    assert _matches(warehouse['loader'], request.package.id) == {
+        'dep-inside-01': 'alias', 'dep-control-01': 'alias'}
+    assert {r[0] for r in helpers.rows(
+        warehouse['loader'], 'SELECT f.facility_code FROM camtrap.deployment '
+        'd JOIN core.facility f USING (facility_id)')} == {'SOL-TX-0042'}
+
+
+def test_a_bare_eia_number_is_not_a_reference(
+        warehouse, registry_types, settings, tmp_path):
+    facility = helpers.make_request(registry_types, 'rewi_facility_v1')
+    assert _load(warehouse, facility, settings).status == 'succeeded'
+    paths = {'deployments': helpers.variant(tmp_path, CAMTRAP, 'deployments',
+                                            _groups('facility:999042'))}
+    request = helpers.make_request(registry_types, CAMTRAP, paths=paths)
+    result = _load(warehouse, request, settings)
+    assert result.status == 'succeeded', result.error
+    # Only the spatial fallback links the inside deployment.
+    assert _matches(warehouse['loader'], request.package.id) == {
+        'dep-inside-01': 'spatial', 'dep-control-01': 'none'}
+
+
+def test_ambiguous_eia_alias_is_not_resolved(
+        warehouse, registry_types, settings, tmp_path):
+    # Seeding can give one EIA plant two facilities (a wind + solar hybrid,
+    # or a plant across a state line); such an alias resolves to neither.
+    _seeded(warehouse['loader'], 'SOL-TX-E5', alias='EIA-5')
+    _seeded(warehouse['loader'], 'WND-TX-E5', alias='EIA-5',
+            source='uswtdb')
+    paths = {'deployments': helpers.variant(tmp_path, CAMTRAP, 'deployments',
+                                            _groups('facility:EIA-5'))}
+    request = helpers.make_request(registry_types, CAMTRAP, paths=paths)
+    result = _load(warehouse, request, settings)
+    assert result.status == 'succeeded', result.error
+    assert 'alias' not in _matches(warehouse['loader'],
+                                   request.package.id).values()
 
 
 def test_movement_operations_and_effort_link_to_facilities(
