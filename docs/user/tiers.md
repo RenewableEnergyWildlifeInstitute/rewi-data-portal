@@ -20,13 +20,16 @@ follows:
 |---|---|---|---|
 | Who can see the description | Everyone | Everyone | The owning organization |
 | Who can download files, previews and API rows | Every logged-in user | The owning organization, and users with an active grant | The owning organization |
-| Licence | CC BY 4.0, required | "Restricted – access by owner grant" by default | The owner's choice |
+| Licence | CC BY 4.0 (the default) or CC0 | "Restricted – access by owner grant" by default | The owner's choice |
 | Counted in the public statistics | Yes | Dataset counts only | No |
 | Counted in the logged-in dashboards and the simulation model | Yes | Only with aggregate use | Only with aggregate use |
-| Exact location published | Allowed | No, county or state only | No, county or state only |
+| Exact location published | Allowed, except for sensitive taxa | No, county or state only | No, county or state only |
 
 Sysadmins can see and download every dataset. CC BY 4.0 is the Creative
-Commons Attribution 4.0 licence. A harvested record keeps the licence of
+Commons Attribution 4.0 licence: anyone may reuse the data if they credit
+the owner. CC0 is the Creative Commons public domain dedication: anyone may
+reuse the data without conditions. The client confirmed both on
+2026-12-08. A harvested record keeps the licence of
 its source. The **Data sharing tiers** page, linked in the portal's
 footer, summarises the tiers for visitors.
 
@@ -64,7 +67,7 @@ outside your organization see the dataset's study area:
 |---|---|
 | **County (recommended)** | One box per state around the counties the study area lies in, never smaller than 2,500 km². This is the default. |
 | **State** | One box per state the study area lies in. |
-| **Exact shape (public datasets only)** | The study area itself. Only a PUBLIC dataset can use this choice. |
+| **Exact shape (public datasets only)** | The study area itself. Only a PUBLIC dataset can use this choice, and not when its taxa include one on REWI's list of sensitive taxa (see [Sensitive taxa](uploading.md#sensitive-taxa)). |
 
 Members of the owning organization, sysadmins and people holding an
 access grant on a Restricted Access dataset see the exact study area: a

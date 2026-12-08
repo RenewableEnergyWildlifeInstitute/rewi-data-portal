@@ -66,6 +66,29 @@ class TestTierValidators(object):
         with pytest.raises(tk.ValidationError) as err:
             _create(org_admin, org, 'public', license_id='cc-nc')
         assert 'license_id' in err.value.error_dict
+        message = ' '.join(err.value.error_dict['license_id'])
+        assert 'CC BY 4.0' in message and ' or ' in message
+
+    def test_public_may_use_cc0(self, org_admin, org):
+        """Client decision 2026-12-08: CC BY 4.0 (the default) or CC0."""
+        public = _create(org_admin, org, 'public', license_id='cc-zero')
+        assert public['license_id'] == 'cc-zero'
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=public['id'], notes='edited')
+        assert helpers.call_action('package_show', id=public['id'])[
+            'license_id'] == 'cc-zero'
+        switched = helpers.call_action('package_patch', ctx(org_admin),
+                                       id=public['id'], license_id='cc-by')
+        assert switched is None or switched['license_id'] == 'cc-by'
+
+    def test_allowed_public_licences_are_configurable(self, org_admin, org,
+                                                      ckan_config,
+                                                      monkeypatch):
+        monkeypatch.setitem(ckan_config, 'rewi.access.public_license_ids',
+                            ['cc-by'])
+        with pytest.raises(tk.ValidationError) as err:
+            _create(org_admin, org, 'public', license_id='cc-zero')
+        assert 'license_id' in err.value.error_dict
 
     def test_tier_change_resets_restricted_licence(self, org_admin, org):
         meta = _create(org_admin, org, 'meta_only')
@@ -77,16 +100,16 @@ class TestTierValidators(object):
         assert public is None or public['license_id'] == 'cc-by'
 
     def test_harvested_records_keep_their_licence(self, org_admin, org):
-        harvested = _create(org_admin, org, 'public', license_id='cc-zero',
+        harvested = _create(org_admin, org, 'public', license_id='cc-nc',
                             rewi_harvest_source='https://example.org/dcat',
                             context=_harvest_context())
-        assert harvested['license_id'] == 'cc-zero'
+        assert harvested['license_id'] == 'cc-nc'
 
     def test_users_cannot_claim_a_harvest_to_dodge_the_licence(self,
                                                                org_admin,
                                                                org):
         with pytest.raises(tk.ValidationError) as err:
-            _create(org_admin, org, 'public', license_id='cc-zero',
+            _create(org_admin, org, 'public', license_id='cc-nc',
                     rewi_harvest_source='https://example.org/dcat')
         assert 'rewi_harvest_source' in err.value.error_dict
 
@@ -448,6 +471,158 @@ class TestExactShapeConfirmation(object):
             geometry=json.dumps(self.POINT), precision='exact',
             tier='public', project='another-project')
         assert other['needs_confirmation'] is False
+
+
+class TestSensitiveTaxa(object):
+    """No exact study area for a dataset naming a taxon on REWI's
+    sensitive-taxa list (client decision 2026-12-08; access/
+    sensitive_taxa.py). The list comes from rewi.sensitive_taxa.path."""
+
+    POINT = {'type': 'Point', 'coordinates': [-97.7431, 30.2672]}
+    HEADER = 'scientificName,taxonRank,reason,status,addedInVersion\n'
+    ROWS = ('Gopherus agassizii,species,Pet trade,active,1.1.0\n'
+            'Glaucomys,genus,Isolated populations,active,1.1.0\n'
+            'Myotis sodalis,species,Hibernacula,deprecated,1.1.0\n')
+
+    @pytest.fixture
+    def sensitive_list(self, tmp_path, ckan_config, monkeypatch):
+        path = tmp_path / 'sensitive-taxa.csv'
+        path.write_text(self.HEADER + self.ROWS, encoding='utf-8')
+        monkeypatch.setitem(ckan_config, 'rewi.sensitive_taxa.path',
+                            str(path))
+        return path
+
+    def _exact(self, user, org, taxa, context=None, **kwargs):
+        return _create(user, org, 'public', context=context,
+                       spatial=json.dumps(self.POINT),
+                       rewi_location_precision='exact', rewi_taxa=taxa,
+                       **kwargs)
+
+    @staticmethod
+    def _notes(package_id):
+        stored = helpers.call_action('package_show', id=package_id)
+        return [n for n in json.loads(stored.get('rewi_derived_notes')
+                                      or '[]')
+                if n['field'] == 'rewi_location_precision']
+
+    def test_user_save_is_refused_naming_the_taxon(self, org_admin, org,
+                                                    sensitive_list):
+        with pytest.raises(tk.ValidationError) as info:
+            self._exact(org_admin, org, ['Gopherus agassizii'])
+        message = ' '.join(info.value.error_dict['rewi_location_precision'])
+        assert 'Gopherus agassizii' in message
+        assert 'County or State' in message
+
+    def test_genus_row_and_one_name_as_text(self, org_admin, org,
+                                            sensitive_list):
+        # A form or API call may send one name as a plain string; rewi_taxa
+        # is validated after the precision field, so the rule converts it.
+        with pytest.raises(tk.ValidationError) as info:
+            self._exact(org_admin, org, 'Glaucomys volans')
+        assert 'Glaucomys volans' in ' '.join(
+            info.value.error_dict['rewi_location_precision'])
+
+    def test_county_and_unlisted_taxa_are_fine(self, org_admin, org,
+                                               sensitive_list):
+        county = _create(org_admin, org, 'public',
+                         spatial=json.dumps(self.POINT),
+                         rewi_taxa=['Gopherus agassizii'])
+        assert county['rewi_location_precision'] == 'county'
+        exact = self._exact(org_admin, org, ['Odocoileus virginianus'])
+        assert json.loads(exact['spatial']) == self.POINT
+
+    def test_deprecated_rows_are_ignored(self, org_admin, org,
+                                         sensitive_list):
+        dataset = self._exact(org_admin, org, ['Myotis sodalis'])
+        assert dataset['rewi_location_precision'] == 'exact'
+
+    def test_empty_list_blocks_nothing(self, org_admin, org,
+                                       sensitive_list):
+        sensitive_list.write_text(self.HEADER, encoding='utf-8')
+        dataset = self._exact(org_admin, org, ['Gopherus agassizii'])
+        assert dataset['rewi_location_precision'] == 'exact'
+
+    def test_unreadable_list_refuses_exact(self, org_admin, org, tmp_path,
+                                           ckan_config, monkeypatch):
+        monkeypatch.setitem(ckan_config, 'rewi.sensitive_taxa.path',
+                            str(tmp_path / 'missing.csv'))
+        with pytest.raises(tk.ValidationError):
+            self._exact(org_admin, org, ['Odocoileus virginianus'])
+        # Without taxa there is nothing to check.
+        _create(org_admin, org, 'public', spatial=json.dumps(self.POINT),
+                rewi_location_precision='exact')
+
+    def test_internal_write_is_coarsened_with_a_note(self, org_admin, org,
+                                                     sensitive_list):
+        from ckanext.rewi_schemas import helpers as rewi_helpers
+        from ckanext.rewi_schemas.packages.jobs import internal_context
+        dataset = self._exact(org_admin, org, [])
+        assert json.loads(dataset['spatial']) == self.POINT
+        # The data turn out to name a sensitive species (derivation or the
+        # Warehouse write-back): no error, county level and a note.
+        helpers.call_action('package_patch', internal_context(),
+                            id=dataset['id'],
+                            rewi_taxa=['Gopherus agassizii', 'Bison bison'])
+        stored = helpers.call_action('package_show', ctx(org_admin),
+                                     id=dataset['id'])
+        assert stored['rewi_location_precision'] == 'county'
+        assert json.loads(stored['spatial']) != self.POINT
+        assert json.loads(stored['rewi_spatial_exact']) == self.POINT
+        (note,) = self._notes(dataset['id'])
+        assert note['kind'] == 'sensitive_taxon'
+        assert note['values'] == ['Gopherus agassizii']
+        (text,) = rewi_helpers.rewi_derived_notes(stored)
+        assert 'Gopherus agassizii' in text
+        assert rewi_helpers.rewi_derived_notes(
+            stored, data_fields_only=True) == []
+        # Owner-only: others never get the notes.
+        outsider = helpers.call_action('package_show', ctx(factories.User()),
+                                       id=dataset['id'])
+        assert 'rewi_derived_notes' not in outsider
+        # A later user edit keeps the note while the taxa still match, and
+        # exact stays refused.
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], notes='edited')
+        assert len(self._notes(dataset['id'])) == 1
+        with pytest.raises(tk.ValidationError):
+            helpers.call_action('package_patch', ctx(org_admin),
+                                id=dataset['id'],
+                                rewi_location_precision='exact')
+        # Once the taxa no longer match, the note goes.
+        helpers.call_action('package_patch', internal_context(),
+                            id=dataset['id'], rewi_taxa=['Bison bison'])
+        assert self._notes(dataset['id']) == []
+
+    def test_harvest_is_coarsened(self, org_admin, org, sensitive_list):
+        dataset = self._exact(org_admin, org, ['Gopherus agassizii'],
+                              context=_harvest_context(),
+                              rewi_harvest_source='https://example.org/dcat')
+        assert dataset['rewi_location_precision'] == 'county'
+        (note,) = self._notes(dataset['id'])
+        assert note['values'] == ['Gopherus agassizii']
+
+    def test_preview_says_exact_is_unavailable(self, org_admin, org,
+                                               sensitive_list):
+        result = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin),
+            geometry=json.dumps(self.POINT), precision='exact',
+            tier='public', taxa=['Glaucomys sabrinus', 'Bison bison'])
+        assert result['precision'] == 'county'
+        assert result['sensitive_taxa'] == ['Glaucomys sabrinus']
+        assert 'exact_sensitive_taxon' in result['warnings']
+        assert 'exact_is_public' not in result['warnings']
+        county = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin),
+            geometry=json.dumps(self.POINT), precision='county',
+            tier='public', taxa='Gopherus agassizii')
+        assert county['sensitive_taxa'] == ['Gopherus agassizii']
+        assert 'exact_sensitive_taxon' not in county['warnings']
+        plain = helpers.call_action(
+            'rewi_study_area_preview', ctx(org_admin),
+            geometry=json.dumps(self.POINT), precision='exact',
+            tier='public', taxa=['Bison bison'])
+        assert plain['precision'] == 'exact'
+        assert plain['sensitive_taxa'] == []
 
 
 class TestUploadsForGatedTiers(object):

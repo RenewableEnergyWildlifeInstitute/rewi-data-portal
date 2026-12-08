@@ -567,7 +567,7 @@ sequenceDiagram
 | Field | Values / default | Behaviour |
 |---|---|---|
 | `rewi_access_tier` | `public`, `meta_only`, `private`; required; **default `meta_only`** (the conservative choice) | Validator `rewi_tier_to_private` sets `data[('private',)] = (tier == 'private')`. The core Visibility select is removed from the form. |
-| `license_id` | — | Validator `rewi_tier_license`: `public` **requires `cc-by`** (CC BY 4.0; R21 says "CC-A", read as CC BY; see the client questions in §15); `meta_only` defaults to `rewi-restricted-grant`; `private` is free. |
+| `license_id` | — | Validator `rewi_tier_license`: `public` **requires `cc-by` or `cc-zero`** (CC BY 4.0, the default and R21's "CC-A", or CC0; client decision 2026-12-08, §15); `meta_only` defaults to `rewi-restricted-grant`; `private` is free. |
 | `rewi_access_tier` | — | Validator `rewi_tier_protected_fields`: `public` is refused when the dataset's package type has columns marked `rewi:sensitive` or `rewi:generalize` (today only `solsource_plot_1_0_0`), because the portal cannot withhold or round single columns yet (§15, risk 11). |
 | `rewi_allow_aggregate_use` | bool | `public`: forced true. `meta_only` and `private`: **default false (opt-in)**, shown on the form with an explanation. It controls whether the dataset contributes row-derived measures to logged-in insights and model training. The org dashboard nudges owners towards opting in, because otherwise R25 views may be sparse (accepted trade-off, §15). |
 | `rewi_location_precision` | `exact`, `county`, `state`; **default `county`** | `exact` is allowed only for `public`. See §6.6. |
@@ -1060,9 +1060,9 @@ Bootstrap 5 mapping: `--bs-primary:#dd7527; --bs-body-color:#32394e; --bs-link-c
 - **`header.html`** blocks:
   - `header_wrapper`: the `site-header` structure, with the light fixed bar by default, one row from 1024 px (the nav takes a second row only where translated labels do not fit);
   - `header_logo`: `https://rewi.org/wp-content/uploads/2022/01/rewi-logo.svg`, alt "REWI";
-  - `header_site_navigation_tabs`: Browse (a plain link to `/search`, §8; `aria-current="page"` there and `"true"` on the record and organization pages it lists), Explore (insights and apps), About, Contribute data (the Create Dataset page, through the login form for visitors; same target as the footer's button);
+  - `header_site_navigation_tabs`: Browse (a plain link to `/search`, §8; `aria-current="page"` there and `"true"` on the record and organization pages it lists), Explore (insights and apps), About, Contribute data (a dropdown like Explore: "Create a research project" and "Add a dataset", each through the login form for visitors; "Add a dataset" is the footer button's target);
   - `header_site_search`: search to `/search` (labelled "Search datasets, projects, papers and organizations"), always shown: from 1024 px on the same row of the 90 px bar as the nav, left of it (16 px text, a magnifying-glass submit button; the field shrinks before the nav does); below that at the top of the mobile panel, where its font size scales with the window. It has the home search's placeholder;
-  - `header_account`: the account slot: "Log in" for visitors; for logged-in users a "Logged in: NAME" dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for sysadmins, Log out) plus "Add dataset" when the user can create datasets.
+  - `header_account`: the account slot: "Log in" for visitors; for logged-in users a "Logged in: NAME" dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for sysadmins, Log out).
 - **`footer.html`:**
   - CTA band: two statements, each with its button. "Contribute data" opens the new-dataset form for users who can create datasets and the uploading guide for everyone else; "See our other work and our mission" links to rewi.org. Stacked on phones, side by side from 768 px;
   - navy site-info band with the address and two-column links, plus API docs, Data sharing tiers, Docs and Contact;
@@ -1211,10 +1211,10 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | 13 | **Unverified, to check in the first test-container sprint:** CKAN 2.11 on PG17; the caddy, supercronic and restic patch tags; the DCAT-US access-level property in `dcat_us_3`; the 2.12 scheduler and `--no-scheduler` behaviour (taken from the 2.12 changelog); 2.12 file storages for S3; Solr version inside `ckan-solr:2.11-solr9-spatial` | Spike tickets in build-plan component `infra`. |
 
 **Questions for the client:**
-1. Does "CC-A" mean CC BY 4.0? Is CC0 also acceptable?
-2. Is a "study" a research project (our default) or a dataset?
-3. Should META-ONLY data feed aggregates by default (opt-out) instead of opt-in?
-4. Should the existing reference library be bulk-imported as papers?
+1. Does "CC-A" mean CC BY 4.0? Is CC0 also acceptable? **Decided 2026-12-08:** PUBLIC data use CC BY 4.0 (the default) or CC0 (`rewi.access.public_license_ids`).
+2. Is a "study" a research project (our default) or a dataset? **Decided 2026-12-08:** a research project; a dataset in no project is its own study.
+3. Should META-ONLY data feed aggregates by default (opt-out) instead of opt-in? **Decided 2026-12-08:** opt-in, for META-ONLY and PRIVATE data.
+4. Should the existing reference library be bulk-imported as papers? *Open.*
 
 ---
 
@@ -1242,7 +1242,7 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | Apps never read fact rows; `wh_trainer` reads a mart; FORCE RLS | Fixes the ckan-native META-ONLY leak and its wh_app contradiction |
 | Public species and trap-day counts from PUBLIC rows only | warehouse-first; fixes the ckan-native R24 leak |
 | `rewi_allow_aggregate_use`, opt-in for META-ONLY and PRIVATE | ops-cost and warehouse-first; trade-off stated in §15 |
-| Default tier `meta_only`; CC BY only for public; harvested records keep their source licence | Judge 3 (public default risk); ops-cost R14 licence gap |
+| Default tier `meta_only`; CC BY 4.0 or CC0 only for public; harvested records keep their source licence | Judge 3 (public default risk); ops-cost R14 licence gap |
 | Ack skipped for harvested records, which still show the warning | Judge 3 R9 gap |
 | `rewi_membership_request` queue | ops-cost; R18 gap |
 | Synchronous activity relabel plus a nightly reconcile | Judges' R12 window and fragility findings |
@@ -1285,7 +1285,7 @@ Abbreviation: `ext/` = `ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schema
 | R18 | Admins add members; `rewi_membership_request` queue | `access` / `ext/access/membership.py` |
 | R19 | E9 config keys | `access` / `ckan/config/ckan.ini.d/20-access.ini` |
 | R20 | E3 public branch; grants are the explicit R21 exception | `access` |
-| R21 | Tiers + CC BY rule + request/grant workflow with `expires_at`; PRIVATE through labels | `access` / `ext/access/` |
+| R21 | Tiers + open-licence rule (CC BY 4.0 or CC0) + request/grant workflow with `expires_at`; PRIVATE through labels | `access` / `ext/access/` |
 | R22 | admin/editor/member relabelled Administrator / Data Manager / Viewer | `access` / `ext/access/templates/organization/` |
 | R23 | `/organization/<id>/dashboard` with validation, loads, requests, `rewi_download_event`, tracking | `insights` + `access` (`rewi_download_stats`) |
 | R24 | `/insights` + home stat cards from `mart.public_stats` | `insights`; `theme` home |

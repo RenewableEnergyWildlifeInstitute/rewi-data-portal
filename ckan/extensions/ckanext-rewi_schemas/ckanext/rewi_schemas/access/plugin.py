@@ -93,9 +93,15 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
         declaration.declare(
             access.public_license_id,
             defaults['rewi.access.public_license_id']).set_description(
-            'Licence required for PUBLIC datasets. "CC-A" in the '
-            'requirements is read as CC BY 4.0 (cc-by) until the client '
-            'confirms (architecture.md 15).')
+            'Default licence of PUBLIC datasets, and always allowed for '
+            'them: CC BY 4.0 (cc-by). Client decision 2026-12-08 '
+            '(architecture.md 15).')
+        declaration.declare_list(
+            access.public_license_ids,
+            defaults['rewi.access.public_license_ids'].split()
+        ).set_description(
+            'Licences PUBLIC datasets may use (space-separated licence '
+            'ids): CC BY 4.0 or CC0 (cc-by cc-zero).')
         declaration.declare(
             access.meta_only_license_id,
             defaults['rewi.access.meta_only_license_id']).set_description(
@@ -114,6 +120,13 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
             access.verification_hours,
             defaults['rewi.access.verification_hours']).set_description(
             'How long an activation link stays valid (hours).')
+        declaration.declare(
+            key.rewi.sensitive_taxa.path,
+            defaults['rewi.sensitive_taxa.path']).set_description(
+            "REWI's list of sensitive taxa (CSV with scientificName, "
+            'taxonRank, reason, status, addedInVersion). Datasets naming '
+            'a listed taxon cannot show an exact study area. Empty: the '
+            'copy vendored from the REWI portal standards.')
         study_area = key.rewi.study_area
         declaration.declare(
             study_area.tiles_url, defaults['rewi.study_area.tiles_url']

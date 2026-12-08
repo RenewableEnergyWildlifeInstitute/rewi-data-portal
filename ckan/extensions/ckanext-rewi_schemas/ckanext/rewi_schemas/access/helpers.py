@@ -21,8 +21,8 @@ log = logging.getLogger(__name__)
 TIER_INFO = {
     cfg.PUBLIC: {
         'label': 'Public',
-        'summary': 'Open data under CC BY 4.0. Any registered user can '
-                   'download the files.',
+        'summary': 'Open data under CC BY 4.0 or CC0. Any registered user '
+                   'can download the files.',
         'icon': 'globe',
     },
     cfg.META_ONLY: {

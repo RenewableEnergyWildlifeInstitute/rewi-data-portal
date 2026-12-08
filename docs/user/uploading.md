@@ -24,7 +24,7 @@ The following diagram shows the steps from upload to the Warehouse:
 
 ## Choosing a package type
 
-Select **Add dataset**, and choose the **Data package type** first. The
+Choose **Contribute data → Add a dataset**, and choose the **Data package type** first. The
 type decides which files the dataset needs and how they are checked:
 
 | Type | Use it for | Loaded into the Warehouse |
@@ -55,7 +55,7 @@ These fields need care:
 | **Research project** | The project the data belongs to. This field is required. See [Linking a dataset to a project](projects-and-papers.md#linking-a-dataset-to-a-project). |
 | **Organization** | The owner. Only organizations where you are a Data Manager or an Administrator are listed. |
 | **Access** | The tier. The default is Restricted Access. See [Access tiers](tiers.md). |
-| **License** | CC BY 4.0 for PUBLIC data. |
+| **License** | CC BY 4.0 (the default) or CC0 for PUBLIC data. |
 | **Allow these data to contribute to summary statistics and models** | Off by default. See [Aggregate use](tiers.md#aggregate-use). |
 | **Where were the data collected?** | The study area and the **Location detail shown to others**. Optional, but it lets people find the dataset by location. See [Study area](#study-area). |
 | **Data collected from**, **Data collected to**, **Taxa** and **US states** | Usually nothing. The portal fills them in from your data once it passes validation. See [Fields filled from your data](#fields-filled-from-your-data). |
@@ -99,7 +99,14 @@ the data see the exact shape. Everyone else sees it at the level chosen in
 |---|---|
 | **County (recommended)** | One box per state, around the counties the area lies in. Small counties are grouped with their neighbours, so a box always covers at least 2,500 km². A small site, such as a lek or a short transect, is placed in the one county that holds it. |
 | **State** | One box per state the area lies in. |
-| **Exact shape (public datasets only)** | The shape itself, to everyone. Do not choose it for sensitive species, nest or roost sites, or confidential facilities. |
+| **Exact shape (public datasets only)** | The shape itself, to everyone. Do not choose it for sensitive species, nest or roost sites, or confidential facilities. Not available when the dataset's taxa include a sensitive taxon (see below). |
+
+For example, a camera-trap grid of about 3 km by 1 km in Tom Green County,
+Texas, shown at **County** level:
+
+![The study area preview with "What Alpha Energy sees" (the owning organization) selected, zoomed in: the exact outline of a small camera-trap grid, drawn as a dashed blue rectangle](../assets/screenshots/study-area-org.png){ .screenshot }
+
+![The same preview with "What everyone else sees" selected: a box tens of kilometres across around San Angelo, with the sentence "Everyone else sees: a box around Tom Green County, TX." below the map](../assets/screenshots/study-area-public.png){ .screenshot }
 
 If the dataset's research project also has datasets that are not public,
 **Exact shape** asks you to tick **I understand** before it saves: the
@@ -110,6 +117,25 @@ the exact shape.
 
 The preview names the counties or states, and the same list appears under
 the map on the dataset page.
+
+### Sensitive taxa
+
+REWI keeps a list of sensitive taxa: species whose exact locations must
+not be published, such as those collected for the pet trade. A row for a
+genus covers every species in it. If any name under **Taxa**, typed by
+you or filled in from your data, is on the list, **Exact shape** is not
+available:
+
+- the preview says so as soon as it knows the taxa, and the form refuses
+  to save **Exact shape**, naming the taxon. Choose **County** or
+  **State**;
+- if the taxa are filled in from your data after you chose **Exact
+  shape**, or the dataset is harvested from another catalogue, the portal
+  shows the study area at county level instead. A note on the dataset
+  page, which only your organization sees, says why.
+
+REWI scientists maintain the list. Until they fill it in, no taxon is
+blocked.
 
 ### Converting a shapefile
 

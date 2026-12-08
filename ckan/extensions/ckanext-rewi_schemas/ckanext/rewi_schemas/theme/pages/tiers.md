@@ -9,7 +9,7 @@ files, and whether its data may count towards portal-wide statistics.
 In short:
 
 - **Public**: everyone can find and read the description; anyone with an
-  account can download the files, under CC BY 4.0. Counts towards logged-in
+  account can download the files, under CC BY 4.0 or CC0. Counts towards logged-in
   dashboards and the simulation model.
 - **Restricted Access** (metadata only): everyone can find and read the description; members
   of the owning organization can download, and so can users the owner
@@ -24,8 +24,10 @@ descriptions, but are asked to log in before any file is served.
 ## Public
 
 Descriptions and files are open to every registered user. Public data is
-published under the **Creative Commons Attribution 4.0** licence (CC BY 4.0):
-reuse it freely, crediting the owner.
+published under the **Creative Commons Attribution 4.0** licence (CC BY 4.0),
+or, if the owner chooses it, the **CC0 1.0** public domain dedication. Under
+CC BY 4.0, reuse it freely, crediting the owner; under CC0, reuse it freely
+(crediting the owner is still good practice).
 
 ## Restricted Access (metadata only)
 

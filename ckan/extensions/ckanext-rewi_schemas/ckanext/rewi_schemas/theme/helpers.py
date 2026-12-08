@@ -173,6 +173,9 @@ def rewi_nav_items():
         logged_in=_logged_in(),
         about_path=tk.config.get(ABOUT_URL) or nav.DEFAULT_ABOUT_PATH,
         contribute_url=rewi_contribute_url(),
+        contribute_urls={'project': rewi_contribute_url(
+                             'project.new', nav.PROJECT_NEW_PATH),
+                         'dataset': rewi_contribute_url()},
         translate=_translate,
     )
 
@@ -209,12 +212,18 @@ def rewi_home_browse():
     } for key, label in HOME_BROWSE]
 
 
-def rewi_contribute_url():
-    """Where "Contribute data" leads (header nav and footer CTA): the
-    Create Dataset page. CKAN answers a visitor there with a bare 403
+def rewi_contribute_url(endpoint='dataset.new', fallback=None):
+    """Where a "Contribute data" entry leads (header dropdown and footer
+    CTA): the Create Dataset page by default, or another create page such
+    as ``project.new``. CKAN answers a visitor there with a bare 403
     instead of the login form, so a visitor goes through the login form
     and lands on it afterwards."""
-    new = _url_for('dataset.new')
+    try:
+        new = _url_for(endpoint)
+    except Exception:  # noqa: BLE001 - e.g. the research plugin is not loaded
+        if fallback is None:
+            raise
+        new = _url_for(fallback)
     if _logged_in():
         return new
     return tk.h.url_for('user.login', came_from=new)

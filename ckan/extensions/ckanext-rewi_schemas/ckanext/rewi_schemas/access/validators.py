@@ -20,6 +20,7 @@ from ckan.plugins import toolkit
 from ckanext.rewi_schemas.access import audit
 from ckanext.rewi_schemas.access import config as cfg
 from ckanext.rewi_schemas.access import geo
+from ckanext.rewi_schemas.access import sensitive_taxa
 
 TIER_KEY = (cfg.TIER_FIELD,)
 LICENSE_KEY = ('license_id',)
@@ -92,10 +93,28 @@ def _is_user_dataset(data) -> bool:
     return _value(data, TYPE_KEY) in (None, 'dataset')
 
 
+def _license_titles(license_ids) -> str:
+    """"Creative Commons Attribution 4.0 (CC BY 4.0) or ..." for a
+    message, from CKAN's licence register (the ids where it has none)."""
+    try:
+        register = model.Package.get_license_register()
+    except Exception:  # no licence register (pure-Python tests)
+        register = {}
+    titles = []
+    for license_id in license_ids:
+        lic = register.get(license_id)
+        titles.append(getattr(lic, 'title', None) or license_id)
+    if len(titles) < 2:
+        return ''.join(titles)
+    return '{} {} {}'.format(', '.join(titles[:-1]), toolkit._('or'),
+                             titles[-1])
+
+
 def rewi_tier_license(key, data, errors, context):
-    """PUBLIC requires CC BY 4.0 (R21's "CC-A"; configurable as
-    ``rewi.access.public_license_id``); META-ONLY defaults to
-    ``rewi-restricted-grant``; PRIVATE is free.
+    """PUBLIC requires an open licence: CC BY 4.0 or CC0 (R21's "CC-A";
+    client decision 2026-12-08; ``rewi.access.public_license_ids``), with
+    CC BY 4.0 the default (``rewi.access.public_license_id``); META-ONLY
+    defaults to ``rewi-restricted-grant``; PRIVATE is free.
 
     An unset licence (or the META-ONLY default left over from a tier change)
     is filled in rather than refused. Harvested records keep the source's
@@ -108,14 +127,14 @@ def rewi_tier_license(key, data, errors, context):
         return
     current = _value(data, LICENSE_KEY)
     if tier == cfg.PUBLIC:
-        required = cfg.public_license_id()
+        allowed = cfg.public_license_ids()
         if current in UNSET_LICENSES or current == cfg.meta_only_license_id():
-            data[LICENSE_KEY] = required
-        elif current != required:
+            data[LICENSE_KEY] = cfg.public_license_id()
+        elif current not in allowed:
             _error(errors, LICENSE_KEY, toolkit._(
-                'Public data must be licensed under CC BY 4.0 ({}). Choose '
-                'another access level to use a different licence.'
-            ).format(required))
+                'Public data must be licensed under {}. Choose another '
+                'access level to use a different licence.'
+            ).format(_license_titles(allowed)))
     elif tier == cfg.META_ONLY and current in UNSET_LICENSES:
         data[LICENSE_KEY] = cfg.meta_only_license_id()
 
@@ -157,8 +176,8 @@ def rewi_tier_protected_fields(key, data, errors, context):
 
 def rewi_aggregate_default(key, data, errors, context):
     """PUBLIC data always feed aggregates and models; META-ONLY and PRIVATE
-    only when the owner opts in (client question 3, default opt-in).
-    ``boolean_validator`` runs next."""
+    only when the owner opts in (client question 3, decided 2026-12-08:
+    opt-in). ``boolean_validator`` runs next."""
     tier = _value(data, TIER_KEY)
     if tier == cfg.PUBLIC:
         data[key] = True
@@ -281,6 +300,112 @@ def _exact_allowed(key, data, errors, context, precision) -> bool:
     return True
 
 
+TAXA_KEY = ('rewi_taxa',)
+NOTES_KEY = ('rewi_derived_notes',)
+
+
+def _automatic(data, context) -> bool:
+    """A pipeline write (derivation, the Warehouse write-back) or a
+    harvest: nobody is there to read a validation error."""
+    return bool(context.get('rewi_internal')) or \
+        _value(data, HARVEST_KEY) is not None
+
+
+def _taxa(data) -> list:
+    """This save's ``rewi_taxa``, typed or derived from data. navl
+    validates ``rewi_taxa`` after ``rewi_location_precision``
+    (alphabetical), so the raw value is converted here: a list, a JSON
+    list or one name (study-area-plan.md S7)."""
+    from ckanext.rewi_schemas.packages import derive
+    return derive.list_values(derive.TAXA, data.get(TAXA_KEY))
+
+
+def _notes_extra_index(data) -> Optional[int]:
+    """The flattened ``extras`` index holding ``rewi_derived_notes``, if
+    scheming's ``convert_to_extras`` already moved it there."""
+    for k, value in data.items():
+        if (len(k) == 3 and k[0] == 'extras' and k[2] == 'key'
+                and value == NOTES_KEY[0]):
+            return k[1]
+    return None
+
+
+def _set_sensitive_note(data, kind: Optional[str], values=()) -> None:
+    """Replace the owner-only sensitive-taxon note in ``rewi_derived_notes``
+    or remove it when ``kind`` is None.
+
+    That field is validated before this one, and scheming's
+    ``convert_to_extras`` has then copied it into the flattened
+    ``extras`` (or, with no notes yet, ``ignore_missing`` dropped it), so
+    the stored value is changed there; the extras' own validators run
+    later (navl validates by key depth).
+    """
+    from ckanext.rewi_schemas.packages import derive
+    index = _notes_extra_index(data)
+    current = data.get(('extras', index, 'value')) if index is not None \
+        else data.get(NOTES_KEY)
+    if _blank(current):
+        current = None
+    notes = derive.notes_of({derive.NOTES_FIELD: current})
+    kinds = (derive.SENSITIVE_TAXON, derive.SENSITIVE_UNCHECKED)
+    kept = [n for n in notes if not (n['field'] == cfg.PRECISION_FIELD
+                                     and n.get('kind') in kinds)]
+    if kind is not None:
+        kept.append(derive.note(cfg.PRECISION_FIELD, kind, values))
+    if kept == notes:
+        return
+    value = json.dumps(kept)
+    if index is None:
+        indexes = [k[1] for k in data if len(k) > 1 and k[0] == 'extras']
+        index = max(indexes) + 1 if indexes else 0
+        data[('extras', index, 'key')] = NOTES_KEY[0]
+    data[('extras', index, 'value')] = value
+    data[NOTES_KEY] = value
+
+
+def _sensitive_taxa_rule(key, data, errors, context, precision
+                         ) -> Optional[str]:
+    """No exact study area for a dataset naming a taxon on REWI's
+    sensitive-taxa list (sensitive_taxa.py; client decision 2026-12-08).
+
+    A person's save is refused, naming the taxon. Pipeline and harvest
+    writes get ``county`` instead, with an owner-only note. Returns the
+    precision to use, or None after recording an error. When the list
+    cannot be read, exact is unavailable for any dataset that names taxa.
+    The note stays while the taxa match, and goes when they no longer do.
+    """
+    from ckanext.rewi_schemas.packages import derive
+    taxa = _taxa(data)
+    try:
+        found = sensitive_taxa.matches(taxa)
+        unchecked = False
+    except sensitive_taxa.ListUnavailable:
+        found, unchecked = taxa, True
+    if not found:
+        _set_sensitive_note(data, None)
+        return precision
+    if precision != 'exact':
+        return precision
+    if _automatic(data, context):
+        data[key] = 'county'
+        if unchecked:
+            _set_sensitive_note(data, derive.SENSITIVE_UNCHECKED)
+        else:
+            _set_sensitive_note(data, derive.SENSITIVE_TAXON, found)
+        return 'county'
+    if unchecked:
+        _error(errors, key, toolkit._(
+            'Exact shapes are unavailable for now: the list of sensitive '
+            'taxa could not be read. Choose County or State.'))
+        return None
+    shown = ', '.join(found[:3]) + (', ...' if len(found) > 3 else '')
+    _error(errors, key, toolkit._(
+        'This dataset names {} on REWI\'s list of sensitive taxa, so its '
+        'exact study area cannot be shown. Choose County or State.'
+    ).format(shown))
+    return None
+
+
 def rewi_generalize_spatial(key, data, errors, context):
     """Keep the owner's cleaned geometry in ``rewi_spatial_exact`` and
     publish only its county or state boxes in ``spatial`` (architecture.md
@@ -289,11 +414,13 @@ def rewi_generalize_spatial(key, data, errors, context):
     Runs on ``rewi_location_precision``, which navl validates before
     ``rewi_spatial_*`` and ``spatial`` (depth, then alphabetical), so every
     limit and the source handling live here. ``exact`` is allowed only for
-    PUBLIC data. The stored exact geometry is always :func:`geo.clean`'s
-    output, never the text given: names, notes and other properties in a
-    file are dropped. Solr, DCAT and the maps' public layers only ever see
-    ``spatial``; ``rewi_spatial_exact`` is stripped on show for everyone
-    but members and grantees and never indexed.
+    PUBLIC data, and never for a dataset naming a sensitive taxon
+    (:func:`_sensitive_taxa_rule`). The stored exact geometry is always
+    :func:`geo.clean`'s output, never the text given: names, notes and
+    other properties in a file are dropped. Solr, DCAT and the maps'
+    public layers only ever see ``spatial``; ``rewi_spatial_exact`` is
+    stripped on show for everyone but members and grantees and never
+    indexed.
     """
     precision = _value(data, key)
     if precision is None:
@@ -304,6 +431,11 @@ def rewi_generalize_spatial(key, data, errors, context):
             'Exact shapes can only be shown for public data. Choose '
             'county or state.'))
         return
+    if _is_user_dataset(data):
+        precision = _sensitive_taxa_rule(key, data, errors, context,
+                                         precision)
+        if precision is None:
+            return
     try:
         source, is_new = _source_geometry(data, context)
         if source is None:

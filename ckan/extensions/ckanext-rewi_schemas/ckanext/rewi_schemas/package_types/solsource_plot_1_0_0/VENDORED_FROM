@@ -1,6 +1,6 @@
 # Written by ckan/tools/vendor_rewi_standards.py. Do not edit.
 repository: https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
-commit: 8d2f537cb3daf0d36f38131bebb99c92a2a24d71
+commit: ac1c71549c835eb4174837e16affb5ea63869c3d
 checks_py:
   source: scripts/checks.py
   sha256: 9040aef283183c877b504b7472044788d8fc5f306038ddfd987f3e17f260f356
@@ -50,6 +50,7 @@ files:
   vocabularies/relation-types.csv: core/vocabularies/relation-types.csv
   vocabularies/sampling-designs.csv: core/vocabularies/sampling-designs.csv
   vocabularies/seed-mix-types.csv: profiles/solsource-plot/vocabularies/seed-mix-types.csv
+  vocabularies/sensitive-taxa.csv: core/vocabularies/sensitive-taxa.csv
   vocabularies/sexes.csv: profiles/solsource-plot/vocabularies/sexes.csv
   vocabularies/shapes.csv: profiles/solsource-plot/vocabularies/shapes.csv
   vocabularies/site-types.csv: core/vocabularies/site-types.csv

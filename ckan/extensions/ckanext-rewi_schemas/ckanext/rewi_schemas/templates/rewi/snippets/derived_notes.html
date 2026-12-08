@@ -1,7 +1,8 @@
 {#
   Where the uploaded data disagrees with what the owner entered
   (packages/derive.py, architecture.md 4.7), e.g. "Your data also covers
-  NM". Shown only to people who can edit the dataset: the notes are for
+  NM", and why an exact study area is shown at county level (a sensitive
+  taxon, access/validators.py). Shown only to people who can edit the dataset: the notes are for
   the owner to act on, and may name values from data others cannot see.
 
   pkg - the dataset dict
@@ -15,6 +16,8 @@
         <li>{{ note }}</li>
       {%- endfor %}
     </ul>
+    {%- if h.rewi_derived_notes(pkg, data_fields_only=true) %}
     <p class="mb-0 small">{{ _('Your own entries are kept. Edit the dataset to add these if they belong.') }}</p>
+    {%- endif %}
   </div>
 {%- endif -%}

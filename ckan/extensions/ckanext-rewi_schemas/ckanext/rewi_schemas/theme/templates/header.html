@@ -15,8 +15,9 @@
   dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for
   sysadmins, Log out). It is a disclosure (a button plus a list of links,
   no ARIA menu roles) that opens on click only, sharing rewi.js's Explore
-  code; in the mobile panel it is an accordion row like Explore. "Add
-  dataset" stays outside the dropdown.
+  code; in the mobile panel it is an accordion row like Explore.
+  Contribute data is a nav dropdown (Create a research project, Add a
+  dataset), so there is no separate "Add dataset" button.
 
   Block names are CKAN's own (header_logo, header_site_navigation_tabs,
   header_site_search, header_account, ...) so plugins that extend those
@@ -126,9 +127,6 @@
               {% endblock %}
             </ul>
           </div>
-          {% if h.check_access('package_create') %}
-            <a class="btn btn-primary" href="{{ h.url_for('dataset.new') }}" data-testid="header-cta">{{ _('Add dataset') }}</a>
-          {% endif %}
         {% else %}
           <ul class="account-cta__links">
             {% block header_account_notlogged %}

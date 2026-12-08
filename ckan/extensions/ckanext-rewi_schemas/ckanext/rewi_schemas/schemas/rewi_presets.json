@@ -12,7 +12,7 @@
         "choices": [
           {
             "value": "public",
-            "label": "Public: open data under CC BY 4.0; files downloadable by any registered user"
+            "label": "Public: open data under CC BY 4.0 or CC0; files downloadable by any registered user"
           },
           {
             "value": "meta_only",

@@ -51,8 +51,10 @@ DEFAULTS = {
     'rewi.access.max_grant_days': 365,
     'rewi.access.request_expiry_days': 30,
     'rewi.access.reminder_days': 7,
-    # Client question 1 (architecture.md 15): "CC-A" is read as CC BY 4.0.
+    # Client decision 2026-12-08 (architecture.md 15, question 1): PUBLIC
+    # data use CC BY 4.0 (the default) or CC0.
     'rewi.access.public_license_id': 'cc-by',
+    'rewi.access.public_license_ids': 'cc-by cc-zero',
     'rewi.access.meta_only_license_id': 'rewi-restricted-grant',
     'rewi.governance.allow_activity_purge': False,
     'rewi.access.search_extra_fields': '',
@@ -72,6 +74,9 @@ DEFAULTS = {
         '&copy; <a href="https://www.openstreetmap.org/copyright">'
         'OpenStreetMap</a> contributors',
     'rewi.study_area.tiles_max_zoom': 9,
+    # REWI's sensitive-taxa list (sensitive_taxa.py). Empty: the copy
+    # vendored from the standards with the SolSource plot package type.
+    'rewi.sensitive_taxa.path': '',
 }
 
 #: Tiles are never requested above this zoom (about 300 m per pixel), so a
@@ -119,6 +124,17 @@ def reminder_days() -> int:
 
 def public_license_id() -> str:
     return str(_get('rewi.access.public_license_id'))
+
+
+def public_license_ids() -> List[str]:
+    """Licences a PUBLIC dataset may use; the default
+    (:func:`public_license_id`) first, and always allowed."""
+    value = _get('rewi.access.public_license_ids')
+    names = value if isinstance(value, (list, tuple)) else \
+        str(value or '').split()
+    out = [public_license_id()]
+    out.extend(n for n in names if n and n not in out)
+    return out
 
 
 def meta_only_license_id() -> str:

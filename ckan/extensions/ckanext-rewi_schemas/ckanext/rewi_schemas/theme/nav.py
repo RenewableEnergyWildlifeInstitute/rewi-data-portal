@@ -2,7 +2,8 @@
 
 The header shows: Browse (a plain link to /search, the one page that lists
 and searches datasets, projects, papers and organizations), Explore, About,
-and Contribute data. Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
+and Contribute data. Contribute data is a dropdown with "Create a research
+project" and "Add a dataset". Explore is a dropdown of the insight pages (from ``rewi_insight_list()``,
 component ``insights``, when that plugin is loaded) followed by the app
 gallery at ``/apps`` (component ``apps-platform``).
 
@@ -33,10 +34,18 @@ INSIGHTS_PATH = '/insights'
 DEFAULT_ABOUT_PATH = '/pages/about'
 ABOUT_LABEL = 'About'
 
-#: Contribute data: the Create Dataset page (``helpers.rewi_contribute_url``
-#: sends visitors through the login form first).
+#: Contribute data: a dropdown of the two create pages (``helpers``
+#: sends visitors through the login form first). CONTRIBUTE_PATH is the
+#: dropdown's own fallback URL (Add a dataset).
+CONTRIBUTE_KEY = 'contribute'
 CONTRIBUTE_LABEL = 'Contribute data'
 CONTRIBUTE_PATH = '/dataset/new'
+PROJECT_NEW_PATH = '/project/new'
+#: (key, label, default URL) of the Contribute data entries, in order.
+CONTRIBUTE_CHILDREN = (
+    ('project', 'Create a research project', PROJECT_NEW_PATH),
+    ('dataset', 'Add a dataset', CONTRIBUTE_PATH),
+)
 
 #: IRewiInsight ``access`` values a signed-out visitor may see. Pages that
 #: need a login are hidden from anonymous visitors rather than shown and
@@ -130,12 +139,16 @@ def explore_children(insights, url_for, logged_in=False,
 def build_nav_items(url_for, insights=None, current_path='',
                     logged_in=False, about_path=DEFAULT_ABOUT_PATH,
                     contribute_url=CONTRIBUTE_PATH,
+                    contribute_urls=None,
                     translate=_identity):
     """Ordered list of top-level nav dicts.
 
     Each item is ``{'key', 'label', 'url', 'active', 'current',
-    'children'}``; ``children`` is a list (empty except for Explore);
-    ``current`` is the aria-current value or None.
+    'children'}``; ``children`` is a list (empty except for Explore and
+    Contribute data); ``current`` is the aria-current value or None.
+    ``contribute_urls`` maps a Contribute data entry key (``project``,
+    ``dataset``) to its URL; ``contribute_url`` is the dataset entry's
+    URL when the map does not give one.
     """
     items = []
     search_url = _safe_url(url_for, SEARCH_PATH) or SEARCH_PATH
@@ -176,7 +189,21 @@ def build_nav_items(url_for, insights=None, current_path='',
         'active': is_active(about_url, current_path),
         'children': [],
     })
-    contribute_active = is_active(contribute_url, current_path)
+    urls = dict(contribute_urls or {})
+    urls.setdefault('dataset', contribute_url)
+    contribute_children = []
+    for key, label, default in CONTRIBUTE_CHILDREN:
+        url = urls.get(key) or default
+        contribute_children.append({
+            'key': key,
+            'label': translate(label),
+            'url': url,
+            'icon': None,
+            # Login URLs (visitors) carry the form as came_from; only a
+            # form page itself makes its entry current.
+            'active': is_exact(url, current_path),
+        })
+    contribute_active = any(child['active'] for child in contribute_children)
     if contribute_active:
         # /dataset/new is also below /dataset: one current item, not two.
         for item in items:
@@ -184,11 +211,11 @@ def build_nav_items(url_for, insights=None, current_path='',
             for child in item['children']:
                 child['active'] = False
     items.append({
-        'key': 'contribute',
+        'key': CONTRIBUTE_KEY,
         'label': translate(CONTRIBUTE_LABEL),
-        'url': contribute_url,
+        'url': urls['dataset'],
         'active': contribute_active,
-        'children': [],
+        'children': contribute_children,
     })
     # aria-current: "page" on the page a link opens; Browse is "true"
     # (the current section) on the record and organization pages below it.

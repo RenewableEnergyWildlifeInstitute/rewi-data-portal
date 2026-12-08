@@ -46,7 +46,7 @@ PACKAGE_STATUS_FIELD = 'rewi_package_validation_status'
 AGGREGATE_FIELD = 'rewi_allow_aggregate_use'
 FACETS = (TIER_FIELD, TYPE_FIELD, PACKAGE_STATUS_FIELD)
 #: Tiers whose datasets feed the logged-in insights and the R25 model only
-#: when the owner opts in (client question 3 default: opt-in, false).
+#: when the owner opts in (client question 3, decided 2026-12-08: opt-in, false).
 OPT_IN_TIERS = ('meta_only', 'private')
 RECENT_ACTIVITY = 10
 TOP_PAGES = 10

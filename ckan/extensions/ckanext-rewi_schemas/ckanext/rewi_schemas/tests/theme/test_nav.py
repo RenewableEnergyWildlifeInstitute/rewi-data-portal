@@ -163,6 +163,30 @@ def test_contribute_defaults_to_the_guide_and_takes_the_form_url():
         url_for, current_path='/dataset/new') if i['active']] == ['contribute']
 
 
+def test_contribute_is_a_dropdown_of_the_two_create_pages():
+    contribute = by_key(nav.build_nav_items(url_for), 'contribute')
+    assert [(c['key'], c['label'], c['url']) for c in contribute['children']] == [
+        ('project', 'Create a research project', '/project/new'),
+        ('dataset', 'Add a dataset', '/dataset/new')]
+    # Visitors' URLs (through the login form) come from the helper.
+    login = {'project': '/user/login?came_from=/project/new',
+             'dataset': '/user/login?came_from=/dataset/new'}
+    contribute = by_key(nav.build_nav_items(url_for, contribute_urls=login),
+                        'contribute')
+    assert [c['url'] for c in contribute['children']] == [
+        login['project'], login['dataset']]
+    assert contribute['active'] is False
+
+
+def test_project_new_makes_contribute_current():
+    items = nav.build_nav_items(url_for, current_path='/project/new')
+    contribute = by_key(items, 'contribute')
+    assert contribute['current'] == 'page'
+    assert [c['active'] for c in contribute['children']] == [True, False]
+    # /project/new is below /project, which Browse covers: not twice.
+    assert [i['key'] for i in items if i['active']] == ['contribute']
+
+
 def test_translate_hook():
     items = nav.build_nav_items(url_for, translate=str.lower)
     assert by_key(items, 'search')['label'] == 'browse'

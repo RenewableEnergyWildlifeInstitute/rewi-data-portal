@@ -33,6 +33,7 @@ this.ckan.module('rewi-study-area', function ($) {
       this.preview = el.find('.rewi-study-area__preview');
       this.status = el.find('.rewi-study-area__status');
       this.result = null;
+      this.sensitive = false;
       this.parts = [];
       this.current = [];
       this.mode = null;
@@ -55,6 +56,7 @@ this.ckan.module('rewi-study-area', function ($) {
       this.form.on('change', '#field-rewi_package_type', this._onType);
       this.form.on('change', '#field-organizations', this._onOrg);
       this.form.on('change', '#field-research_project', this._onProject);
+      this.form.on('change', 'input[name=rewi_taxa]', this._onTaxa);
       this.confirm = el.find('.rewi-study-area__confirm');
 
       this._onOrg();
@@ -151,7 +153,7 @@ this.ckan.module('rewi-study-area', function ($) {
       var exact = this.precision.find('option[value=exact]');
       if (!exact.length) { return false; }
       var tier = this._tier();
-      var allowed = !tier || tier === 'public';
+      var allowed = (!tier || tier === 'public') && !this.sensitive;
       exact.prop('disabled', !allowed);
       if (!allowed && this.precision.val() === 'exact') {
         this.precision.val('county');
@@ -166,6 +168,19 @@ this.ckan.module('rewi-study-area', function ($) {
 
     _onTier: function () {
       if (this._tierRule(true) || this.result) { this._refresh(); }
+    },
+
+    /* Taxa on REWI's sensitive-taxa list make exact unavailable; the
+       preview says which (result.sensitive_taxa), and the server refuses
+       exact on save too. */
+    _taxa: function () {
+      return this.form.find('input[name=rewi_taxa]').map(function () {
+        return $.trim($(this).val());
+      }).get().filter(function (value) { return value; });
+    },
+
+    _onTaxa: function () {
+      if (this.result) { this._refresh(); }
     },
 
     _onPrecision: function () {
@@ -254,6 +269,7 @@ this.ckan.module('rewi-study-area', function ($) {
     _clear: function () {
       this.text.val('');
       this.result = null;
+      this.sensitive = false;
       this.parts = [];
       this._stopDrawing();
       this._draw();
@@ -407,11 +423,15 @@ this.ckan.module('rewi-study-area', function ($) {
       data.tier = this._tier();
       var project = this.form.find('#field-research_project').val();
       if (project) { data.project = project; }
+      var taxa = this._taxa();
+      if (taxa.length) { data.taxa = taxa; }
       this._status(this._('Checking the study area…'));
       this.sandbox.client.call('POST', 'rewi_study_area_preview', data,
         function (response) {
           self._status('');
           self.result = response.result;
+          self.sensitive = (response.result.sensitive_taxa || []).length > 0;
+          self._tierRule(false);
           self.text.val(JSON.stringify(response.result.exact));
           if (source) { self.source.val(source); }
           if (response.result.precision !== self.precision.val()) {
@@ -456,12 +476,24 @@ this.ckan.module('rewi-study-area', function ($) {
           'datasets that are not public. An exact shape here could reveal ' +
           'where their sites are: choose county or state, or confirm below.'),
         several_states: this._('Others see one box per state the area ' +
-          'covers.')
+          'covers.'),
+        exact_sensitive_taxon: this._('An exact shape is not available: ' +
+          'this dataset names {taxa}, on REWI\'s list of sensitive taxa. ' +
+          'Others will see the county level, or choose State.')
       };
+      if (this.sensitive && (result.warnings || []).indexOf(
+          'exact_sensitive_taxon') < 0) {
+        $('<li class="rewi-study-area__sensitive">').text(this._(
+          'Exact shape is not available for this dataset: it names {taxa}, ' +
+          'on REWI\'s list of sensitive taxa.').replace(
+          '{taxa}', result.sensitive_taxa.join(', '))).appendTo(list);
+      }
       (result.warnings || []).forEach(function (code) {
         if (!messages[code]) { return; }
-        var item = $('<li>').text(messages[code]).appendTo(list);
-        if (code === 'exact_is_public' || code === 'exact_restricted_project') {
+        var item = $('<li>').text(messages[code].replace(
+          '{taxa}', (result.sensitive_taxa || []).join(', '))).appendTo(list);
+        if (code === 'exact_is_public' || code === 'exact_restricted_project' ||
+            code === 'exact_sensitive_taxon') {
           item.addClass('rewi-study-area__warn');
         }
         if (code === 'outside_north_america') {

@@ -148,7 +148,8 @@ def project_has_restricted(project_ref: Optional[str],
 
 #: Warning codes the widget turns into messages.
 WARNINGS = ('simplified', 'outside_north_america', 'exact_is_public',
-            'exact_restricted_project', 'several_states')
+            'exact_restricted_project', 'several_states',
+            'exact_sensitive_taxon')
 
 
 def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
@@ -157,16 +158,19 @@ def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
     ``geometry`` is GeoJSON or KML text, or ``file`` is a base64 KMZ, KML
     or GeoJSON file with ``format`` (geojson|kml|kmz). ``precision`` and
     ``tier`` are the form's current choices, ``project`` the chosen
-    research project. Takes no dataset id and reads nothing stored but
-    whether that project has non-public datasets (security review L4): it
-    only cleans and generalises what it is given, under geo's limits.
+    research project, ``taxa`` the form's taxa (typed or filled from the
+    data). Takes no dataset id and reads nothing stored but whether that
+    project has non-public datasets (security review L4): it only cleans
+    and generalises what it is given, under geo's limits.
 
     Returns ``exact`` (the cleaned GeoJSON the owner's organization and
     grantees will see), ``public`` (what everyone else sees), ``places``
     (their names, as text), ``precision`` (after the tier rule),
-    ``warnings`` (codes from :data:`WARNINGS`) and ``needs_confirmation``
-    (an exact shape in a project with non-public datasets). Raises
-    GeometryError.
+    ``warnings`` (codes from :data:`WARNINGS`), ``needs_confirmation``
+    (an exact shape in a project with non-public datasets) and
+    ``sensitive_taxa`` (the given taxa on REWI's sensitive-taxa list:
+    exact is then unavailable, whatever was chosen; sensitive_taxa.py).
+    Raises GeometryError.
     """
     fmt = (data_dict.get('format') or '').lower() or None
     if fmt not in (None, 'geojson', 'json', 'kml', 'kmz'):
@@ -192,6 +196,10 @@ def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
     tier = data_dict.get('tier') or cfg.DEFAULT_TIER
     if precision == 'exact' and tier != cfg.PUBLIC:
         precision = 'county'
+    sensitive = _sensitive(data_dict.get('taxa'))
+    blocked = precision == 'exact' and bool(sensitive)
+    if blocked:
+        precision = 'county'
     public, places = geo.generalize_with_places(geom, precision)
     warnings: List[str] = list(warnings)
     needs_confirmation = False
@@ -200,6 +208,8 @@ def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
         if project_has_restricted(data_dict.get('project')):
             warnings.append('exact_restricted_project')
             needs_confirmation = True
+    if blocked:
+        warnings.append('exact_sensitive_taxon')
     if len(places) > 1:
         warnings.append('several_states')
     return {
@@ -210,7 +220,20 @@ def preview(data_dict: Dict[str, Any]) -> Dict[str, Any]:
         'precision': precision,
         'warnings': warnings,
         'needs_confirmation': needs_confirmation,
+        'sensitive_taxa': sensitive,
     }
+
+
+def _sensitive(taxa: Any) -> List[str]:
+    """The given taxa on the sensitive-taxa list; all of them when the
+    list cannot be read (the save would refuse exact too)."""
+    from ckanext.rewi_schemas.access import sensitive_taxa
+    from ckanext.rewi_schemas.packages import derive
+    names = derive.list_values(derive.TAXA, taxa)[:500]
+    try:
+        return sensitive_taxa.matches(names)
+    except sensitive_taxa.ListUnavailable:
+        return names
 
 
 # -- page maps (dataset inset, project overlay) -------------------------------

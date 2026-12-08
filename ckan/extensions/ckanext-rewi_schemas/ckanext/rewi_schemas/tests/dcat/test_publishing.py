@@ -209,12 +209,16 @@ class TestCrosswalkRows:
                                 U('http://www.w3.org/ns/oa#hasBody'))
         assert (body, RDF.value, Literal('pending')) in graph
 
+    @pytest.mark.parametrize('license_id', ['cc-by', 'cc-zero'])
     def test_licence_on_dataset_and_distributions(self, make_dataset,
-                                                  serialize):
-        pkg = link_resource(make_dataset(rewi_package_type='unvalidated'))
+                                                  serialize, license_id):
+        # PUBLIC data may use CC BY 4.0 or CC0 (client decision 2026-12-08).
+        pkg = link_resource(make_dataset(rewi_package_type='unvalidated',
+                                         license_id=license_id))
+        assert pkg['license_id'] == license_id
         graph, _ = serialize(pkg)
         ref = dataset_ref(pkg)
-        # The register's URL for cc-by: creativecommons.org with
+        # The register's URL: creativecommons.org with
         # ckan/config/licenses.json, opendefinition.org with CKAN's default.
         assert pkg['license_url']
         licence = U(pkg['license_url'])

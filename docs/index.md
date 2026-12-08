@@ -56,25 +56,27 @@ find the dataset and who can download its files:
 
 | Tier | Who can find it | Who can download the files |
 |---|---|---|
-| PUBLIC | Everyone, without logging in | Every logged-in user, under CC BY 4.0 |
+| PUBLIC | Everyone, without logging in | Every logged-in user, under CC BY 4.0 or CC0 |
 | META-ONLY | Everyone, without logging in | The owning organization, and users it grants time-limited access |
 | PRIVATE | The owning organization and sysadmins | The owning organization |
 
 Downloading a file always requires logging in. [Access tiers](user/tiers.md)
 describes the tiers in full and helps you choose one.
 
-## Provisional decisions
+## Client decisions
 
-Four behaviours rest on answers that the client has not yet confirmed. They
-may change when the client decides:
+The client confirmed three behaviours on 2026-12-08:
 
-- The licence that the requirements call "CC-A" is read as CC BY 4.0, and
-  every PUBLIC dataset must use it.
+- Every PUBLIC dataset uses CC BY 4.0 or CC0. CC BY 4.0, the licence that
+  the requirements call "CC-A", is the default.
 - A "study", in the rule that a number is shown only when it combines at
   least 5 studies from 3 owners, is a research project. A dataset that
   belongs to no project is a study of its own.
 - META-ONLY and PRIVATE data contribute to aggregate statistics and to the
   simulation model only if their owner opts in.
+
+One behaviour is still provisional, and may change when the client decides:
+
 - REWI's existing library of papers is not imported in bulk. A sysadmin can
   import it when REWI decides to.
 

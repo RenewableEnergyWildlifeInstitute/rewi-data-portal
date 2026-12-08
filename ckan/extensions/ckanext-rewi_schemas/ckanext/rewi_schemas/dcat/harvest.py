@@ -9,7 +9,7 @@ data packages, so architecture.md section 9 fixes how they are stored:
   ``rewi_access_tier = public`` (we republish metadata only);
 - ``rewi_harvest_source`` = the source URL, which also waives the
   unvalidated acknowledgement, the research-project requirement and the
-  CC BY rule, so the **source licence is kept**;
+  open-licence rule (CC BY 4.0 or CC0), so the **source licence is kept**;
 - ``owner_org`` = the harvest source's organization
   ("Harvested – <source>");
 - states and taxa derived from coverage text and keywords (derive.py).
@@ -36,6 +36,8 @@ BLOB_ROLE = 'blob'
 #: the geometry is already public at the source and is public metadata here
 #: too (tier public); generalising it to county envelopes would only
 #: distort someone else's record. Configurable: rewi.dcat.harvest.location_precision.
+#: A record naming a taxon on REWI's sensitive-taxa list is still shown at
+#: county level (access/validators.py, access/sensitive_taxa.py).
 DEFAULT_LOCATION_PRECISION = 'exact'
 LOCATION_PRECISIONS = ('exact', 'county', 'state')
 

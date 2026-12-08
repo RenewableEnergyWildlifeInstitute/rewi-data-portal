@@ -66,7 +66,7 @@
       "field_name": "license_id",
       "label": "License",
       "form_snippet": "license.html",
-      "help_text": "Public data must use CC BY 4.0. Metadata-only data default to \"Restricted - access by owner grant\"."
+      "help_text": "Public data use CC BY 4.0 (the default) or CC0. Metadata-only data default to \"Restricted - access by owner grant\"."
     },
     {
       "field_name": "rewi_allow_aggregate_use",
@@ -327,7 +327,10 @@
     {
       "field_name": "validation_options",
       "label": "Validation options",
-      "preset": "validation_options"
+      "preset": "validation_options",
+      "form_snippet": null,
+      "display_snippet": null,
+      "help_text": "Not shown in the form: each file is checked against the schema of its role in the data package. Frictionless options can still be set through the API."
     },
     {
       "field_name": "validation_status",

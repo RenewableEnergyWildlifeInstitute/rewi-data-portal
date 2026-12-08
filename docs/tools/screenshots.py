@@ -116,6 +116,20 @@ SHOTS: tuple[Shot, ...] = (
         ('#field-research_project', '2'),
         ('#field-rewi_access_tier', '3')), full_page=True,
         docs='user/uploading.md'),
+    # The study area preview on the edit form of a member's dataset: the
+    # widget previews the stored exact area on load.
+    Shot('study-area-org', '/dataset/edit/demo-camtrap-public',
+         user='manager_alpha', clip='.rewi-study-area__preview',
+         wait_for='.rewi-study-area__summary:not(:empty)', settle_ms=2500,
+         pad=8, steps=(('click', '.rewi-study-area__map '
+                                 '.leaflet-control-zoom-in'),) * 3,
+         docs='user/uploading.md'),
+    Shot('study-area-public', '/dataset/edit/demo-camtrap-public',
+         user='manager_alpha', clip='.rewi-study-area__preview',
+         wait_for='.rewi-study-area__summary:not(:empty)', settle_ms=2500,
+         pad=8, steps=(('click', 'input[name=rewi-study-area-view]'
+                                 '[value=public]'),),
+         docs='user/uploading.md'),
     Shot('validation-report', '/dataset/demo-camtrap-public/package-validation',
          user='manager_alpha', outlines=(
              ('[data-testid=package-validation]', ''),),

@@ -1,6 +1,6 @@
 # Study area maps: build plan
 
-Status: **built, not yet released** (2026-11-20). Tasks 1 to 5 below are done; see "Left for later" for what is not. This is the working plan for
+Status: **built, not yet released** (2026-11-20). Tasks 1 to 5 below are done. Sensitive-taxa blocking and the preview screenshots followed on 2026-12-08; see "Left for later". This is the working plan for
 the client request to let contributors add a study area to a dataset, show
 it on the dataset page, and overlay all of a project's datasets on one
 map, while keeping the access-tier location rules.
@@ -32,7 +32,8 @@ down.
    boxes.
 6. Contributors may upload and view an **exact shape**; the preview warns
    for now. Display is blocked for anyone without the right permissions.
-   Enforcement for sensitive taxa can come later.
+   Enforcement for sensitive taxa can come later. **Built 2026-12-08**
+   (see "Sensitive taxa" below).
 7. **GeoJSON, KML and KMZ** files are accepted (KML/KMZ parsed on the
    server). The docs explain how to get from a shapefile to one of these,
    and the form has an info icon whose tooltip links to that section.
@@ -76,10 +77,29 @@ Decisions taken while building, within the plan:
 - **Comments renumbered E18**; study areas are E17 (the duplicate E14 is
   fixed: E14 stays the Warehouse).
 
-Left for later:
+Left for later, now done (client decisions 2026-12-08):
 
-- Blocking `exact` for sensitive taxa (decision 6: warn for now).
-- Before/after screenshots of the preview in `docs/user/uploading.md`.
+- **Blocking `exact` for sensitive taxa: built.** The list is REWI's
+  `core/vocabularies/sensitive-taxa.csv` in the portal standards
+  (`scientificName,taxonRank,reason,status,addedInVersion`; a `genus` row
+  covers every species in it, `deprecated` rows are ignored). The vendor
+  script copies it to
+  `package_types/solsource_plot_1_0_0/vocabularies/`, and
+  `access/sensitive_taxa.py` reads it from there for every dataset,
+  whatever its type; `rewi.sensitive_taxa.path` points elsewhere. When a
+  dataset's `rewi_taxa` (typed or derived) match the list, `exact` is not
+  allowed: `rewi_generalize_spatial` refuses a person's save, naming the
+  taxon, and coarsens pipeline (`rewi_internal`) and harvest writes to
+  `county` with an owner-only `rewi_derived_notes` note (field
+  `rewi_location_precision`, kind `sensitive_taxon`). `rewi_taxa` is
+  validated after the precision field (S7), so the rule converts the raw
+  value itself. A list that cannot be read makes `exact` unavailable for
+  any dataset that names taxa, rather than blocking nothing. The preview
+  takes the form's `taxa`, returns `sensitive_taxa`, and turns the Exact
+  shape option off. **The list itself is pending:** it has headers only
+  until REWI scientists fill it in, and until then nothing is blocked.
+- **Before/after screenshots of the preview: done** (`study-area-org.png`
+  and `study-area-public.png` in `docs/user/uploading.md`).
 
 ---
 

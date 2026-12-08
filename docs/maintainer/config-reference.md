@@ -24,7 +24,7 @@ placeholder. CKAN fills it from `deploy/.env` at run time.
 
 These are the settings a deployment is most likely to change:
 
-- `rewi.access.public_license_id`
+- `rewi.access.public_license_id` and `rewi.access.public_license_ids`
 - `rewi.access.max_grant_days`
 - `rewi.insights.min_studies` and `rewi.insights.min_owners`
 - `rewi.warehouse.bcr_url` and `rewi.warehouse.bcr_sha256`
@@ -39,7 +39,7 @@ request:
 | Setting | Must match | If they differ |
 |---|---|---|
 | `rewi.insights.min_studies` and `rewi.insights.min_owners`, 5 and 3 by default | `REWI_MIN_STUDIES` and `REWI_MIN_OWNERS` in the `r-batch` service of `deploy/compose.yaml` | The simulator releases species that the dashboards hide, or the other way round. See [Changing the 5/3 rule](insights.md#changing-the-53-rule). |
-| `rewi.access.public_license_id` | `PUBLIC_LICENSE` in `ckanext/rewi_schemas/seed/plan.py`, which dev and staging use | `make seed` fails, because the portal refuses the licence of the demo PUBLIC datasets |
+| `rewi.access.public_license_id` and `rewi.access.public_license_ids` | `PUBLIC_LICENSE` in `ckanext/rewi_schemas/seed/plan.py`, which dev and staging use, must be one of the allowed licences | `make seed` fails, because the portal refuses the licence of the demo PUBLIC datasets |
 | `scheming.dataset_schemas` in `10-packages.ini` | `scheming.dataset_schemas` in `30-research.ini` | The later fragment wins, so a schema added only to `10-packages.ini` has no effect |
 | `rewi.doi.production_site_url` | The production `ckan.site_url`, when `rewi.doi.api_url` is DataCite's production API | Minting and DOI updates are refused, so a staging copy cannot repoint real DOIs |
 
@@ -98,6 +98,22 @@ Tile requests send only the portal's origin as the Referer, which the
 OpenStreetMap Foundation's [tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
 requires. Its servers suit a portal of this size; for heavier use, set
 the URL and attribution of a commercial provider.
+
+## Sensitive taxa
+
+A dataset whose taxa include one on REWI's list of sensitive taxa cannot
+show an exact study area (`ckanext/rewi_schemas/access/sensitive_taxa.py`).
+The list is `core/vocabularies/sensitive-taxa.csv` in the REWI portal
+standards, which REWI scientists maintain. `ckan/tools/vendor_rewi_standards.py`
+copies it into the portal, and the portal reads the vendored copy unless
+`rewi.sensitive_taxa.path` (in `20-access.ini`) names another file:
+
+| Key | Default | Notes |
+|---|---|---|
+| `rewi.sensitive_taxa.path` | Empty, meaning `package_types/solsource_plot_1_0_0/vocabularies/sensitive-taxa.csv` in the extension | A CSV with the columns `scientificName`, `taxonRank`, `reason`, `status` and `addedInVersion`. A `genus` row covers every species in the genus; `deprecated` rows are ignored. The file is read again when it changes, so editing it needs no restart; changing the key does. If the file cannot be read, exact study areas are refused for every dataset that names taxa. |
+
+To update the list, re-vendor the standards at the new commit and restart
+CKAN and its workers.
 
 ## Settings as deployed
 

@@ -85,6 +85,9 @@ def test_licences(licenses):
         assert expected in ids
     for lic in licenses:
         assert lic.get('title') and lic.get('status') == 'active', lic['id']
+    cc0 = next(lic for lic in licenses if lic['id'] == 'cc-zero')
+    assert cc0['url'] == 'https://creativecommons.org/publicdomain/zero/1.0/'
+    assert 'CC0' in cc0['title']
     restricted = next(lic for lic in licenses
                       if lic['id'] == 'rewi-restricted-grant')
     assert restricted['title'] == 'Restricted – access by owner grant'
@@ -139,6 +142,7 @@ def test_config_helpers_without_ckan_config():
     assert cfg.default_grant_days() == 90
     assert cfg.max_grant_days() == 365
     assert cfg.public_license_id() == 'cc-by'
+    assert cfg.public_license_ids() == ['cc-by', 'cc-zero']
     assert cfg.allow_activity_purge() is False
     assert cfg.TIERS == ('public', 'meta_only', 'private')
     assert cfg.DEFAULT_TIER == 'meta_only'

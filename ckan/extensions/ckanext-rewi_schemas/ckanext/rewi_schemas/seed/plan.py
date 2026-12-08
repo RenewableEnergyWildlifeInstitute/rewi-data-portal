@@ -25,10 +25,10 @@ META_ONLY = 'meta_only'
 PRIVATE = 'private'
 TIERS = (PUBLIC, META_ONLY, PRIVATE)
 
-#: Client-question 1 default (architecture.md 15), decided by the lead:
-#: "CC-A" is CC BY 4.0. Configurable in the portal as
-#: rewi.access.public_license_id; the seed must use the same id, so change
-#: both together.
+#: The default licence of PUBLIC data (client decision 2026-12-08,
+#: architecture.md 15: CC BY 4.0, or CC0 when the owner chooses it).
+#: Configurable in the portal as rewi.access.public_license_id; the seed
+#: must use an allowed id, so change both together.
 PUBLIC_LICENSE = 'cc-by'
 #: The restricted-grant licence of META-ONLY data (ckan/config/licenses.json).
 META_ONLY_LICENSE = 'rewi-restricted-grant'

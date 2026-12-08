@@ -215,11 +215,18 @@ def _join(values: List[Any], more: int = 0) -> str:
     return text
 
 
-def rewi_derived_notes(pkg: Optional[Dict[str, Any]]) -> List[str]:
+def rewi_derived_notes(pkg: Optional[Dict[str, Any]],
+                       data_fields_only: bool = False) -> List[str]:
     """The notes about where the data disagrees with the owner's values, as
-    sentences for the dataset page (rewi/snippets/derived_notes.html)."""
+    sentences for the dataset page (rewi/snippets/derived_notes.html).
+
+    Also the note that an exact study area was coarsened because the
+    dataset names a sensitive taxon (access/validators.py). With
+    ``data_fields_only``, only the notes about fields filled from the data
+    (the ones the owner may want to copy into the form)."""
     from ckanext.rewi_schemas.packages import derive
     _ = toolkit._
+    PRECISION = 'rewi_location_precision'
     messages = {
         (derive.STATES, derive.ALSO): _('Your data also covers {values}.'),
         (derive.TAXA, derive.ALSO): _('Your data also names {values}.'),
@@ -240,9 +247,18 @@ def rewi_derived_notes(pkg: Optional[Dict[str, Any]]) -> List[str]:
         (derive.FACILITIES, derive.FACILITY_UNCHECKED): _(
             'The facilities named in your data could not be checked this '
             'time. They will be checked when the data is next validated.'),
+        (PRECISION, derive.SENSITIVE_TAXON): _(
+            'This dataset names {values}, on REWI\'s list of sensitive '
+            'taxa, so its exact study area cannot be shown to others. It '
+            'is shown at county level; you can choose State instead.'),
+        (PRECISION, derive.SENSITIVE_UNCHECKED): _(
+            'The list of sensitive taxa could not be checked, so the study '
+            'area is shown at county level instead of its exact shape.'),
     }
     out = []
     for note in derive.notes_of(pkg or {}):
+        if data_fields_only and note.get('field') not in derive.FIELDS:
+            continue
         template = messages.get((note.get('field'), note.get('kind')))
         if template:
             out.append(template.format(values=_join(

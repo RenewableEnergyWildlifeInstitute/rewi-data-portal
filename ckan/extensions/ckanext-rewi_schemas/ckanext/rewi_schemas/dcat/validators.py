@@ -6,8 +6,8 @@ treated as a harvested record:
 
 - the unvalidated acknowledgement is waived (architecture.md section 4.6);
 - the research-project requirement is waived (section 7.2);
-- the CC BY rule for public data is waived, so the source licence is kept
-  (sections 6.1 and 9).
+- the open-licence rule for public data (CC BY 4.0 or CC0) is waived, so
+  the source licence is kept (sections 6.1 and 9).
 
 If anyone could write it through the API, an org editor could publish
 public data under any licence and without a project just by naming a

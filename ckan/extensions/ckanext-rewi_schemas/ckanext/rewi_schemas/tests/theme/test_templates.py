@@ -43,8 +43,9 @@ SNAPSHOTS = {
                                         'rewi-badge'},
     },
     'dataset_page': {
-        'testids': CHROME['testids'] | {'page-badges', 'badge-type',
-                                        'badge-tier'},
+        # Viewed signed in (a private dataset), so no "Log in" header-cta.
+        'testids': (CHROME['testids'] - {'header-cta'})
+        | {'page-badges', 'badge-type', 'badge-tier', 'account-menu'},
         'classes': CHROME['classes'] | {'rewi-badges', 'rewi-badge'},
     },
 }
@@ -160,12 +161,18 @@ class TestThemePages:
         assert not browse.has_attr('aria-current')
         assert soup.select_one('label[for=field-sitewide-search]').get_text(
             strip=True) == 'Search datasets, projects, papers and organizations'
-        contribute = soup.select_one('[data-nav=contribute] a')
-        assert contribute.get_text(strip=True) == 'Contribute data'
-        # A visitor goes through the login form, as in the footer.
-        assert contribute['href'] == soup.find(
-            attrs={'data-testid': 'footer-cta-contribute'})['href'] == \
-            '/user/login?came_from=/dataset/new'
+        # Contribute data is a dropdown: Create a research project, Add a
+        # dataset. A visitor goes through the login form, as in the footer.
+        toggle = soup.select_one('[data-nav=contribute] .nav-list__toggle')
+        assert toggle.get_text(strip=True).startswith('Contribute data')
+        assert toggle['aria-controls'] == 'rewi-subnav-contribute'
+        entries = [(a.get_text(strip=True), a['href'])
+                   for a in soup.select('#rewi-subnav-contribute a')]
+        assert entries == [
+            ('Create a research project', '/user/login?came_from=/project/new'),
+            ('Add a dataset', '/user/login?came_from=/dataset/new')]
+        assert entries[1][1] == soup.find(
+            attrs={'data-testid': 'footer-cta-contribute'})['href']
         assert soup.select_one('[data-testid=search-toggle]') is None
         assert soup.select_one('#field-sitewide-search')
         explore_links = [a['href'] for a in soup.select('#rewi-subnav-explore a')]
@@ -178,14 +185,19 @@ class TestThemePages:
         assert 'account-menu' not in testids
         assert soup.find(id='rewi-account-menu') is None
 
-    def test_logged_in_cta_is_add_dataset(self, app):
+    def test_logged_in_contribute_menu_links_the_forms(self, app):
+        """No separate Add dataset button: both create pages are in the
+        Contribute data dropdown."""
         user = factories.User()
         factories.Organization(users=[{'name': user['name'],
                                        'capacity': 'editor'}])
-        soup, _ids, _classes = structure(
+        soup, testids, _classes = structure(
             app.get('/', headers=token_headers(user)).body)
-        cta = soup.find(attrs={'data-testid': 'header-cta'})
-        assert cta.get_text(strip=True) == 'Add dataset'
+        assert 'header-cta' not in testids
+        entries = [(a.get_text(strip=True), a['href'])
+                   for a in soup.select('#rewi-subnav-contribute a')]
+        assert entries == [('Create a research project', '/project/new'),
+                           ('Add a dataset', '/dataset/new')]
 
     def test_account_menu_for_an_editor(self, app):
         user = factories.User(fullname='Erin Editor')
@@ -212,11 +224,8 @@ class TestThemePages:
         csrf = form.find('input', attrs={'type': 'hidden',
                                          'name': re.compile('csrf')})
         assert csrf and csrf['value']
-        # Add dataset stays in the bar, outside the dropdown.
-        cta = soup.find(attrs={'data-testid': 'header-cta'})
-        assert cta.get_text(strip=True) == 'Add dataset'
-        assert cta.find_parent(id='rewi-account-menu') is None
-        assert cta.find_parent(attrs={'data-testid': 'header-account'})
+        # Add a dataset lives in the Contribute data dropdown, not here.
+        assert soup.find(attrs={'data-testid': 'header-cta'}) is None
 
     def test_account_menu_for_a_sysadmin(self, app):
         """Sysadmin settings moves into the dropdown, above Log out; the
@@ -268,8 +277,8 @@ class TestThemePages:
         contribute = soup.find(attrs={'data-testid': 'footer-cta-contribute'})
         assert contribute['href'] == contribute_href
         assert 'See our other work' in items[1].get_text()
-        if capacity:  # visitors' header-cta is "Log in"
-            assert ('header-cta' in testids) == (capacity == 'editor')
+        if capacity:  # visitors' header-cta is "Log in"; users have none
+            assert 'header-cta' not in testids
 
     def test_create_dataset_links_the_guide_in_a_new_tab(self, app):
         user = factories.User()

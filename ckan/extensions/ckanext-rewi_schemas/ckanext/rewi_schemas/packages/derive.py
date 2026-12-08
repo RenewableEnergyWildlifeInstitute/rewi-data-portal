@@ -60,6 +60,12 @@ FACILITY_UNCHECKED = 'facility_unchecked'
 #: SolSource eiaPlantCode): suggested to the owner, never written to the
 #: public rewi_facilities field.
 SUGGESTED_FACILITY = 'suggested_facility'
+#: The dataset names a taxon on REWI's sensitive-taxa list, so a pipeline
+#: or harvest write that asked for an exact study area got ``county``
+#: (access/validators.py). Field: ``rewi_location_precision``.
+SENSITIVE_TAXON = 'sensitive_taxon'
+#: As above, but the list could not be read, so nothing was checked.
+SENSITIVE_UNCHECKED = 'sensitive_unchecked'
 #: Values kept per note; the rest is counted in ``more``.
 MAX_NOTE_VALUES = 10
 
@@ -164,8 +170,8 @@ def warehouse_lookup(references: Sequence[str]) -> Mapping[str, str]:
         raise LookupUnavailable(str(exc))
 
 
-def _note(field_name: str, kind: str, values: Sequence[Any] = ()
-          ) -> Dict[str, Any]:
+def note(field_name: str, kind: str, values: Sequence[Any] = ()
+         ) -> Dict[str, Any]:
     values = list(values)
     note = {'field': field_name, 'kind': kind,
             'values': values[:MAX_NOTE_VALUES]}
@@ -184,7 +190,7 @@ def facilities_from_references(references: Iterable[str],
     try:
         known = (lookup or warehouse_lookup)(references)
     except LookupUnavailable:
-        out.notes.append(_note(FACILITIES, FACILITY_UNCHECKED))
+        out.notes.append(note(FACILITIES, FACILITY_UNCHECKED))
         return out
     codes = sorted({known[r.upper()] for r in references
                     if known.get(r.upper())})
@@ -192,7 +198,7 @@ def facilities_from_references(references: Iterable[str],
     if codes:
         out.values[FACILITIES] = codes
     if unknown:
-        out.notes.append(_note(FACILITIES, UNKNOWN_FACILITY, unknown))
+        out.notes.append(note(FACILITIES, UNKNOWN_FACILITY, unknown))
     return out
 
 
@@ -264,7 +270,7 @@ def derive(ptype, paths: Mapping[str, str],
             # the owner gets a suggestion instead (notes are owner-only).
             codes = found.values.pop(FACILITIES, None)
             if codes:
-                found.notes.append(_note(FACILITIES, SUGGESTED_FACILITY, codes))
+                found.notes.append(note(FACILITIES, SUGGESTED_FACILITY, codes))
         out.add(found)
     return out
 
@@ -328,6 +334,12 @@ def _items(field_name: str, value) -> List[str]:
     return out
 
 
+def list_values(field_name: str, value) -> List[str]:
+    """A list field's values, from a list, a JSON list or one string
+    (any form a save may carry before scheming's validator runs)."""
+    return [] if _blank(value) else _items(field_name, value)
+
+
 def _norm(field_name: str, value):
     if _blank(value):
         return None
@@ -364,14 +376,14 @@ def disagreement(field_name: str, current, derived
     if field_name in LIST_FIELDS:
         have = set(_items(field_name, current))
         extra = [v for v in _items(field_name, derived) if v not in have]
-        return _note(field_name, ALSO, extra) if extra else None
+        return note(field_name, ALSO, extra) if extra else None
     current, derived = _norm(START, current), _norm(START, derived)
     if not current or not derived:
         return None
     if field_name == START and derived < current:
-        return _note(START, EARLIER, [derived])
+        return note(START, EARLIER, [derived])
     if field_name == END and derived > current:
-        return _note(END, LATER, [derived])
+        return note(END, LATER, [derived])
     return None
 
 
