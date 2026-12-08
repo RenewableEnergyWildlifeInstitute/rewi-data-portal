@@ -1,7 +1,7 @@
 # SolSource Established Plot 1.0.0: wildlife field observation surveys at
 # established plots, transects and points (REWI portal standards).
 # Vendored from github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards at commit
-# 831729c4aa65f09182c6f9cf07addcc881e234f3
+# 8d2f537cb3daf0d36f38131bebb99c92a2a24d71
 # by ckan/tools/vendor_rewi_standards.py; every vendored file is checked
 # against SHA256SUMS by the tests. Do not edit the vendored files
 # (the profile, schemas/, vocabularies/, rules/, example/, LICENSE).

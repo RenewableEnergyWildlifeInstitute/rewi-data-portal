@@ -1,6 +1,6 @@
 # Written by ckan/tools/vendor_rewi_standards.py. Do not edit.
 repository: https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
-commit: 831729c4aa65f09182c6f9cf07addcc881e234f3
+commit: 8d2f537cb3daf0d36f38131bebb99c92a2a24d71
 checks_py:
   source: scripts/checks.py
   sha256: 9040aef283183c877b504b7472044788d8fc5f306038ddfd987f3e17f260f356

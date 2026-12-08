@@ -463,3 +463,17 @@
   message: '{file}, row {row}, {column}: the value must be greater than 0.'
   source: build plan 8.2
   status: active
+- id: R15
+  title: Search effort is consistent
+  layer: row
+  severity: warning
+  applies_to:
+  - surveys
+  description: searchDuration_min is no longer than the minutes from eventStart to eventEnd, and
+    observerCount is at least 1 plus the number of secondaryObserverIDs codes. The search effort
+    of a survey is its time (searchDuration_min, else eventEnd minus eventStart), its people
+    (observerCount, else the observer codes) and its coverage (proportionSearched of the
+    location's design, or searchedArea_m2).
+  message: 'surveys.csv, row {row}: {column} is {value}, which does not fit the survey times or observers.'
+  source: survey effort fields, 2026-12-08
+  status: active

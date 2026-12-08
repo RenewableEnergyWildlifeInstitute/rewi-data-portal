@@ -38,6 +38,23 @@
       }
     },
     {
+      "name": "searchDuration_min",
+      "type": "number",
+      "description": "Active search time in minutes, excluding travel, breaks and handling animals. Leave blank when the whole time from eventStart to eventEnd was spent searching. Part of the survey's search effort (rule R15).",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "observerCount",
+      "type": "integer",
+      "description": "Number of people searching, including people without an observer code. Leave blank to count primaryObserverID plus each secondaryObserverIDs code. Part of the survey's search effort (rule R15).",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
       "name": "surveyStatus",
       "type": "string",
       "constraints": {

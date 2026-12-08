@@ -264,12 +264,16 @@ def test_unresolvable_profile_ref_is_a_profile_error(ptype, monkeypatch):
 # -- the standards' own invalid packages --------------------------------------
 
 def _standards_invalid_cases():
-    """The file-level cases of standards/profiles/solsource-plot/tests/invalid
+    """The file-level cases of profiles/solsource-plot/tests/invalid
     (not vendored), rebuilt from the example: what fails in the standards'
     checks must fail in the portal too."""
     return [
         ('quantity-zero', 'observations', 0, {'quantity': '0'}, 'constraint-error', 'quantity'),
         ('length-zero', 'locations', 0, {'length_m': '0'}, 'constraint-error', 'length_m'),
+        ('searchDuration-zero', 'surveys', 0, {'searchDuration_min': '0'},
+         'constraint-error', 'searchDuration_min'),
+        ('observerCount-zero', 'surveys', 0, {'observerCount': '0'},
+         'constraint-error', 'observerCount'),
         ('siteType-unknown', 'sites', 0, {'siteType': 'nuclearPlant'}, 'constraint-error', 'siteType'),
         ('secondaryObserverIDs-space', 'surveys', 0,
          {'secondaryObserverIDs': 'TECH-02; TECH-03'}, 'constraint-error', 'secondaryObserverIDs'),
