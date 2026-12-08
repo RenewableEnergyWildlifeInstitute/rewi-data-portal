@@ -11,7 +11,7 @@ checkout does not matter), into a flat layout in the package type directory:
 
     solsource-plot-profile.bundled.json   the profile
     schemas/        every table schema (core and plot)
-    vocabularies/   every vocabulary CSV (core and plot)
+    vocabularies/   every vocabulary CSV (all shared, from core/vocabularies)
     rules/          core-rules.yaml, plot-rules.yaml
     example/        the tortoise example, plus header-only CSVs for unused roles
     LICENSE
@@ -58,7 +58,6 @@ WANTED = [
     ('core/table-schemas', 'schemas'),
     ('profiles/solsource-plot/table-schemas', 'schemas'),
     ('core/vocabularies', 'vocabularies'),
-    ('profiles/solsource-plot/vocabularies', 'vocabularies'),
     ('core/rules', 'rules'),
     ('profiles/solsource-plot/rules', 'rules'),
     ('LICENSE', ''),
