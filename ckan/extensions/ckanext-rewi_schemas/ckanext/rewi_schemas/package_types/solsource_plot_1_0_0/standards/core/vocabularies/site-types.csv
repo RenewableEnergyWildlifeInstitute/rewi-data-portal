@@ -1,0 +1,8 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+solarFacility,Solar facility,A solar energy facility.,active,1.0.0,,
+windFacility,Wind facility,A wind energy facility.,active,1.0.0,,
+restoredHabitat,Restored habitat,TODO(definition),active,1.0.0,,
+protectedNaturalArea,Protected natural area,TODO(definition),active,1.0.0,,
+agriculturalLand,Agricultural land,TODO(definition),active,1.0.0,,
+pasture,Pasture,TODO(definition),active,1.0.0,,
+transmission,Transmission,TODO(definition),active,1.0.0,,

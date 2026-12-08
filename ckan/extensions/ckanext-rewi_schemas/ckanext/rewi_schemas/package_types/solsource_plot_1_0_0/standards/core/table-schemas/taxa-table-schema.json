@@ -1,0 +1,81 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Taxa",
+  "description": "Every taxon named in the package, with whether it is on the protocol target list.",
+  "fields": [
+    {
+      "name": "scientificName",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "taxonID",
+      "type": "string",
+      "description": "Authority identifier, e.g. a GBIF backbone URL."
+    },
+    {
+      "name": "taxonRank",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "kingdom",
+          "phylum",
+          "class",
+          "order",
+          "family",
+          "genus",
+          "species",
+          "subspecies"
+        ]
+      },
+      "rewi:vocabulary": "taxon-ranks"
+    },
+    {
+      "name": "kingdom",
+      "type": "string"
+    },
+    {
+      "name": "phylum",
+      "type": "string"
+    },
+    {
+      "name": "class",
+      "type": "string"
+    },
+    {
+      "name": "order",
+      "type": "string"
+    },
+    {
+      "name": "family",
+      "type": "string"
+    },
+    {
+      "name": "genus",
+      "type": "string"
+    },
+    {
+      "name": "vernacularName_eng",
+      "type": "string",
+      "description": "English common name; becomes vernacularNames.eng in the package metadata."
+    },
+    {
+      "name": "incidental",
+      "type": "boolean",
+      "description": "true = outside the protocol target list. No default.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "scientificName"
+  ]
+}

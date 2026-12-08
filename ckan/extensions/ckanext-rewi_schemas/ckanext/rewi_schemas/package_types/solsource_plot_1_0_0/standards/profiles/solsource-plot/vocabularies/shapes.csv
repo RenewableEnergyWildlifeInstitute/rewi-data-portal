@@ -1,0 +1,4 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+rectangle,Rectangle,TODO(definition),active,1.0.0,,
+circle,Circle,TODO(definition),active,1.0.0,,
+irregular,Irregular,TODO(definition),active,1.0.0,,

@@ -63,8 +63,17 @@ DEFAULT_SYNC_MAX_BYTES = 10485760
 #: to frictionless package validation; naming it in a manifest documents the
 #: intent and keeps it from being skipped. ``profile`` validates the
 #: descriptor against the vendored profile
-#: (``packages.validation.profile_issues``).
-BUILTIN_CHECKS = frozenset(['foreign_keys', 'profile'])
+#: (``packages.validation.profile_issues``). ``unique_keys`` (Table Schema
+#: ``uniqueKeys``) and ``exclusive_minimum`` (field property
+#: ``rewi:exclusiveMinimum``) are frictionless Checks vendored from the REWI
+#: portal standards (``packages.standard_checks``).
+BUILTIN_CHECKS = frozenset(['foreign_keys', 'profile', 'unique_keys',
+                            'exclusive_minimum'])
+
+#: Table Schema field properties that mark a column as not publishable as is:
+#: ``rewi:sensitive`` (withhold) and ``rewi:generalize`` (round before
+#: publishing). See PackageType.protected_fields.
+PROTECTED_FIELD_MARKERS = ('rewi:sensitive', 'rewi:generalize')
 
 EXTRA_PATHS_OPTION = 'rewi.package_types.extra_paths'
 
@@ -127,6 +136,11 @@ class PackageType:
     base_dir: str
     description: str = ''
     source: str = 'builtin'
+    #: (role, field) pairs whose Table Schema field carries a
+    #: PROTECTED_FIELD_MARKERS property set to true. The portal cannot yet
+    #: withhold or round single columns, so a type with any of these cannot
+    #: be PUBLIC (access.validators.rewi_tier_protected_fields).
+    protected_fields: Tuple[Tuple[str, str], ...] = ()
 
     @property
     def readme_path(self) -> str:
@@ -191,6 +205,8 @@ class PackageType:
             'temporal_extent': self.temporal_extent,
             'stats': self.stats,
             'sync_validation_max_bytes': self.sync_validation_max_bytes,
+            'protected_fields': ['{}.{}'.format(role, field)
+                                 for role, field in self.protected_fields],
         }
 
 
@@ -411,6 +427,11 @@ def load_package_type(base_dir: str, source: str = 'builtin',
         )
 
     _check_field_refs(manifest, schemas)
+    protected = tuple(
+        (role, field.get('name'))
+        for role, schema in schemas.items()
+        for field in schema.get('fields', [])
+        if any(field.get(marker) is True for marker in PROTECTED_FIELD_MARKERS))
 
     checks = tuple(manifest.get('package_checks', ['foreign_keys']))
     known = BUILTIN_CHECKS.union(known_checks)
@@ -443,6 +464,7 @@ def load_package_type(base_dir: str, source: str = 'builtin',
         sync_validation_max_bytes=manifest.get('sync_validation_max_bytes'),
         base_dir=base_dir,
         source=source,
+        protected_fields=protected,
     )
     if key == LEGACY_TYPE and source == 'builtin':
         _add_legacy_templates(ptype)

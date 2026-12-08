@@ -1,0 +1,7 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+inSituMeasurement,In situ measurement,TODO(definition),active,1.0.0,,
+onSiteWeatherStation,On site weather station,TODO(definition),active,1.0.0,,
+nearestExternalStation,Nearest external station,TODO(definition),active,1.0.0,,
+idwInterpolation,IDW interpolation,TODO(definition),active,1.0.0,,
+griddedProduct,Gridded product,TODO(definition),active,1.0.0,,
+microclimaticDownscaling,Microclimatic downscaling,TODO(definition),active,1.0.0,,

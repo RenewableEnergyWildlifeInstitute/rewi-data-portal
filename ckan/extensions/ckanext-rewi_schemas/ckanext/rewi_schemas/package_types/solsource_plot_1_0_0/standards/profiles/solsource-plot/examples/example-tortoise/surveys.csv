@@ -1,0 +1,2 @@
+surveyID,locationID,eventStart,eventEnd,surveyStatus,detectionsRecorded,primaryObserverID,secondaryObserverIDs,proportionSearched,searchedArea_m2,areaReductionReason,surveyComments
+SURV-001,LOC-T01,2023-03-02T07:30:00-08:00,2023-03-02T07:45:00-08:00,completed,true,TECH-01,TECH-02,1,,,

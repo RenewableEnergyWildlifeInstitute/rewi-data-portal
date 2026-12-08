@@ -1,0 +1,183 @@
+# REWI core rules: every condition the core schemas cannot express.
+# Documentation and the map for tests; a validator that executes these is a later
+# phase (docs/open-items.md, TODO(rules-engine)). Rule IDs are stable: a removed rule
+# stays here with status: removed.
+#
+# layer:    row | dataset | package | portal
+# severity: error | warning | behavior
+
+- id: M01
+  title: A contact with an email address
+  layer: package
+  severity: error
+  applies_to: [contributors]
+  description: At least one contributor has contact in roles (or role, the Data Package v1 spelling) and an email address.
+  message: "Package metadata: add a contributor with the role 'contact' and an email address."
+  source: build plan 8.1
+  status: active
+
+- id: M02
+  title: Given and family names come together
+  layer: package
+  severity: error
+  applies_to: [contributors]
+  description: A contributor with givenName also has familyName, and the reverse.
+  message: "Package metadata, contributor {index}: fill in both givenName and familyName, or neither."
+  source: build plan 8.1
+  status: active
+
+- id: M03
+  title: Profile matches the package type
+  layer: package
+  severity: error
+  applies_to: [$schema, profile]
+  description: The package's $schema (or profile) matches the package type the portal recorded for it.
+  message: "This package names the profile {profile}, but it was submitted as {package_type}. Choose the matching package type or fix $schema."
+  source: build plan 8.1
+  status: active
+
+- id: R05
+  title: EIA plant code matches its status
+  layer: row
+  severity: error
+  applies_to: [site_facilities]
+  description: eiaPlantCode is filled in if and only if eiaStatus is assigned.
+  message: "site_facilities.csv, row {row}: fill in eiaPlantCode when eiaStatus is 'assigned', otherwise leave it blank."
+  source: B-01
+  status: active
+
+- id: R06
+  title: Construction starts before commercial operation
+  layer: row
+  severity: error
+  applies_to: [site_facilities]
+  description: constructionStartDate is on or before commercialOperationDate.
+  message: "site_facilities.csv, row {row}: constructionStartDate must be on or before commercialOperationDate."
+  source: build plan 8.1
+  status: active
+
+- id: D03
+  title: Energy-facility sites have exactly one facility row
+  layer: dataset
+  severity: error
+  applies_to: [sites, site_facilities]
+  description: Every site whose siteType is solarFacility or windFacility has one site_facilities row; no other site has one.
+  message: "sites.csv, site {siteID}: energy-facility sites need one row in site_facilities.csv, and other sites must have none."
+  source: build plan 8.1
+  status: active
+
+- id: D05
+  title: EIA plant code exists and matches the technology
+  layer: dataset
+  severity: error
+  applies_to: [site_facilities, sites]
+  description: eiaPlantCode exists in the pinned EIA plant list (EIA-860 plus EIA-860M), and its technology matches siteType.
+  message: "site_facilities.csv, row {row}: plant code {eiaPlantCode} is not in the EIA plant list, or its technology does not match the site's siteType."
+  source: build plan 8.1
+  status: active
+
+- id: D22a
+  title: Site inside its state
+  layer: dataset
+  severity: error
+  applies_to: [sites]
+  description: Site coordinates fall inside the bounding box of stateCode.
+  message: "sites.csv, row {row}: latitude/longitude are outside {stateCode}. Check the coordinates and stateCode, and that longitude is negative in the western hemisphere."
+  source: build plan 8.1
+  status: active
+
+- id: D24
+  title: Taxon names found in the backbone
+  layer: dataset
+  severity: warning
+  applies_to: [taxa]
+  description: Each taxa name is found in the pinned taxonomic backbone at its stated rank.
+  message: "taxa.csv, row {row}: '{scientificName}' was not found at rank {taxonRank} in the taxonomic backbone. Check the spelling and rank."
+  source: build plan 8.1
+  status: active
+
+- id: P01
+  title: Derived package metadata
+  layer: portal
+  severity: behavior
+  applies_to: [package]
+  description: >-
+    The portal derives temporal, spatial (after P02), taxonomic, targetTaxonomic (taxa with
+    incidental = false), individualAnimals, keywords (derived terms plus theme labels), name
+    ({project.id}-{protocol.id}) and bibliographicCitation (from familyName and givenName), and
+    self-tests each against the files.
+  message: "The portal fills in {property} from your files."
+  source: build plan 8.1
+  status: active
+
+- id: P02
+  title: Generalize coordinates before publication
+  layer: portal
+  severity: error
+  applies_to: [rewi:generalize, location_geometries]
+  description: Round rewi:generalize fields and location_geometries to coordinatePrecision before publishing or deriving spatial; coarser for listed species.
+  message: "Coordinates in {resource} are published rounded to {precision} degrees."
+  source: build plan 8.1
+  status: active
+
+- id: P03
+  title: Withhold sensitive fields
+  layer: portal
+  severity: error
+  applies_to: [rewi:sensitive]
+  description: Fields marked rewi:sensitive are withheld from public outputs.
+  message: "{resource}.{field} is withheld from public outputs."
+  source: build plan 8.1
+  status: active
+
+- id: P04
+  title: Pin reference lists
+  layer: portal
+  severity: behavior
+  applies_to: [package]
+  description: Pin every reference list (EIA plants, taxonomic backbone, conservation lists) and record its version for each upload.
+  message: "Checked against {list} version {version}."
+  source: build plan 8.1
+  status: active
+
+- id: P05
+  title: Errors block, warnings flag
+  layer: portal
+  severity: behavior
+  applies_to: [package]
+  description: Errors block publication; warnings publish with a visible flag.
+  message: "This package has {count} warnings; it is published with a warning flag."
+  source: build plan 8.1
+  status: active
+
+- id: P06
+  title: Plain-language messages
+  layer: portal
+  severity: behavior
+  applies_to: [package]
+  description: Every message names the file, row, column, rule and fix in plain language.
+  message: "(applies to every message)"
+  source: build plan 8.1
+  status: active
+
+- id: P07
+  title: Project exists in the portal
+  layer: portal
+  severity: error
+  applies_to: [project]
+  description: >-
+    project.id names an existing project record in the portal; the portal fills project
+    title, description, path and samplingDesign from it. TODO(project-sampling-design).
+  message: "Project '{project.id}' was not found. Choose an existing project or ask a portal administrator to create it."
+  source: build plan 8.1
+  status: active
+
+- id: P08
+  title: Conservation status lookup
+  layer: portal
+  severity: behavior
+  applies_to: [taxa]
+  description: Look up conservation status by scientificName from pinned lists.
+  message: "'{scientificName}' is listed as {status} on {list}."
+  source: build plan 8.1
+  status: active

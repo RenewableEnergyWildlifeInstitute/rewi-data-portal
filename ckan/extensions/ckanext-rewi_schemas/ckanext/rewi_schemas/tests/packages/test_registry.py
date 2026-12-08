@@ -22,7 +22,15 @@ SHIPPED = {
     'rewi_operations_v1': {'schedule'},
     'rewi_effort_v1': {'effort'},
     'legacy_table_v1': {'site_metadata_v1', 'water_quality_sample_v1'},
+    'solsource_plot_1_0_0': {
+        'sites', 'site_facilities', 'taxa', 'locations', 'location_groups',
+        'location_habitats', 'location_facilities', 'location_management',
+        'surveys', 'survey_covariates', 'observations',
+        'opportunistic_observations'},
 }
+
+#: Shipped types that are validated but not loaded into the Warehouse.
+NOT_WAREHOUSED = {'legacy_table_v1', 'solsource_plot_1_0_0'}
 
 
 @pytest.fixture(autouse=True)
@@ -92,7 +100,7 @@ def test_camtrap_example_has_the_specified_shape():
 
 def test_warehouse_mappings_name_warehouse_callables():
     for key, ptype in registry.REGISTRY.items():
-        if key == 'legacy_table_v1':
+        if key in NOT_WAREHOUSED:
             assert ptype.warehouse is None
             continue
         mapping = ptype.warehouse['mapping']

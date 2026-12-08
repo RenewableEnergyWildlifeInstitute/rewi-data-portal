@@ -259,7 +259,7 @@ uploaders can find the type.
 | `resources.<role>.required` | No, default true | Boolean | Package validation fails while a required role is missing. |
 | `resources.<role>.formats` | No, default `[csv]` | List | The accepted file formats. |
 | `supplementary_allowed` | No, default true | Boolean | Whether the `supplementary` role is offered. |
-| `package_checks` | No, default `[foreign_keys]` | List | Package-level checks: the built-in `foreign_keys` and `profile`, which needs a profile, plus any check an `IRewiPackageType` plugin provides. |
+| `package_checks` | No, default `[foreign_keys]` | List | Package-level checks: the built-in `foreign_keys`; `profile`, which needs a profile; `unique_keys`, which enforces Table Schema `uniqueKeys` (frictionless 5.18 ignores them); `exclusive_minimum`, which rejects a value equal to a field's `rewi:exclusiveMinimum`; plus any check an `IRewiPackageType` plugin provides. |
 | `warehouse` | No | `{mapping, targets}` or null | If omitted or null, the type is validated but never loaded. |
 | `warehouse.mapping` | With `warehouse` | `module:function` | The [load function](#the-load-function). |
 | `warehouse.targets` | With `warehouse` | Map of role to `schema.table`, or to a list | The tables the role's rows go to. Retraction and lineage use them. |
@@ -309,6 +309,41 @@ Shared SQL helpers, such as `point()`, `site_role()` and `execute()`, are
 in `ext/warehouse/mappings/common.py`. The shipped mappings in
 `ext/warehouse/mappings/` are the reference: `camtrap_dp.py`,
 `movement.py`, `facility.py`, `operations.py` and `effort.py`.
+
+## Types vendored from the REWI portal standards
+
+`solsource_plot_1_0_0` is not written here. It is the SolSource Established
+Plot profile from the REWI portal standards, which live in `standards/` of
+the [ckanext-rewi_schemas](https://github.com/RenewableEnergyWildlifeInstitute/ckanext-rewi_schemas)
+repository. The type directory holds a byte-for-byte copy of a pinned commit:
+
+| Path in the type directory | What it is |
+|---|---|
+| `standards/` | The vendored files, with `VENDORED_FROM` (repository and commit) and `SHA256SUMS`. Never edit them. |
+| `package_type.yaml` | Written by hand once; the vendoring script updates the commit and the profile sha256. |
+| `example/` | Generated: the standards' example plus a header-only CSV for every unused role. |
+| `README.md` | Written here: what the portal checks and how access works. |
+
+The profile is the standards' **bundled** profile, which embeds the core profile and the
+definitions it references, so profile validation never fetches `https://standards.rewi.org/`.
+`ext/packages/standard_checks.py` is the standards' `scripts/checks.py`, copied verbatim
+under a header, and provides the `unique_keys` and `exclusive_minimum` checks.
+
+To move to a new commit of the standards:
+
+```
+python ckan/tools/vendor_rewi_standards.py --from ~/dev/ckanext-rewi_schemas --ref <commit>
+docker exec rewi-ckan-1 rewi-test ckanext/rewi_schemas/tests/packages -q
+```
+
+The tests check every vendored file against `SHA256SUMS`, the checks module against the
+vendored `checks.py`, and each role's `schema_url` against the profile. A new **major**
+version of a standard needs a new type key (for example `solsource_plot_2_0_0`),
+because the type of a dataset with data cannot change.
+
+Table Schema fields marked `rewi:sensitive` or `rewi:generalize` make a type's
+`protected_fields`. The portal cannot yet withhold or round single columns, so
+`rewi_tier_protected_fields` refuses the **Public** tier for such a type.
 
 ## Plugin interfaces
 

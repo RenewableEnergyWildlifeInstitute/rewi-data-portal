@@ -164,18 +164,27 @@ def profile_document(ptype: PackageType, by_role: Mapping[str, ResourceFile],
     """The descriptor as it would be exported: canonical schema URLs and
     relative paths, with package-level metadata from the dataset."""
     doc = dict(metadata or {})
-    doc['profile'] = ptype.conforms_to or doc.get('profile')
+    v2 = ptype.spec == 'datapackage-v2'
+    if v2:
+        # Data Package v2 names the profile in ``$schema``; ``profile`` and
+        # the per-resource ``profile`` are v1 only.
+        doc.pop('profile', None)
+        doc['$schema'] = ptype.conforms_to or doc.get('$schema')
+    else:
+        doc['profile'] = ptype.conforms_to or doc.get('profile')
     doc['resources'] = []
     for role, res in by_role.items():
         spec = ptype.resources[role]
         fmt = (res.format or spec.formats[0]).lower()
-        doc['resources'].append({
+        entry = {
             'name': role,
             'path': '{}.{}'.format(role, fmt),
-            'profile': 'tabular-data-resource',
             'format': fmt,
             'schema': spec.schema_url or spec.descriptor(),
-        })
+        }
+        if not v2:
+            entry['profile'] = 'tabular-data-resource'
+        doc['resources'].append(entry)
     return doc
 
 
@@ -217,21 +226,62 @@ def profile_issues(ptype: PackageType, document: Dict[str, Any]
         validator = cls(profile, resolver=jsonschema.RefResolver.from_schema(
             profile, handlers=offline))
     errors, warnings = [], []
-    for err in validator.iter_errors(document):
-        path = [str(p) for p in err.absolute_path]
-        issue = _issue('profile-error', _profile_note(err, path),
-                       field='/'.join(path) or None)
-        (errors if path[:1] == ['resources'] else warnings).append(issue)
+    seen = set()
+    try:
+        for err in validator.iter_errors(document):
+            path = [str(p) for p in err.absolute_path]
+            issue = _issue('profile-error', _profile_note(err, path),
+                           field='/'.join(path) or None)
+            # A profile that is allOf several parts (core + plot) can report
+            # the same violation once per part.
+            fingerprint = (issue['note'], issue.get('field'))
+            if fingerprint in seen:
+                continue
+            seen.add(fingerprint)
+            (errors if path[:1] == ['resources'] else warnings).append(issue)
+    except Exception as exc:  # an unresolvable $ref in the vendored profile
+        if not _is_unresolvable(exc):
+            raise
+        log.error('Profile of %s cannot be resolved: %s', ptype.key, exc)
+        errors.append(_issue(
+            'profile-error',
+            'The package profile could not be checked (an internal reference '
+            'in the {} profile does not resolve). Please report this to the '
+            'portal administrators.'.format(ptype.key)))
     return errors, warnings
 
 
+def _is_unresolvable(exc: BaseException) -> bool:
+    """jsonschema wraps referencing's Unresolvable in its own error type;
+    recognise both without importing private names."""
+    try:
+        from referencing.exceptions import Unresolvable
+    except ImportError:  # jsonschema < 4.18
+        return isinstance(exc, jsonschema.RefResolutionError)
+    while exc is not None:
+        if isinstance(exc, Unresolvable):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
 # -- frictionless ------------------------------------------------------------
+
+def _builtin_check_factory(name: str) -> Optional[Callable]:
+    """Factories for the built-in checks that are frictionless Checks
+    (registry.BUILTIN_CHECKS); ``foreign_keys`` and ``profile`` are not."""
+    from ckanext.rewi_schemas.packages import standard_checks
+    return {
+        'unique_keys': lambda ptype: standard_checks.unique_keys(),
+        'exclusive_minimum': lambda ptype: standard_checks.exclusive_minimum(),
+    }.get(name)
+
 
 def _checklist(ptype: PackageType, checks: Mapping[str, Callable]):
     from frictionless import Checklist
     built = []
     for name in ptype.package_checks:
-        factory = checks.get(name)
+        factory = checks.get(name) or _builtin_check_factory(name)
         if factory is None:
             continue  # built-in, handled natively or by profile_issues
         made = factory(ptype)

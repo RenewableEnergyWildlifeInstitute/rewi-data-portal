@@ -1,0 +1,5 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+native,Native,TODO(definition),active,1.0.0,,
+nonNative,Non native,TODO(definition),active,1.0.0,,
+mixed,Mixed,TODO(definition),active,1.0.0,,
+notSeeded,Not seeded,TODO(definition),active,1.0.0,,

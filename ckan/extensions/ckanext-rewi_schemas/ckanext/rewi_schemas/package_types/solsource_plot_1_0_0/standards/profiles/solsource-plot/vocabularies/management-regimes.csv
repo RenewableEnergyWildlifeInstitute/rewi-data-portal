@@ -1,0 +1,8 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+mown,Mown,TODO(definition),active,1.0.0,,
+grazed,Grazed,TODO(definition),active,1.0.0,,
+hayed,Hayed,TODO(definition),active,1.0.0,,
+rowCropped,Row cropped,TODO(definition),active,1.0.0,,
+nativeManaged,Native managed,TODO(definition),active,1.0.0,,
+minimalManagement,Minimal management,TODO(definition),active,1.0.0,,
+hardSurface,Hard surface,TODO(definition),active,1.0.0,,

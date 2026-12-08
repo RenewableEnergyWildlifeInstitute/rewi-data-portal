@@ -1,0 +1,81 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Location facilities",
+  "description": "Facility characteristics at locations on energy facilities (rule D08).",
+  "fields": [
+    {
+      "name": "locationID",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "trackingType",
+      "type": "string",
+      "rewi:vocabulary": "tracking-types",
+      "constraints": {
+        "enum": [
+          "fixedAxis",
+          "singleAxisTracking",
+          "dualAxisTracking",
+          "parabolicTrough",
+          "powerTower"
+        ]
+      }
+    },
+    {
+      "name": "panelDensity",
+      "type": "number",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "plantingContext",
+      "type": "string",
+      "rewi:vocabulary": "planting-contexts",
+      "constraints": {
+        "enum": [
+          "restorationArea",
+          "habitatSetAside",
+          "voluntaryPollinatorPlanting",
+          "requiredPollinatorPlantingOrdinance",
+          "requiredPollinatorPlantingScorecard",
+          "lowGrowingGrassOperations",
+          "lowGrowingGrassTravel",
+          "stormwaterSettlingArea",
+          "drainageDitch",
+          "vegetatedWetland",
+          "woodyPlanting",
+          "bareGround"
+        ]
+      }
+    },
+    {
+      "name": "graded",
+      "type": "boolean"
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "locationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "locationID"
+      ],
+      "reference": {
+        "resource": "locations",
+        "fields": [
+          "locationID"
+        ]
+      }
+    }
+  ]
+}

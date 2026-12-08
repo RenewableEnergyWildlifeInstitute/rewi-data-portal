@@ -34,6 +34,7 @@ type decides which files the dataset needs and how they are checked:
 | [Facility register (REWI facility v1)](../developer/package-types/rewi_facility_v1.md) | Facilities, their characteristics and infrastructure | Yes |
 | [Facility operations schedule (REWI operations v1)](../developer/package-types/rewi_operations_v1.md) | Curtailment, mowing, grazing and other operations | Yes |
 | [Survey effort (REWI effort v1)](../developer/package-types/rewi_effort_v1.md) | Carcass searches, acoustic nights, point counts and telemetry | Yes |
+| [Wildlife field observation surveys (SolSource Established Plot 1.0.0)](../developer/package-types/solsource_plot_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys, observations. Cannot be made Public yet | No, validated only |
 | [Single tables (legacy starter templates)](../developer/package-types/legacy_table_v1.md) | Site metadata and water-quality samples | No, validated only |
 | **Other data – not a data package (unvalidated)** | Anything else, such as reports, rasters or spreadsheets in your own layout | No, stored as files only |
 

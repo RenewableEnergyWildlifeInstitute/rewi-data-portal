@@ -1,0 +1,7 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+simpleRandom,Simple random,TODO(definition),active,1.0.0,,
+systematicRandom,Systematic random,TODO(definition),active,1.0.0,,
+clusteredRandom,Clustered random,TODO(definition),active,1.0.0,,
+experimental,Experimental,TODO(definition),active,1.0.0,,
+targeted,Targeted,TODO(definition),active,1.0.0,,
+opportunistic,Opportunistic,TODO(definition),active,1.0.0,,

@@ -120,6 +120,41 @@ def rewi_tier_license(key, data, errors, context):
         data[LICENSE_KEY] = cfg.meta_only_license_id()
 
 
+PACKAGE_TYPE_KEY = ('rewi_package_type',)
+
+
+def rewi_tier_protected_fields(key, data, errors, context):
+    """PUBLIC is refused for a data-package type whose Table Schemas mark
+    columns ``rewi:sensitive`` or ``rewi:generalize`` (for example the EIA
+    plant code and exact plot coordinates of SolSource plot surveys): the
+    portal cannot yet withhold or round single columns, so PUBLIC would
+    publish them as uploaded. Types without such columns are unaffected.
+
+    The type comes from this save, or from the stored dataset when the save
+    does not carry it.
+    """
+    if _value(data, key) != cfg.PUBLIC or _value(data, HARVEST_KEY) is not None:
+        return
+    if not _is_user_dataset(data):
+        return
+    type_key = _value(data, PACKAGE_TYPE_KEY)
+    if type_key is None:
+        pkg = _existing_package(data, context)
+        type_key = pkg.extras.get('rewi_package_type') if pkg else None
+    from ckanext.rewi_schemas import registry
+    ptype = registry.get_type(type_key)
+    if ptype is None or not ptype.protected_fields:
+        return
+    columns = ', '.join('{}.{}'.format(role, field)
+                        for role, field in ptype.protected_fields[:4])
+    if len(ptype.protected_fields) > 4:
+        columns += ', ...'
+    _error(errors, key, toolkit._(
+        '{} data cannot be public yet: some columns ({}) must be withheld or '
+        'generalized before publication, and the portal cannot do that yet. '
+        'Choose Metadata only or Private.').format(ptype.title, columns))
+
+
 def rewi_aggregate_default(key, data, errors, context):
     """PUBLIC data always feed aggregates and models; META-ONLY and PRIVATE
     only when the owner opts in (client question 3, default opt-in).
@@ -336,6 +371,7 @@ def get_validators():
     return {
         'rewi_tier_to_private': rewi_tier_to_private,
         'rewi_tier_license': rewi_tier_license,
+        'rewi_tier_protected_fields': rewi_tier_protected_fields,
         'rewi_aggregate_default': rewi_aggregate_default,
         'rewi_generalize_spatial': rewi_generalize_spatial,
         'rewi_precision_default': rewi_precision_default,

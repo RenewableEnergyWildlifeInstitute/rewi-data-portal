@@ -1,0 +1,3 @@
+surveyID,variable,statistic,value,unit,source
+SURV-001,skyCover,mean,0,okta,inSituMeasurement
+SURV-001,windSpeed,mean,2.2,m/s,inSituMeasurement

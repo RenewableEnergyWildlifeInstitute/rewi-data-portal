@@ -1,0 +1,142 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Surveys",
+  "description": "One row per survey visit to a location, including visits with no detections.",
+  "fields": [
+    {
+      "name": "surveyID",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "locationID",
+      "type": "string",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "eventStart",
+      "type": "datetime",
+      "format": "%Y-%m-%dT%H:%M:%S%z",
+      "description": "Local time with a UTC offset, e.g. 2023-03-02T07:30:00-08:00.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "eventEnd",
+      "type": "datetime",
+      "format": "%Y-%m-%dT%H:%M:%S%z",
+      "description": "Local time with a UTC offset.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "surveyStatus",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "completed",
+          "partial",
+          "aborted"
+        ]
+      },
+      "rewi:vocabulary": "survey-statuses"
+    },
+    {
+      "name": "detectionsRecorded",
+      "type": "boolean",
+      "description": "false affirms a zero-detection survey.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "primaryObserverID",
+      "type": "string",
+      "description": "An observer code, never a name.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "secondaryObserverIDs",
+      "type": "string",
+      "description": "Observer codes separated by semicolons.",
+      "constraints": {
+        "pattern": "^[A-Za-z0-9_.-]+(;[A-Za-z0-9_.-]+)*$"
+      }
+    },
+    {
+      "name": "proportionSearched",
+      "type": "number",
+      "description": "Share of the designed unit covered (area for plots, length for transects, circle for points). Required unless the area type is variableAreaPlot (rule D14).",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "searchedArea_m2",
+      "type": "number",
+      "description": "For variableAreaPlot only (rule D14).",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "areaReductionReason",
+      "type": "string",
+      "description": "Required when proportionSearched < 1 (rule R12).",
+      "rewi:vocabulary": "area-reduction-reasons",
+      "constraints": {
+        "enum": [
+          "inaccessible",
+          "inundated",
+          "vegetationObstruction",
+          "infrastructure",
+          "safety"
+        ]
+      }
+    },
+    {
+      "name": "surveyComments",
+      "type": "string",
+      "description": "Free text."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "surveyID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "locationID"
+      ],
+      "reference": {
+        "resource": "locations",
+        "fields": [
+          "locationID"
+        ]
+      }
+    }
+  ],
+  "uniqueKeys": [
+    [
+      "locationID",
+      "eventStart"
+    ]
+  ]
+}

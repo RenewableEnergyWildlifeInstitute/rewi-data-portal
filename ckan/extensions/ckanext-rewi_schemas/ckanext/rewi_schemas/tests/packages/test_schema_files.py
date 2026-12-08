@@ -89,9 +89,11 @@ def test_validators_are_exactly_as_named_in_the_architecture(schema):
     assert fields['rewi_access_tier']['default'] == 'meta_only'
     # rewi_doi_tier_guard (component research, research/minting.py) keeps a
     # dataset with a published DOI from being made PRIVATE.
+    # rewi_tier_protected_fields refuses PUBLIC for package types with
+    # rewi:sensitive / rewi:generalize columns (architecture.md 4.4, 15).
     assert fields['rewi_access_tier']['validators'] == (
         'scheming_required scheming_choices rewi_doi_tier_guard '
-        'rewi_tier_to_private rewi_tier_license')
+        'rewi_tier_to_private rewi_tier_license rewi_tier_protected_fields')
     assert 'rewi_aggregate_default' in \
         fields['rewi_allow_aggregate_use']['validators'].split()
     assert 'rewi_generalize_spatial' in \

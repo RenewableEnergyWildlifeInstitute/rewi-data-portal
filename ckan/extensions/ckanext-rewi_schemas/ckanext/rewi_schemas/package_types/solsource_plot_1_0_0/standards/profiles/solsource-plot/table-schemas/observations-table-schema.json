@@ -1,0 +1,210 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Observations",
+  "description": "Detections made during surveys. Header only when nothing was detected.",
+  "fields": [
+    {
+      "name": "observationID",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "surveyID",
+      "type": "string",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "scientificName",
+      "type": "string",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "observationType",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "individual",
+          "habitatFeature",
+          "tracks",
+          "scat",
+          "sign",
+          "call",
+          "featherSpot"
+        ]
+      },
+      "rewi:vocabulary": "observation-types"
+    },
+    {
+      "name": "quantity",
+      "type": "number",
+      "description": "Must fit quantityType (rule R01).",
+      "constraints": {
+        "required": true,
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "quantityType",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "individuals",
+          "featureCount",
+          "percentCover",
+          "interceptHits",
+          "presence"
+        ]
+      },
+      "rewi:vocabulary": "quantity-types"
+    },
+    {
+      "name": "individualID",
+      "type": "string",
+      "constraints": {
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "lifeStage",
+      "type": "string",
+      "description": "'unknown' = looked but could not tell; blank = not recorded.",
+      "rewi:vocabulary": "life-stages",
+      "constraints": {
+        "enum": [
+          "adult",
+          "subadult",
+          "juvenile",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "sex",
+      "type": "string",
+      "description": "'unknown' = looked but could not tell; blank = not recorded.",
+      "rewi:vocabulary": "sexes",
+      "constraints": {
+        "enum": [
+          "female",
+          "male",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "behavior",
+      "type": "string",
+      "rewi:vocabulary": "behaviors",
+      "constraints": {
+        "enum": [
+          "foraging",
+          "resting",
+          "moving",
+          "flying",
+          "vocalizing",
+          "basking",
+          "burrowing",
+          "nectaring"
+        ]
+      }
+    },
+    {
+      "name": "distance_m",
+      "type": "number",
+      "description": "Perpendicular distance from the transect line, or distance from the point; the bin midpoint for binned data.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "distanceUncertainty_m",
+      "type": "number",
+      "description": "Half-width of the bin for interval.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "distanceUncertaintyType",
+      "type": "string",
+      "rewi:vocabulary": "distance-uncertainty-types",
+      "constraints": {
+        "enum": [
+          "interval",
+          "measurementError"
+        ]
+      }
+    },
+    {
+      "name": "detectionIntervalStart_s",
+      "type": "integer",
+      "description": "Seconds after eventStart; timed-removal protocols.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "detectionIntervalEnd_s",
+      "type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "detectedByPrimary",
+      "type": "boolean",
+      "description": "Double-observer packages only."
+    },
+    {
+      "name": "detectedBySecondary",
+      "type": "boolean",
+      "description": "Double-observer packages only."
+    },
+    {
+      "name": "observationComments",
+      "type": "string",
+      "description": "Free text."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "observationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "surveyID"
+      ],
+      "reference": {
+        "resource": "surveys",
+        "fields": [
+          "surveyID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "scientificName"
+      ],
+      "reference": {
+        "resource": "taxa",
+        "fields": [
+          "scientificName"
+        ]
+      }
+    }
+  ]
+}

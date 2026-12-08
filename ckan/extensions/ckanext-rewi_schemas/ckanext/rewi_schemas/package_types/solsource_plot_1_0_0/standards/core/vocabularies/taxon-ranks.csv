@@ -1,0 +1,9 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+kingdom,Kingdom,TODO(definition),active,1.0.0,,
+phylum,Phylum,TODO(definition),active,1.0.0,,
+class,Class,TODO(definition),active,1.0.0,,
+order,Order,TODO(definition),active,1.0.0,,
+family,Family,TODO(definition),active,1.0.0,,
+genus,Genus,TODO(definition),active,1.0.0,,
+species,Species,TODO(definition),active,1.0.0,,
+subspecies,Subspecies,TODO(definition),active,1.0.0,,

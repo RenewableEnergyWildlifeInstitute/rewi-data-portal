@@ -1,0 +1,2 @@
+locationID,siteID,parentLocationID,latitude,longitude,coordinateUncertainty_m,facilityElement,historicalLandUse,establishedDate,length_m,width_m,radius_m,truncationDistance_m,shape,designArea_m2
+LOC-T01,SITE-A,,35.0021,-115.0040,5,pvArray,desert,2023-02-15,250,,,10,,

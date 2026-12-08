@@ -1,0 +1,11 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+prairie,Prairie,TODO(definition),active,1.0.0,,
+woodland,Woodland,TODO(definition),active,1.0.0,,
+riparian,Riparian,TODO(definition),active,1.0.0,,
+agriculture,Agriculture,TODO(definition),active,1.0.0,,
+bareGround,Bare ground,TODO(definition),active,1.0.0,,
+panelRows,Panel rows,TODO(definition),active,1.0.0,,
+shrubland,Shrubland,TODO(definition),active,1.0.0,,
+managedHerbaceous,Managed herbaceous,TODO(definition),active,1.0.0,,
+desert,Desert,TODO(definition),active,1.0.0,,
+openWater,Open water,TODO(definition),active,1.0.0,,

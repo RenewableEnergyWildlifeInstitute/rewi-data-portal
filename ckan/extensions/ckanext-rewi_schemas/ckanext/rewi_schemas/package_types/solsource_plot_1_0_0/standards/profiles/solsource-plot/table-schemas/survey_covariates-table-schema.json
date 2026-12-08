@@ -1,0 +1,103 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Survey covariates",
+  "description": "Weather and other conditions per survey.",
+  "fields": [
+    {
+      "name": "surveyID",
+      "type": "string",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "variable",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "skyCover",
+          "windSpeed",
+          "airTemperature",
+          "relativeHumidity",
+          "wetBulbTemperatureSun",
+          "wetBulbTemperatureShade"
+        ]
+      },
+      "rewi:vocabulary": "covariate-variables"
+    },
+    {
+      "name": "statistic",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "mean",
+          "minimum",
+          "maximum",
+          "instantaneous"
+        ]
+      },
+      "rewi:vocabulary": "covariate-statistics"
+    },
+    {
+      "name": "value",
+      "type": "number",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "okta",
+          "m/s",
+          "degC",
+          "percent"
+        ]
+      },
+      "rewi:vocabulary": "covariate-units"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "inSituMeasurement",
+          "onSiteWeatherStation",
+          "nearestExternalStation",
+          "idwInterpolation",
+          "griddedProduct",
+          "microclimaticDownscaling"
+        ]
+      },
+      "rewi:vocabulary": "covariate-sources"
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "surveyID",
+    "variable",
+    "statistic",
+    "source"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "surveyID"
+      ],
+      "reference": {
+        "resource": "surveys",
+        "fields": [
+          "surveyID"
+        ]
+      }
+    }
+  ]
+}

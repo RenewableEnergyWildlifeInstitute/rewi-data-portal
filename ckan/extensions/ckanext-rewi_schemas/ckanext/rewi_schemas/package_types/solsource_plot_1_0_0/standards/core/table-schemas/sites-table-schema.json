@@ -1,0 +1,99 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Sites",
+  "description": "One row per study site.",
+  "fields": [
+    {
+      "name": "siteID",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "siteType",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "solarFacility",
+          "windFacility",
+          "restoredHabitat",
+          "protectedNaturalArea",
+          "agriculturalLand",
+          "pasture",
+          "transmission"
+        ]
+      },
+      "rewi:vocabulary": "site-types"
+    },
+    {
+      "name": "stateCode",
+      "type": "string",
+      "description": "Two-letter US state or territory code.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[A-Z]{2}$"
+      }
+    },
+    {
+      "name": "countyFIPS",
+      "type": "string",
+      "description": "Five-digit county FIPS code.",
+      "constraints": {
+        "pattern": "^[0-9]{5}$"
+      }
+    },
+    {
+      "name": "ecoregionL2",
+      "type": "string",
+      "description": "CEC Level II ecoregion, e.g. 10.2.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{1,2}[.][0-9]$"
+      }
+    },
+    {
+      "name": "latitude",
+      "type": "number",
+      "description": "Decimal degrees, WGS84.",
+      "constraints": {
+        "required": true,
+        "minimum": -90,
+        "maximum": 90
+      },
+      "rewi:generalize": true
+    },
+    {
+      "name": "longitude",
+      "type": "number",
+      "description": "Decimal degrees, WGS84.",
+      "constraints": {
+        "required": true,
+        "minimum": -180,
+        "maximum": 180
+      },
+      "rewi:generalize": true
+    },
+    {
+      "name": "coordinateUncertainty_m",
+      "type": "number",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "siteComments",
+      "type": "string",
+      "description": "Free text."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "siteID"
+  ]
+}

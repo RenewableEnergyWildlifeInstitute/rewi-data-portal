@@ -1,0 +1,106 @@
+# SolSource Established Plot 1.0.0: wildlife field observation surveys at
+# established plots, transects and points (REWI portal standards).
+# Vendored from standards/ at commit 42319f63c419e2c5a53f73efdda99a0dc0b41d8c
+# of github.com/RenewableEnergyWildlifeInstitute/ckanext-rewi_schemas by
+# ckan/tools/vendor_rewi_standards.py; every file under standards/ is checked
+# against standards/SHA256SUMS by the tests. Do not edit the vendored files.
+#
+# The profile is the bundled one: the canonical plot profile with the core
+# profile and both definitions files embedded, so profile validation resolves
+# every REWI $ref offline.
+key: solsource_plot_1_0_0
+title: "Wildlife field observation surveys (SolSource Established Plot 1.0.0)"
+description: >-
+  Field surveys of wildlife at established plots, transects and points on or
+  around energy facilities: sites, locations, surveys, observations and
+  opportunistic sightings, in the REWI SolSource Established Plot 1.0.0
+  format.
+version: "1.0.0"
+spec: datapackage-v2
+conforms_to: https://standards.rewi.org/profiles/solsource-plot/1.0.0/solsource-plot-profile.json
+profile:
+  path: standards/profiles/solsource-plot/profile/solsource-plot-profile.bundled.json
+  sha256: 97e715ca9b1a02777de9c7cc7f37047bd15eeede46b84bf7008d677e3e4b7033
+resources:
+  sites:
+    schema: standards/core/table-schemas/sites-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sites-table-schema.json
+    title: Sites
+    required: true
+    formats: [csv]
+  site_facilities:
+    schema: standards/core/table-schemas/site_facilities-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/site_facilities-table-schema.json
+    title: Site facilities
+    required: false
+    formats: [csv]
+  taxa:
+    schema: standards/core/table-schemas/taxa-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json
+    title: Taxa
+    required: true
+    formats: [csv]
+  locations:
+    schema: standards/profiles/solsource-plot/table-schemas/locations-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/locations-table-schema.json
+    title: Locations
+    required: true
+    formats: [csv]
+  location_groups:
+    schema: standards/profiles/solsource-plot/table-schemas/location_groups-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/location_groups-table-schema.json
+    title: Location groups
+    required: false
+    formats: [csv]
+  location_habitats:
+    schema: standards/profiles/solsource-plot/table-schemas/location_habitats-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/location_habitats-table-schema.json
+    title: Location habitats
+    required: false
+    formats: [csv]
+  location_facilities:
+    schema: standards/profiles/solsource-plot/table-schemas/location_facilities-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/location_facilities-table-schema.json
+    title: Location facilities
+    required: false
+    formats: [csv]
+  location_management:
+    schema: standards/profiles/solsource-plot/table-schemas/location_management-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/location_management-table-schema.json
+    title: Location management
+    required: false
+    formats: [csv]
+  surveys:
+    schema: standards/profiles/solsource-plot/table-schemas/surveys-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/surveys-table-schema.json
+    title: Surveys
+    required: true
+    formats: [csv]
+  survey_covariates:
+    schema: standards/profiles/solsource-plot/table-schemas/survey_covariates-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/survey_covariates-table-schema.json
+    title: Survey covariates
+    required: false
+    formats: [csv]
+  observations:
+    schema: standards/profiles/solsource-plot/table-schemas/observations-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/observations-table-schema.json
+    title: Observations
+    required: true
+    formats: [csv]
+  opportunistic_observations:
+    schema: standards/profiles/solsource-plot/table-schemas/opportunistic_observations-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/solsource-plot/1.0.0/table-schemas/opportunistic_observations-table-schema.json
+    title: Opportunistic observations
+    required: false
+    formats: [csv]
+# location_geometries.geojson is part of the standard but has no tabular
+# schema; upload it as a supplementary file (its checks, rule D30, are not
+# implemented yet).
+supplementary_allowed: true
+package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
+# Validated, not warehoused (yet): no mapping into the Evidence Warehouse.
+warehouse: null
+taxon_field: {resource: observations, field: scientificName}
+spatial_extent: {resource: locations, lat: latitude, lon: longitude}
+temporal_extent: {resource: surveys, start: eventStart, end: eventEnd}

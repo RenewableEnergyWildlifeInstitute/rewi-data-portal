@@ -1,0 +1,8 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+pvArray,PV array,TODO(definition),active,1.0.0,,
+genTie,Gen-tie line,TODO(definition),active,1.0.0,,
+fence,Fence,TODO(definition),active,1.0.0,,
+road,Road,TODO(definition),active,1.0.0,,
+building,Building,TODO(definition),active,1.0.0,,
+otherInfrastructure,Other infrastructure,TODO(definition),active,1.0.0,,
+notOnFacility,Not on facility,The location is not on an energy facility.,active,1.0.0,,

@@ -1,0 +1,11 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+rowCrop,Row crop,TODO(definition),active,1.0.0,,
+hayfield,Hayfield,TODO(definition),active,1.0.0,,
+pasture,Pasture,TODO(definition),active,1.0.0,,
+oldField,Old field,TODO(definition),active,1.0.0,,
+prairie,Prairie,TODO(definition),active,1.0.0,,
+shrubland,Shrubland,TODO(definition),active,1.0.0,,
+woodland,Woodland,TODO(definition),active,1.0.0,,
+desert,Desert,TODO(definition),active,1.0.0,,
+developed,Developed,TODO(definition),active,1.0.0,,
+unknown,Unknown,TODO(definition),active,1.0.0,,

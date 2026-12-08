@@ -1,0 +1,8 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+none,None,TODO(definition),active,1.0.0,,
+scentPredator,Scent predator,TODO(definition),active,1.0.0,,
+scentPrey,Scent prey,TODO(definition),active,1.0.0,,
+scentConspecific,Scent conspecific,TODO(definition),active,1.0.0,,
+food,Food,TODO(definition),active,1.0.0,,
+visual,Visual,TODO(definition),active,1.0.0,,
+auditory,Auditory,TODO(definition),active,1.0.0,,

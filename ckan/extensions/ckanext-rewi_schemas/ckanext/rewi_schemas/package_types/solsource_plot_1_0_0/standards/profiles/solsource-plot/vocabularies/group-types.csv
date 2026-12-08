@@ -1,0 +1,4 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+block,Block,TODO(definition),active,1.0.0,,
+pair,Pair,TODO(definition),active,1.0.0,,
+cluster,Cluster,TODO(definition),active,1.0.0,,

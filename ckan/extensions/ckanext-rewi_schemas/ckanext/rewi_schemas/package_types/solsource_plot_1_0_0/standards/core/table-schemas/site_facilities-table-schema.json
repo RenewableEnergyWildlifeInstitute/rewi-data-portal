@@ -1,0 +1,98 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Site facilities",
+  "description": "The energy facility at a site: one row per site with an energy-facility siteType (rule D03).",
+  "fields": [
+    {
+      "name": "siteID",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "eiaStatus",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "assigned",
+          "notYetAssigned",
+          "notReported"
+        ]
+      },
+      "rewi:vocabulary": "eia-status"
+    },
+    {
+      "name": "eiaPlantCode",
+      "type": "integer",
+      "description": "EIA plant code. Required when eiaStatus is assigned (rule R05). Withheld from public outputs.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 999999
+      },
+      "rewi:sensitive": true
+    },
+    {
+      "name": "facilityPhase",
+      "type": "string",
+      "description": "The EIA-860 generator ID when a phase matches one generator; 1 for a single-phase facility.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "capacityMW_AC",
+      "type": "number",
+      "description": "Nameplate capacity, MW AC.",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "projectFootprintArea_acres",
+      "type": "number",
+      "description": "Land directly occupied or enclosed by facility infrastructure: the fenced area for solar; pads, roads and other permanent infrastructure for wind.",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "constructionStartDate",
+      "type": "date"
+    },
+    {
+      "name": "commercialOperationDate",
+      "type": "date"
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "siteID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "siteID"
+      ],
+      "reference": {
+        "resource": "sites",
+        "fields": [
+          "siteID"
+        ]
+      }
+    }
+  ],
+  "uniqueKeys": [
+    [
+      "eiaPlantCode",
+      "facilityPhase"
+    ]
+  ]
+}

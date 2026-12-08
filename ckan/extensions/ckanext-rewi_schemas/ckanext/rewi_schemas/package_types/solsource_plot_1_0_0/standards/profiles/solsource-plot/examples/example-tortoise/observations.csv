@@ -1,0 +1,3 @@
+observationID,surveyID,scientificName,observationType,quantity,quantityType,individualID,lifeStage,sex,behavior,distance_m,distanceUncertainty_m,distanceUncertaintyType,detectionIntervalStart_s,detectionIntervalEnd_s,detectedByPrimary,detectedBySecondary,observationComments
+OBS-0001,SURV-001,Gopherus agassizii,individual,1,individuals,IND-001,adult,male,,0,,,,,true,true,
+OBS-0002,SURV-001,Gopherus agassizii,sign,1,featureCount,,,,,1.25,,,,,true,false,Burrow without tortoise

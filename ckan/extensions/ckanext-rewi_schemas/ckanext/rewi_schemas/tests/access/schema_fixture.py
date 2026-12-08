@@ -29,6 +29,7 @@ FOREIGN_HELPERS = frozenset(['rewi_project_choices'])
 ACCESS_VALIDATORS = frozenset([
     'rewi_tier_to_private',
     'rewi_tier_license',
+    'rewi_tier_protected_fields',
     'rewi_aggregate_default',
     'rewi_generalize_spatial',
     'rewi_require_upload_for_restricted',

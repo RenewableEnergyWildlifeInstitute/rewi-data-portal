@@ -27,6 +27,7 @@ SCHEMAS = ('rewi_dataset.json', 'rewi_project.json', 'rewi_paper.json')
 FOREIGN_VALIDATORS = frozenset([
     'rewi_tier_to_private',
     'rewi_tier_license',
+    'rewi_tier_protected_fields',
     'rewi_aggregate_default',
     'rewi_generalize_spatial',
     'rewi_precision_default',

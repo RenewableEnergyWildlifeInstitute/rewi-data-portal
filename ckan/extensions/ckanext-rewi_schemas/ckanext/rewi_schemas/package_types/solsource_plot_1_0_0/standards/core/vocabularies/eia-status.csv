@@ -1,0 +1,4 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+assigned,Assigned,The facility has an EIA plant code; eiaPlantCode must be filled in.,active,1.0.0,,
+notYetAssigned,Not yet assigned,The facility has not yet been given an EIA plant code.,active,1.0.0,,
+notReported,Not reported,The facility is not reported to the EIA.,active,1.0.0,,

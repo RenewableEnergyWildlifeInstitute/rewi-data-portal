@@ -1,0 +1,8 @@
+value,label,definition,status,addedInVersion,replacedBy,uri,group
+fixedAreaPlot,Fixed area plot,TODO(definition),active,1.0.0,,,fixedBoundary
+variableAreaPlot,Variable area plot,TODO(definition),active,1.0.0,,,boundarySetEachVisit
+fixedWidthTransect,Fixed width transect,TODO(definition),active,1.0.0,,,fixedBoundary
+variableWidthTransect,Variable width transect,TODO(definition),active,1.0.0,,,distanceBased
+meanderingTransect,Meandering transect,TODO(definition),active,1.0.0,,,fixedBoundary
+fixedRadiusPoint,Fixed radius point,TODO(definition),active,1.0.0,,,fixedBoundary
+variableRadiusPoint,Variable radius point,TODO(definition),active,1.0.0,,,distanceBased

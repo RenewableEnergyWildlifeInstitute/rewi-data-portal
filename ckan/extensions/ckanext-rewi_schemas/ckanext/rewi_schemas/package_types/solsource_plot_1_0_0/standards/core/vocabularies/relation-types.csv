@@ -1,0 +1,13 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+IsPartOf,Is part of,TODO(definition),active,1.0.0,,
+HasPart,Has part,TODO(definition),active,1.0.0,,
+IsSupplementTo,Is supplement to,TODO(definition),active,1.0.0,,
+IsSupplementedBy,Is supplemented by,TODO(definition),active,1.0.0,,
+IsDerivedFrom,Is derived from,TODO(definition),active,1.0.0,,
+IsSourceOf,Is source of,TODO(definition),active,1.0.0,,
+IsNewVersionOf,Is new version of,TODO(definition),active,1.0.0,,
+IsPreviousVersionOf,Is previous version of,TODO(definition),active,1.0.0,,
+References,References,TODO(definition),active,1.0.0,,
+IsReferencedBy,Is referenced by,TODO(definition),active,1.0.0,,
+Cites,Cites,TODO(definition),active,1.0.0,,
+IsCitedBy,Is cited by,TODO(definition),active,1.0.0,,

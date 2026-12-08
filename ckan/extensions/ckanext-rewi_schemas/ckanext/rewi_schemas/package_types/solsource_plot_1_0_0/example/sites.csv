@@ -1,0 +1,2 @@
+siteID,siteType,stateCode,countyFIPS,ecoregionL2,latitude,longitude,coordinateUncertainty_m,siteComments
+SITE-A,solarFacility,CA,06071,10.2,35.0012,-115.0034,50,Fictional site for testing

@@ -1,0 +1,4 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+allDetections,All detections,TODO(definition),active,1.0.0,,
+firstDetectionOnly,First detection only,TODO(definition),active,1.0.0,,
+detectionNondetection,Detection nondetection,TODO(definition),active,1.0.0,,

@@ -1,0 +1,191 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Opportunistic observations",
+  "description": "Sightings made when no survey was being carried out.",
+  "fields": [
+    {
+      "name": "opportunisticID",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "siteID",
+      "type": "string",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "locationID",
+      "type": "string",
+      "description": "When the sighting was at an established location."
+    },
+    {
+      "name": "eventDate",
+      "type": "datetime",
+      "format": "%Y-%m-%dT%H:%M:%S%z",
+      "description": "Local time with a UTC offset.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "latitude",
+      "type": "number",
+      "description": "Decimal degrees, WGS84.",
+      "constraints": {
+        "minimum": -90,
+        "maximum": 90
+      },
+      "rewi:generalize": true
+    },
+    {
+      "name": "longitude",
+      "type": "number",
+      "description": "Decimal degrees, WGS84.",
+      "constraints": {
+        "minimum": -180,
+        "maximum": 180
+      },
+      "rewi:generalize": true
+    },
+    {
+      "name": "coordinateUncertainty_m",
+      "type": "number",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "scientificName",
+      "type": "string",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "observationType",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "individual",
+          "habitatFeature",
+          "tracks",
+          "scat",
+          "sign",
+          "call",
+          "featherSpot"
+        ]
+      },
+      "rewi:vocabulary": "observation-types"
+    },
+    {
+      "name": "quantity",
+      "type": "number",
+      "description": "Must fit quantityType (rule R01).",
+      "constraints": {
+        "required": true,
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "quantityType",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "individuals",
+          "featureCount",
+          "percentCover",
+          "interceptHits",
+          "presence"
+        ]
+      },
+      "rewi:vocabulary": "quantity-types"
+    },
+    {
+      "name": "lifeStage",
+      "type": "string",
+      "rewi:vocabulary": "life-stages",
+      "constraints": {
+        "enum": [
+          "adult",
+          "subadult",
+          "juvenile",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "sex",
+      "type": "string",
+      "rewi:vocabulary": "sexes",
+      "constraints": {
+        "enum": [
+          "female",
+          "male",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "observerID",
+      "type": "string",
+      "constraints": {
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "opportunisticComments",
+      "type": "string",
+      "description": "Free text."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "opportunisticID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "siteID"
+      ],
+      "reference": {
+        "resource": "sites",
+        "fields": [
+          "siteID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "locationID"
+      ],
+      "reference": {
+        "resource": "locations",
+        "fields": [
+          "locationID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "scientificName"
+      ],
+      "reference": {
+        "resource": "taxa",
+        "fields": [
+          "scientificName"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,465 @@
+# SolSource Established Plot rules: conditions the plot schemas cannot express.
+# Documentation and the map for tests. D02 and R14 are enforced by scripts/checks.py;
+# the rest wait for a rules engine (docs/open-items.md, TODO(rules-engine)).
+# Rule IDs are stable: removed rules stay with status: removed.
+
+- id: R01
+  title: Quantity fits its type
+  layer: row
+  severity: error
+  applies_to:
+  - observations
+  - opportunistic_observations
+  description: 'quantity fits quantityType in both observation tables: a whole number for individuals,
+    featureCount and interceptHits; at most 100 for percentCover; exactly 1 for presence.'
+  message: '{file}, row {row}: quantity {quantity} does not fit quantityType ''{quantityType}''. Use a
+    whole number for counts, at most 100 for percentCover, and 1 for presence.'
+  source: build plan 8.2
+  status: active
+- id: R02
+  title: Times carry a local UTC offset
+  layer: row
+  severity: error
+  applies_to:
+  - surveys
+  - opportunistic_observations
+  description: eventStart, eventEnd and eventDate end in a ±hh:mm offset, not Z.
+  message: '{file}, row {row}, {column}: write local time with its UTC offset, e.g. 2023-03-02T07:30:00-08:00,
+    not ''Z''.'
+  source: build plan 8.2
+  status: active
+- id: R03
+  title: Survey starts before it ends
+  layer: row
+  severity: error
+  applies_to:
+  - surveys
+  description: eventStart is before eventEnd.
+  message: 'surveys.csv, row {row}: eventStart must be before eventEnd.'
+  source: build plan 8.2
+  status: active
+- id: R04
+  title: Dates are plausible
+  layer: row
+  severity: error / warning
+  applies_to:
+  - surveys
+  - opportunistic_observations
+  description: No eventStart or eventDate after the upload date (error); dates before 1980 are flagged
+    (warning).
+  message: '{file}, row {row}, {column}: {value} is in the future (error) or before 1980 (warning). Check
+    the year.'
+  source: build plan 8.2
+  status: active
+- id: R07
+  title: Design area matches the dimensions
+  layer: row
+  severity: error
+  applies_to:
+  - locations
+  description: designArea_m2 equals length × width, or πr², within 1% where those fields are given.
+  message: 'locations.csv, row {row}: designArea_m2 {designArea_m2} does not match the length, width or
+    radius given. Recalculate it.'
+  source: build plan 8.2
+  status: active
+- id: R08
+  title: Distance uncertainty is complete
+  layer: row
+  severity: error
+  applies_to:
+  - observations
+  description: distanceUncertainty_m and distanceUncertaintyType are both filled or both blank, and need
+    distance_m; for interval, distance_m − distanceUncertainty_m ≥ 0.
+  message: 'observations.csv, row {row}: fill in distanceUncertainty_m and distanceUncertaintyType together,
+    with distance_m; a bin cannot start below 0.'
+  source: build plan 8.2
+  status: active
+- id: R09
+  title: Signs are not counted as individuals
+  layer: row
+  severity: error
+  applies_to:
+  - observations
+  - opportunistic_observations
+  description: quantityType individuals is not used with tracks, scat, sign or featherSpot.
+  message: '{file}, row {row}: use quantityType ''featureCount'' (not ''individuals'') for {observationType}.'
+  source: build plan 8.2
+  status: active
+- id: R10
+  title: Covariate values are in range
+  layer: row
+  severity: error
+  applies_to:
+  - survey_covariates
+  description: A covariate's unit matches its variable's unit; skyCover is a whole number 0–8; windSpeed
+    0–60; temperatures −40 to 60; relativeHumidity 0–100.
+  message: 'survey_covariates.csv, row {row}: {variable} must be in {expected_unit} and within its range.'
+  source: build plan 8.2
+  status: active
+- id: R11
+  title: Zero detections on an incomplete survey
+  layer: row
+  severity: warning
+  applies_to:
+  - surveys
+  description: detectionsRecorded is false while surveyStatus is not completed.
+  message: 'surveys.csv, row {row}: a survey that was not completed is marked as having no detections.
+    Check that this is right.'
+  source: build plan 8.2
+  status: active
+- id: R12
+  title: Reason for a reduced search
+  layer: row
+  severity: error
+  applies_to:
+  - surveys
+  description: areaReductionReason is filled in when proportionSearched < 1.
+  message: 'surveys.csv, row {row}: give an areaReductionReason, because proportionSearched is below 1.'
+  source: build plan 8.2
+  status: active
+- id: R13
+  title: Primary observer is not also secondary
+  layer: row
+  severity: error
+  applies_to:
+  - surveys
+  description: primaryObserverID does not also appear in secondaryObserverIDs.
+  message: 'surveys.csv, row {row}: {primaryObserverID} is listed as both primary and secondary observer.'
+  source: build plan 8.2
+  status: active
+- id: D01
+  title: Foreign keys resolve
+  layer: dataset
+  severity: error
+  applies_to:
+  - '*'
+  description: Covered by Frictionless package validation (foreign keys).
+  message: ''
+  source: build plan 8.2
+  status: removed
+- id: D02
+  title: Unique keys are unique
+  layer: dataset
+  severity: error
+  applies_to:
+  - surveys
+  - site_facilities
+  - location_habitats
+  description: Every uniqueKeys combination is unique. Frictionless does not enforce uniqueKeys, so the
+    REWI unique_keys check does (scripts/checks.py).
+  message: '{file}, row {row}: the combination {fields} = {values} already appears in row {other_row}.'
+  source: build plan 8.2
+  status: active
+- id: D04
+  title: Facility in operation without a plant code
+  layer: dataset
+  severity: warning
+  applies_to:
+  - site_facilities
+  - surveys
+  description: eiaStatus is notYetAssigned while commercialOperationDate is before the first survey.
+  message: 'site_facilities.csv, row {row}: the facility was operating before the first survey but has
+    no EIA plant code yet. Check eiaStatus.'
+  source: build plan 8.2
+  status: active
+- id: D06
+  title: Geometry fields fit the area type
+  layer: dataset
+  severity: error
+  applies_to:
+  - locations
+  description: Location geometry fields are filled or blank as the area type requires (table 8.3 of the
+    build plan; user guide).
+  message: 'locations.csv, row {row}: for {observationAreaType}, {column} must be {requirement}.'
+  source: build plan 8.2
+  status: active
+- id: D07
+  title: Parent location on the same site, no cycles
+  layer: dataset
+  severity: error
+  applies_to:
+  - locations
+  description: A parent location is on the same site; parent links form no cycle.
+  message: 'locations.csv, row {row}: parentLocationID {parentLocationID} is on a different site, or the
+    parent links loop.'
+  source: build plan 8.2
+  status: active
+- id: D08
+  title: Facility rows only for on-facility locations
+  layer: dataset
+  severity: error
+  applies_to:
+  - location_facilities
+  description: location_facilities rows exist only for locations on energy-facility sites with facilityElement
+    other than notOnFacility.
+  message: 'location_facilities.csv, row {row}: location {locationID} is not on an energy facility. Remove
+    the row.'
+  source: build plan 8.2
+  status: active
+- id: D09
+  title: Management periods do not overlap
+  layer: dataset
+  severity: error
+  applies_to:
+  - location_management
+  description: Management periods for one location do not overlap; validFrom ≤ validTo.
+  message: 'location_management.csv, row {row}: this period overlaps another for {locationID}, or ends
+    before it starts.'
+  source: build plan 8.2
+  status: active
+- id: D10
+  title: Habitat cover adds up
+  layer: dataset
+  severity: error
+  applies_to:
+  - location_habitats
+  description: Habitat percentCover for one location sums to 100 or less.
+  message: 'location_habitats.csv: percentCover for {locationID} adds up to {total}, more than 100.'
+  source: build plan 8.2
+  status: active
+- id: D11
+  title: UTC offset fits the state
+  layer: dataset
+  severity: warning
+  applies_to:
+  - surveys
+  - opportunistic_observations
+  description: The UTC offset is one the site's state uses on that date.
+  message: '{file}, row {row}: offset {offset} is not used in {stateCode} on {date}. Check daylight saving
+    time.'
+  source: build plan 8.2
+  status: active
+- id: D12
+  title: Visit order
+  layer: dataset
+  severity: error
+  applies_to:
+  - surveys
+  description: Removed.
+  message: ''
+  source: build plan 8.2
+  status: removed
+- id: D13
+  title: Detections flag matches the observations
+  layer: dataset
+  severity: error
+  applies_to:
+  - surveys
+  - observations
+  description: detectionsRecorded is true if and only if the survey has at least one observation.
+  message: 'surveys.csv, row {row}: detectionsRecorded is {value}, but the survey has {count} observations.'
+  source: build plan 8.2
+  status: active
+- id: D14
+  title: Searched area fields fit the area type
+  layer: dataset
+  severity: error
+  applies_to:
+  - surveys
+  - locations
+  description: proportionSearched is required unless the area type is variableAreaPlot; searchedArea_m2
+    is required for variableAreaPlot and blank otherwise.
+  message: 'surveys.csv, row {row}: for {observationAreaType}, fill in {required} and leave {blank} blank.'
+  source: build plan 8.2
+  status: active
+- id: D15
+  title: Searched area within the design area
+  layer: dataset
+  severity: warning
+  applies_to:
+  - surveys
+  description: Replaced by the 0–1 range on proportionSearched (review Q1).
+  message: ''
+  source: build plan 8.2
+  status: removed
+- id: D16
+  title: One secondary observer in double-observer surveys
+  layer: dataset
+  severity: error
+  applies_to:
+  - surveys
+  description: In doubleObserverSurvey packages, secondaryObserverIDs holds exactly one code on every
+    survey.
+  message: 'surveys.csv, row {row}: double-observer surveys need exactly one secondaryObserverIDs code.'
+  source: build plan 8.2
+  status: active
+- id: D17
+  title: Detection/non-detection uses presence
+  layer: dataset
+  severity: error
+  applies_to:
+  - observations
+  description: detectionFilter detectionNondetection means every observation is presence.
+  message: 'observations.csv, row {row}: this protocol records detection/non-detection, so quantityType
+    must be ''presence''.'
+  source: build plan 8.2
+  status: active
+- id: D18
+  title: First detection only
+  layer: dataset
+  severity: error
+  applies_to:
+  - observations
+  description: detectionFilter firstDetectionOnly means an individualID appears at most once per survey.
+  message: 'observations.csv, row {row}: {individualID} already appears in survey {surveyID}; this protocol
+    records first detections only.'
+  source: build plan 8.2
+  status: active
+- id: D19
+  title: Distance fits the area type
+  layer: dataset
+  severity: error
+  applies_to:
+  - observations
+  description: distance_m is required for distance-based area types; optional for fixedWidthTransect and
+    fixedRadiusPoint; blank for plots and meandering transects.
+  message: 'observations.csv, row {row}: for {observationAreaType}, distance_m must be {requirement}.'
+  source: build plan 8.2
+  status: active
+- id: D20
+  title: Distance within truncation
+  layer: dataset
+  severity: warning
+  applies_to:
+  - observations
+  - locations
+  description: distance_m − distanceUncertainty_m ≤ the location's truncationDistance_m.
+  message: 'observations.csv, row {row}: distance {distance_m} is beyond the truncation distance of {locationID}.'
+  source: build plan 8.2
+  status: active
+- id: D21
+  title: Detection intervals are complete
+  layer: dataset
+  severity: error
+  applies_to:
+  - observations
+  - surveys
+  description: Detection interval fields are both filled or both blank; start < end; end ≤ survey length
+    in seconds; required for timedRemovalSurvey.
+  message: 'observations.csv, row {row}: fill in both detection interval fields, with start before end
+    and end within the survey.'
+  source: build plan 8.2
+  status: active
+- id: D22b
+  title: Location near its site
+  layer: dataset
+  severity: warning
+  applies_to:
+  - locations
+  - sites
+  description: A location is more than 5 km from its site centroid.
+  message: 'locations.csv, row {row}: {locationID} is {distance_km} km from site {siteID}. Check the coordinates.'
+  source: build plan 8.2
+  status: active
+- id: D23
+  title: Survey length is typical
+  layer: dataset
+  severity: warning
+  applies_to:
+  - surveys
+  description: Survey length is within a configurable range per observationSource.
+  message: 'surveys.csv, row {row}: a {minutes}-minute survey is unusual for {observationSource}.'
+  source: build plan 8.2
+  status: active
+- id: D25
+  title: Individuals are consistent
+  layer: dataset
+  severity: warning
+  applies_to:
+  - observations
+  description: One individualID keeps one scientificName and one sex across the package.
+  message: 'observations.csv: {individualID} is recorded with different species or sexes.'
+  source: build plan 8.2
+  status: active
+- id: D26
+  title: Duplicate observation rows
+  layer: dataset
+  severity: warning
+  applies_to:
+  - observations
+  description: Observation rows are identical except for observationID.
+  message: 'observations.csv, rows {rows}: these rows are identical apart from observationID.'
+  source: build plan 8.2
+  status: active
+- id: D27
+  title: Distance bins line up
+  layer: dataset
+  severity: warning
+  applies_to:
+  - observations
+  description: Within a survey, interval distances line up on consistent bin edges.
+  message: 'observations.csv, survey {surveyID}: the distance bins do not line up. Check distance_m and
+    distanceUncertainty_m.'
+  source: build plan 8.2
+  status: active
+- id: D28
+  title: Incidental and target taxa
+  layer: dataset
+  severity: warning
+  applies_to:
+  - taxa
+  description: Split into D28a and D28b.
+  message: ''
+  source: build plan 8.2
+  status: removed
+- id: D28a
+  title: Incidental taxa are observed
+  layer: dataset
+  severity: warning
+  applies_to:
+  - taxa
+  - observations
+  - opportunistic_observations
+  description: Every taxon with incidental = true appears in observations or opportunistic_observations.
+  message: 'taxa.csv, row {row}: incidental taxon {scientificName} is never observed. Remove it or add
+    the observation.'
+  source: build plan 8.2
+  status: active
+- id: D28b
+  title: Observed species fall under a target taxon
+  layer: dataset
+  severity: warning
+  applies_to:
+  - taxa
+  - observations
+  description: When a non-incidental taxon above species rank exists, each observed non-incidental species
+    falls under one of them by classification.
+  message: 'taxa.csv, row {row}: {scientificName} does not fall under any target taxon above species rank.'
+  source: build plan 8.2
+  status: active
+- id: D29
+  title: Double-observer detection flags
+  layer: dataset
+  severity: error
+  applies_to:
+  - observations
+  description: In doubleObserverSurvey packages, every observation has detectedByPrimary or detectedBySecondary
+    true; other packages leave both blank.
+  message: 'observations.csv, row {row}: set detectedByPrimary and detectedBySecondary for double-observer
+    surveys, and leave them blank otherwise.'
+  source: build plan 8.2
+  status: active
+- id: D30
+  title: Location geometries are valid
+  layer: dataset
+  severity: error / warning
+  applies_to:
+  - location_geometries
+  - locations
+  description: 'location_geometries: valid RFC 7946; no crs member other than WGS84; every locationID
+    exists; geometry type fits the area-type group (lines for transects, polygons for plots, points for
+    points); polygon rings close (errors). Each shape lies near its location coordinates (warning).'
+  message: 'location_geometries.geojson, feature {index}: {problem}.'
+  source: build plan 8.2
+  status: active
+- id: R14
+  title: Strictly positive values
+  layer: row
+  severity: error
+  applies_to:
+  - '*'
+  description: 'Fields with "rewi:exclusiveMinimum": 0 are greater than zero. Frictionless 5.18 has no
+    exclusiveMinimum constraint, so the REWI exclusive_minimum check enforces it (scripts/checks.py).'
+  message: '{file}, row {row}, {column}: the value must be greater than 0.'
+  source: build plan 8.2
+  status: active

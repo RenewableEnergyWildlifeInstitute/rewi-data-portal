@@ -507,3 +507,54 @@ class TestValidatePackage(object):
         assert {e['role'] for e in report['errors']
                 if e['type'] == 'missing-resource'} == {'media',
                                                         'observations'}
+
+
+# -- SolSource Established Plot (Data Package v2, vendored standards) --------
+
+PLOT = 'solsource_plot_1_0_0'
+PLOT_ROLES = sorted(['sites', 'site_facilities', 'taxa', 'locations',
+                     'surveys', 'survey_covariates', 'observations'])
+
+
+def _plot_example(role):
+    ptype = registry.REGISTRY[PLOT]
+    with open('{}/{}.csv'.format(ptype.example_dir, role), 'rb') as fh:
+        return fh.read()
+
+
+class TestSolsourcePlot(object):
+
+    @pytest.mark.parametrize('role', PLOT_ROLES)
+    def test_every_role_takes_its_example_file(self, make_dataset,
+                                               create_with_upload, enqueued,
+                                               role):
+        """The vendored v2 Table Schemas pass ckanext-validation's own
+        schema validator (tableschema 1.21) and the sync file check."""
+        dataset = make_dataset(PLOT, rewi_access_tier='meta_only')
+        res = create_with_upload(
+            _plot_example(role), role + '.csv', package_id=dataset['id'],
+            url=role + '.csv', format='CSV',
+            validation_template='{}/{}'.format(PLOT, role))
+        assert res['rewi_resource_role'] == role
+        assert res['schema']['primaryKey']
+
+    def test_bad_code_fails_synchronously(self, make_dataset,
+                                          create_with_upload, enqueued):
+        dataset = make_dataset(PLOT, rewi_access_tier='meta_only')
+        bad = _plot_example('sites').replace(b'solarFacility', b'nuclearPlant')
+        with pytest.raises(tk.ValidationError) as exc:
+            create_with_upload(
+                bad, 'sites.csv', package_id=dataset['id'], url='sites.csv',
+                format='CSV', validation_template=PLOT + '/sites')
+        assert 'validation' in exc.value.error_dict
+
+    def test_geometries_go_up_as_a_supplementary_file(
+            self, make_dataset, create_with_upload, enqueued):
+        dataset = make_dataset(PLOT, rewi_access_tier='meta_only')
+        res = create_with_upload(
+            b'{"type": "FeatureCollection", "features": []}',
+            'location_geometries.geojson', package_id=dataset['id'],
+            url='location_geometries.geojson', format='GeoJSON',
+            validation_template='supplementary')
+        assert res['rewi_resource_role'] == 'supplementary'
+        assert not res.get('schema')

@@ -283,6 +283,8 @@ At startup each manifest is validated:
 
 An invalid type is logged and skipped. It never brings CKAN down.
 
+Built-in package checks: `foreign_keys`, `profile`, `unique_keys` (Table Schema `uniqueKeys`, which frictionless 5.18 does not enforce) and `exclusive_minimum` (the field property `rewi:exclusiveMinimum`, since 5.18 has no native constraint). The last two come from the REWI portal standards (`packages/standard_checks.py`). For a `datapackage-v2` type, the profile check names the profile in `$schema` rather than `profile`.
+
 ### 4.3 Directory layout and manifest
 
 ```
@@ -332,6 +334,7 @@ sync_validation_max_bytes: 10485760       # smaller files validate synchronously
 | `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure` | `core.facility`, `core.facility_alias`, `facility.*` |
 | `rewi_operations_v1` | `schedule` | `operations.schedule` |
 | `rewi_effort_v1` | `effort` (carcass search, acoustic, point counts, telemetry) | `effort.survey_effort` |
+| `solsource_plot_1_0_0` | SolSource Established Plot 1.0.0 from the REWI portal standards (Data Package v2): `sites`, `site_facilities`, `taxa`, `locations`, `location_*`, `surveys`, `survey_covariates`, `observations`, `opportunistic_observations`. Vendored from a pinned commit with `SHA256SUMS`; PUBLIC refused (§6.1) | none: **validated, not warehoused** |
 | `legacy_table_v1` | Roles `site_metadata_v1` and `water_quality_sample_v1`, from the existing starter templates (still marked STARTER and due for replacement) | none: **validated, not warehoused** |
 | `unvalidated` | Built-in pseudo-type: any file, any format | none: blob only |
 
@@ -482,6 +485,7 @@ sequenceDiagram
 |---|---|---|
 | `rewi_access_tier` | `public`, `meta_only`, `private`; required; **default `meta_only`** (the conservative choice) | Validator `rewi_tier_to_private` sets `data[('private',)] = (tier == 'private')`. The core Visibility select is removed from the form. |
 | `license_id` | — | Validator `rewi_tier_license`: `public` **requires `cc-by`** (CC BY 4.0; R21 says "CC-A", read as CC BY; see the client questions in §15); `meta_only` defaults to `rewi-restricted-grant`; `private` is free. |
+| `rewi_access_tier` | — | Validator `rewi_tier_protected_fields`: `public` is refused when the dataset's package type has columns marked `rewi:sensitive` or `rewi:generalize` (today only `solsource_plot_1_0_0`), because the portal cannot withhold or round single columns yet (§15, risk 11). |
 | `rewi_allow_aggregate_use` | bool | `public`: forced true. `meta_only` and `private`: **default false (opt-in)**, shown on the form with an explanation. It controls whether the dataset contributes row-derived measures to logged-in insights and model training. The org dashboard nudges owners towards opting in, because otherwise R25 views may be sparse (accepted trade-off, §15). |
 | `rewi_location_precision` | `exact`, `county`, `state`; **default `county`** | `exact` is allowed only for `public`. See §6.6. |
 
@@ -1119,7 +1123,9 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | 8 | Single VM is a single point of failure | Nightly off-site backups, quarterly restore drill, a Warehouse that can be rebuilt, staging that mirrors production. |
 | 9 | Volume of movement data | Yearly partitions, BRIN indexes, an optional thinning rule in the mapping, storage alerts. |
 | 10 | Typekit domain lock | REWI adds the domain to the kit; Barlow fallback in the meantime. |
-| 11 | **Unverified, to check in the first test-container sprint:** CKAN 2.11 on PG17; the caddy, supercronic and restic patch tags; the DCAT-US access-level property in `dcat_us_3`; the 2.12 scheduler and `--no-scheduler` behaviour (taken from the 2.12 changelog); 2.12 file storages for S3; Solr version inside `ckan-solr:2.11-solr9-spatial` | Spike tickets in build-plan component `infra`. |
+| 11 | Columns that must be withheld or generalized (`rewi:sensitive`, `rewi:generalize`, e.g. EIA plant codes and exact plot coordinates in `solsource_plot_1_0_0`) would be published as uploaded, because the portal cannot withhold or round single columns | Such types cannot be PUBLIC (`rewi_tier_protected_fields`); META-ONLY grantees still receive the raw columns, as for every type. Column withholding and rounding (standards rules P02/P03) lift the restriction. |
+| 12 | The REWI portal standards and the portal drift apart, or the portal's frictionless pin (5.18) diverges from the standards' | The standards pin the same frictionless version and their CI checks it; the portal vendors a pinned commit with `SHA256SUMS` and tests the vendored copy; `ckan/tools/vendor_rewi_standards.py` is the only update path. |
+| 13 | **Unverified, to check in the first test-container sprint:** CKAN 2.11 on PG17; the caddy, supercronic and restic patch tags; the DCAT-US access-level property in `dcat_us_3`; the 2.12 scheduler and `--no-scheduler` behaviour (taken from the 2.12 changelog); 2.12 file storages for S3; Solr version inside `ckan-solr:2.11-solr9-spatial` | Spike tickets in build-plan component `infra`. |
 
 **Questions for the client:**
 1. Does "CC-A" mean CC BY 4.0? Is CC0 also acceptable?

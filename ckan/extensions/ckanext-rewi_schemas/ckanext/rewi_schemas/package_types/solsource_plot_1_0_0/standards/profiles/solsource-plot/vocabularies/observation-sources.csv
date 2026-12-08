@@ -1,0 +1,9 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+timedObservationSurvey,Timed observation survey,TODO(definition),active,1.0.0,,
+timedRemovalSurvey,Timed removal survey,TODO(definition),active,1.0.0,,
+distanceSamplingSurvey,Distance sampling survey,TODO(definition),active,1.0.0,,
+pointLineInterceptSurvey,Point line intercept survey,TODO(definition),active,1.0.0,,
+callbackSurvey,Callback survey,TODO(definition),active,1.0.0,,
+doubleObserverSurvey,Double observer survey,TODO(definition),active,1.0.0,,
+captureMarkRecaptureSurvey,Capture mark recapture survey,TODO(definition),active,1.0.0,,
+driftFencePitfallTrap,Drift fence pitfall trap,TODO(definition),active,1.0.0,,

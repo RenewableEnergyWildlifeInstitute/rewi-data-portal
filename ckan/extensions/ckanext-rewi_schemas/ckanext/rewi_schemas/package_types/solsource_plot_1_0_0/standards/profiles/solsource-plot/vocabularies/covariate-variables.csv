@@ -1,0 +1,7 @@
+value,label,definition,status,addedInVersion,replacedBy,uri,unit
+skyCover,Sky cover,TODO(definition),active,1.0.0,,,okta
+windSpeed,Wind speed,TODO(definition),active,1.0.0,,,m/s
+airTemperature,Air temperature,TODO(definition),active,1.0.0,,,degC
+relativeHumidity,Relative humidity,TODO(definition),active,1.0.0,,,percent
+wetBulbTemperatureSun,Wet bulb temperature sun,TODO(definition),active,1.0.0,,,degC
+wetBulbTemperatureShade,Wet bulb temperature shade,TODO(definition),active,1.0.0,,,degC

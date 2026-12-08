@@ -30,6 +30,7 @@ rewi-data-portal/
 │   │   ├── ckan.ini.d/NN-*.ini   configuration fragments, one per component
 │   │   └── licenses.json         CKAN licences + rewi-restricted-grant
 │   ├── docker-entrypoint.d/      10-rewi-config.sh: fragments, migrations, pages, marts
+│   ├── tools/                    vendor_rewi_standards.py: copy a pinned commit of the REWI portal standards
 │   └── extensions/ckanext-rewi_schemas/
 │       ├── setup.py              entry points of all nine plugins + the DCAT profile
 │       └── ckanext/rewi_schemas/ (ext/)

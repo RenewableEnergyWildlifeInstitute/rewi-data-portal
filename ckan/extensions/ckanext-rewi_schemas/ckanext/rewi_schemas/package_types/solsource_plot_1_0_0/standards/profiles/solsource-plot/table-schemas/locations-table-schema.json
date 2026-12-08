@@ -1,0 +1,183 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Locations",
+  "description": "Established plots, transects and points.",
+  "fields": [
+    {
+      "name": "locationID",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "siteID",
+      "type": "string",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parentLocationID",
+      "type": "string",
+      "description": "For nested plots: the enclosing location, on the same site (rule D07)."
+    },
+    {
+      "name": "latitude",
+      "type": "number",
+      "description": "Decimal degrees, WGS84.",
+      "constraints": {
+        "required": true,
+        "minimum": -90,
+        "maximum": 90
+      },
+      "rewi:generalize": true
+    },
+    {
+      "name": "longitude",
+      "type": "number",
+      "description": "Decimal degrees, WGS84.",
+      "constraints": {
+        "required": true,
+        "minimum": -180,
+        "maximum": 180
+      },
+      "rewi:generalize": true
+    },
+    {
+      "name": "coordinateUncertainty_m",
+      "type": "number",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "facilityElement",
+      "type": "string",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "pvArray",
+          "genTie",
+          "fence",
+          "road",
+          "building",
+          "otherInfrastructure",
+          "notOnFacility"
+        ]
+      },
+      "rewi:vocabulary": "facility-elements"
+    },
+    {
+      "name": "historicalLandUse",
+      "type": "string",
+      "rewi:vocabulary": "historical-land-uses",
+      "constraints": {
+        "enum": [
+          "rowCrop",
+          "hayfield",
+          "pasture",
+          "oldField",
+          "prairie",
+          "shrubland",
+          "woodland",
+          "desert",
+          "developed",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "establishedDate",
+      "type": "date"
+    },
+    {
+      "name": "length_m",
+      "type": "number",
+      "description": "Required, optional or blank by area type (rule D06).",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "width_m",
+      "type": "number",
+      "description": "Required, optional or blank by area type (rule D06).",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "radius_m",
+      "type": "number",
+      "description": "Required, optional or blank by area type (rule D06).",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "truncationDistance_m",
+      "type": "number",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "shape",
+      "type": "string",
+      "rewi:vocabulary": "shapes",
+      "constraints": {
+        "enum": [
+          "rectangle",
+          "circle",
+          "irregular"
+        ]
+      }
+    },
+    {
+      "name": "designArea_m2",
+      "type": "number",
+      "description": "Nominal area of the design; blank for distance-based units.",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "locationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "siteID"
+      ],
+      "reference": {
+        "resource": "sites",
+        "fields": [
+          "siteID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "parentLocationID"
+      ],
+      "reference": {
+        "resource": "",
+        "fields": [
+          "locationID"
+        ]
+      }
+    }
+  ]
+}
