@@ -30,7 +30,8 @@ WITH pkg AS (
            sum(n_detections)::bigint AS n_detections,
            sum(n_gps_fixes)::bigint AS n_gps_fixes,
            sum(n_tag_deployments)::integer AS n_tag_deployments,
-           sum(n_survey_effort)::integer AS n_survey_effort,
+           sum(n_surveys)::integer AS n_surveys,
+           round(sum(survey_person_hours), 1) AS survey_person_hours,
            min(first_ts) AS first_ts,
            max(last_ts) AS last_ts,
            count(*) FILTER (WHERE is_public)::integer AS public_n_datasets,
@@ -38,6 +39,8 @@ WITH pkg AS (
            round(coalesce(sum(effort_days) FILTER (WHERE is_public), 0), 1) AS public_camera_days,
            coalesce(sum(n_detections) FILTER (WHERE is_public), 0)::bigint AS public_n_detections,
            coalesce(sum(n_gps_fixes) FILTER (WHERE is_public), 0)::bigint AS public_n_gps_fixes,
+           coalesce(sum(n_surveys) FILTER (WHERE is_public), 0)::integer AS public_n_surveys,
+           round(coalesce(sum(survey_person_hours) FILTER (WHERE is_public), 0), 1) AS public_survey_person_hours,
            min(first_ts) FILTER (WHERE is_public) AS public_first_ts,
            max(last_ts) FILTER (WHERE is_public) AS public_last_ts
       FROM pkg
@@ -62,11 +65,13 @@ WITH pkg AS (
 SELECT t.project_id,
        t.n_datasets, t.n_owners, t.n_deployments, t.camera_days, t.n_detections,
        coalesce(s.n_species, 0) AS n_species,
-       t.n_gps_fixes, t.n_tag_deployments, t.n_survey_effort, t.first_ts, t.last_ts,
+       t.n_gps_fixes, t.n_tag_deployments, t.n_surveys, t.survey_person_hours,
+       t.first_ts, t.last_ts,
        coalesce(st.state_fips, '{}') AS state_fips,
        t.public_n_datasets, t.public_n_deployments, t.public_camera_days,
        t.public_n_detections, coalesce(s.public_n_species, 0) AS public_n_species,
-       t.public_n_gps_fixes, t.public_first_ts, t.public_last_ts,
+       t.public_n_gps_fixes, t.public_n_surveys, t.public_survey_person_hours,
+       t.public_first_ts, t.public_last_ts,
        coalesce(st.public_state_fips, '{}') AS public_state_fips
   FROM totals t
   LEFT JOIN species s ON s.project_id = t.project_id

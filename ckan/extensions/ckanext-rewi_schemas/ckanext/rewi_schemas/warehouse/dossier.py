@@ -17,14 +17,16 @@ MEASURES = (
     ('gps_fixes', 'GPS fixes'),
     ('characteristic_versions', 'Facility characteristic versions'),
     ('operations_events', 'Operations events'),
-    ('survey_effort_rows', 'Survey effort rows'),
+    ('plot_surveys', 'Plot surveys'),
+    ('plot_person_hours', 'Plot survey person-hours'),
+    ('plot_observations', 'Plot survey observations'),
     ('papers', 'Papers'),
     ('unvalidated_blobs', 'Unvalidated files'),
 )
 #: Domains facility_dossier_detail accepts (each measure, plus these).
 DOMAINS = tuple(m for m, _ in MEASURES) + (
     'facility', 'camtrap_deployments', 'tag_deployments',
-    'infrastructure_units')
+    'infrastructure_units', 'plot_locations')
 
 
 def counts(conn, facility_code: str) -> Optional[List[Dict[str, Any]]]:

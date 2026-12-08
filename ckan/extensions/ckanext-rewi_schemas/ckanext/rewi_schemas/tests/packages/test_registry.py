@@ -20,7 +20,6 @@ SHIPPED = {
     'rewi_movement_v1': {'reference-data', 'gps'},
     'rewi_facility_v1': {'facilities', 'characteristics', 'infrastructure'},
     'rewi_operations_v1': {'schedule'},
-    'rewi_effort_v1': {'effort'},
     'solsource_plot_1_0_0': {
         'sites', 'site_facilities', 'taxa', 'locations', 'location_groups',
         'location_habitats', 'location_facilities', 'location_management',
@@ -29,7 +28,7 @@ SHIPPED = {
 }
 
 #: Shipped types that are validated but not loaded into the Warehouse.
-NOT_WAREHOUSED = {'solsource_plot_1_0_0'}
+NOT_WAREHOUSED = set()
 
 
 @pytest.fixture(autouse=True)
@@ -192,10 +191,10 @@ def test_drop_in_type_cannot_reference_files_outside_its_directory(tmp_path):
 
 
 def test_duplicate_key_cannot_shadow_a_builtin(tmp_path):
-    target, _ = _copy_type(tmp_path, key='rewi_effort_v1',
-                           new_key='rewi_effort_v1')
+    target, _ = _copy_type(tmp_path, key='rewi_operations_v1',
+                           new_key='rewi_operations_v1')
     registry.load_registry(extra_paths=[str(tmp_path)], include_plugins=False)
-    assert registry.REGISTRY['rewi_effort_v1'].source == 'builtin'
+    assert registry.REGISTRY['rewi_operations_v1'].source == 'builtin'
     assert 'duplicate' in registry.LOAD_ERRORS[str(target)]
 
 

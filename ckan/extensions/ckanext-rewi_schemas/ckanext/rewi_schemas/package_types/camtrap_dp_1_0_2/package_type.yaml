@@ -47,6 +47,10 @@ facility_resolution:
 taxon_field: {resource: observations, field: scientificName}
 spatial_extent: {resource: deployments, lat: latitude, lon: longitude}
 temporal_extent: {resource: deployments, start: deploymentStart, end: deploymentEnd}
+# Dataset fields filled from the data (architecture.md 4.7); states, taxa
+# and dates default to the extent keys above.
+derive:
+  rewi_facilities: {resource: deployments, field: deploymentGroups, pattern: "facility:(?P<code>[A-Z0-9-]+)"}
 stats:
   coverage_points: camtrap.deployment
   effort: effort.v_camtrap_effort

@@ -97,7 +97,9 @@ def rewi_package_import(context, data_dict):
         lock)
     :type package_type: string
     :param upload: a ``datapackage.json`` or a ``.zip`` (multipart upload)
-    :returns: ``{package_id, package_type, resources: [...], warnings: [...]}``
+    :returns: ``{package_id, package_type, resources: [...], warnings: [...],
+        filled: [...]}``; ``filled`` names the blank dataset fields filled
+        from the package's files (architecture.md 4.7)
     """
     package_id = toolkit.get_or_bust(data_dict, 'id')
     toolkit.check_access('rewi_package_import', context, {'id': package_id})

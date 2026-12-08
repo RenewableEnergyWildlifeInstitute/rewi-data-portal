@@ -80,7 +80,7 @@ def test_role_change_changes_it():
 
 def test_type_change_changes_it():
     assert _changed(lambda pkg: pkg.update(
-        rewi_package_type='rewi_effort_v1'))
+        rewi_package_type='rewi_operations_v1'))
 
 
 def test_added_and_deleted_resources_change_it():

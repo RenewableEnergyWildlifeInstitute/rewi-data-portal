@@ -2,7 +2,8 @@
 
 {#
   Dataset pages (read, groups, activity, ...): the R9 unvalidated warning
-  above the content, the package-validation module in the sidebar and an
+  and the notes about the uploaded data (derived_notes.html) above the
+  content, the package-validation module in the sidebar and an
   "Import data package" action for editors of typed datasets. Every block
   calls super() so rewi_theme and rewi_access overrides still apply.
 #}
@@ -17,6 +18,7 @@
 
 {% block primary_content %}
   {% snippet 'rewi/snippets/unvalidated_warning.html', pkg=pkg %}
+  {% snippet 'rewi/snippets/derived_notes.html', pkg=pkg %}
   {{ super() }}
 {% endblock %}
 

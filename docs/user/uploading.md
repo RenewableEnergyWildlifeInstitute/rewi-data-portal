@@ -32,8 +32,7 @@ type decides which files the dataset needs and how they are checked:
 | [Camera trap data package (Camtrap DP 1.0.2)](../developer/package-types/camtrap_dp_1_0_2.md) | Camera-trap deployments, media and observations | Yes |
 | [Animal movement tracks (REWI movement v1, Movebank attributes)](../developer/package-types/rewi_movement_v1.md) | Tagged animals and their GPS fixes | Yes |
 | [Facility operations schedule (REWI operations v1)](../developer/package-types/rewi_operations_v1.md) | Curtailment, mowing, grazing and other operations | Yes |
-| [Survey effort (REWI effort v1)](../developer/package-types/rewi_effort_v1.md) | Carcass searches, acoustic nights, point counts and telemetry | Yes |
-| [Wildlife field observation surveys (SolSource Established Plot 1.0.0)](../developer/package-types/solsource_plot_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys, observations. Cannot be made Public yet | No, validated only |
+| [Wildlife field observation surveys (SolSource Established Plot 1.0.0)](../developer/package-types/solsource_plot_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys with their search effort, observations. Cannot be made Public yet | Yes |
 | **Other data – not a data package (unvalidated)** | Anything else, such as reports, rasters or spreadsheets in your own layout | No, stored as files only |
 
 The facility register ([REWI facility v1](../developer/package-types/rewi_facility_v1.md))
@@ -59,8 +58,8 @@ These fields need care:
 | **License** | CC BY 4.0 for PUBLIC data. |
 | **Allow these data to contribute to summary statistics and models** | Off by default. See [Aggregate use](tiers.md#aggregate-use). |
 | **Where were the data collected?** | The study area and the **Location detail shown to others**. Optional, but it lets people find the dataset by location. See [Study area](#study-area). |
-| **Data collected from**, **Data collected to**, **Taxa** and **US states** | Nothing, for a type loaded into the Warehouse. The portal fills them in from the validated data. |
-| **Facilities** | The codes of the facilities the data comes from, such as `SOL-TX-0042`. |
+| **Data collected from**, **Data collected to**, **Taxa** and **US states** | Usually nothing. The portal fills them in from your data once it passes validation. See [Fields filled from your data](#fields-filled-from-your-data). |
+| **Facilities** | The codes of the facilities the data comes from, such as `SOL-TX-0042`. Left blank, the portal fills in the facilities your data names, if it knows them. |
 
 ## Study area
 
@@ -160,6 +159,10 @@ The portal adds one file for each file listed in `datapackage.json`. A
 file whose `name` there matches a role of the type gets that role, and any
 other file becomes a supplementary file.
 
+The portal also reads the files straight away and fills in the dataset's
+blank dates, taxa, states and facilities, so you can check them before
+validation finishes. A message lists the fields it filled.
+
 ## Reading the validation reports
 
 The portal validates a dataset each time a file is added or changed, in
@@ -182,12 +185,48 @@ row and field. If there are many problems, it lists only the first ones.
 
 ![A package validation report, with the failing rows and fields](../assets/screenshots/validation-report.png){ .screenshot }
 
+## Fields filled from your data
+
+When your package passes validation, the portal reads the files and fills
+in these fields, for every package type, whether or not it is loaded into
+the Warehouse:
+
+| Field | Taken from |
+|---|---|
+| **Data collected from**, **Data collected to** | The earliest start and the latest end date in the data, such as the deployment or survey dates. |
+| **Taxa** | The distinct scientific names in the data (up to 500). |
+| **US states** | The states that the data's coordinates fall in. |
+| **Facilities** | The facility codes the data names, such as `facility:SOL-TX-0042` in Camtrap DP `deploymentGroups`, or a SolSource `eiaPlantCode`, which is looked up as the facility with that EIA plant code. Only facilities the portal knows are added. |
+
+The portal only fills **blank** fields. It never replaces something you
+typed:
+
+- A filled-in value is labelled **Filled from your data** on the dataset
+  page and on the edit form.
+- While a field still shows the value the portal filled in, a later
+  upload updates it. For example, adding a new survey moves **Data
+  collected to** on.
+- Once you change the value, it is yours, and the portal leaves it as you
+  set it. If you empty the field, the portal fills it in again next time.
+- If the data says more than your value, the dataset page shows a note to
+  you and the other editors, such as "Your data also covers NM." or "Your
+  data starts earlier, on 2024-03-01." Add the value if it belongs, or
+  leave yours as it is.
+- A facility code that the portal does not know is not added. The note
+  lists it, so you can check it or ask a curator to add the facility.
+
+Only a package that passes validation fills fields. When the package is
+also loaded into the Warehouse, the load may refine the filled-in values
+under the same rules: for example, it uses more detailed state
+boundaries and the matched scientific names of the taxa.
+
 ## Promotion to the Warehouse
 
 When a package of a Warehouse type passes validation, the portal
 *promotes* it: it copies the rows into the Warehouse, links them to
-facilities, sites and taxa, and fills in the dataset's states, taxa, dates
-and study area. If a later change fails validation, the Warehouse keeps
+facilities, sites and taxa, and fills in the dataset's blank states, taxa
+and dates (see [Fields filled from your data](#fields-filled-from-your-data))
+and its study area. If a later change fails validation, the Warehouse keeps
 the last valid version, so evidence never disappears in the middle of an
 edit.
 

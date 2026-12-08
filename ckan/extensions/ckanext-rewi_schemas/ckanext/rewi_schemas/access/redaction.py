@@ -75,9 +75,15 @@ REWI_INDEX_KEYS = frozenset([
     'vocab_rewi_taxa', 'vocab_rewi_states', 'vocab_rewi_taxon_groups',
 ])
 
+#: Notes about where the uploaded data disagrees with the owner's values
+#: (rewi_schemas packages/derive.py). They may name values from the data
+#: itself, so only members see them, as with the exact geometry.
+NOTES_FIELD = 'rewi_derived_notes'
+
 #: Solr keys removed before indexing (E5, 6.6).
 UNINDEXED_KEYS = ('res_url', 'urls', cfg.EXACT_FIELD,
-                  'extras_' + cfg.EXACT_FIELD)
+                  'extras_' + cfg.EXACT_FIELD, NOTES_FIELD,
+                  'extras_' + NOTES_FIELD)
 
 
 def allowed_fl() -> Set[str]:
@@ -114,6 +120,11 @@ def redact_package(pkg_dict: Dict[str, Any],
         # of privileged accounts for session-cookie forgery, so drop it for
         # everyone outside the owning organization (E1, E11, 6.4).
         pkg_dict.pop('creator_user_id', None)
+        pkg_dict.pop(NOTES_FIELD, None)
+        if isinstance(pkg_dict.get('extras'), list):
+            pkg_dict['extras'] = [
+                e for e in pkg_dict['extras']
+                if not (isinstance(e, dict) and e.get('key') == NOTES_FIELD)]
     if not access.sees_exact:
         pkg_dict.pop(cfg.EXACT_FIELD, None)
         if isinstance(pkg_dict.get('extras'), list):

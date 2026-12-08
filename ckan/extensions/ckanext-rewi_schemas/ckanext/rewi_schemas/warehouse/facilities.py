@@ -138,6 +138,44 @@ def _references_to_ids(conn, references: Iterable[str]) -> List[str]:
     return sorted(set(ids))
 
 
+def eia_alias(value) -> Optional[str]:
+    """``EIA-<n>`` for an EIA plant number (``65511``, ``65511.0``), else
+    None. Used where a column is declared to hold EIA numbers, such as
+    SolSource ``site_facilities.eiaPlantCode``."""
+    text = str(value).strip() if value is not None else ''
+    if text.upper().startswith('EIA-'):
+        text = text[4:]
+    try:
+        number = float(text)
+    except ValueError:
+        return None
+    if number != number or number < 1 or number != int(number):
+        return None
+    return 'EIA-{:d}'.format(int(number))
+
+
+def known_codes(conn, references: Iterable[str]) -> Dict[str, str]:
+    """upper(reference) -> ``facility_code`` for every reference that is a
+    known facility code or an unambiguous alias (``EIA-65511``). Unknown
+    references are left out: ``rewi_facilities`` only holds known codes."""
+    references = sorted({r.strip().upper() for r in references
+                         if r and r.strip()})
+    if not references:
+        return {}
+    result = {code: code for code in _codes_to_ids(conn, references)}
+    by_alias = _aliases_to_ids(
+        conn, [r for r in references if r not in result])
+    if by_alias:
+        codes = dict(conn.execute(sa.text(
+            'SELECT facility_id::text, facility_code FROM core.facility '
+            'WHERE facility_id = ANY(CAST(:ids AS uuid[]))'),
+            {'ids': sorted(set(by_alias.values()))}).fetchall())
+        for alias, fid in by_alias.items():
+            if codes.get(fid):
+                result[alias] = codes[fid]
+    return result
+
+
 _NEAREST = sa.text(
     'SELECT p.src_row, f.facility_id::text, f.dist '
     'FROM unnest(CAST(:rows AS bigint[]), CAST(:lons AS float8[]), '

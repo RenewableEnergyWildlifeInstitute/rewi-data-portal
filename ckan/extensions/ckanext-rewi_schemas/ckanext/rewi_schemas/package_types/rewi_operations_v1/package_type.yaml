@@ -24,5 +24,9 @@ facility_resolution:
 taxon_field: null
 spatial_extent: null
 temporal_extent: {resource: schedule, start: start_ts, end: end_ts}
+# Dataset fields filled from the data (architecture.md 4.7); dates default
+# to temporal_extent.
+derive:
+  rewi_facilities: {resource: schedule, field: facility_code}
 stats: null
 sync_validation_max_bytes: 10485760

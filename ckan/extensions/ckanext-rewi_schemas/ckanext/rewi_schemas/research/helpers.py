@@ -453,7 +453,9 @@ def rewi_effort_tiles(effort: Optional[Dict[str, Any]]
                        ('camera_days', 'Camera-days'),
                        ('n_detections', 'Detections'),
                        ('n_species', 'Species'),
-                       ('n_gps_fixes', 'GPS fixes')):
+                       ('n_gps_fixes', 'GPS fixes'),
+                       ('n_surveys', 'Plot surveys'),
+                       ('survey_person_hours', 'Survey person-hours')):
         value = row.get(key)
         if value in (None, '', 0, 0.0):
             continue

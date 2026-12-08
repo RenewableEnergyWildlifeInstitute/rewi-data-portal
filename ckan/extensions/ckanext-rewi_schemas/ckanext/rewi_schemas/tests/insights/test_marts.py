@@ -480,6 +480,39 @@ def test_project_effort_separates_public_from_opt_in(marts):
             row['public_n_species']) == (1, 10.0, 1)
 
 
+def test_plot_surveys_count_as_survey_effort(marts):
+    """SolSource surveys are the survey effort of their dataset and project
+    (effort.v_plot_effort): aborted ones carry none, and only datasets that
+    allow aggregate use reach the project."""
+    loader = marts.engines['loader']
+    project = str(uuid.uuid4())
+    org_a, org_b = orgs(2)
+    shared = helpers.add_package(loader, org_a, tier='meta_only',
+                                 aggregate=True, project_id=project,
+                                 package_type='solsource_plot_1_0_0')
+    closed = helpers.add_package(loader, org_b, tier='private',
+                                 project_id=project,
+                                 package_type='solsource_plot_1_0_0')
+    helpers.add_plot_survey(loader, shared, org_a, 28)
+    helpers.add_plot_survey(loader, shared, org_a, 62)
+    helpers.add_plot_survey(loader, shared, org_a, 30, status='aborted')
+    helpers.add_plot_survey(loader, closed, org_b, 600)
+    marts.refresh()
+    owner = marts.engines['owner']
+    effort = {r['package_id']: r for r in helpers.rows(
+        owner, 'SELECT package_id::text, n_surveys, survey_person_hours, '
+        'first_ts IS NOT NULL AS dated FROM mart.package_effort')}
+    assert (effort[shared]['n_surveys'],
+            float(effort[shared]['survey_person_hours']),
+            effort[shared]['dated']) == (2, 1.5, True)
+    assert effort[closed]['n_surveys'] == 1
+    row = helpers.rows(owner, 'SELECT * FROM mart.project_effort WHERE '
+                       'project_id = CAST(:p AS uuid)', p=project)[0]
+    assert (row['n_datasets'], row['n_surveys'],
+            float(row['survey_person_hours'])) == (1, 2, 1.5)
+    assert (row['public_n_datasets'], row['public_n_surveys']) == (0, 0)
+
+
 # -- organization functions (R23) -----------------------------------------------------
 
 def test_org_functions_return_only_that_organization(marts, wh_urls):

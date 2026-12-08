@@ -201,8 +201,59 @@ def rewi_plugin_loaded(name: str) -> bool:
     return plugins.plugin_loaded(name)
 
 
+def rewi_derived_fields(pkg: Optional[Dict[str, Any]]) -> List[str]:
+    """Fields of ``pkg`` that still hold the value filled from the data
+    (packages/derive.py), for the "filled from your data" markers."""
+    from ckanext.rewi_schemas.packages import derive
+    return derive.derived_fields(pkg or {})
+
+
+def _join(values: List[Any], more: int = 0) -> str:
+    text = ', '.join(str(v) for v in values)
+    if more:
+        text += toolkit._(' and {n} more').format(n=more)
+    return text
+
+
+def rewi_derived_notes(pkg: Optional[Dict[str, Any]]) -> List[str]:
+    """The notes about where the data disagrees with the owner's values, as
+    sentences for the dataset page (rewi/snippets/derived_notes.html)."""
+    from ckanext.rewi_schemas.packages import derive
+    _ = toolkit._
+    messages = {
+        (derive.STATES, derive.ALSO): _('Your data also covers {values}.'),
+        (derive.TAXA, derive.ALSO): _('Your data also names {values}.'),
+        (derive.FACILITIES, derive.ALSO): _(
+            'Your data also names the facilities {values}.'),
+        (derive.START, derive.EARLIER): _(
+            'Your data starts earlier, on {values}.'),
+        (derive.END, derive.LATER): _('Your data ends later, on {values}.'),
+        (derive.FACILITIES, derive.UNKNOWN_FACILITY): _(
+            'Your data names facilities the portal does not know: '
+            '{values}. They were not added to Facilities. Check the codes, '
+            'or ask a curator to add the facility.'),
+        (derive.FACILITIES, derive.SUGGESTED_FACILITY): _(
+            'Your data links to the facilities {values}. The link comes '
+            'from a sensitive column, so it was not added to Facilities '
+            'for you; add it yourself if it may be shown with this '
+            'dataset.'),
+        (derive.FACILITIES, derive.FACILITY_UNCHECKED): _(
+            'The facilities named in your data could not be checked this '
+            'time. They will be checked when the data is next validated.'),
+    }
+    out = []
+    for note in derive.notes_of(pkg or {}):
+        template = messages.get((note.get('field'), note.get('kind')))
+        if template:
+            out.append(template.format(values=_join(
+                note.get('values') or [], note.get('more') or 0)))
+    return out
+
+
 def get_helpers():
     return {
+        'rewi_derived_fields': rewi_derived_fields,
+        'rewi_derived_notes': rewi_derived_notes,
         'rewi_plugin_loaded': rewi_plugin_loaded,
         'rewi_validation_template_choices': rewi_validation_template_choices,
         'rewi_package_type_choices': rewi_package_type_choices,

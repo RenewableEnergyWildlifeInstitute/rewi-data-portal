@@ -1,6 +1,6 @@
 # Wildlife field observation surveys (SolSource Established Plot 1.0.0)
 
-**Key:** `solsource_plot_1_0_0` · **Warehouse:** none yet (validated, not warehoused)
+**Key:** `solsource_plot_1_0_0` · **Warehouse:** `plot.*` (and `effort.v_plot_effort`)
 
 Use this type for field surveys of wildlife at established plots, transects and
 points: who surveyed which location when, what they saw, and sightings made
@@ -47,12 +47,44 @@ checked.
 The other rules of the standard (for example, `areaReductionReason` is needed
 when `proportionSearched` is below 1) are not checked yet.
 
+## In the Warehouse
+
+Once the package is valid, it is loaded into the Evidence Warehouse's `plot`
+schema: sites, locations, the taxon list, surveys, survey covariates, and
+observations (survey observations and opportunistic sightings together).
+`location_groups`, `location_habitats` and `location_management` are checked
+and kept with the files, but not loaded yet.
+
+**Search effort.** Every survey's effort is worked out as the standard's user
+guide describes it, time x people x coverage, and stored with the survey:
+
+| Value | From | If blank |
+|---|---|---|
+| Search minutes | `searchDuration_min` | `eventEnd` minus `eventStart` |
+| Observers | `observerCount` | 1 plus the `secondaryObserverIDs` codes (separated by `;`) |
+| Person-minutes | minutes x observers | |
+| Area searched | `searchedArea_m2` | `proportionSearched` x the location's `designArea_m2` (else `length_m` x `width_m`, else the circle of `radius_m`) |
+| Length searched | `proportionSearched` x `length_m` | |
+
+Aborted surveys are kept but carry no effort. Survey effort is part of this
+package: there is no separate effort package type.
+
+**Facilities.** Each location is linked to an energy facility. When its site
+has an `eiaPlantCode` in `site_facilities`, the location gets the facility
+registered with that EIA plant code. Otherwise it gets the facility named in
+the dataset's Facilities field, or the facility within 2 km of the location.
+Locations that match nothing appear in your organization's review queue. A
+plot survey never creates a facility.
+
 ## Access
 
 `site_facilities.eiaPlantCode` is sensitive and site and location coordinates
 must be generalized before publication. The portal cannot yet withhold or round
 individual columns, so datasets of this type cannot be made **Public**; use
-Metadata only or Private.
+Metadata only or Private. In the Warehouse, the exact coordinates and EIA plant
+codes are readable only by the loader and by analysts: the portal's pages and
+apps see counts and survey effort only, and only from datasets whose owners
+allow aggregate use.
 
 ## Example
 

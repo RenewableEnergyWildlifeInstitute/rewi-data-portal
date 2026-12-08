@@ -100,8 +100,35 @@ resources:
 # implemented yet).
 supplementary_allowed: true
 package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
-# Validated, not warehoused (yet): no mapping into the Evidence Warehouse.
-warehouse: null
-taxon_field: {resource: observations, field: scientificName}
+# Loaded into the plot schema (warehouse/mappings/solsource_plot.py).
+# location_groups, location_habitats and location_management are validated
+# and archived but not loaded.
+warehouse:
+  mapping: ckanext.rewi_schemas.warehouse.mappings.solsource_plot:load
+  targets:
+    sites: plot.site
+    site_facilities: plot.site
+    taxa: plot.taxon
+    locations: [plot.location, core.site]
+    location_facilities: plot.location
+    surveys: plot.survey
+    survey_covariates: plot.survey_covariate
+    observations: plot.observation
+    opportunistic_observations: plot.observation
+# Facilities are resolved per location: the mapping builds the reference
+# EIA-<eiaPlantCode> from the location's site_facilities row (alias step;
+# a pattern cannot add the prefix, so there is no `explicit` key), then the
+# dataset's rewi_facilities, then the location point below.
+facility_resolution:
+  spatial: {resource: locations, lat: latitude, lon: longitude}
+  spatial_match_m: 2000
+# taxa lists every name used anywhere in the package (observations,
+# opportunistic sightings, incidental), so all of them are matched.
+taxon_field: {resource: taxa, field: scientificName}
 spatial_extent: {resource: locations, lat: latitude, lon: longitude}
 temporal_extent: {resource: surveys, start: eventStart, end: eventEnd}
+# Dataset fields filled from the data (architecture.md 4.7); states, taxa
+# and dates default to the extent keys above. eiaPlantCode is looked up as
+# the facility alias EIA-<n>.
+derive:
+  rewi_facilities: {resource: site_facilities, field: eiaPlantCode, as: eia}

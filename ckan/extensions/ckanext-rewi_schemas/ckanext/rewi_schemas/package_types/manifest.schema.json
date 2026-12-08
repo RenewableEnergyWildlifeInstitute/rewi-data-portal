@@ -179,6 +179,61 @@
     "sync_validation_max_bytes": {
       "type": ["integer", "null"],
       "minimum": 0
+    },
+    "derive": {
+      "description": "Dataset fields filled from the uploaded data at package validation (architecture.md section 4.7). rewi_states, rewi_taxa and temporal default to spatial_extent, taxon_field and temporal_extent; false turns one off. rewi_facilities has no default. Only blank fields are filled.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "rewi_states": {
+          "oneOf": [
+            {"const": false},
+            {
+              "type": "object",
+              "required": ["resource", "lat", "lon"],
+              "additionalProperties": false,
+              "properties": {
+                "resource": {"$ref": "#/$defs/role"},
+                "lat": {"type": "string"},
+                "lon": {"type": "string"}
+              }
+            }
+          ]
+        },
+        "rewi_taxa": {"oneOf": [{"const": false}, {"$ref": "#/$defs/resource_field"}]},
+        "temporal": {
+          "oneOf": [
+            {"const": false},
+            {
+              "type": "object",
+              "required": ["resource", "start"],
+              "additionalProperties": false,
+              "properties": {
+                "resource": {"$ref": "#/$defs/role"},
+                "start": {"type": "string"},
+                "end": {"type": "string"}
+              }
+            }
+          ]
+        },
+        "rewi_facilities": {
+          "oneOf": [
+            {"const": false},
+            {
+              "description": "Column naming facilities. pattern: a regex whose group 'code' (or first group) is the code, every match counts. as: 'code' (default) reads the value as a facility code or alias; 'eia' reads an EIA plant number and looks up the alias EIA-<n>.",
+              "type": "object",
+              "required": ["resource", "field"],
+              "additionalProperties": false,
+              "properties": {
+                "resource": {"$ref": "#/$defs/role"},
+                "field": {"type": "string", "minLength": 1},
+                "pattern": {"type": "string"},
+                "as": {"enum": ["code", "eia"], "default": "code"}
+              }
+            }
+          ]
+        }
+      }
     }
   }
 }

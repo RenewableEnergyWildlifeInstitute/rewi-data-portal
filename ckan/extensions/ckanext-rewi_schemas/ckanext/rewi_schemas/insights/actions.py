@@ -331,8 +331,8 @@ def rewi_stats_registered(context, data_dict):
 #: whose owners allowed aggregate use (architecture.md 6.1: the opt-in
 #: covers logged-in insights).
 PROJECT_FIELDS = ('n_datasets', 'n_deployments', 'camera_days',
-                  'n_detections', 'n_species', 'n_gps_fixes', 'first_ts',
-                  'last_ts', 'state_fips')
+                  'n_detections', 'n_species', 'n_gps_fixes', 'n_surveys',
+                  'survey_person_hours', 'first_ts', 'last_ts', 'state_fips')
 
 
 def _project_measures(row: Optional[Dict[str, Any]], registered: bool
@@ -352,7 +352,8 @@ def rewi_stats_project_effort(context, data_dict):
     :param project_id: the project's id or name (``id`` is accepted too)
     :returns: ``{project_id, available, audience, n_datasets,
         n_deployments, camera_days, n_detections, n_species, n_gps_fixes,
-        first_ts, last_ts, state_fips}``. Anonymous visitors
+        n_surveys, survey_person_hours, first_ts, last_ts, state_fips}``
+        (n_surveys and survey_person_hours: SolSource plot surveys). Anonymous visitors
         (``audience: public``) get PUBLIC datasets only; logged-in users
         (``audience: registered``) also get datasets whose owners allowed
         aggregate use. Datasets without that permission never count.

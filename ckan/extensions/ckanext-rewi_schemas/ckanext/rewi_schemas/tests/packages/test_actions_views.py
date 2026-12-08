@@ -303,12 +303,12 @@ class TestPages(object):
     def test_resource_form_offers_only_the_dataset_roles(
             self, app, make_dataset, enqueued):
         sysadmin = factories.SysadminWithToken()
-        dataset = make_dataset('rewi_effort_v1')
+        dataset = make_dataset('rewi_operations_v1')
         response = app.get(
             '/dataset/{}/resource/new'.format(dataset['name']),
             headers={'Authorization': sysadmin['token']})
         assert response.status_code == 200
-        assert 'value="rewi_effort_v1/effort"' in response.body
+        assert 'value="rewi_operations_v1/schedule"' in response.body
         assert 'camtrap_dp_1_0_2/' not in response.body
         assert 'data-module="rewi-template-filter"' in response.body
 

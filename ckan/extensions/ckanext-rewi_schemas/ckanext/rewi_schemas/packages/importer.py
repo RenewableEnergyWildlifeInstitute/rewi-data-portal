@@ -18,6 +18,12 @@ resource so the original package-level metadata is not lost.
 Files are created through ``resource_create`` so every normal hook runs
 (template resolution, access checks, async validation); package validation
 is then triggered once by the usual fingerprint change.
+
+Before that, :func:`prefill` reads the files straight from the archive and
+fills the dataset's blank descriptive fields (states, taxa, dates,
+facilities) under the same blanks-only rule package validation uses
+(``derive.py``), so the owner sees them at once. Validation then confirms
+or refreshes them.
 """
 import io
 import json
@@ -25,6 +31,7 @@ import logging
 import mimetypes
 import os
 import posixpath
+import tempfile
 import zipfile
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -202,6 +209,48 @@ def _child_context(context: Dict[str, Any]) -> Dict[str, Any]:
     return child
 
 
+def prefill(package_id: str, ptype: registry.PackageType,
+            archive: Optional[zipfile.ZipFile], plans: List[Dict[str, Any]],
+            lookup=None) -> List[str]:
+    """Fill blank dataset fields from the archive's files (architecture.md
+    4.7). Returns the fields written. Never raises: the import itself must
+    not fail over a pre-fill."""
+    from ckanext.rewi_schemas.packages import derive
+    from ckanext.rewi_schemas.packages.jobs import (internal_context,
+                                                    show_package)
+    members = {plan['role']: plan['member'] for plan in plans
+               if plan.get('member') and plan['role'] in ptype.resources}
+    if archive is None or not members or not ptype.derive:
+        return []
+    try:
+        with tempfile.TemporaryDirectory(prefix='rewi-import-') as tmp:
+            paths = {}
+            for role, member in members.items():
+                path = os.path.join(tmp, '{}.csv'.format(len(paths)))
+                with archive.open(member) as src, open(path, 'wb') as dst:
+                    while True:
+                        chunk = src.read(1 << 20)
+                        if not chunk:
+                            break
+                        dst.write(chunk)
+                paths[role] = path
+            derived = derive.derive(ptype, paths, lookup)
+        patch = derive.merge(show_package(package_id), derived)
+        if not patch:
+            return []
+        toolkit.get_action('package_patch')(internal_context(),
+                                            dict(patch, id=package_id))
+    except toolkit.ValidationError as exc:
+        log.warning('Pre-fill of %s rejected: %s', package_id,
+                    exc.error_dict)
+        return []
+    except Exception:
+        log.exception('Could not pre-fill %s from the imported package',
+                      package_id)
+        return []
+    return [name for name in derive.FIELDS if name in patch]
+
+
 def import_package(context: Dict[str, Any], package_id: str,
                    type_key: Optional[str], upload: Any) -> Dict[str, Any]:
     pkg = toolkit.get_action('package_show')(
@@ -264,5 +313,6 @@ def import_package(context: Dict[str, Any], package_id: str,
     created.append({'id': resource['id'], 'name': DESCRIPTOR_NAME,
                     'role': registry.SUPPLEMENTARY,
                     'validation_template': registry.SUPPLEMENTARY})
+    filled = prefill(pkg['id'], ptype, archive, plans)
     return {'package_id': pkg['id'], 'package_type': type_key,
-            'resources': created, 'warnings': warnings}
+            'resources': created, 'warnings': warnings, 'filled': filled}

@@ -101,6 +101,13 @@ def _portable_descriptor(ptype, path):
     return json.dumps(descriptor, indent=2)
 
 
+#: Dataset form labels of the fields an import may fill.
+FIELD_LABELS = {'temporal_start': 'data collected from',
+                'temporal_end': 'data collected to',
+                'rewi_facilities': 'facilities', 'rewi_taxa': 'taxa',
+                'rewi_states': 'US states'}
+
+
 def import_package(id):
     context = {'user': toolkit.g.user, 'auth_user_obj': toolkit.g.userobj}
     try:
@@ -126,6 +133,12 @@ def import_package(id):
             toolkit.h.flash_success(toolkit._(
                 'Imported {} files. Package validation will run once each '
                 'file has been checked.').format(len(result['resources'])))
+            if result.get('filled'):
+                toolkit.h.flash_notice(toolkit._(
+                    'Filled from your data: {}. Check them on the dataset '
+                    'page; anything you change stays as you set it.').format(
+                        ', '.join(FIELD_LABELS.get(f, f)
+                                  for f in result['filled'])))
             for warning in result['warnings']:
                 toolkit.h.flash_notice(warning)
             return toolkit.redirect_to('{}.read'.format(pkg['type']),

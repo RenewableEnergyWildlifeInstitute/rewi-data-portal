@@ -5,11 +5,14 @@ hashing and replays (architecture.md 5.2-5.4).
 - :func:`promote_package` is enqueued by the plugin's
   ``after_package_validation`` when a package validated successfully with a
   fingerprint the Warehouse has not loaded yet. It runs loader.run_load and
-  then step 7 of architecture.md 5.3: writes ``rewi_states``, ``rewi_taxa``,
-  ``temporal_start`` / ``temporal_end``, the data's extent as ``spatial``
+  then step 7 of architecture.md 5.3: merges ``rewi_states``, ``rewi_taxa``
+  and ``temporal_start`` / ``temporal_end`` into the dataset with the
+  blanks-only rule of ``packages.derive.merge`` (an owner's value is never
+  overwritten), re-checks the data's facility codes (a facility package's
+  codes are known only now), and writes the data's extent as ``spatial``
   (generalised by component access's validator) and
-  ``rewi_warehouse_load_id`` back onto the dataset with
-  ``context['rewi_internal']``, so no hook re-validates or re-promotes.
+  ``rewi_warehouse_load_id``, all with ``context['rewi_internal']``, so no
+  hook re-validates or re-promotes.
 - :func:`retract_package` follows a dataset deletion.
 - :func:`hash_blob` records the sha256 of an unvalidated or supplementary
   upload in ``lineage.unvalidated_blob`` (never parsing it, R10).
@@ -224,18 +227,43 @@ def area_follows_data(pkg: Dict[str, Any]) -> bool:
     return not pkg.get('spatial') or bool(pkg.get('rewi_warehouse_load_id'))
 
 
-def write_back(pkg: Dict[str, Any], result: loader.LoadResult) -> None:
-    """Step 7: what the load learned, onto the CKAN dataset."""
+def derived_from_load(pkg: Dict[str, Any], result: loader.LoadResult,
+                      ptype=None):
+    """What the load learned, as a ``derive.Derived``: the states from the
+    1:500k ``core.us_state``, the taxa as matched scientific names, the time
+    span and, for types that derive ``rewi_facilities``, the data's
+    facility codes checked again now that the load may have added them.
+    A value the load did not find is not spoken for, so an empty result
+    never clears a note from package validation."""
+    from ckanext.rewi_schemas.packages import derive
+    derived = derive.Derived()
+    for name, value in ((derive.STATES, result.states),
+                        (derive.TAXA, result.taxa),
+                        (derive.START, result.temporal_start),
+                        (derive.END, result.temporal_end)):
+        if value:
+            derived.values[name] = value
+            derived.fields.add(name)
+    if ptype is not None and 'rewi_facilities' in (ptype.derive or {}):
+        paths = {item.role: item.path for item in input_files(pkg)}
+        try:
+            derived.add(derive.derive(ptype, paths,
+                                      keys=['rewi_facilities']))
+        except Exception:
+            log.exception('Could not re-check facilities of %s', pkg['id'])
+    return derived
+
+
+def write_back(pkg: Dict[str, Any], result: loader.LoadResult,
+               ptype=None) -> None:
+    """Step 7: what the load learned, onto the CKAN dataset. Descriptive
+    fields go through ``derive.merge`` (blanks only)."""
+    from ckanext.rewi_schemas.packages import derive
     patch: Dict[str, Any] = {'id': pkg['id'],
                              'rewi_warehouse_load_id': str(result.load_id)}
-    if result.states:
-        patch['rewi_states'] = result.states
-    if result.taxa:
-        patch['rewi_taxa'] = result.taxa
-    if result.temporal_start:
-        patch['temporal_start'] = result.temporal_start
-    if result.temporal_end:
-        patch['temporal_end'] = result.temporal_end
+    # The load ran for a while: merge onto the dataset as it is now.
+    pkg = show_package(pkg['id']) or pkg
+    patch.update(derive.merge(pkg, derived_from_load(pkg, result, ptype)))
     if result.extent and area_follows_data(pkg):
         # The access validator rewi_generalize_spatial keeps this as
         # rewi_spatial_exact and publishes only its county/state boxes.
@@ -305,7 +333,7 @@ def _run(pkg: Dict[str, Any], request: loader.LoadRequest
               'facility_matches': result.facility_matches,
               'warnings': result.warnings[:20]}
     if result.status == 'succeeded':
-        write_back(pkg, result)
+        write_back(pkg, result, request.ptype)
         audit(AUDIT_LOAD, pkg, pkg['id'], detail)
         enqueue_mart_refresh()
     else:

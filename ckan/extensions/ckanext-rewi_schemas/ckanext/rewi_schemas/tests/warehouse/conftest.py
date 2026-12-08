@@ -25,7 +25,7 @@ KEEP_TABLES = frozenset(['core.us_state', 'core.us_county', 'core.bcr',
                          'core.ecoregion_l3', 'covariates.definition'])
 TRUNCATED_SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility',
                      'operations', 'effort', 'literature', 'lineage',
-                     'covariates', 'sim')
+                     'covariates', 'sim', 'plot')
 
 
 def role_url(name: str) -> Optional[str]:

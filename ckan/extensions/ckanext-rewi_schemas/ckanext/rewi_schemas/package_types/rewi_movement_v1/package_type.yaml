@@ -35,6 +35,10 @@ facility_resolution:
 taxon_field: {resource: reference-data, field: animal-taxon}
 spatial_extent: {resource: gps, lat: location-lat, lon: location-long}
 temporal_extent: {resource: gps, start: timestamp, end: timestamp}
+# Dataset fields filled from the data (architecture.md 4.7); states, taxa
+# and dates default to the extent keys above.
+derive:
+  rewi_facilities: {resource: reference-data, field: study-site, pattern: "facility:(?P<code>[A-Z0-9-]+)"}
 stats:
   coverage_points: movement.tag_deployment
   taxa: movement.animal

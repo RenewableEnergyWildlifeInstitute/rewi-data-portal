@@ -116,10 +116,7 @@
   {%- set repeats = ((12 / orgs|length)|round(0, 'ceil'))|int -%}
   {%- set logos = orgs * repeats -%}
   <section class="home-contributors" aria-labelledby="home-contributors-title" data-testid="home-contributors">
-    <div class="home-section__head">
-      <h2 class="home-section__title" id="home-contributors-title">{{ _('Contributing Organizations') }}</h2>
-      <a class="rewi-button rewi-button--white" href="{{ h.url_for('/search', tab='organizations') }}" data-testid="home-contributors-all">{{ _('All organizations') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a>
-    </div>
+    <h2 class="home-section__title home-contributors__title" id="home-contributors-title">{{ _('Contributing Organizations') }}</h2>
     <div class="logo-strip">
       <div class="logo-strip__track" style="--logo-count: {{ logos|length }};">
         {% for copy in [false, true] %}
@@ -140,6 +137,9 @@
         </ul>
         {% endfor %}
       </div>
+    </div>
+    <div class="home-contributors__more">
+      <a class="rewi-button rewi-button--white" href="{{ h.url_for('/search', tab='organizations') }}" data-testid="home-contributors-all">{{ _('All organizations') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a>
     </div>
   </section>
   {% endif %}

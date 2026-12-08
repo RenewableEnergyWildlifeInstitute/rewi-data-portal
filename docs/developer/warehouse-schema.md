@@ -37,7 +37,8 @@ migration.
 | `movement` | `animal`, `tag`, `tag_deployment`, `gps_fix` | Movebank attribute names. `gps_fix` is partitioned by year (`gps_fix_2023`, ...) with a BRIN index. |
 | `facility` | `characteristics`, in dated versions, and `infrastructure_unit` | The simulator's "Y" vocabulary. |
 | `operations` | `schedule` | Curtailment, mowing, grazing and other operations, with an optional `rrule`. |
-| `effort` | `survey_effort`, and the views `v_camtrap_effort` and `v_all_effort` | Camera-trap effort is derived from deployments. |
+| `plot` | `site`, `location`, `taxon`, `survey`, `survey_covariate`, `observation` | SolSource Established Plot surveys. Each `survey` stores its search effort as reported and as derived: minutes, observers, person-minutes, and area or length searched. `observation` holds survey observations and opportunistic sightings (`opportunistic`, no `survey_pk`). `site.eia_plant_code` and the coordinates are protected fields: no web role reads this schema. |
+| `effort` | The views `v_camtrap_effort` (deployment-days), `v_movement_effort` (tag-days), `v_plot_effort` (survey person-minutes and area) and `v_all_effort` (all three) | Effort is derived from the data package it belongs to, never typed in. |
 | `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Link tables, synced from CKAN papers. |
 | `lineage` | `load_run`, `resource_version`, `unvalidated_blob`, `external_identifier`, `unresolved_facility` | Loads, archived inputs with sha256, unvalidated file hashes, crosswalk identifiers, the facility review queue. |
 | `staging` | `r<load_id>_<role>` | Scratch tables for one load, dropped after it. |
@@ -63,7 +64,9 @@ UNION ALL SELECT 'gps_fixes', count(*) FROM movement.gps_fix g
   JOIN movement.tag_deployment t ON t.tag_deployment_pk = g.tag_deployment_pk WHERE t.facility_id = :f
 UNION ALL SELECT 'characteristic_versions', count(*) FROM facility.characteristics WHERE facility_id = :f
 UNION ALL SELECT 'operations_events', count(*) FROM operations.schedule WHERE facility_id = :f
-UNION ALL SELECT 'survey_effort_rows', count(*) FROM effort.survey_effort WHERE facility_id = :f
+UNION ALL SELECT 'plot_surveys', count(*) FROM plot.survey WHERE facility_id = :f
+UNION ALL SELECT 'plot_person_hours', round(coalesce(sum(person_minutes),0) / 60.0, 2) FROM effort.v_plot_effort WHERE facility_id = :f
+UNION ALL SELECT 'plot_observations', count(*) FROM plot.observation WHERE facility_id = :f
 UNION ALL SELECT 'papers', count(*) FROM literature.paper_facility WHERE facility_id = :f
 UNION ALL SELECT 'unvalidated_blobs', count(*) FROM lineage.unvalidated_blob WHERE :f = ANY(facility_ids);
 ```
@@ -86,9 +89,14 @@ erDiagram
   CORE_FACILITY ||--o{ MOVEMENT_TAG_DEPLOYMENT : "facility_id"
   CORE_FACILITY ||--o{ FACILITY_CHARACTERISTICS : "facility_id"
   CORE_FACILITY ||--o{ OPERATIONS_SCHEDULE : "facility_id"
-  CORE_FACILITY ||--o{ EFFORT_SURVEY_EFFORT : "facility_id"
+  CORE_FACILITY ||--o{ PLOT_LOCATION : "facility_id"
+  CORE_FACILITY ||--o{ PLOT_SURVEY : "facility_id"
   CORE_FACILITY ||--o{ LITERATURE_PAPER_FACILITY : "facility_id"
   CORE_SITE ||--o{ CAMTRAP_DEPLOYMENT : "site_id"
+  CORE_SITE ||--o{ PLOT_LOCATION : "core_site_id"
+  PLOT_LOCATION ||--o{ PLOT_SURVEY : "location_pk"
+  PLOT_SURVEY ||--o{ PLOT_OBSERVATION : "survey_pk"
+  CORE_TAXON ||--o{ PLOT_OBSERVATION : "taxon_id"
   CAMTRAP_DEPLOYMENT ||--o{ CAMTRAP_OBSERVATION : "deployment_pk"
   CORE_TAXON ||--o{ CAMTRAP_OBSERVATION : "taxon_id"
   MOVEMENT_TAG_DEPLOYMENT ||--o{ MOVEMENT_GPS_FIX : "tag_deployment_pk"
@@ -97,7 +105,8 @@ erDiagram
 
 ## Schema diagrams
 
-eralchemy2 draws one diagram per schema, except `staging` and `mart`.
+eralchemy2 draws one diagram per schema, except `staging`, and `effort`
+and `mart`, which hold only views.
 Scroll inside a diagram when it is wider than the page.
 
 === "core"
@@ -136,10 +145,10 @@ Scroll inside a diagram when it is wider than the page.
     ![operations schema ERD](../assets/erd/operations.svg)
     </div>
 
-=== "effort"
+=== "plot"
 
     <div class="erd" markdown>
-    ![effort schema ERD](../assets/erd/effort.svg)
+    ![plot schema ERD](../assets/erd/plot.svg)
     </div>
 
 === "literature"

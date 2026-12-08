@@ -32,10 +32,10 @@ import sys
 from collections.abc import Iterable
 
 #: The Warehouse schemas in the order the docs describe them
-#: (architecture.md 1.3). ``staging`` holds only per-load scratch tables and
-#: ``mart`` only materialized views, which eralchemy2 does not draw.
+#: (architecture.md 1.3). ``staging`` holds only per-load scratch tables,
+#: and ``effort`` and ``mart`` only views, which eralchemy2 does not draw.
 SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility',
-           'operations', 'effort', 'literature', 'lineage', 'covariates',
+           'operations', 'plot', 'literature', 'lineage', 'covariates',
            'sim')
 #: Table names that are partitions of another table (``<parent>_<year>``).
 PARTITION = re.compile(r'^.+_\d{4}$')

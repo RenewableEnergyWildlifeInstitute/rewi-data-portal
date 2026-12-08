@@ -1,0 +1,14 @@
+{#
+  A dataset field that can be filled from the uploaded data
+  (packages/derive.py, architecture.md 4.7): the field's own snippet
+  (field.rewi_form_snippet), then, while the field still holds the value
+  the data gave it, a line of text saying so. Editing the value makes it
+  the owner's: later validations leave it alone.
+#}
+{% include 'scheming/form_snippets/' ~ (field.rewi_form_snippet or 'text.html') %}
+{% if field.field_name in h.rewi_derived_fields(data) %}
+  <p class="rewi-derived-hint form-text text-muted small" id="field-{{ field.field_name }}-derived" data-testid="derived-{{ field.field_name }}">
+    <span class="rewi-derived-badge">{{ _('Filled from your data') }}</span>
+    {{ _('Change it to use your own value; the portal then leaves it as you set it.') }}
+  </p>
+{% endif %}

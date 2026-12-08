@@ -1686,6 +1686,26 @@ body.rewi-home .hero--home-page {
   border-left-color: var(--rewi-slate);
 }
 
+/* Filled from the uploaded data (rewi_schemas packages/derive.py): a
+   quiet text label beside the value, never only an icon. */
+.rewi-derived-badge {
+  display: inline-block;
+  margin-left: .4rem;
+  padding: .05rem .4rem;
+  border-left: 3px solid var(--rewi-slate);
+  background-color: var(--rewi-white);
+  box-shadow: inset 0 0 0 1px var(--rewi-border);
+  color: var(--rewi-navy-text);
+  font-size: .75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.rewi-derived-hint .rewi-derived-badge {
+  margin: 0 .35rem 0 0;
+}
+
 /* Validation */
 .rewi-badge--validation-unvalidated {
   background-color: var(--rewi-orange-text);
@@ -2593,9 +2613,41 @@ table.table-chunky,
   text-align: center;
 }
 
-.home-contributors .home-section__title {
-  margin-bottom: 1.5rem;
+/* Centred and emphasised title with a short orange rule under it; the
+   "All organizations" button sits centred below the logos with room
+   around it. */
+.home-contributors {
+  padding: 56px 0 64px;
+}
+
+.home-contributors__title {
+  margin: 0 auto 2rem;
   padding: 0 var(--rewi-gutter);
+  font-size: 2.25rem;
+  font-weight: var(--rewi-weight-bold);
+  text-align: center;
+}
+
+.home-contributors__title::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 4px;
+  margin: .75rem auto 0;
+  background-color: var(--rewi-orange);
+}
+
+.home-contributors__more {
+  display: flex;
+  justify-content: center;
+  margin-top: 2.5rem;
+  padding: 0 var(--rewi-gutter);
+}
+
+@media (max-width: 40em) {
+  .home-contributors__title {
+    font-size: 1.75rem;
+  }
 }
 
 .logo-strip {

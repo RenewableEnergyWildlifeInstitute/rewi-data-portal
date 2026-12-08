@@ -7,6 +7,7 @@ import sqlalchemy as sa
 from . import helpers
 
 CAMTRAP = 'camtrap_dp_1_0_2'
+PLOT = 'solsource_plot_1_0_0'
 
 
 def _load(warehouse, registry_types, settings, type_key, **kwargs):
@@ -25,14 +26,17 @@ def _dossier(engine, code):
 
 def test_counts_have_no_fan_out_with_two_datasets_on_one_facility(
         warehouse, registry_types, settings):
-    """Two camera-trap datasets, the facility register, its operations and
-    effort, a paper and an unvalidated file all on SOL-TX-0042: every count
-    must equal its own table's count, not a product of joins."""
+    """Two camera-trap datasets, the facility register, its operations, a
+    SolSource plot survey, a paper and an unvalidated file all on
+    SOL-TX-0042: every count must equal its own table's count, not a
+    product of joins."""
     _load(warehouse, registry_types, settings, 'rewi_facility_v1')
     first = _load(warehouse, registry_types, settings, CAMTRAP)
     _load(warehouse, registry_types, settings, CAMTRAP)
     _load(warehouse, registry_types, settings, 'rewi_operations_v1')
-    _load(warehouse, registry_types, settings, 'rewi_effort_v1')
+    # The plot example lies in California; the dataset names the facility.
+    _load(warehouse, registry_types, settings, PLOT,
+          facility_codes=['SOL-TX-0042'])
     fid = helpers.scalar(warehouse['loader'], "SELECT facility_id::text FROM "
                          "core.facility WHERE facility_code = 'SOL-TX-0042'")
     with warehouse['loader'].begin() as conn:
@@ -58,7 +62,10 @@ def test_counts_have_no_fan_out_with_two_datasets_on_one_facility(
     assert counts['gps_fixes'] == 0
     assert counts['characteristic_versions'] == 2
     assert counts['operations_events'] == 2
-    assert counts['survey_effort_rows'] == 1
+    assert counts['plot_surveys'] == 1
+    # 14 search minutes x 2 observers.
+    assert counts['plot_person_hours'] == round(28 / 60, 2)
+    assert counts['plot_observations'] == 2
     assert counts['papers'] == 1
     assert counts['unvalidated_blobs'] == 1
 
@@ -98,6 +105,27 @@ def test_detail_rows_per_domain(warehouse, registry_types, settings):
         units = dossier.detail(conn, 'SOL-TX-0042', 'infrastructure_units')
         assert {u['unit_id'] for u in units} == {'SOL-TX-0042-B01',
                                                  'SOL-TX-0042-B02'}
+
+
+def test_plot_detail_rows(warehouse, registry_types, settings):
+    from ckanext.rewi_schemas.warehouse import dossier
+    _load(warehouse, registry_types, settings, 'rewi_facility_v1')
+    _load(warehouse, registry_types, settings, PLOT,
+          facility_codes=['SOL-TX-0042'])
+    with warehouse['dossier'].connect() as conn:
+        surveys = dossier.detail(conn, 'SOL-TX-0042', 'plot_surveys')
+        assert [(s['survey_id'], float(s['person_minutes']),
+                 float(s['length_searched_m'])) for s in surveys] == [
+            ('SURV-001', 28.0, 250.0)]
+        observations = dossier.detail(conn, 'SOL-TX-0042',
+                                      'plot_observations')
+        assert {o['observation_id'] for o in observations} == {
+            'OBS-0001', 'OBS-0002'}
+        locations = dossier.detail(conn, 'SOL-TX-0042', 'plot_locations')
+        assert [loc['location_id'] for loc in locations] == ['LOC-T01']
+        for row in surveys + observations + locations:
+            assert 'geom' not in row and 'resource_id' not in row
+            assert 'eia_plant_code' not in row
 
 
 def test_dossier_role_cannot_read_rows_directly(warehouse):

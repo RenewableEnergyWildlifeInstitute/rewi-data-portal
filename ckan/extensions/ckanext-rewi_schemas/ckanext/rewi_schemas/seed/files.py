@@ -109,7 +109,7 @@ SPATIAL_COLUMNS = {
     'camtrap_dp_1_0_2': ('deployments', 'latitude', 'longitude'),
     'rewi_movement_v1': ('gps', 'location-lat', 'location-long'),
     'rewi_facility_v1': ('facilities', 'latitude', 'longitude'),
-    'rewi_effort_v1': ('effort', 'latitude', 'longitude'),
+    'solsource_plot_1_0_0': ('locations', 'latitude', 'longitude'),
 }
 
 

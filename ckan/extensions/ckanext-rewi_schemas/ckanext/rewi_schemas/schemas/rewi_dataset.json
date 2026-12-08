@@ -132,34 +132,43 @@
     {
       "field_name": "temporal_start",
       "label": "Data collected from",
-      "preset": "date"
+      "preset": "date",
+      "form_snippet": "rewi_derived.html",
+      "rewi_form_snippet": "date.html"
     },
     {
       "field_name": "temporal_end",
       "label": "Data collected to",
-      "preset": "date"
+      "preset": "date",
+      "form_snippet": "rewi_derived.html",
+      "rewi_form_snippet": "date.html"
     },
     {
       "field_name": "rewi_facilities",
       "label": "Facilities",
       "preset": "rewi_facility_codes",
-      "form_snippet": "rewi_dataset_facility_codes.html"
+      "form_snippet": "rewi_derived.html",
+      "rewi_form_snippet": "rewi_dataset_facility_codes.html"
     },
     {
       "field_name": "rewi_taxa",
       "label": "Taxa",
       "preset": "multiple_text",
       "validators": "ignore_missing scheming_multiple_text",
+      "form_snippet": "rewi_derived.html",
+      "rewi_form_snippet": "multiple_text.html",
       "form_placeholder": "Odocoileus virginianus",
-      "help_text": "Scientific names. Filled in from validated observations where the package type allows."
+      "help_text": "Scientific names. Left blank, it is filled in from your validated data where the package type allows."
     },
     {
       "field_name": "rewi_states",
       "label": "US states",
       "preset": "multiple_text",
       "validators": "ignore_missing scheming_multiple_text",
+      "form_snippet": "rewi_derived.html",
+      "rewi_form_snippet": "multiple_text.html",
       "form_placeholder": "TX",
-      "help_text": "Two-letter state codes. Filled in from validated data where the package type allows."
+      "help_text": "Two-letter state codes. Left blank, it is filled in from your validated data where the package type allows."
     },
     {
       "field_name": "tag_string",
@@ -250,6 +259,22 @@
       "form_snippet": null,
       "display_snippet": null,
       "validators": "rewi_internal_only ignore_missing unicode_safe"
+    },
+    {
+      "field_name": "rewi_derived_fields",
+      "label": "Fields filled from the data",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "rewi_internal_only ignore_missing unicode_safe",
+      "help_text": "Pipeline-owned JSON {field: value derived from the data} (packages/derive.py): a field still equal to its entry here is shown as filled from the data and may be refreshed."
+    },
+    {
+      "field_name": "rewi_derived_notes",
+      "label": "Notes about the data",
+      "form_snippet": null,
+      "display_snippet": null,
+      "validators": "rewi_internal_only ignore_missing unicode_safe",
+      "help_text": "Pipeline-owned JSON list of notes where the data disagrees with the owner's values (packages/derive.py)."
     }
   ],
   "resource_fields": [

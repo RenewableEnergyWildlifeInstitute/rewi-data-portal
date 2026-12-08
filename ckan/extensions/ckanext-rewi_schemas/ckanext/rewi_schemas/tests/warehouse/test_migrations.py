@@ -10,10 +10,11 @@ FACT_TABLES = (
     'camtrap.observation', 'movement.animal', 'movement.tag',
     'movement.tag_deployment', 'movement.gps_fix',
     'facility.characteristics', 'facility.infrastructure_unit',
-    'operations.schedule', 'effort.survey_effort')
+    'operations.schedule', 'plot.site', 'plot.location', 'plot.taxon',
+    'plot.survey', 'plot.survey_covariate', 'plot.observation')
 SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility', 'operations',
            'effort', 'literature', 'lineage', 'staging', 'covariates', 'mart',
-           'sim')
+           'sim', 'plot')
 
 
 def _schemas(engine):
@@ -33,7 +34,7 @@ def test_upgrade_downgrade_round_trip(wh_schema, wh_engines):
 
     migrate.upgrade(url, include_types=False)
     assert set(SCHEMAS) <= _schemas(owner)
-    assert migrate.current_heads(url) == ['wh0002_reference_data']
+    assert migrate.current_heads(url) == ['wh0003_plot_surveys']
     # The data revision loaded the covariate definitions from the CSV.
     assert helpers.scalar(owner, 'SELECT count(*) FROM covariates.definition'
                           ) == 67
@@ -41,11 +42,22 @@ def test_upgrade_downgrade_round_trip(wh_schema, wh_engines):
         owner, "SELECT unit FROM covariates.definition WHERE variable = "
                "'elevation'") == 'meters'
 
+    # wh0003 replaced effort.survey_effort with the plot schema; going back
+    # restores the (empty) table and drops plot.
+    assert helpers.scalar(owner, "SELECT to_regclass('effort.survey_effort')"
+                          ) is None
+    migrate.downgrade('wh0002_reference_data', url, include_types=False)
+    assert helpers.scalar(owner, "SELECT to_regclass('effort.survey_effort')"
+                          ) is not None
+    assert 'plot' not in _schemas(owner)
+    assert helpers.scalar(owner, 'SELECT count(*) FROM effort.v_all_effort'
+                          ) == 0
+
     migrate.downgrade('wh0001_initial', url, include_types=False)
     assert helpers.scalar(owner, 'SELECT count(*) FROM covariates.definition'
                           ) == 0
     migrate.upgrade(url, include_types=False)
-    assert migrate.current_heads(url) == ['wh0002_reference_data']
+    assert migrate.current_heads(url) == ['wh0003_plot_surveys']
 
 
 def test_every_listed_table_and_view_exists(warehouse):
@@ -57,8 +69,10 @@ def test_every_listed_table_and_view_exists(warehouse):
         'camtrap.observation', 'movement.animal', 'movement.tag',
         'movement.tag_deployment', 'movement.gps_fix',
         'facility.characteristics', 'facility.infrastructure_unit',
-        'operations.schedule', 'effort.survey_effort',
-        'effort.v_camtrap_effort', 'effort.v_all_effort',
+        'operations.schedule', 'plot.site', 'plot.location', 'plot.taxon',
+        'plot.survey', 'plot.survey_covariate', 'plot.observation',
+        'effort.v_camtrap_effort', 'effort.v_movement_effort',
+        'effort.v_plot_effort', 'effort.v_all_effort',
         'literature.paper_dataset', 'literature.paper_project',
         'literature.paper_facility', 'literature.paper_taxon',
         'lineage.load_run', 'lineage.resource_version',
@@ -172,7 +186,7 @@ def test_web_roles_reach_only_what_they_are_granted(warehouse):
     dossier = warehouse['dossier']
     assert helpers.scalar(
         dossier, "SELECT count(*) FROM core.facility_dossier('SOL-AA-0002')"
-    ) == 8
+    ) == 10
     for sql in ('SELECT 1 FROM core.facility',
                 'SELECT 1 FROM core.v_facility_public',
                 'SELECT core.ensure_gps_partition(2030)'):
@@ -279,7 +293,7 @@ def test_third_party_package_types_add_their_own_migrations(
     command.upgrade(cfg, 'heads')
     try:
         assert sorted(migrate.current_heads(wh_schema['owner'])) == [
-            'pt_bat_0001', 'wh0002_reference_data']
+            'pt_bat_0001', 'wh0003_plot_surveys']
         owner = helpers.scalar(
             create_engine(wh_schema['owner']),
             "SELECT to_regclass('effort.bat_pass_test')::text")
@@ -287,7 +301,7 @@ def test_third_party_package_types_add_their_own_migrations(
     finally:
         command.downgrade(cfg, 'rewi_pt_bat@base')
     assert migrate.current_heads(wh_schema['owner']) == [
-        'wh0002_reference_data']
+        'wh0003_plot_surveys']
 
 
 def create_engine(url):

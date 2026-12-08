@@ -471,7 +471,7 @@ def record_blob_hash(conn, resource_id: str, sha256: str,
 PACKAGE_FACILITIES = (
     'SELECT facility_id FROM camtrap.deployment WHERE package_id = {p} '
     'UNION SELECT facility_id FROM movement.tag_deployment WHERE package_id '
-    '= {p} UNION SELECT facility_id FROM effort.survey_effort WHERE '
+    '= {p} UNION SELECT facility_id FROM plot.location WHERE '
     'package_id = {p} UNION SELECT facility_id FROM operations.schedule '
     'WHERE package_id = {p} UNION SELECT facility_id FROM '
     'facility.characteristics WHERE package_id = {p} UNION SELECT '

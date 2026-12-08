@@ -29,7 +29,7 @@ import json
 import logging
 import os
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field as dc_field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import jsonschema
@@ -73,6 +73,13 @@ BUILTIN_CHECKS = frozenset(['foreign_keys', 'profile', 'unique_keys',
 PROTECTED_FIELD_MARKERS = ('rewi:sensitive', 'rewi:generalize')
 
 EXTRA_PATHS_OPTION = 'rewi.package_types.extra_paths'
+
+#: ``derive:`` keys (dataset fields filled from the data) and the manifest
+#: key each defaults to. ``rewi_facilities`` has no default.
+DERIVE_DEFAULTS = {'rewi_states': 'spatial_extent',
+                   'rewi_taxa': 'taxon_field',
+                   'temporal': 'temporal_extent',
+                   'rewi_facilities': None}
 
 
 class UnknownTemplateError(LookupError):
@@ -142,6 +149,10 @@ class PackageType:
     #: list for everyone but sysadmins. The type stays valid: existing
     #: datasets keep it, the API accepts it, and its page is reachable.
     listed: bool = True
+    #: Dataset fields filled from the data at package validation
+    #: (packages.derive): ``derive:`` key -> column spec, with the defaults
+    #: of DERIVE_DEFAULTS applied and switched-off keys left out.
+    derive: Dict[str, Dict[str, Any]] = dc_field(default_factory=dict)
 
     @property
     def readme_path(self) -> str:
@@ -207,6 +218,7 @@ class PackageType:
             'temporal_extent': self.temporal_extent,
             'stats': self.stats,
             'sync_validation_max_bytes': self.sync_validation_max_bytes,
+            'derive': self.derive,
             'protected_fields': ['{}.{}'.format(role, field)
                                  for role, field in self.protected_fields],
         }
@@ -369,6 +381,25 @@ def _check_field_refs(manifest: Dict[str, Any],
     check(resolution.get('spatial'), ['lat', 'lon'])
     for role in ((manifest.get('warehouse') or {}).get('targets') or {}):
         fields_of(role)
+    derive = manifest.get('derive') or {}
+    check(derive.get('rewi_states') or None, ['lat', 'lon'])
+    check(derive.get('rewi_taxa') or None, ['field'])
+    check(derive.get('temporal') or None, ['start', 'end'])
+    check(derive.get('rewi_facilities') or None, ['field'])
+
+
+def derive_specs(manifest: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """The manifest's ``derive:`` block with its defaults applied: a key
+    that is absent falls back to its extent key (DERIVE_DEFAULTS), ``false``
+    or null switches it off."""
+    block = manifest.get('derive') or {}
+    specs = {}
+    for key, default in DERIVE_DEFAULTS.items():
+        spec = block[key] if key in block else (
+            manifest.get(default) if default else None)
+        if spec:
+            specs[key] = dict(spec)
+    return specs
 
 
 def load_package_type(base_dir: str, source: str = 'builtin',
@@ -467,6 +498,7 @@ def load_package_type(base_dir: str, source: str = 'builtin',
         base_dir=base_dir,
         source=source,
         protected_fields=protected,
+        derive=derive_specs(manifest),
     )
     return ptype
 

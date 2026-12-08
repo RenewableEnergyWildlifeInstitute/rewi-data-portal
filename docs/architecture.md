@@ -33,7 +33,7 @@ Conventions:
 
 It is called the **REWI Wildlife Evidence Warehouse** ("the Warehouse"). The PostgreSQL database is `rewi_evidence`.
 
-- **Wildlife evidence:** it holds camera-trap observations, movement tracks, survey effort, facility characteristics, operations schedules and papers. All of these are evidence about how wildlife and renewable energy interact. "Observations" alone would be too narrow.
+- **Wildlife evidence:** it holds camera-trap observations, movement tracks, plot surveys and their search effort, facility characteristics, operations schedules and papers. All of these are evidence about how wildlife and renewable energy interact. "Observations" alone would be too narrow.
 - **Warehouse:** it is a conformed, typed, read-optimised store, loaded only from validated packages. Data is never authored in it. CKAN plus the archived input files are the system of record, and `ckan rewi-warehouse rebuild` recreates the Warehouse from them.
 
 ### 1.2 Decision: one PostgreSQL/PostGIS cluster, three databases, and one Warehouse database split into domain schemas
@@ -60,7 +60,8 @@ Every row-level domain table carries the same lineage columns: `package_id uuid 
 | `movement` | `animal`, `tag`, `tag_deployment` (facility_id, facility_match), `gps_fix` (`geom Point 4326`, `event_time`; `PARTITION BY RANGE (event_time)` with one partition per year, BRIN index) | Column names follow the Movebank Attribute Dictionary, as INBO movepub does. |
 | `facility` | `characteristics` (SCD-2, i.e. dated versions: facility_id, valid_from, valid_to; solar fields panel_mount, panel_height_min_m, row_spacing_m, ground_cover_ratio, fence_type, fence_height_m, wildlife_permeable_fence, vegetation_cover, total_area_ha, lighting; wind fields turbine_count, hub_height_m, rotor_diameter_m), `infrastructure_unit` (turbine or array block, with geometry) | These are the R25 "Y" inputs. |
 | `operations` | `schedule` (facility_id, unit_id NULL, activity_type curtailment/mowing/grazing/herbicide/construction/maintenance/lighting/operation, start_ts, end_ts, rrule NULL, parameters jsonb) | |
-| `effort` | `survey_effort` (facility_id, site_id, project_id, method camtrap/carcass_search/acoustic/telemetry/point_count/other, start_ts, end_ts, effort_value, effort_unit), view `v_camtrap_effort` (deployment-days), view `v_all_effort` | Camera-trap effort is derived from deployments, never typed in by hand. |
+| `plot` | `site` (SolSource sites with their `site_facilities` row: eia_plant_code, phase, capacity), `location` (plots, transects, points: design length/width/radius/area, `core_site_id`), `taxon` (the package's taxon list, `incidental`), `survey` (reported and derived search effort: search_minutes, observers, person_minutes, area_searched_m2, length_searched_m), `survey_covariate`, `observation` (survey observations and opportunistic sightings, flag `opportunistic`, `survey_pk` NULL for sightings); `facility_id` and `facility_match` on site, location, survey and observation | SolSource Established Plot 1.0.0 (`solsource_plot_1_0_0`). Facilities are resolved per location (§1.6). `eia_plant_code` and the coordinates are protected fields: the schema is granted to the loader and analysts only, and the dossier leaves `plot.site` out. |
+| `effort` | Views only: `v_camtrap_effort` (deployment-days), `v_movement_effort` (tag-days of finished tag deployments), `v_plot_effort` (person-minutes and area or length searched per SolSource survey, aborted surveys excluded), `v_all_effort` (method, unit, value per row of all three) | Effort is derived from the data package it belongs to, never typed in by hand. `effort.survey_effort` and its hand-typed type `rewi_effort_v1` were removed on 2026-12-08 (`wh0003_plot_surveys`). |
 | `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Synced from the CKAN `paper` type (§7). `catalog.paper` holds the paper rows themselves. |
 | `lineage` | `load_run` (load_id, package_id, package_type, type_version, mapping_version, fingerprint, status running/succeeded/failed/superseded/retracted, started_at, finished_at, row_counts jsonb, warnings jsonb, triggered_by, ckan_activity_id), `resource_version` (resource_id, load_id, sha256, size, last_modified, validation_status, schema_key, archive_uri), `unvalidated_blob` (resource_id, package_id, sha256, mimetype, size, facility_ids uuid[], registered_at), `external_identifier` (package_id, scheme doi/dct_identifier/harvest_guid/movebank_study_id, value), `unresolved_facility` (package_id, resource_id, value, suggested_facility_id, status) | `unvalidated_blob` records the **hash and metadata** of unvalidated files so the facility dossier can list them. Their contents are never parsed (R10). |
 | `staging` | `r<load_id>_<role>` | Per-load scratch tables, dropped after each load. |
@@ -97,7 +98,9 @@ UNION ALL SELECT 'gps_fixes', count(*) FROM movement.gps_fix g
   JOIN movement.tag_deployment t ON t.tag_deployment_pk = g.tag_deployment_pk WHERE t.facility_id = :f
 UNION ALL SELECT 'characteristic_versions', count(*) FROM facility.characteristics WHERE facility_id = :f
 UNION ALL SELECT 'operations_events', count(*) FROM operations.schedule WHERE facility_id = :f
-UNION ALL SELECT 'survey_effort_rows', count(*) FROM effort.survey_effort WHERE facility_id = :f
+UNION ALL SELECT 'plot_surveys', count(*) FROM plot.survey WHERE facility_id = :f
+UNION ALL SELECT 'plot_person_hours', round(coalesce(sum(person_minutes),0) / 60.0, 2) FROM effort.v_plot_effort WHERE facility_id = :f
+UNION ALL SELECT 'plot_observations', count(*) FROM plot.observation WHERE facility_id = :f
 UNION ALL SELECT 'papers', count(*) FROM literature.paper_facility WHERE facility_id = :f
 UNION ALL SELECT 'unvalidated_blobs', count(*) FROM lineage.unvalidated_blob WHERE :f = ANY(facility_ids);
 ```
@@ -120,7 +123,7 @@ The loader tries each method in order and records which one matched in `facility
 - **Reference form.** A reference names a facility by EIA plant code as `EIA-<code>`, wherever a facility code is accepted: `facility:EIA-65511` in a manifest's explicit field, or `EIA-65511` in the dataset field `rewi_facilities`. It resolves at the alias step, so `facility_match` is `alias`. A bare number is not read as an EIA plant code, because digits alone are also a valid facility code and a common site or plot ID.
 - **One facility per code.** If a package's `eia_plant_code` is already the alias of a different facility (a seeded one, another package's, or another row of the same package), the load fails. The error names both facility codes, and the previous load stays current. Registering the plant under the seeded facility's own code is not a conflict: the package takes that facility over, alias included. An alias that seeding gave to two facilities (a wind and solar hybrid, or a plant across a state line) is ambiguous and resolves to neither.
 
-**SolSource plots (planned).** `solsource_plot_1_0_0` is validated but not warehoused yet. When it is, `site_facilities.eiaPlantCode` will link the way a `rewi_facility_v1` reference does. The mapping will build the reference `EIA-<eiaPlantCode>` for each site (`site_facilities` has one row per `siteID`), resolve it at the alias step, and give the site's plots and surveys that `facility_id`, with `facility_match = alias`. A site whose `eiaPlantCode` names no facility falls back to the spatial step and then to the review queue. The mapping will not create facilities from `site_facilities`, because only facility packages and seeding register facilities. `eiaPlantCode` is `rewi:sensitive`, and the alias is not shown on public pages or in `v_facility_public`.
+**SolSource plots.** `solsource_plot_1_0_0` (`warehouse/mappings/solsource_plot.py`) resolves facilities per location. The reference of a location is its site's `EIA-<eiaPlantCode>` (`site_facilities` has one row per `siteID`), built by the mapping because a manifest `explicit` pattern cannot add the prefix. It resolves at the alias step, so every location of a site with a known plant gets that facility, with `facility_match = alias`. A location whose site has no code, or a code that names no facility, falls back to the dataset's `rewi_facilities`, then to the location point (manifest `facility_resolution.spatial` on `locations`), then to the review queue, labelled `EIA-<code>` or with the location and its point. A site takes the facility most of its locations resolved to; surveys and survey observations take their location's, and an opportunistic sighting its location's, else its site's. The mapping never creates facilities or aliases from `site_facilities`, because only facility packages and seeding register them. `eiaPlantCode` is `rewi:sensitive`: it is kept in `plot.site.eia_plant_code`, which no web role reads, and the alias is not shown on public pages or in `v_facility_public`.
 
 ---
 
@@ -325,6 +328,8 @@ facility_resolution:
 taxon_field: {resource: observations, field: scientificName}
 spatial_extent: {resource: deployments, lat: latitude, lon: longitude}
 temporal_extent: {resource: deployments, start: deploymentStart, end: deploymentEnd}
+derive:                                   # dataset fields filled from the data (4.7)
+  rewi_facilities: {resource: deployments, field: deploymentGroups, pattern: "facility:(?P<code>[A-Z0-9-]+)"}
 stats:                                    # lets a type feed marts without code (R13, R29)
   coverage_points: camtrap.deployment
   effort: effort.v_camtrap_effort
@@ -337,11 +342,10 @@ sync_validation_max_bytes: 10485760       # smaller files validate synchronously
 | Key | Contents | Warehouse targets |
 |---|---|---|
 | `camtrap_dp_1_0_2` | TDWG Camtrap DP 1.0.2 | `camtrap.*`, `effort.v_camtrap_effort` |
-| `rewi_movement_v1` | `reference-data`, `gps` (Movebank attribute names) | `movement.*` |
+| `rewi_movement_v1` | `reference-data`, `gps` (Movebank attribute names) | `movement.*`, `effort.v_movement_effort` |
 | `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure`. `listed: false`: curated reference data, offered only to sysadmins | `core.facility`, `core.facility_alias`, `facility.*` |
 | `rewi_operations_v1` | `schedule` | `operations.schedule` |
-| `rewi_effort_v1` | `effort` (carcass search, acoustic, point counts, telemetry) | `effort.survey_effort` |
-| `solsource_plot_1_0_0` | SolSource Established Plot 1.0.0 from the REWI portal standards (Data Package v2): `sites`, `site_facilities`, `taxa`, `locations`, `location_*`, `surveys`, `survey_covariates`, `observations`, `opportunistic_observations`. Vendored from a pinned commit with `SHA256SUMS`; PUBLIC refused (§6.1) | none: **validated, not warehoused** |
+| `solsource_plot_1_0_0` | SolSource Established Plot 1.0.0 from the REWI portal standards (Data Package v2): `sites`, `site_facilities`, `taxa`, `locations`, `location_*`, `surveys` (with their search effort), `survey_covariates`, `observations`, `opportunistic_observations`. Vendored from a pinned commit with `SHA256SUMS`; PUBLIC refused (§6.1) | `plot.*`, `core.site`, `effort.v_plot_effort`. `location_groups`, `location_habitats` and `location_management` are validated and archived, not loaded |
 | `unvalidated` | Built-in pseudo-type: any file, any format | none: blob only |
 
 ### 4.5 Form, save flow and type lock
@@ -369,6 +373,80 @@ sync_validation_max_bytes: 10485760       # smaller files validate synchronously
 
   Only a `lineage.unvalidated_blob` row (hash, size, mimetype, facilities) is written.
 - **Supplementary resources** inside typed datasets are treated the same way: blob only.
+
+### 4.7 Fields filled from the data
+
+A dataset's descriptive fields are filled from its uploaded data, for
+every package type, whether or not it is warehoused
+(`packages/derive.py`).
+
+**Manifest.** The `derive:` block names the columns. Each key defaults to
+an existing manifest key, so most types declare only `rewi_facilities`;
+`false` turns a key off.
+
+| `derive:` key | Fills | Default source | Rule |
+|---|---|---|---|
+| `rewi_states` | `rewi_states` | `spatial_extent` | the states the points lie in |
+| `rewi_taxa` | `rewi_taxa` | `taxon_field` | distinct cleaned names, at most `loader.MAX_TAXA` (500) |
+| `temporal` | `temporal_start`, `temporal_end` | `temporal_extent` | the earliest start date and the latest end date (`YYYY-MM-DD` prefix) |
+| `rewi_facilities` | `rewi_facilities` | none | `{resource, field, pattern?, as?}`: every `pattern` match (group `code`) is a reference; `as: eia` reads an EIA plant number as the alias `EIA-<n>` |
+
+Shipped facility sources: Camtrap `deployments.deploymentGroups`
+(`facility:<code>`), movement `reference-data.study-site` (the same
+pattern), operations `schedule.facility_code`, facility
+`facilities.facility_code`, and SolSource `site_facilities.eiaPlantCode`
+(`as: eia`). The registry checks every named column exists, as for the
+extent keys.
+
+**When.** At package validation (§5.2, step 3), and only when the package
+is valid: the job reads the validated files and adds the result to the
+same `rewi_internal` `package_patch` that records the verdict. If that
+patch is rejected, the verdict is written alone. A data-package import
+(§4.5) runs the same derivation on the archive's files at once, so the
+owner sees the fields before validation finishes; validation then confirms
+or refreshes them.
+
+**States** come from `access.geo.states_for_points`: the bundled Census
+1:20m state boundaries that already generalise study areas (§6.6), a
+point placed in the state containing it, or the nearest within 50 km
+(coastal sites). Points are rounded to 0.01° first, so a GPS track costs a
+few thousand lookups. This needs no database. `core.us_state` was not used
+here because it is loaded only where `load-boundaries` has run, and
+validation must work for types that are never warehoused. The Warehouse's
+1:500k result refines the value at promotion.
+
+**Facilities** must be known facility codes, because `rewi_facilities`
+links the dataset to `core.facility`. References are resolved through the
+`loader` role the `evidence` worker already holds
+(`facilities.known_codes`): a facility code, or an unambiguous alias such
+as `EIA-65511`, becomes its `facility_code`. Unknown references are left
+out and listed in a note. If the Warehouse cannot be reached, the field is
+left alone with a "could not be checked" note.
+
+**Merge: blanks only** (`derive.merge`, shared with the Warehouse
+write-back, §5.3 step 7):
+
+- `rewi_derived_fields` (JSON `{field: value derived}`) records what was
+  derived. A field is written when it is blank, or when it still equals
+  its recorded value, so an untouched derived value follows the data.
+- Any other value is the owner's: it is never overwritten and its record
+  is dropped. An owner who empties a field gets it filled again.
+- Where the data says more than the owner's value, a note is kept in
+  `rewi_derived_notes` (`[{field, kind, values, more?}]`): `also` (list
+  values the owner's list lacks), `earlier` / `later` (dates outside the
+  owner's range), `unknown_facility` and `facility_unchecked`. Each source
+  replaces only the notes of the fields it speaks for.
+- Both fields are `rewi_internal_only`. `rewi_derived_notes` is shown
+  only to members of the owning organization (`access.redaction`, as for
+  `rewi_spatial_exact`) and is not indexed, because a note can name values
+  from data others cannot download.
+
+**UI.** The dataset form wraps the five fields in
+`scheming/form_snippets/rewi_derived.html`, which renders the field's own
+snippet (`rewi_form_snippet`) and, while the value is still the derived
+one, the text "Filled from your data". The Additional Info table shows
+the same label, and editors see the notes above the dataset
+(`rewi/snippets/derived_notes.html`).
 
 ---
 
@@ -399,7 +477,7 @@ Per-resource validation cannot check cross-table foreign keys (observations → 
    - builds `datapackage.json` in memory from the registry profile and the local upload paths;
    - runs `frictionless.Package(descriptor).validate(checks=...)`;
    - writes a `rewi_package_validation` row (`id`, `package_id`, `fingerprint`, `package_type`, `type_version`, `status`, `report jsonb`, `activity_id`, `created`);
-   - calls `package_patch` with `rewi_package_validation_status` / `rewi_package_validated_at` under `ignore_auth`, setting `context['rewi_internal'] = True` so the hooks do not fire again;
+   - calls `package_patch` with `rewi_package_validation_status` / `rewi_package_validated_at` under `ignore_auth`, setting `context['rewi_internal'] = True` so the hooks do not fire again. For a valid package the same patch fills blank descriptive fields from the files (§4.7);
    - calls `IRewiPackageValidation.after_package_validation(...)` on every implementer.
 4. **Promotion.** `rewi_warehouse` implements that hook. On `success`, with a fingerprint different from the last succeeded `load_run`, it enqueues `ckanext.rewi_schemas.warehouse.jobs.promote_package(package_id, fingerprint)`.
 5. **Failure keeps the last good load.** The previous succeeded `load_run` stays current. The dataset shows "Warehouse data is from the last valid version (<date>)". Evidence never disappears just because an owner is in the middle of an edit.
@@ -429,13 +507,13 @@ sequenceDiagram
   C->>Q: validate_package(pkg, fp) [queue evidence, debounced]
   Q->>W2: validate_package
   W2->>W2: frictionless Package.validate (profile + FKs)
-  W2->>C: package_patch rewi_package_validation_status (rewi_internal)
+  W2->>C: package_patch rewi_package_validation_status + fields from the data (rewi_internal)
   W2->>W2: after_package_validation -> success
   W2->>FS: copy inputs to evidence_archive/pkg/load_id (+sha256)
   W2->>EV: COPY into staging.r<load>_<role>
   W2->>EV: mapping.load(): resolve facility, site, taxon
   W2->>EV: one transaction: DELETE pkg slice, INSERT, old load superseded
-  W2->>C: package_patch rewi_states, rewi_taxa, temporal, spatial, rewi_warehouse_load_id
+  W2->>C: package_patch blank rewi_states/rewi_taxa/temporal, spatial, rewi_warehouse_load_id
   W2->>C: write_audit(warehouse.load)
   W2->>Q: refresh marts (debounced)
 ```
@@ -456,10 +534,9 @@ sequenceDiagram
    - update `catalog.package`.
 6. Drop the staging tables, then enqueue `refresh_marts` (debounced, `job_id = "rewi-marts"`).
 7. Write back to CKAN with `rewi_internal`:
-   - `rewi_states`;
-   - `rewi_taxa`;
-   - `temporal_start` / `temporal_end`;
-   - a generalised `spatial` (§6.6);
+   - `rewi_states` (from `core.us_state`), `rewi_taxa` (matched scientific names) and `temporal_start` / `temporal_end`, through the blanks-only merge of §4.7: they fill blank fields and refine values derived at validation, and never overwrite the owner's;
+   - `rewi_facilities` re-checked from the files, for types that derive it, since a facility package's codes become known only with this load;
+   - a generalised `spatial` (§6.6), when the study area follows the data;
    - `rewi_warehouse_load_id`.
 8. **On failure:** set `status = failed` with warnings, leave the previous load current, and show the failure on the org dashboard.
 9. **On dataset delete:** `after_dataset_delete` triggers `retract_package`, which deletes the rows and marks the load `retracted`.

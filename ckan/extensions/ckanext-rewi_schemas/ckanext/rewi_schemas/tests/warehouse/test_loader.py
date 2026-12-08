@@ -244,7 +244,10 @@ def test_unvalidated_packages_are_refused_by_code(warehouse, registry_types,
     request = helpers.make_request(registry_types, 'unvalidated')
     with pytest.raises(loader.LoadRefused):
         _load(warehouse, request, settings)
-    not_warehoused = helpers.make_request(registry_types, 'solsource_plot_1_0_0')
+    # A type with `warehouse: null` is validated, never loaded.
+    not_warehoused = helpers.make_request(registry_types, CAMTRAP)
+    not_warehoused.ptype = dataclasses.replace(not_warehoused.ptype,
+                                               warehouse=None)
     with pytest.raises(loader.LoadRefused):
         _load(warehouse, not_warehoused, settings)
     assert helpers.scalar(warehouse['loader'],
@@ -606,7 +609,7 @@ def test_ambiguous_eia_alias_is_not_resolved(
                                    request.package.id).values()
 
 
-def test_movement_operations_and_effort_link_to_facilities(
+def test_movement_and_operations_link_to_facilities(
         warehouse, registry_types, settings):
     facility = helpers.make_request(registry_types, 'rewi_facility_v1')
     assert _load(warehouse, facility, settings).status == 'succeeded'
@@ -629,11 +632,9 @@ def test_movement_operations_and_effort_link_to_facilities(
         warehouse['loader'], 'SELECT count(*) FROM operations.schedule '
         "WHERE unit_id = 'WND-WY-0007-T001' AND unit_pk IS NOT NULL") == 1
 
-    effort = _load(warehouse, helpers.make_request(
-        registry_types, 'rewi_effort_v1'), settings)
-    assert effort.row_counts == {'core.site': 3, 'effort.survey_effort': 4}
-    assert helpers.scalar(
-        warehouse['loader'], 'SELECT count(*) FROM effort.survey_effort '
-        "WHERE facility_match = 'explicit'") == 4
-    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
-                          'effort.v_all_effort') == 4
+    # Telemetry effort is derived from the finished tag deployments (one
+    # of the two collars has a deploy-off date).
+    assert helpers.rows(
+        warehouse['loader'], 'SELECT method, effort_unit, count(*), '
+        'bool_and(effort_value > 0) FROM effort.v_all_effort GROUP BY 1, 2'
+    ) == [('telemetry', 'tag_days', 1, True)]

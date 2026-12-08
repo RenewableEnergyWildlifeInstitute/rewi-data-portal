@@ -202,16 +202,19 @@ missing reference.
 This step is optional. Loading needs three more things, reviewed like any
 other Warehouse change:
 
-1. Target tables. Effort fits the existing `effort.survey_effort`, with
-   `method = 'acoustic'` and `effort_unit = 'detector_nights'`. Passes
-   need a new table, such as `acoustic.bat_pass`, added by an alembic
-   revision in `ext/warehouse/alembic/versions/`. Give it the lineage
+1. Target tables, added by an alembic revision in
+   `ext/warehouse/alembic/versions/`: a schema such as `acoustic` with
+   `acoustic.detector` and `acoustic.bat_pass`. Give them the lineage
    columns, keys, row security and grants listed in
-   [Conventions](warehouse-schema.md#conventions).
+   [Conventions](warehouse-schema.md#conventions). Effort is never a
+   separate table or type: it is derived from the package it belongs to.
+   Store each detector's nights recorded on `acoustic.detector`, and add a
+   view `effort.v_acoustic_effort` (detector-nights) to `effort.v_all_effort`,
+   as `effort.v_plot_effort` does for SolSource surveys.
 2. A mapping, such as `ext/warehouse/mappings/bat_acoustic.py`, with a
    [load function](#the-load-function). Copy the structure of
-   `mappings/effort.py`. Resolve facilities from `detectors`, insert
-   `core.site` rows and one `effort.survey_effort` row per detector, then
+   `mappings/camtrap_dp.py`. Resolve facilities from `detectors`, insert
+   `core.site` rows and one `acoustic.detector` row per detector, then
    one pass row per `passes` row, joined on `detector_id`.
 3. A `warehouse` block in the manifest, in place of `warehouse: null`:
 
@@ -219,11 +222,11 @@ other Warehouse change:
     warehouse:
       mapping: ckanext.rewi_schemas.warehouse.mappings.bat_acoustic:load
       targets:
-        detectors: effort.survey_effort
+        detectors: [acoustic.detector, core.site]
         passes: acoustic.bat_pass
     stats:
-      coverage_points: effort.survey_effort
-      effort: effort.survey_effort
+      coverage_points: acoustic.detector
+      effort: effort.v_acoustic_effort
     ```
 
 Add a test in `ext/tests/warehouse/` that promotes the example package and
@@ -295,7 +298,7 @@ def load(conn, staging: dict[str, str], ctx: LoadContext) -> dict[str, int]:
 | `conn` | A SQLAlchemy connection inside the load transaction, as `wh_loader`. |
 | `staging` | Role to typed staging table, `staging.r<load_id>_<role>`, whose rows have a `_src_row` column. |
 | `ctx` | A `LoadContext` (`ext/warehouse/loader.py`). |
-| Return value | Rows written per target table, such as `{'effort.survey_effort': 12}`. |
+| Return value | Rows written per target table, such as `{'plot.survey': 12}`. |
 
 | `LoadContext` member | Meaning |
 |---|---|
@@ -309,7 +312,11 @@ def load(conn, staging: dict[str, str], ctx: LoadContext) -> dict[str, int]:
 Shared SQL helpers, such as `point()`, `site_role()` and `execute()`, are
 in `ext/warehouse/mappings/common.py`. The shipped mappings in
 `ext/warehouse/mappings/` are the reference: `camtrap_dp.py`,
-`movement.py`, `facility.py`, `operations.py` and `effort.py`.
+`movement.py`, `facility.py`, `operations.py` and `solsource_plot.py`.
+`solsource_plot.py` shows a mapping that adds its own resolution column
+(the `EIA-<code>` reference of each location's site) before calling
+`resolve_facilities`, and fills empty tables for optional roles the
+package did not upload.
 
 ## Types vendored from the REWI portal standards
 

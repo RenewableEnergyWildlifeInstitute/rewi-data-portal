@@ -44,11 +44,11 @@ CAMTRAP = 'camtrap_dp_1_0_2'
 MOVEMENT = 'rewi_movement_v1'
 FACILITY = 'rewi_facility_v1'
 OPERATIONS = 'rewi_operations_v1'
-EFFORT = 'rewi_effort_v1'
+SOLSOURCE_PLOT = 'solsource_plot_1_0_0'
 UNVALIDATED = 'unvalidated'
 #: Every package type shipped in v1 (architecture.md 4.4); each one's
 #: example/ data is seeded at least once.
-SHIPPED_TYPES = (CAMTRAP, MOVEMENT, FACILITY, OPERATIONS, EFFORT)
+SHIPPED_TYPES = (CAMTRAP, MOVEMENT, FACILITY, OPERATIONS, SOLSOURCE_PLOT)
 
 
 @dataclass(frozen=True)
@@ -235,7 +235,7 @@ ORGS = (
         'Demo utility-scale solar and wind developer. Owns one object of '
         'every access tier, used by the access-matrix tests.'),
     Org(BETA, 'Beta Wildlife',
-        'Demo wildlife research group: movement and survey-effort data.'),
+        'Demo wildlife research group: movement and plot-survey data.'),
     Org(GAMMA, 'Gamma Consulting',
         'Demo environmental consultancy contributing camera-trap studies.'),
     Org(LIBRARY, 'REWI Library',
@@ -280,8 +280,9 @@ SHOWCASE_PROJECTS = (
             principal_investigator='Avery Admin'),
     Project(PROJECT_META_ONLY, 'Shirley Basin wind and pronghorn (demo)',
             ALPHA, META_ONLY,
-            notes='Pronghorn GPS collars, carcass searches and bat acoustic '
-                  'effort at a Wyoming wind facility. Demo project.',
+            notes='Pronghorn GPS collars at a Wyoming wind facility, and '
+                  'desert tortoise transect surveys at a partner\'s '
+                  'California solar site. Demo project.',
             partner_orgs=(BETA,),
             members=((ADMIN_BETA, 'Co-I'), (MANAGER_BETA, 'Field Lead')),
             facilities=('WND-WY-0007',),
@@ -431,13 +432,23 @@ SHOWCASE_DATASETS = (
             facilities=('SOL-TX-0042', 'WND-WY-0007'),
             temporal=('2023-05-02', '2023-09-30'),
             technology_after_load='mixed'),
-    Dataset('demo-effort', 'Carcass search and acoustic effort (demo)', BETA,
-            PRIVATE, EFFORT, PROJECT_META_ONLY, ('WY',),
-            _example(EFFORT, ('effort', 'effort.csv')),
-            notes='The survey-effort example, kept private to Beta.',
-            facilities=('WND-WY-0007',),
-            temporal=('2023-07-01', '2023-08-01'),
-            technology_after_load='wind_onshore'),
+    Dataset('demo-solsource-plot',
+            'Desert tortoise transect surveys (demo, SolSource plots)', BETA,
+            META_ONLY, SOLSOURCE_PLOT, PROJECT_META_ONLY, ('CA',),
+            # The standards' example, without its header-only optional
+            # files. Survey effort lives in surveys.csv.
+            _example(SOLSOURCE_PLOT, ('sites', 'sites.csv'),
+                     ('site_facilities', 'site_facilities.csv'),
+                     ('taxa', 'taxa.csv'), ('locations', 'locations.csv'),
+                     ('surveys', 'surveys.csv'),
+                     ('survey_covariates', 'survey_covariates.csv'),
+                     ('observations', 'observations.csv')),
+            notes='The SolSource Established Plot example (one transect, '
+                  'one double-observer survey), as META-ONLY data: this '
+                  'type cannot be PUBLIC (protected fields).',
+            facilities=('SOL-CA-0103',), taxa=('Gopherus agassizii',),
+            temporal=('2023-03-02', '2023-03-02'),
+            technology_after_load='solar_pv'),
     Dataset(UNVALIDATED_DATASET, 'Site photographs and field notes (demo, '
             'unvalidated)', GAMMA, PUBLIC, UNVALIDATED, PROJECT_PUBLIC,
             ('CA',),

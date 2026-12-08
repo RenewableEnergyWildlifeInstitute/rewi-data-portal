@@ -41,6 +41,11 @@ facility_resolution:
 taxon_field: null
 spatial_extent: {resource: facilities, lat: latitude, lon: longitude}
 temporal_extent: {resource: characteristics, start: valid_from, end: valid_to}
+# Dataset fields filled from the data (architecture.md 4.7). New facility
+# codes become known when the Warehouse loads this package; the load
+# re-checks them. States and dates default to the extent keys above.
+derive:
+  rewi_facilities: {resource: facilities, field: facility_code}
 stats:
   coverage_points: core.facility
 sync_validation_max_bytes: 10485760

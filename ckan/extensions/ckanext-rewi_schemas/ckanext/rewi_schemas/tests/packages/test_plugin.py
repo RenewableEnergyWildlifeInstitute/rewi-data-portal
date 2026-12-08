@@ -26,7 +26,7 @@ from .conftest import ckan_markers  # noqa: E402
 
 pytestmark = ckan_markers()
 
-EFFORT = 'rewi_effort_v1/effort'
+SCHEDULE = 'rewi_operations_v1/schedule'
 SCHEMA_JSON = json.dumps({'fields': [{'name': 'a', 'type': 'string'}]})
 
 
@@ -65,7 +65,7 @@ def _stored_resource(resource_id):
 class TestTemplateKeys(object):
 
     def test_absent_key_leaves_schema_alone(self, make_dataset, enqueued):
-        dataset = make_dataset('rewi_effort_v1')
+        dataset = make_dataset('rewi_operations_v1')
         res = _resource(dataset['id'], schema=SCHEMA_JSON)
         assert res['schema'] == json.loads(SCHEMA_JSON)
         assert 'validation_template' not in res or \
@@ -73,7 +73,7 @@ class TestTemplateKeys(object):
 
     def test_empty_key_clears_schema_and_marks_supplementary(
             self, make_dataset, enqueued):
-        dataset = make_dataset('rewi_effort_v1')
+        dataset = make_dataset('rewi_operations_v1')
         res = _resource(dataset['id'], schema=SCHEMA_JSON,
                         validation_template='')
         assert not res.get('schema')
@@ -81,38 +81,38 @@ class TestTemplateKeys(object):
 
     def test_unknown_key_raises_validation_error(self, make_dataset,
                                                  enqueued):
-        dataset = make_dataset('rewi_effort_v1')
+        dataset = make_dataset('rewi_operations_v1')
         with pytest.raises(tk.ValidationError) as exc:
             _resource(dataset['id'], validation_template='nope')
         assert 'validation_template' in exc.value.error_dict
 
     @pytest.mark.parametrize('key', ['../x', '../../setup',
-                                     'rewi_effort_v1/../registry',
+                                     'rewi_operations_v1/../registry',
                                      '/etc/passwd'])
     def test_traversal_key_is_rejected(self, make_dataset, enqueued, key):
-        dataset = make_dataset('rewi_effort_v1')
+        dataset = make_dataset('rewi_operations_v1')
         with pytest.raises(tk.ValidationError) as exc:
             _resource(dataset['id'], validation_template=key)
         assert 'validation_template' in exc.value.error_dict
 
     def test_valid_key_sets_schema_and_role(self, make_dataset, enqueued):
-        dataset = make_dataset('rewi_effort_v1')
-        res = _resource(dataset['id'], validation_template=EFFORT)
-        _ptype, _role, text = registry.resolve_template(EFFORT)
+        dataset = make_dataset('rewi_operations_v1')
+        res = _resource(dataset['id'], validation_template=SCHEDULE)
+        _ptype, _role, text = registry.resolve_template(SCHEDULE)
         assert res['schema'] == json.loads(text)
-        assert res['rewi_resource_role'] == 'effort'
-        assert res['validation_template'] == EFFORT
+        assert res['rewi_resource_role'] == 'schedule'
+        assert res['validation_template'] == SCHEDULE
 
     def test_bare_stem_is_rejected(self, make_dataset, enqueued):
         # The flat starter templates (legacy_table_v1) were removed; a key
         # without a type is now just unknown.
-        dataset = make_dataset('rewi_effort_v1')
+        dataset = make_dataset('rewi_operations_v1')
         with pytest.raises(tk.ValidationError) as exc:
             _resource(dataset['id'], validation_template='site_metadata_v1')
         assert 'validation_template' in exc.value.error_dict
 
     def test_role_of_another_type_is_rejected(self, make_dataset, enqueued):
-        dataset = make_dataset('rewi_effort_v1')
+        dataset = make_dataset('rewi_operations_v1')
         with pytest.raises(tk.ValidationError) as exc:
             _resource(dataset['id'],
                       validation_template='camtrap_dp_1_0_2/media')
@@ -127,12 +127,12 @@ class TestTemplateKeys(object):
 
     def test_update_without_key_keeps_the_resolved_schema(
             self, make_dataset, enqueued):
-        dataset = make_dataset('rewi_effort_v1')
-        res = _resource(dataset['id'], validation_template=EFFORT)
+        dataset = make_dataset('rewi_operations_v1')
+        res = _resource(dataset['id'], validation_template=SCHEDULE)
         patched = helpers.call_action('resource_patch', id=res['id'],
                                       description='metadata only')
         assert patched['schema'] == res['schema']
-        assert patched['rewi_resource_role'] == 'effort'
+        assert patched['rewi_resource_role'] == 'schedule'
 
 
 # -- unvalidated data (R8-R10) -----------------------------------------------
@@ -161,7 +161,7 @@ class TestUnvalidated(object):
         assert dataset['rewi_package_type'] == 'unvalidated'
 
     def test_ack_not_needed_for_typed_datasets(self, make_dataset, enqueued):
-        dataset = make_dataset('rewi_effort_v1')
+        dataset = make_dataset('rewi_operations_v1')
         assert dataset['rewi_unvalidated_ack'] is False
 
     def test_resources_are_blobs_whatever_the_client_sends(
@@ -228,7 +228,7 @@ class TestTypeLock(object):
                   validation_template='camtrap_dp_1_0_2/deployments')
         with pytest.raises(tk.ValidationError) as exc:
             helpers.call_action('package_patch', id=dataset['id'],
-                                rewi_package_type='rewi_effort_v1')
+                                rewi_package_type='rewi_operations_v1')
         assert 'rewi_package_type' in exc.value.error_dict
 
     def test_type_change_rejected_to_unvalidated_too(self, make_dataset,
@@ -245,8 +245,8 @@ class TestTypeLock(object):
         dataset = make_dataset('camtrap_dp_1_0_2')
         _resource(dataset['id'], format='PDF',
                   validation_template='supplementary')
-        patched = _patch(id=dataset['id'], rewi_package_type='rewi_effort_v1')
-        assert patched['rewi_package_type'] == 'rewi_effort_v1'
+        patched = _patch(id=dataset['id'], rewi_package_type='rewi_operations_v1')
+        assert patched['rewi_package_type'] == 'rewi_operations_v1'
 
     def test_empty_dataset_can_change_type(self, make_dataset, enqueued):
         dataset = make_dataset('camtrap_dp_1_0_2')

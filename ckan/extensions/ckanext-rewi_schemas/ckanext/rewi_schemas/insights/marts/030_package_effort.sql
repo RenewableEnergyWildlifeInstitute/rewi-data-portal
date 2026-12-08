@@ -7,7 +7,9 @@
 -- flags so readers apply the rule they need (is_public / aggregate_ok, as
 -- in mart.deployment_base). effort_days is camera-trap deployment days
 -- (effort.v_camtrap_effort), the column architecture.md 10.2's
--- state-summary SQL sums.
+-- state-summary SQL sums. Survey effort is SolSource plot surveys
+-- (effort.v_plot_effort, aborted surveys excluded): n_surveys and their
+-- person-hours (search minutes x observers / 60).
 --
 -- Readable by wh_mart (CKAN web) only: it holds per-dataset measures of
 -- META-ONLY and PRIVATE datasets, which the apps must never see.
@@ -44,8 +46,12 @@ WITH dep AS (
       FROM movement.tag_deployment
      GROUP BY package_id
 ), survey AS (
-    SELECT package_id, count(*) AS n_survey_effort
-      FROM effort.survey_effort
+    SELECT package_id,
+           count(*) AS n_surveys,
+           sum(person_minutes) / 60.0 AS survey_person_hours,
+           min(start_ts) AS first_ts,
+           max(end_ts) AS last_ts
+      FROM effort.v_plot_effort
      GROUP BY package_id
 )
 SELECT p.id AS package_id,
@@ -64,9 +70,12 @@ SELECT p.id AS package_id,
        coalesce(gps.n_gps_fixes, 0)::bigint AS n_gps_fixes,
        coalesce(tag.n_tag_deployments, 0)::integer AS n_tag_deployments,
        coalesce(tag.n_animals, 0)::integer AS n_animals,
-       coalesce(survey.n_survey_effort, 0)::integer AS n_survey_effort,
-       dep.first_ts,
-       dep.last_ts
+       coalesce(survey.n_surveys, 0)::integer AS n_surveys,
+       round(coalesce(survey.survey_person_hours, 0), 2) AS survey_person_hours,
+       nullif(least(coalesce(dep.first_ts, 'infinity'),
+                    coalesce(survey.first_ts, 'infinity')), 'infinity') AS first_ts,
+       nullif(greatest(coalesce(dep.last_ts, '-infinity'),
+                       coalesce(survey.last_ts, '-infinity')), '-infinity') AS last_ts
   FROM catalog.package p
   LEFT JOIN dep ON dep.package_id = p.id
   LEFT JOIN det ON det.package_id = p.id

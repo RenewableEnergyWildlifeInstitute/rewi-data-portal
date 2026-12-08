@@ -698,6 +698,34 @@ def _boxes_by_state(geom, precision: str):
             for code, entry in sorted(by_state.items())]
 
 
+#: Points are rounded to this many decimals (about 1 km) before the state
+#: lookup, so a GPS track of a million fixes costs a few thousand lookups.
+#: The 1:20m boundaries are no finer than that.
+POINT_DECIMALS = 2
+
+
+def states_for_points(points) -> List[str]:
+    """Sorted USPS codes of the states the (lon, lat) ``points`` lie in.
+
+    Uses the bundled 1:20m state boundaries, so it needs no database: a
+    point is placed in the state that contains it, else the nearest state
+    within COAST_KM (coastal sites, which the generalised outline can
+    miss). Points outside every state are ignored. The Warehouse may refine
+    the result with its 1:500k ``core.us_state`` after a load.
+    """
+    from shapely.geometry import Point
+    _t, _g, props = _layer('state')
+    seen, codes = set(), set()
+    for lon, lat in points:
+        key = (round(lon, POINT_DECIMALS), round(lat, POINT_DECIMALS))
+        if key in seen:
+            continue
+        seen.add(key)
+        for index in _containing(Point(lon, lat), 'state'):
+            codes.add(props[index]['STUSPS'])
+    return sorted(codes)
+
+
 def _state_codes() -> Dict[str, str]:
     _t, _g, props = _layer('state')
     return {p.get('STATEFP') or p['GEOID']: p['STUSPS'] for p in props}

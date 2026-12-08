@@ -12,7 +12,9 @@ uploads produce one package validation, not ten.
 validates the files as one Data Package, appends a
 ``rewi_package_validation`` row, writes the status back onto the dataset
 with ``context['rewi_internal'] = True`` (so the hooks do not fire again),
-and notifies every ``IRewiPackageValidation`` implementer. The Warehouse
+together with the fields a valid package fills from its data
+(``derive.py``: blanks only), and notifies every ``IRewiPackageValidation``
+implementer. The Warehouse
 promotion job hangs off that notification.
 """
 import logging
@@ -29,6 +31,7 @@ from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas import registry
 from ckanext.rewi_schemas.interfaces import IRewiPackageValidation
+from ckanext.rewi_schemas.packages import derive
 from ckanext.rewi_schemas.packages import model as pv_model
 from ckanext.rewi_schemas.packages import validation
 from ckanext.rewi_schemas.packages.fingerprint import compute_fingerprint
@@ -330,19 +333,48 @@ def notify(package_id: str, status: str, fingerprint: str,
             log.exception('after_package_validation failed in %r', plugin)
 
 
-def _write_status(package_id: str, status: str, validated_at: str) -> None:
+def derived_patch(package_id: str, ptype,
+                  files: List[validation.ResourceFile],
+                  lookup: Optional[derive.FacilityLookup] = None
+                  ) -> Dict[str, Any]:
+    """The fields a valid package fills from its files (architecture.md
+    4.7), merged blanks-only onto the dataset as it is now. Never raises:
+    a problem here must not lose the validation verdict."""
     try:
-        toolkit.get_action('package_patch')(internal_context(), {
-            'id': package_id,
-            'rewi_package_validation_status': status,
-            'rewi_package_validated_at': validated_at,
-        })
+        by_role = validation.partition_files(ptype, files)[0]
+        derived = derive.derive(ptype, {role: res.path
+                                        for role, res in by_role.items()},
+                                lookup)
+        if not derived.fields:
+            return {}
+        return derive.merge(show_package(package_id), derived)
+    except Exception:
+        log.exception('Could not derive dataset fields for %s', package_id)
+        return {}
+
+
+def _write_status(package_id: str, status: str, validated_at: str,
+                  extra: Optional[Dict[str, Any]] = None) -> None:
+    patch = {
+        'id': package_id,
+        'rewi_package_validation_status': status,
+        'rewi_package_validated_at': validated_at,
+    }
+    try:
+        toolkit.get_action('package_patch')(internal_context(),
+                                            dict(patch, **(extra or {})))
+        return
     except toolkit.ValidationError as exc:
-        # The history row is already committed, so the verdict is not lost;
-        # the dataset simply fails its own schema (e.g. a field made
-        # required after it was created) and needs an owner edit.
-        log.error('Could not record validation status on %s: %s',
-                  package_id, exc.error_dict)
+        if not extra:
+            # The history row is already committed, so the verdict is not
+            # lost; the dataset simply fails its own schema (e.g. a field
+            # made required after it was created) and needs an owner edit.
+            log.error('Could not record validation status on %s: %s',
+                      package_id, exc.error_dict)
+            return
+        log.error('Derived fields for %s rejected: %s', package_id,
+                  exc.error_dict)
+    _write_status(package_id, status, validated_at)
 
 
 def validate_package(package_id: str, fingerprint: str,
@@ -373,8 +405,9 @@ def validate_package(package_id: str, fingerprint: str,
         _retry(package_id, fingerprint, attempt, pending)
         return None
 
+    files = resource_files(pkg, ptype)
     report = validation.validate_files(
-        ptype, resource_files(pkg, ptype),
+        ptype, files,
         metadata=package_metadata(pkg), checks=registry.CHECKS,
         limit_errors=_config_int(LIMIT_ERRORS_OPTION, 1000),
         name=pkg.get('name'))
@@ -385,7 +418,11 @@ def validate_package(package_id: str, fingerprint: str,
         package_type=ptype.key, type_version=ptype.version,
         status=status, report=report,
         activity_id=pv_model.latest_activity_id(pkg['id']))
-    _write_status(pkg['id'], status, row.created.isoformat())
+    # Only a valid package fills fields: invalid data would fill them with
+    # values the owner then has to clean up.
+    extra = (derived_patch(pkg['id'], ptype, files)
+             if status == validation.SUCCESS else {})
+    _write_status(pkg['id'], status, row.created.isoformat(), extra)
     notify(pkg['id'], status, fingerprint, report)
     log.info('Package %s validated as %s (%s)', pkg['id'], status,
              fingerprint)
