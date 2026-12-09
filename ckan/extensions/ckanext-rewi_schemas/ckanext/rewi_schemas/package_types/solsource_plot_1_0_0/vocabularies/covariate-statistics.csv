@@ -1,5 +1,5 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-mean,Mean,TODO(definition),active,1.0.0,,
-minimum,Minimum,TODO(definition),active,1.0.0,,
-maximum,Maximum,TODO(definition),active,1.0.0,,
-instantaneous,Instantaneous,TODO(definition),active,1.0.0,,
+mean,Mean,The average over the survey.,active,1.0.0,,
+minimum,Minimum,The lowest value during the survey.,active,1.0.0,,
+maximum,Maximum,The highest value during the survey.,active,1.0.0,,
+instantaneous,Instantaneous,A single reading taken during the survey.,active,1.0.0,,

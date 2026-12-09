@@ -6,6 +6,7 @@
     {
       "name": "locationID",
       "type": "string",
+      "description": "The location described; must already be in locations, on an energy-facility site, with a facilityElement other than notOnFacility (rule D08). One row per location.",
       "constraints": {
         "required": true,
         "unique": true
@@ -14,6 +15,7 @@
     {
       "name": "trackingType",
       "type": "string",
+      "description": "How the solar collectors at the location are mounted: fixed, or tracking the sun on one or two axes; or a concentrating technology (parabolic trough, power tower). Leave blank if not recorded.",
       "rewi:vocabulary": "tracking-types",
       "constraints": {
         "enum": [
@@ -28,6 +30,8 @@
     {
       "name": "panelDensity",
       "type": "number",
+      "description": "Density of solar panels at the location, as a proportion from 0 to 1 (not a percent), e.g. 0.4. Leave blank if not recorded.",
+      "rewi:unit": "proportion 0–1",
       "constraints": {
         "minimum": 0,
         "maximum": 1
@@ -36,6 +40,7 @@
     {
       "name": "plantingContext",
       "type": "string",
+      "description": "The planting or land-cover context of the location within the facility, e.g. a pollinator planting or a stormwater settling area. Leave blank if not recorded.",
       "rewi:vocabulary": "planting-contexts",
       "constraints": {
         "enum": [
@@ -56,7 +61,8 @@
     },
     {
       "name": "graded",
-      "type": "boolean"
+      "type": "boolean",
+      "description": "true = the ground at the location was graded (levelled by earth-moving) for the facility; false = not graded. Leave blank if not known."
     }
   ],
   "missingValues": [

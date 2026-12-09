@@ -1,7 +1,7 @@
 value,label,definition,status,addedInVersion,replacedBy,uri,unit
-skyCover,Sky cover,TODO(definition),active,1.0.0,,,okta
-windSpeed,Wind speed,TODO(definition),active,1.0.0,,,m/s
-airTemperature,Air temperature,TODO(definition),active,1.0.0,,,degC
-relativeHumidity,Relative humidity,TODO(definition),active,1.0.0,,,percent
+skyCover,Sky cover,"How much of the sky is covered by cloud, in oktas.",active,1.0.0,,,okta
+windSpeed,Wind speed,"Wind speed, in metres per second.",active,1.0.0,,,m/s
+airTemperature,Air temperature,"Air temperature, in degrees Celsius.",active,1.0.0,,,degC
+relativeHumidity,Relative humidity,"Relative humidity of the air, in percent.",active,1.0.0,,,percent
 wetBulbTemperatureSun,Wet bulb temperature sun,TODO(definition),active,1.0.0,,,degC
 wetBulbTemperatureShade,Wet bulb temperature shade,TODO(definition),active,1.0.0,,,degC

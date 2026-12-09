@@ -6,6 +6,7 @@
     {
       "name": "siteID",
       "type": "string",
+      "description": "Your code for the study site, e.g. SITE-A. Unique within the package; locations, site_facilities and opportunistic_observations link to the site with this code.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -15,6 +16,7 @@
     {
       "name": "siteType",
       "type": "string",
+      "description": "What kind of site this is. solarFacility and windFacility sites also need one row in site_facilities; other site types must have none (rule D03).",
       "constraints": {
         "required": true,
         "enum": [
@@ -32,7 +34,7 @@
     {
       "name": "stateCode",
       "type": "string",
-      "description": "Two-letter US state or territory code.",
+      "description": "Two-letter US postal code of the state or territory the site is in, e.g. CA. The site coordinates must fall inside it (rule D22a).",
       "constraints": {
         "required": true,
         "pattern": "^[A-Z]{2}$"
@@ -41,7 +43,7 @@
     {
       "name": "countyFIPS",
       "type": "string",
-      "description": "Five-digit county FIPS code.",
+      "description": "Five-digit FIPS code of the county the site is in (2-digit state code followed by 3-digit county code), e.g. 06071. Keep the leading zero. Leave blank if not known.",
       "constraints": {
         "pattern": "^[0-9]{5}$"
       }
@@ -49,7 +51,7 @@
     {
       "name": "ecoregionL2",
       "type": "string",
-      "description": "CEC Level II ecoregion, e.g. 10.2.",
+      "description": "Level II ecoregion of the site from the Commission for Environmental Cooperation (CEC) map of North America, written as its number, e.g. 10.2 (Warm Deserts).",
       "constraints": {
         "required": true,
         "pattern": "^[0-9]{1,2}[.][0-9]$"
@@ -58,7 +60,8 @@
     {
       "name": "latitude",
       "type": "number",
-      "description": "Decimal degrees, WGS84.",
+      "description": "Latitude of the centre of the site, in decimal degrees (WGS84, EPSG:4326), e.g. 35.0012; positive north of the equator.",
+      "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,
         "minimum": -90,
@@ -69,7 +72,8 @@
     {
       "name": "longitude",
       "type": "number",
-      "description": "Decimal degrees, WGS84.",
+      "description": "Longitude of the centre of the site, in decimal degrees (WGS84, EPSG:4326), e.g. -115.0034; negative west of Greenwich, so negative everywhere in the contiguous US.",
+      "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,
         "minimum": -180,
@@ -80,6 +84,8 @@
     {
       "name": "coordinateUncertainty_m",
       "type": "number",
+      "description": "How far the true centre of the site could be from the latitude and longitude given, in metres (for example the GPS or map accuracy). Leave blank if not known.",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       }
@@ -87,7 +93,7 @@
     {
       "name": "siteComments",
       "type": "string",
-      "description": "Free text."
+      "description": "Free-text notes about the site that no other column captures. Leave blank if none."
     }
   ],
   "missingValues": [

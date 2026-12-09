@@ -6,6 +6,7 @@
     {
       "name": "siteID",
       "type": "string",
+      "description": "The site this facility row describes; must already be in sites with siteType solarFacility or windFacility. One row per such site (rule D03).",
       "constraints": {
         "required": true,
         "unique": true
@@ -14,6 +15,7 @@
     {
       "name": "eiaStatus",
       "type": "string",
+      "description": "Whether the facility has a plant code from the US Energy Information Administration (EIA). If assigned, fill in eiaPlantCode; otherwise leave eiaPlantCode blank (rule R05).",
       "constraints": {
         "required": true,
         "enum": [
@@ -27,7 +29,7 @@
     {
       "name": "eiaPlantCode",
       "type": "integer",
-      "description": "EIA plant code. Required when eiaStatus is assigned (rule R05). Withheld from public outputs.",
+      "description": "The facility's EIA plant code (EIA-860 / EIA-860M), a whole number of up to six digits. Fill in only when eiaStatus is assigned (rule R05). Withheld from public outputs.",
       "constraints": {
         "minimum": 1,
         "maximum": 999999
@@ -37,7 +39,7 @@
     {
       "name": "facilityPhase",
       "type": "string",
-      "description": "The EIA-860 generator ID when a phase matches one generator; 1 for a single-phase facility.",
+      "description": "Which phase of the facility this site covers, so several sites can be phases of one EIA plant: the EIA-860 generator ID when the phase matches one generator; 1 for a single-phase facility. Unique together with eiaPlantCode.",
       "constraints": {
         "required": true,
         "pattern": "^[A-Za-z0-9_.-]+$"
@@ -46,7 +48,8 @@
     {
       "name": "capacityMW_AC",
       "type": "number",
-      "description": "Nameplate capacity, MW AC.",
+      "description": "Nameplate generating capacity of the facility, in megawatts AC (alternating current), not MW DC. Leave blank if not known.",
+      "rewi:unit": "MW AC",
       "constraints": {
         "minimum": 0
       },
@@ -55,7 +58,8 @@
     {
       "name": "projectFootprintArea_acres",
       "type": "number",
-      "description": "Land directly occupied or enclosed by facility infrastructure: the fenced area for solar; pads, roads and other permanent infrastructure for wind.",
+      "description": "Land directly occupied or enclosed by facility infrastructure, in acres: the fenced area for solar; turbine pads, roads and other permanent infrastructure for wind (not the wind project boundary). Leave blank if not known.",
+      "rewi:unit": "acres",
       "constraints": {
         "minimum": 0
       },
@@ -63,11 +67,13 @@
     },
     {
       "name": "constructionStartDate",
-      "type": "date"
+      "type": "date",
+      "description": "Date construction of the facility began, as YYYY-MM-DD. On or before commercialOperationDate (rule R06). Leave blank if not known."
     },
     {
       "name": "commercialOperationDate",
-      "type": "date"
+      "type": "date",
+      "description": "Date the facility began commercial operation, as YYYY-MM-DD. Leave blank if it is not yet operating or the date is not known."
     }
   ],
   "missingValues": [

@@ -1,6 +1,6 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-fixedAxis,Fixed axis,TODO(definition),active,1.0.0,,
-singleAxisTracking,Single axis tracking,TODO(definition),active,1.0.0,,
-dualAxisTracking,Dual axis tracking,TODO(definition),active,1.0.0,,
-parabolicTrough,Parabolic trough,TODO(definition),active,1.0.0,,
-powerTower,Power tower,TODO(definition),active,1.0.0,,
+fixedAxis,Fixed axis,Photovoltaic panels mounted at a fixed tilt that do not move.,active,1.0.0,,
+singleAxisTracking,Single axis tracking,Photovoltaic panels that turn on one axis to follow the sun during the day.,active,1.0.0,,
+dualAxisTracking,Dual axis tracking,Photovoltaic panels that turn on two axes to follow the sun.,active,1.0.0,,
+parabolicTrough,Parabolic trough,Concentrating solar power: curved mirrors focus sunlight on a receiver tube.,active,1.0.0,,
+powerTower,Power tower,Concentrating solar power: a field of mirrors focuses sunlight on a receiver on a central tower.,active,1.0.0,,

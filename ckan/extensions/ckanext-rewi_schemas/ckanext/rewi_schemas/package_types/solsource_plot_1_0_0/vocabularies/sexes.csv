@@ -1,4 +1,4 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-female,Female,TODO(definition),active,1.0.0,,
-male,Male,TODO(definition),active,1.0.0,,
+female,Female,Female.,active,1.0.0,,
+male,Male,Male.,active,1.0.0,,
 unknown,Unknown,Looked but could not tell. Leave the cell blank when sex was not recorded.,active,1.0.0,,

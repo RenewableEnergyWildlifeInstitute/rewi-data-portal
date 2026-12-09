@@ -6,6 +6,7 @@
     {
       "name": "scientificName",
       "type": "string",
+      "description": "Scientific name of the taxon at the rank in taxonRank, e.g. Gopherus agassizii (species) or Sylvilagus (genus). One row per taxon; the observation tables must use exactly this spelling.",
       "constraints": {
         "required": true,
         "unique": true
@@ -14,11 +15,12 @@
     {
       "name": "taxonID",
       "type": "string",
-      "description": "Authority identifier, e.g. a GBIF backbone URL."
+      "description": "Identifier of the taxon in a taxonomic authority, e.g. a GBIF backbone URL such as https://www.gbif.org/species/2442017. Leave blank if none."
     },
     {
       "name": "taxonRank",
       "type": "string",
+      "description": "Taxonomic rank of scientificName, e.g. species or genus.",
       "constraints": {
         "required": true,
         "enum": [
@@ -36,37 +38,43 @@
     },
     {
       "name": "kingdom",
-      "type": "string"
+      "type": "string",
+      "description": "Kingdom of the taxon, e.g. Animalia. Leave blank if not known."
     },
     {
       "name": "phylum",
-      "type": "string"
+      "type": "string",
+      "description": "Phylum of the taxon, e.g. Chordata. Leave blank if not known."
     },
     {
       "name": "class",
-      "type": "string"
+      "type": "string",
+      "description": "Class of the taxon, e.g. Reptilia. Leave blank if not known."
     },
     {
       "name": "order",
-      "type": "string"
+      "type": "string",
+      "description": "Order of the taxon, e.g. Testudines. Leave blank if not known."
     },
     {
       "name": "family",
-      "type": "string"
+      "type": "string",
+      "description": "Family of the taxon, e.g. Testudinidae. Leave blank if not known."
     },
     {
       "name": "genus",
-      "type": "string"
+      "type": "string",
+      "description": "Genus of the taxon, e.g. Gopherus. Leave blank for taxa above genus rank or if not known."
     },
     {
       "name": "vernacularName_eng",
       "type": "string",
-      "description": "English common name; becomes vernacularNames.eng in the package metadata."
+      "description": "English common name, e.g. Mojave desert tortoise; becomes vernacularNames.eng in the package metadata. Leave blank if none."
     },
     {
       "name": "incidental",
       "type": "boolean",
-      "description": "true = outside the protocol target list. No default.",
+      "description": "Describes the taxon, not the sighting. true = the taxon is outside the protocol's target list; false = it is a target taxon. Fill in for every taxon: there is no default.",
       "constraints": {
         "required": true
       }

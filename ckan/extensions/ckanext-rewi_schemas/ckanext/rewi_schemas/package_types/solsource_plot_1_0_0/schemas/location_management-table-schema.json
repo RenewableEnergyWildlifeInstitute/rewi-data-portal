@@ -6,6 +6,7 @@
     {
       "name": "locationID",
       "type": "string",
+      "description": "The location managed; must already be in locations. One row per management period; periods for one location must not overlap (rule D09).",
       "constraints": {
         "required": true
       }
@@ -13,6 +14,7 @@
     {
       "name": "validFrom",
       "type": "date",
+      "description": "Date this management period began, as YYYY-MM-DD.",
       "constraints": {
         "required": true
       }
@@ -20,11 +22,12 @@
     {
       "name": "validTo",
       "type": "date",
-      "description": "Blank means still in effect."
+      "description": "Date this management period ended, as YYYY-MM-DD, on or after validFrom (rule D09). Blank means still in effect."
     },
     {
       "name": "managementRegime",
       "type": "string",
+      "description": "How the vegetation at the location was managed during the period.",
       "constraints": {
         "required": true,
         "enum": [
@@ -42,6 +45,7 @@
     {
       "name": "seedMixType",
       "type": "string",
+      "description": "The seed mix the vegetation at the location was established from: native, nonNative, mixed, or notSeeded.",
       "constraints": {
         "required": true,
         "enum": [

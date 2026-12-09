@@ -1,8 +1,8 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-mown,Mown,TODO(definition),active,1.0.0,,
-grazed,Grazed,TODO(definition),active,1.0.0,,
-hayed,Hayed,TODO(definition),active,1.0.0,,
-rowCropped,Row cropped,TODO(definition),active,1.0.0,,
+mown,Mown,Vegetation is cut by mowing and left in place.,active,1.0.0,,
+grazed,Grazed,Vegetation is grazed by livestock.,active,1.0.0,,
+hayed,Hayed,Vegetation is cut and removed as hay.,active,1.0.0,,
+rowCropped,Row cropped,Planted with row crops.,active,1.0.0,,
 nativeManaged,Native managed,TODO(definition),active,1.0.0,,
 minimalManagement,Minimal management,TODO(definition),active,1.0.0,,
-hardSurface,Hard surface,TODO(definition),active,1.0.0,,
+hardSurface,Hard surface,"Gravel, paved or otherwise hard surface with little or no vegetation.",active,1.0.0,,

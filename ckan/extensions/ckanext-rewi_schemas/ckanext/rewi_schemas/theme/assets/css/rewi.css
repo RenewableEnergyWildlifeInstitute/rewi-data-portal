@@ -3390,3 +3390,7 @@ table.table-chunky,
    select (rewi_template_select.html). Kept in the page while empty so
    screen readers announce it when filled. */
 .rewi-role-auto:empty { margin: 0; }
+
+/* Package-type page downloads: one button per row, spaced. */
+.rewi-downloads li { margin-bottom: 0.5rem; }
+.rewi-downloads .btn { width: 100%; text-align: left; white-space: normal; }

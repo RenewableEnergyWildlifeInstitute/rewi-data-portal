@@ -1,7 +1,7 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-inSituMeasurement,In situ measurement,TODO(definition),active,1.0.0,,
-onSiteWeatherStation,On site weather station,TODO(definition),active,1.0.0,,
-nearestExternalStation,Nearest external station,TODO(definition),active,1.0.0,,
-idwInterpolation,IDW interpolation,TODO(definition),active,1.0.0,,
-griddedProduct,Gridded product,TODO(definition),active,1.0.0,,
-microclimaticDownscaling,Microclimatic downscaling,TODO(definition),active,1.0.0,,
+inSituMeasurement,In situ measurement,"Measured at the location during the survey, e.g. with a handheld meter.",active,1.0.0,,
+onSiteWeatherStation,On site weather station,Recorded by a weather station on the site.,active,1.0.0,,
+nearestExternalStation,Nearest external station,Taken from the nearest weather station off the site.,active,1.0.0,,
+idwInterpolation,IDW interpolation,Interpolated from several weather stations by inverse distance weighting (IDW).,active,1.0.0,,
+griddedProduct,Gridded product,Taken from a gridded weather or climate dataset.,active,1.0.0,,
+microclimaticDownscaling,Microclimatic downscaling,Modelled for the location by downscaling coarser data to its microclimate.,active,1.0.0,,

@@ -1,4 +1,4 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-allDetections,All detections,TODO(definition),active,1.0.0,,
-firstDetectionOnly,First detection only,TODO(definition),active,1.0.0,,
-detectionNondetection,Detection nondetection,TODO(definition),active,1.0.0,,
+allDetections,All detections,Every detection is recorded.,active,1.0.0,,
+firstDetectionOnly,First detection only,Each individual is recorded only the first time it is detected in a survey (rule D18).,active,1.0.0,,
+detectionNondetection,Detection nondetection,Only whether each taxon was detected is recorded; every observation uses quantityType presence (rule D17).,active,1.0.0,,

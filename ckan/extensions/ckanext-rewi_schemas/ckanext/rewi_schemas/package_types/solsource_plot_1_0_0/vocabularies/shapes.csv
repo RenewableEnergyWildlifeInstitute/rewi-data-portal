@@ -1,4 +1,4 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-rectangle,Rectangle,TODO(definition),active,1.0.0,,
-circle,Circle,TODO(definition),active,1.0.0,,
-irregular,Irregular,TODO(definition),active,1.0.0,,
+rectangle,Rectangle,A rectangular plot (length_m by width_m).,active,1.0.0,,
+circle,Circle,A circular plot.,active,1.0.0,,
+irregular,Irregular,Any other plot shape.,active,1.0.0,,

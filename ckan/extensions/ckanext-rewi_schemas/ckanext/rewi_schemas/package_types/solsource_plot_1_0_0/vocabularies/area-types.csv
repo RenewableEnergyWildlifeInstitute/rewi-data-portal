@@ -1,8 +1,8 @@
 value,label,definition,status,addedInVersion,replacedBy,uri,group
-fixedAreaPlot,Fixed area plot,TODO(definition),active,1.0.0,,,fixedBoundary
-variableAreaPlot,Variable area plot,TODO(definition),active,1.0.0,,,boundarySetEachVisit
-fixedWidthTransect,Fixed width transect,TODO(definition),active,1.0.0,,,fixedBoundary
-variableWidthTransect,Variable width transect,TODO(definition),active,1.0.0,,,distanceBased
-meanderingTransect,Meandering transect,TODO(definition),active,1.0.0,,,fixedBoundary
-fixedRadiusPoint,Fixed radius point,TODO(definition),active,1.0.0,,,fixedBoundary
-variableRadiusPoint,Variable radius point,TODO(definition),active,1.0.0,,,distanceBased
+fixedAreaPlot,Fixed area plot,"A plot with a fixed boundary and a known area (designArea_m2), searched for detections inside it.",active,1.0.0,,,fixedBoundary
+variableAreaPlot,Variable area plot,A plot whose boundary is set at each visit; each survey records the area searched in searchedArea_m2.,active,1.0.0,,,boundarySetEachVisit
+fixedWidthTransect,Fixed width transect,A transect of fixed length and full width (a strip); detections inside the strip are recorded.,active,1.0.0,,,fixedBoundary
+variableWidthTransect,Variable width transect,"A line transect for distance sampling: the perpendicular distance to each detection is recorded, up to truncationDistance_m.",active,1.0.0,,,distanceBased
+meanderingTransect,Meandering transect,A transect that wanders through a fixed area (designArea_m2) instead of following a straight line.,active,1.0.0,,,fixedBoundary
+fixedRadiusPoint,Fixed radius point,A point survey covering a circle of fixed radius (radius_m) around the observer.,active,1.0.0,,,fixedBoundary
+variableRadiusPoint,Variable radius point,A point survey for distance sampling: the distance from the point to each detection is recorded.,active,1.0.0,,,distanceBased

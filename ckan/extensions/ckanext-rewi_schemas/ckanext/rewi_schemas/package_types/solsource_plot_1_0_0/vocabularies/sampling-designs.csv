@@ -1,7 +1,7 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-simpleRandom,Simple random,TODO(definition),active,1.0.0,,
-systematicRandom,Systematic random,TODO(definition),active,1.0.0,,
-clusteredRandom,Clustered random,TODO(definition),active,1.0.0,,
-experimental,Experimental,TODO(definition),active,1.0.0,,
-targeted,Targeted,TODO(definition),active,1.0.0,,
-opportunistic,Opportunistic,TODO(definition),active,1.0.0,,
+simpleRandom,Simple random,Locations chosen at random from the whole study area.,active,1.0.0,,
+systematicRandom,Systematic random,Locations placed on a regular grid or interval from a random start.,active,1.0.0,,
+clusteredRandom,Clustered random,"Clusters chosen at random, with several locations in each cluster.",active,1.0.0,,
+experimental,Experimental,Locations assigned to treatments and controls to test an effect.,active,1.0.0,,
+targeted,Targeted,"Locations chosen deliberately for a purpose, not at random.",active,1.0.0,,
+opportunistic,Opportunistic,"Locations chosen for convenience or access, without a formal design.",active,1.0.0,,

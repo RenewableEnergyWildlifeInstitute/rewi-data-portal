@@ -1,5 +1,5 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-adult,Adult,TODO(definition),active,1.0.0,,
-subadult,Subadult,TODO(definition),active,1.0.0,,
-juvenile,Juvenile,TODO(definition),active,1.0.0,,
+adult,Adult,A sexually mature individual.,active,1.0.0,,
+subadult,Subadult,Past the juvenile stage but not yet sexually mature.,active,1.0.0,,
+juvenile,Juvenile,"A young individual, before the subadult stage.",active,1.0.0,,
 unknown,Unknown,Looked but could not tell. Leave the cell blank when life stage was not recorded.,active,1.0.0,,

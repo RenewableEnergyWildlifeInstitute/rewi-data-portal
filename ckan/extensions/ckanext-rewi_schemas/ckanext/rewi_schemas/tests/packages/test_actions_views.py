@@ -245,6 +245,25 @@ class TestPages(object):
         assert {'datapackage.json', 'deployments.csv', 'media.csv',
                 'observations.csv'} <= set(names)
 
+    def test_workbook_downloads(self, app):
+        page = app.get('/package-types/solsource_plot_1_0_0')
+        assert 'package-type-workbook' in page.body
+        assert 'Data-entry template (.xlsx)' in page.body
+        response = app.get('/package-types/solsource_plot_1_0_0/workbooks/'
+                           'solsource-plot-template.xlsx')
+        assert response.status_code == 200
+        assert response.headers['Content-Type'].startswith(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml')
+        assert 'Start here' in zipfile.ZipFile(
+            io.BytesIO(response.data)).read('xl/workbook.xml').decode()
+        for bad in ('nope.xlsx', '..%2FSHA256SUMS', 'SHA256SUMS'):
+            assert app.get('/package-types/solsource_plot_1_0_0/workbooks/'
+                           + bad).status_code == 404
+
+    def test_type_without_workbooks_shows_none(self, app):
+        page = app.get('/package-types/camtrap_dp_1_0_2')
+        assert 'package-type-workbook"' not in page.body
+
     def test_unvalidated_dataset_page_shows_the_warning(
             self, app, make_dataset, enqueued):
         dataset = make_dataset('unvalidated')

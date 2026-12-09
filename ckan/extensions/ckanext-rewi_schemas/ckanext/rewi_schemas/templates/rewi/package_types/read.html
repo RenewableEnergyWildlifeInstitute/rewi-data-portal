@@ -66,8 +66,20 @@
         <dt>{{ _('Wildlife Evidence Warehouse') }}</dt>
         <dd>{{ _('Loaded when valid') if package_type.is_warehoused else _('Not loaded') }}</dd>
       </dl>
-      {% if has_example %}
-        <a class="btn btn-default" href="{{ h.url_for('rewi_package_types.example', key=package_type.key) }}"><i class="fa fa-download"></i> {{ _('Example package (.zip)') }}</a>
+      {% set workbooks = package_type.workbooks() %}
+      {% if workbooks or has_example %}
+        <h3 class="module-subheading">{{ _('Downloads') }}</h3>
+        {% if workbooks %}
+          <p>{{ _('The Excel template is for data entry teams: one sheet per file, with drop-down lists and a note on every column. When it is filled in, export it to CSV files as its Start here sheet explains, then upload those.') }}</p>
+        {% endif %}
+        <ul class="list-unstyled rewi-downloads" data-testid="package-type-downloads">
+          {% for book in workbooks %}
+            <li data-testid="package-type-workbook"><a class="btn btn-default btn-sm" href="{{ h.url_for('rewi_package_types.workbook', key=package_type.key, name=book.name) }}" download><i class="fa fa-file-excel" aria-hidden="true"></i> {{ _('Data-entry template (.xlsx)') if book.kind == 'template' else _('Filled example (.xlsx)') }}</a></li>
+          {% endfor %}
+          {% if has_example %}
+            <li><a class="btn btn-default btn-sm" href="{{ h.url_for('rewi_package_types.example', key=package_type.key) }}"><i class="fa fa-download" aria-hidden="true"></i> {{ _('Example package (.zip)') }}</a></li>
+          {% endif %}
+        </ul>
       {% endif %}
     </div>
   </section>

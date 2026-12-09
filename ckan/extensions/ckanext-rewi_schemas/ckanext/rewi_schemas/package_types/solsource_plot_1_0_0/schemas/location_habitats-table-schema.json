@@ -6,6 +6,7 @@
     {
       "name": "locationID",
       "type": "string",
+      "description": "The location described; must already be in locations. Up to three rows per location, one per habitat class.",
       "constraints": {
         "required": true
       }
@@ -13,6 +14,7 @@
     {
       "name": "habitatClass",
       "type": "string",
+      "description": "A habitat class present at the location.",
       "constraints": {
         "required": true,
         "enum": [
@@ -33,6 +35,7 @@
     {
       "name": "rank",
       "type": "integer",
+      "description": "Rank of this habitat class at the location: 1 = the main (most extensive) class, then 2 and 3. Each rank once per location.",
       "constraints": {
         "required": true,
         "minimum": 1,
@@ -42,6 +45,8 @@
     {
       "name": "percentCover",
       "type": "number",
+      "description": "Percent (0–100) of the location covered by this habitat class. The classes of one location add up to 100 or less (rule D10). Leave blank if not estimated.",
+      "rewi:unit": "percent 0–100",
       "constraints": {
         "minimum": 0,
         "maximum": 100

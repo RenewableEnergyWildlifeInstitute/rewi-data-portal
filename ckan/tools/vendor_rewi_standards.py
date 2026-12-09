@@ -14,6 +14,7 @@ checkout does not matter), into a flat layout in the package type directory:
     vocabularies/   every vocabulary CSV (all shared, from core/vocabularies)
     rules/          core-rules.yaml, plot-rules.yaml
     example/        the tortoise example, plus header-only CSVs for unused roles
+    workbooks/      the Excel data-entry template and the filled example (.xlsx)
     LICENSE
 
 It then:
@@ -52,7 +53,7 @@ EXAMPLE = 'profiles/solsource-plot/examples/example-tortoise'
 CHECKS = 'scripts/checks.py'
 
 #: (source directory or file in the standards repository, vendored directory).
-#: A directory's *.json, *.csv and *.yaml files are copied flat.
+#: A directory's *.json, *.csv, *.yaml and *.xlsx files are copied flat.
 WANTED = [
     (PROFILE, ''),
     ('core/table-schemas', 'schemas'),
@@ -60,10 +61,11 @@ WANTED = [
     ('core/vocabularies', 'vocabularies'),
     ('core/rules', 'rules'),
     ('profiles/solsource-plot/rules', 'rules'),
+    ('profiles/solsource-plot/templates', 'workbooks'),
     ('LICENSE', ''),
 ]
 #: Vendored directories this script owns (emptied before each run).
-OWNED_DIRS = ('schemas', 'vocabularies', 'rules', 'example')
+OWNED_DIRS = ('schemas', 'vocabularies', 'rules', 'example', 'workbooks')
 
 CHECKS_HEADER = '''# encoding: utf-8
 # Vendored verbatim from {repo}
@@ -82,7 +84,7 @@ def show(source, sha, path):
     return git(source, 'show', '{}:{}'.format(sha, path))
 
 
-def list_dir(source, sha, path, suffixes=('.json', '.csv', '.yaml')):
+def list_dir(source, sha, path, suffixes=('.json', '.csv', '.yaml', '.xlsx')):
     names = git(source, 'ls-tree', '--name-only', '{}:{}'.format(sha, path)).decode().split()
     return ['{}/{}'.format(path, name) for name in names if name.endswith(suffixes)]
 

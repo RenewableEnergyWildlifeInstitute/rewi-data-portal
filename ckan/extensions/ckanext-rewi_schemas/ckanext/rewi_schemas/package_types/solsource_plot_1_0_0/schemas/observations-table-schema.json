@@ -6,6 +6,7 @@
     {
       "name": "observationID",
       "type": "string",
+      "description": "Your code for this detection record, e.g. OBS-0001. Unique within the package.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -15,6 +16,7 @@
     {
       "name": "surveyID",
       "type": "string",
+      "description": "The survey during which the detection was made; must already be in surveys.",
       "constraints": {
         "required": true
       }
@@ -22,6 +24,7 @@
     {
       "name": "scientificName",
       "type": "string",
+      "description": "The taxon detected, spelled exactly as in taxa.scientificName.",
       "constraints": {
         "required": true
       }
@@ -29,6 +32,7 @@
     {
       "name": "observationType",
       "type": "string",
+      "description": "What was detected: the animal itself (individual), a call, or a sign it left (tracks, scat, feather spot, other sign, or a habitat feature such as a burrow).",
       "constraints": {
         "required": true,
         "enum": [
@@ -46,7 +50,8 @@
     {
       "name": "quantity",
       "type": "number",
-      "description": "Must fit quantityType (rule R01).",
+      "description": "How much was detected, in the unit that quantityType sets: a whole-number count for individuals, featureCount and interceptHits; percent of the unit (above 0, at most 100) for percentCover; exactly 1 for presence (rule R01). Never 0: a survey with nothing detected has no observation rows.",
+      "rewi:unit": "set by quantityType",
       "constraints": {
         "required": true,
         "minimum": 0
@@ -56,6 +61,7 @@
     {
       "name": "quantityType",
       "type": "string",
+      "description": "What quantity measures (see the quantity-types list). Use featureCount, not individuals, for tracks, scat, sign and featherSpot (rule R09).",
       "constraints": {
         "required": true,
         "enum": [
@@ -71,6 +77,7 @@
     {
       "name": "individualID",
       "type": "string",
+      "description": "Your code for an individual animal that can be recognised again (for example by a mark or tag), e.g. IND-001. Keep one species and one sex per code across the package (rule D25). Leave blank if individuals are not identified.",
       "constraints": {
         "pattern": "^[A-Za-z0-9_.-]+$"
       }
@@ -78,7 +85,7 @@
     {
       "name": "lifeStage",
       "type": "string",
-      "description": "'unknown' = looked but could not tell; blank = not recorded.",
+      "description": "Life stage of the animal(s) detected. 'unknown' = looked but could not tell; blank = not recorded.",
       "rewi:vocabulary": "life-stages",
       "constraints": {
         "enum": [
@@ -92,7 +99,7 @@
     {
       "name": "sex",
       "type": "string",
-      "description": "'unknown' = looked but could not tell; blank = not recorded.",
+      "description": "Sex of the animal(s) detected. 'unknown' = looked but could not tell; blank = not recorded.",
       "rewi:vocabulary": "sexes",
       "constraints": {
         "enum": [
@@ -105,6 +112,7 @@
     {
       "name": "behavior",
       "type": "string",
+      "description": "What the animal was doing when detected. Leave blank if not recorded.",
       "rewi:vocabulary": "behaviors",
       "constraints": {
         "enum": [
@@ -122,7 +130,8 @@
     {
       "name": "distance_m",
       "type": "number",
-      "description": "Perpendicular distance from the transect line, or distance from the point; the bin midpoint for binned data.",
+      "description": "Distance to the detection, in metres: perpendicular distance from the transect line, or distance from the observer's point; the bin midpoint for binned data. Required, optional or blank by area type (rule D19).",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       }
@@ -130,7 +139,8 @@
     {
       "name": "distanceUncertainty_m",
       "type": "number",
-      "description": "Half-width of the bin for interval.",
+      "description": "Uncertainty of distance_m, in metres: the half-width of the bin (interval) or the measurement error (measurementError). Fill in together with distanceUncertaintyType (rule R08).",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       }
@@ -138,6 +148,7 @@
     {
       "name": "distanceUncertaintyType",
       "type": "string",
+      "description": "What distanceUncertainty_m means: interval for binned distances, measurementError for a measured distance. Fill in together with distanceUncertainty_m (rule R08).",
       "rewi:vocabulary": "distance-uncertainty-types",
       "constraints": {
         "enum": [
@@ -149,7 +160,8 @@
     {
       "name": "detectionIntervalStart_s",
       "type": "integer",
-      "description": "Seconds after eventStart; timed-removal protocols.",
+      "description": "Timed-removal protocols: start of the interval in which the animal was first detected, in whole seconds after the survey's eventStart (0 = from the start of the survey). Fill in both interval columns or neither (rule D21).",
+      "rewi:unit": "seconds",
       "constraints": {
         "minimum": 0
       }
@@ -157,6 +169,8 @@
     {
       "name": "detectionIntervalEnd_s",
       "type": "integer",
+      "description": "End of that interval, in whole seconds after eventStart; later than the start and no later than the end of the survey (rule D21).",
+      "rewi:unit": "seconds",
       "constraints": {
         "minimum": 1
       }
@@ -164,17 +178,17 @@
     {
       "name": "detectedByPrimary",
       "type": "boolean",
-      "description": "Double-observer packages only."
+      "description": "Double-observer surveys only: true = the primary observer detected it; false = they did not. Leave blank in other surveys (rule D29)."
     },
     {
       "name": "detectedBySecondary",
       "type": "boolean",
-      "description": "Double-observer packages only."
+      "description": "Double-observer surveys only: true = the secondary observer detected it; false = they did not. Leave blank in other surveys (rule D29)."
     },
     {
       "name": "observationComments",
       "type": "string",
-      "description": "Free text."
+      "description": "Free-text notes about this detection, e.g. \"Burrow without tortoise\". Leave blank if none."
     }
   ],
   "missingValues": [

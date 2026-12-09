@@ -6,6 +6,7 @@
     {
       "name": "opportunisticID",
       "type": "string",
+      "description": "Your code for this sighting, e.g. OPP-001. Unique within the package.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -15,6 +16,7 @@
     {
       "name": "siteID",
       "type": "string",
+      "description": "The site where the sighting was made; must already be in sites.",
       "constraints": {
         "required": true
       }
@@ -22,13 +24,13 @@
     {
       "name": "locationID",
       "type": "string",
-      "description": "When the sighting was at an established location."
+      "description": "The established location where the sighting was made, if it was at one; must already be in locations. Leave blank otherwise."
     },
     {
       "name": "eventDate",
       "type": "datetime",
       "format": "%Y-%m-%dT%H:%M:%S%z",
-      "description": "Local time with a UTC offset.",
+      "description": "Date and time of the sighting: local time with the UTC offset in force that day, e.g. 2023-03-02T10:15:00-08:00. Never end in Z (rule R02).",
       "constraints": {
         "required": true
       }
@@ -36,7 +38,8 @@
     {
       "name": "latitude",
       "type": "number",
-      "description": "Decimal degrees, WGS84.",
+      "description": "Latitude of the sighting, in decimal degrees (WGS84, EPSG:4326). Leave blank if not recorded.",
+      "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "minimum": -90,
         "maximum": 90
@@ -46,7 +49,8 @@
     {
       "name": "longitude",
       "type": "number",
-      "description": "Decimal degrees, WGS84.",
+      "description": "Longitude of the sighting, in decimal degrees (WGS84, EPSG:4326); negative in the western hemisphere. Leave blank if not recorded.",
+      "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "minimum": -180,
         "maximum": 180
@@ -56,6 +60,8 @@
     {
       "name": "coordinateUncertainty_m",
       "type": "number",
+      "description": "How far the true position of the sighting could be from the latitude and longitude given, in metres (for example the GPS accuracy). Leave blank if not known.",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       }
@@ -63,6 +69,7 @@
     {
       "name": "scientificName",
       "type": "string",
+      "description": "The taxon sighted, spelled exactly as in taxa.scientificName.",
       "constraints": {
         "required": true
       }
@@ -70,6 +77,7 @@
     {
       "name": "observationType",
       "type": "string",
+      "description": "What was detected: the animal itself (individual), a call, or a sign it left (tracks, scat, feather spot, other sign, or a habitat feature such as a burrow).",
       "constraints": {
         "required": true,
         "enum": [
@@ -87,7 +95,8 @@
     {
       "name": "quantity",
       "type": "number",
-      "description": "Must fit quantityType (rule R01).",
+      "description": "How much was detected, in the unit that quantityType sets: a whole-number count for individuals, featureCount and interceptHits; percent of the unit (above 0, at most 100) for percentCover; exactly 1 for presence (rule R01). Never 0: record only what was seen.",
+      "rewi:unit": "set by quantityType",
       "constraints": {
         "required": true,
         "minimum": 0
@@ -97,6 +106,7 @@
     {
       "name": "quantityType",
       "type": "string",
+      "description": "What quantity measures (see the quantity-types list). Use featureCount, not individuals, for tracks, scat, sign and featherSpot (rule R09).",
       "constraints": {
         "required": true,
         "enum": [
@@ -112,6 +122,7 @@
     {
       "name": "lifeStage",
       "type": "string",
+      "description": "Life stage of the animal(s) sighted. 'unknown' = looked but could not tell; blank = not recorded.",
       "rewi:vocabulary": "life-stages",
       "constraints": {
         "enum": [
@@ -125,6 +136,7 @@
     {
       "name": "sex",
       "type": "string",
+      "description": "Sex of the animal(s) sighted. 'unknown' = looked but could not tell; blank = not recorded.",
       "rewi:vocabulary": "sexes",
       "constraints": {
         "enum": [
@@ -137,6 +149,7 @@
     {
       "name": "observerID",
       "type": "string",
+      "description": "Code of the person who made the sighting, e.g. TECH-01, never a name. Leave blank if not recorded.",
       "constraints": {
         "pattern": "^[A-Za-z0-9_.-]+$"
       }
@@ -144,7 +157,7 @@
     {
       "name": "opportunisticComments",
       "type": "string",
-      "description": "Free text."
+      "description": "Free-text notes about the sighting. Leave blank if none."
     }
   ],
   "missingValues": [

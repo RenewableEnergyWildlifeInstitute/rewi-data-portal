@@ -6,6 +6,7 @@
     {
       "name": "surveyID",
       "type": "string",
+      "description": "Your code for this survey visit, e.g. SURV-001. Unique within the package; observations and survey_covariates link to it. Include visits with no detections.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -15,6 +16,7 @@
     {
       "name": "locationID",
       "type": "string",
+      "description": "The location surveyed; must already be in locations. At most one survey per location and start time.",
       "constraints": {
         "required": true
       }
@@ -23,7 +25,7 @@
       "name": "eventStart",
       "type": "datetime",
       "format": "%Y-%m-%dT%H:%M:%S%z",
-      "description": "Local time with a UTC offset, e.g. 2023-03-02T07:30:00-08:00.",
+      "description": "When the survey started: local time with the UTC offset in force that day (daylight saving time), e.g. 2023-03-02T07:30:00-08:00. Never end in Z (rule R02).",
       "constraints": {
         "required": true
       }
@@ -32,7 +34,7 @@
       "name": "eventEnd",
       "type": "datetime",
       "format": "%Y-%m-%dT%H:%M:%S%z",
-      "description": "Local time with a UTC offset.",
+      "description": "When the survey ended, in the same format as eventStart, e.g. 2023-03-02T07:45:00-08:00. After eventStart (rule R03).",
       "constraints": {
         "required": true
       }
@@ -40,7 +42,8 @@
     {
       "name": "searchDuration_min",
       "type": "number",
-      "description": "Active search time in minutes, excluding travel, breaks and handling animals. Leave blank when the whole time from eventStart to eventEnd was spent searching. Part of the survey's search effort (rule R15).",
+      "description": "Active search time, in minutes, excluding travel, breaks and handling animals. Leave blank when the whole time from eventStart to eventEnd was spent searching. Part of the survey's search effort (rule R15).",
+      "rewi:unit": "minutes",
       "constraints": {
         "minimum": 0
       },
@@ -50,6 +53,7 @@
       "name": "observerCount",
       "type": "integer",
       "description": "Number of people searching, including people without an observer code. Leave blank to count primaryObserverID plus each secondaryObserverIDs code. Part of the survey's search effort (rule R15).",
+      "rewi:unit": "people",
       "constraints": {
         "minimum": 1
       }
@@ -57,6 +61,7 @@
     {
       "name": "surveyStatus",
       "type": "string",
+      "description": "Whether the survey was carried out as designed (completed), only in part (partial), or stopped before it produced usable data (aborted).",
       "constraints": {
         "required": true,
         "enum": [
@@ -70,7 +75,7 @@
     {
       "name": "detectionsRecorded",
       "type": "boolean",
-      "description": "false affirms a zero-detection survey.",
+      "description": "true = this survey has at least one row in observations; false = nothing was detected (a confirmed zero-detection survey). Must match the observations table (rule D13).",
       "constraints": {
         "required": true
       }
@@ -78,7 +83,7 @@
     {
       "name": "primaryObserverID",
       "type": "string",
-      "description": "An observer code, never a name.",
+      "description": "Code of the lead observer, e.g. TECH-01, never a name. Use the same code for the same person throughout the package.",
       "constraints": {
         "required": true,
         "pattern": "^[A-Za-z0-9_.-]+$"
@@ -87,7 +92,7 @@
     {
       "name": "secondaryObserverIDs",
       "type": "string",
-      "description": "Observer codes separated by semicolons.",
+      "description": "Codes of the other observers, separated by ; with no spaces, e.g. TECH-02;TECH-03. Do not repeat the primary observer (rule R13). Exactly one code in double-observer surveys (rule D16). Leave blank if there were none.",
       "constraints": {
         "pattern": "^[A-Za-z0-9_.-]+(;[A-Za-z0-9_.-]+)*$"
       }
@@ -95,7 +100,8 @@
     {
       "name": "proportionSearched",
       "type": "number",
-      "description": "Share of the designed unit covered (area for plots, length for transects, circle for points). Required unless the area type is variableAreaPlot (rule D14).",
+      "description": "Share of the designed unit actually searched, from 0 to 1 (not a percent): area for plots, length for transects, the circle for points. 1 = complete. Required unless the area type is variableAreaPlot (rule D14); below 1 needs an areaReductionReason (rule R12).",
+      "rewi:unit": "proportion 0–1",
       "constraints": {
         "minimum": 0,
         "maximum": 1
@@ -104,7 +110,8 @@
     {
       "name": "searchedArea_m2",
       "type": "number",
-      "description": "For variableAreaPlot only (rule D14).",
+      "description": "Area actually searched, in square metres. Only for variableAreaPlot protocols, whose boundary is set at each visit; leave blank for every other area type (rule D14).",
+      "rewi:unit": "m²",
       "constraints": {
         "minimum": 0
       },
@@ -113,7 +120,7 @@
     {
       "name": "areaReductionReason",
       "type": "string",
-      "description": "Required when proportionSearched < 1 (rule R12).",
+      "description": "Why less than the whole designed unit was searched. Required when proportionSearched is below 1 (rule R12).",
       "rewi:vocabulary": "area-reduction-reasons",
       "constraints": {
         "enum": [
@@ -128,7 +135,7 @@
     {
       "name": "surveyComments",
       "type": "string",
-      "description": "Free text."
+      "description": "Free-text notes about the survey that no other column captures. Leave blank if none."
     }
   ],
   "missingValues": [

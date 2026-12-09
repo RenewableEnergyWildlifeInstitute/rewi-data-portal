@@ -25,7 +25,7 @@ KEY = 'solsource_plot_1_0_0'
 TYPE_DIR = os.path.join(registry.BUILTIN_DIR, KEY)
 #: What the vendoring script writes and SHA256SUMS covers.
 VENDORED = ('solsource-plot-profile.bundled.json', 'LICENSE', 'schemas',
-            'vocabularies', 'rules')
+            'vocabularies', 'rules', 'workbooks')
 PLOT_URL = ('https://standards.rewi.org/profiles/solsource-plot/1.0.0/'
             'solsource-plot-profile.json')
 

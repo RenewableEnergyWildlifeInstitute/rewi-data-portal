@@ -44,6 +44,12 @@ type's files and fields, with its Table Schemas and an example package to
 download. Starting from the example is the quickest way to get the columns
 right. You cannot change the type once the dataset has data files.
 
+Wildlife field observation surveys also come as an **Excel data-entry
+template** (and a filled example) on that type's page. It has one sheet per
+file, drop-down lists for coded fields, and a note on every column giving its
+meaning, unit and allowed values. When it is filled in, export each sheet to
+a CSV file as its *Start here* sheet explains, and upload those files.
+
 ![The new-dataset form, with the package type (1), research project (2) and access tier (3) fields outlined](../assets/screenshots/dataset-new.png){ .screenshot }
 
 ## Filling in the dataset form

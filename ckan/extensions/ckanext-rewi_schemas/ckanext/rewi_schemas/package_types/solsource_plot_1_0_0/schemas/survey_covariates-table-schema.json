@@ -6,6 +6,7 @@
     {
       "name": "surveyID",
       "type": "string",
+      "description": "The survey the conditions were recorded for; must already be in surveys. One row per variable, statistic and source.",
       "constraints": {
         "required": true
       }
@@ -13,6 +14,7 @@
     {
       "name": "variable",
       "type": "string",
+      "description": "The weather or other condition recorded. Each variable has a fixed unit (see unit).",
       "constraints": {
         "required": true,
         "enum": [
@@ -29,6 +31,7 @@
     {
       "name": "statistic",
       "type": "string",
+      "description": "How value summarises the condition during the survey: mean, minimum or maximum over the survey, or instantaneous (a single reading).",
       "constraints": {
         "required": true,
         "enum": [
@@ -43,6 +46,8 @@
     {
       "name": "value",
       "type": "number",
+      "description": "The recorded value, in the unit in the unit column. Ranges: skyCover a whole number 0–8; windSpeed 0–60; temperatures −40 to 60; relativeHumidity 0–100 (rule R10).",
+      "rewi:unit": "given in the unit column",
       "constraints": {
         "required": true
       }
@@ -50,6 +55,7 @@
     {
       "name": "unit",
       "type": "string",
+      "description": "Unit of value; must be the variable's unit: okta for skyCover, m/s for windSpeed, degC for the temperatures, percent for relativeHumidity (rule R10).",
       "constraints": {
         "required": true,
         "enum": [
@@ -64,6 +70,7 @@
     {
       "name": "source",
       "type": "string",
+      "description": "Where the value came from: measured at the location, a weather station on or near the site, or an interpolated, gridded or modelled product.",
       "constraints": {
         "required": true,
         "enum": [

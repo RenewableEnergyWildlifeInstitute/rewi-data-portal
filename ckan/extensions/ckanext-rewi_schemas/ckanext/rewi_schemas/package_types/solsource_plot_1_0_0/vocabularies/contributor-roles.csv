@@ -1,6 +1,6 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-contact,Contact,TODO(definition),active,1.0.0,,
-principalInvestigator,Principal investigator,TODO(definition),active,1.0.0,,
-rightsHolder,Rights holder,TODO(definition),active,1.0.0,,
-publisher,Publisher,TODO(definition),active,1.0.0,,
-contributor,Contributor,TODO(definition),active,1.0.0,,
+contact,Contact,The person to contact about the dataset; at least one contributor has this role (rule M01).,active,1.0.0,,
+principalInvestigator,Principal investigator,The person who led the study.,active,1.0.0,,
+rightsHolder,Rights holder,The person or organization that owns or manages rights over the data.,active,1.0.0,,
+publisher,Publisher,The organization that publishes the dataset.,active,1.0.0,,
+contributor,Contributor,Anyone else who contributed to the dataset.,active,1.0.0,,

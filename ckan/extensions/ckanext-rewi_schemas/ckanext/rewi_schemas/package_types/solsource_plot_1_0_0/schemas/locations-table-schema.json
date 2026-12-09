@@ -6,6 +6,7 @@
     {
       "name": "locationID",
       "type": "string",
+      "description": "Your code for the established plot, transect or point, e.g. LOC-T01. Unique within the package; surveys and the other location tables link to it.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -15,6 +16,7 @@
     {
       "name": "siteID",
       "type": "string",
+      "description": "The site the location is on; must already be in sites.",
       "constraints": {
         "required": true
       }
@@ -22,12 +24,13 @@
     {
       "name": "parentLocationID",
       "type": "string",
-      "description": "For nested plots: the enclosing location, on the same site (rule D07)."
+      "description": "For nested plots: the locationID of the enclosing location, which must be on the same site (rule D07). Leave blank if the location is not nested."
     },
     {
       "name": "latitude",
       "type": "number",
-      "description": "Decimal degrees, WGS84.",
+      "description": "Latitude of the location (for example the plot centre or the survey point), in decimal degrees (WGS84, EPSG:4326), e.g. 35.0021.",
+      "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,
         "minimum": -90,
@@ -38,7 +41,8 @@
     {
       "name": "longitude",
       "type": "number",
-      "description": "Decimal degrees, WGS84.",
+      "description": "Longitude of the location, in decimal degrees (WGS84, EPSG:4326), e.g. -115.0040; negative in the western hemisphere.",
+      "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,
         "minimum": -180,
@@ -49,6 +53,8 @@
     {
       "name": "coordinateUncertainty_m",
       "type": "number",
+      "description": "How far the true location could be from the latitude and longitude given, in metres (for example the GPS accuracy). Leave blank if not known.",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       }
@@ -56,6 +62,7 @@
     {
       "name": "facilityElement",
       "type": "string",
+      "description": "The part of the energy facility the location is in, e.g. pvArray. Use notOnFacility for locations off a facility, including every location on a site that is not an energy facility.",
       "constraints": {
         "required": true,
         "enum": [
@@ -73,6 +80,7 @@
     {
       "name": "historicalLandUse",
       "type": "string",
+      "description": "Land use at the location before the current one (before the facility was built, on a facility). Use unknown if it is not known; leave blank if not recorded.",
       "rewi:vocabulary": "historical-land-uses",
       "constraints": {
         "enum": [
@@ -91,12 +99,14 @@
     },
     {
       "name": "establishedDate",
-      "type": "date"
+      "type": "date",
+      "description": "Date the location was set up, as YYYY-MM-DD. Leave blank if not known."
     },
     {
       "name": "length_m",
       "type": "number",
-      "description": "Required, optional or blank by area type (rule D06).",
+      "description": "Length of the transect, or of a rectangular plot, in metres. Required, optional or blank by the protocol's area type (rule D06; table in the user guide).",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       },
@@ -105,7 +115,8 @@
     {
       "name": "width_m",
       "type": "number",
-      "description": "Required, optional or blank by area type (rule D06).",
+      "description": "Full width of a fixed-width transect (the whole strip, not the half-width on each side), or of a rectangular plot, in metres. Required, optional or blank by area type (rule D06).",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       },
@@ -114,7 +125,8 @@
     {
       "name": "radius_m",
       "type": "number",
-      "description": "Required, optional or blank by area type (rule D06).",
+      "description": "Radius of the survey circle of a fixed-radius point, in metres. Required for fixedRadiusPoint, otherwise blank (rule D06).",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       },
@@ -123,6 +135,8 @@
     {
       "name": "truncationDistance_m",
       "type": "number",
+      "description": "Distance-sampling cut-off, in metres: the farthest distance from the line (transects) or the point at which detections are recorded. Required for variableWidthTransect, optional for points, otherwise blank (rule D06).",
+      "rewi:unit": "m",
       "constraints": {
         "minimum": 0
       },
@@ -131,6 +145,7 @@
     {
       "name": "shape",
       "type": "string",
+      "description": "Shape of a plot: rectangle, circle or irregular. Required for fixedAreaPlot, optional for variableAreaPlot, otherwise blank (rule D06).",
       "rewi:vocabulary": "shapes",
       "constraints": {
         "enum": [
@@ -143,7 +158,8 @@
     {
       "name": "designArea_m2",
       "type": "number",
-      "description": "Nominal area of the design; blank for distance-based units.",
+      "description": "Nominal area of the location as designed, in square metres: length × width, or π × radius² for a circle, within 1% (rule R07). Blank for distance-based area types (rule D06).",
+      "rewi:unit": "m²",
       "constraints": {
         "minimum": 0
       },

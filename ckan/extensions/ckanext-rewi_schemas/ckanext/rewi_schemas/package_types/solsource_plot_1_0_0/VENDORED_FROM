@@ -1,6 +1,6 @@
 # Written by ckan/tools/vendor_rewi_standards.py. Do not edit.
 repository: https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
-commit: fd8e1811f05d5c3150bad0b30612df77d73738c4
+commit: bb29ac19bd0eaf1d44a10932616bfd883ae63e8c
 checks_py:
   source: scripts/checks.py
   sha256: 9040aef283183c877b504b7472044788d8fc5f306038ddfd987f3e17f260f356
@@ -59,3 +59,5 @@ files:
   vocabularies/survey-statuses.csv: core/vocabularies/survey-statuses.csv
   vocabularies/taxon-ranks.csv: core/vocabularies/taxon-ranks.csv
   vocabularies/tracking-types.csv: core/vocabularies/tracking-types.csv
+  workbooks/solsource-plot-example-tortoise.xlsx: profiles/solsource-plot/templates/solsource-plot-example-tortoise.xlsx
+  workbooks/solsource-plot-template.xlsx: profiles/solsource-plot/templates/solsource-plot-template.xlsx

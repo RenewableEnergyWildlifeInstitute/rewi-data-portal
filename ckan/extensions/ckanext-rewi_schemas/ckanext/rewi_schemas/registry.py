@@ -164,6 +164,25 @@ class PackageType:
         return os.path.join(self.base_dir, 'example')
 
     @property
+    def workbooks_dir(self) -> str:
+        return os.path.join(self.base_dir, 'workbooks')
+
+    def workbooks(self) -> List[Dict[str, str]]:
+        """The type's Excel workbooks (vendored from the standards), the
+        blank data-entry template first: ``[{'name', 'kind'}]`` where kind
+        is ``template`` or ``example``."""
+        try:
+            names = sorted(os.listdir(self.workbooks_dir))
+        except OSError:
+            return []
+        books = [{'name': name,
+                  'kind': 'template' if name.endswith('-template.xlsx')
+                  else 'example'}
+                 for name in names if name.endswith('.xlsx')
+                 and os.path.isfile(os.path.join(self.workbooks_dir, name))]
+        return sorted(books, key=lambda b: (b['kind'] != 'template', b['name']))
+
+    @property
     def required_roles(self) -> List[str]:
         return [role for role, spec in self.resources.items() if spec.required]
 

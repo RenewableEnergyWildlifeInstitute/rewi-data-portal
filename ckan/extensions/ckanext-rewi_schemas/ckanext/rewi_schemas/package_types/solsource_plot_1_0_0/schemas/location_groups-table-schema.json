@@ -6,6 +6,7 @@
     {
       "name": "locationID",
       "type": "string",
+      "description": "A location that belongs to the group; must already be in locations. One row per location and group type.",
       "constraints": {
         "required": true
       }
@@ -13,6 +14,7 @@
     {
       "name": "groupType",
       "type": "string",
+      "description": "The kind of grouping: block, pair or cluster. A location can belong to one group of each type.",
       "constraints": {
         "required": true,
         "enum": [
@@ -26,6 +28,7 @@
     {
       "name": "groupID",
       "type": "string",
+      "description": "Your code for the group, e.g. BLOCK-1. Locations with the same groupType and groupID are in the same group.",
       "constraints": {
         "required": true,
         "pattern": "^[A-Za-z0-9_.-]+$"

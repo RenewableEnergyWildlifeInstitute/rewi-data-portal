@@ -1,6 +1,6 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-inaccessible,Inaccessible,TODO(definition),active,1.0.0,,
-inundated,Inundated,TODO(definition),active,1.0.0,,
-vegetationObstruction,Vegetation obstruction,TODO(definition),active,1.0.0,,
-infrastructure,Infrastructure,TODO(definition),active,1.0.0,,
-safety,Safety,TODO(definition),active,1.0.0,,
+inaccessible,Inaccessible,Part of the unit could not be reached.,active,1.0.0,,
+inundated,Inundated,Part of the unit was under water.,active,1.0.0,,
+vegetationObstruction,Vegetation obstruction,Vegetation was too dense to search part of the unit.,active,1.0.0,,
+infrastructure,Infrastructure,Part of the unit was occupied or blocked by infrastructure.,active,1.0.0,,
+safety,Safety,Part of the unit was not searched for safety reasons.,active,1.0.0,,

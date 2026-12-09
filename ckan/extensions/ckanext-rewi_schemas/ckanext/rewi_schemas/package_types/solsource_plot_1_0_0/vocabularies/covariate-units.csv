@@ -1,5 +1,5 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-okta,Okta,TODO(definition),active,1.0.0,,
-m/s,Metres per second,TODO(definition),active,1.0.0,,
-degC,Degrees Celsius,TODO(definition),active,1.0.0,,
-percent,Percent,TODO(definition),active,1.0.0,,
+okta,Okta,Eighths of the sky covered by cloud: 0 (clear) to 8 (overcast).,active,1.0.0,,
+m/s,Metres per second,Metres per second.,active,1.0.0,,
+degC,Degrees Celsius,Degrees Celsius.,active,1.0.0,,
+percent,Percent,"Percent, 0 to 100.",active,1.0.0,,

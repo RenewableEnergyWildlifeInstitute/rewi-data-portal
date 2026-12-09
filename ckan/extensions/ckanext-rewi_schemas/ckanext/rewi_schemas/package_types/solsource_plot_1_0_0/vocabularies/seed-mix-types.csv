@@ -1,5 +1,5 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-native,Native,TODO(definition),active,1.0.0,,
-nonNative,Non native,TODO(definition),active,1.0.0,,
-mixed,Mixed,TODO(definition),active,1.0.0,,
-notSeeded,Not seeded,TODO(definition),active,1.0.0,,
+native,Native,Seeded with native species only.,active,1.0.0,,
+nonNative,Non native,Seeded with non-native species only.,active,1.0.0,,
+mixed,Mixed,Seeded with both native and non-native species.,active,1.0.0,,
+notSeeded,Not seeded,Not seeded.,active,1.0.0,,

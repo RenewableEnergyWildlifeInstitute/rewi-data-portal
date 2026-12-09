@@ -5,6 +5,7 @@
 - ``/package-types/<key>``: the type's README, roles and schemas;
 - ``/package-types/<key>/schemas/<role>.json``: a role's Table Schema;
 - ``/package-types/<key>/example.zip``: the shipped example package;
+- ``/package-types/<key>/workbooks/<name>``: an Excel data-entry workbook;
 - ``/dataset/<id>/import-package``: upload a datapackage.json or .zip;
 - ``/dataset/<id>/package-validation``: the latest package-level report.
 
@@ -85,6 +86,23 @@ def example(key):
         buffer.getvalue(), mimetype='application/zip',
         headers={'Content-Disposition':
                  'attachment; filename="{}-example.zip"'.format(ptype.key)})
+
+
+XLSX_MIMETYPE = ('application/vnd.openxmlformats-officedocument.'
+                 'spreadsheetml.sheet')
+
+
+@package_types.route('/package-types/<key>/workbooks/<name>')
+def workbook(key, name):
+    """One of the type's Excel workbooks. ``name`` is only compared with
+    the registry's listing, never joined onto a path as given."""
+    ptype = _type_or_404(key)
+    if name not in {book['name'] for book in ptype.workbooks()}:
+        toolkit.abort(404, toolkit._('Workbook not found'))
+    with open(os.path.join(ptype.workbooks_dir, name), 'rb') as fh:
+        data = fh.read()
+    return Response(data, mimetype=XLSX_MIMETYPE, headers={
+        'Content-Disposition': 'attachment; filename="{}"'.format(name)})
 
 
 def _portable_descriptor(ptype, path):
