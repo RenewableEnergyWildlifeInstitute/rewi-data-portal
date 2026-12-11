@@ -64,7 +64,8 @@ def test_example_loads_into_the_plot_schema(warehouse, registry_types,
     result = _load(warehouse, request, settings)
     assert result.row_counts == {
         'plot.site': 1, 'core.site': 1, 'plot.location': 1,
-        'plot.taxon': 1, 'plot.survey': 1, 'plot.survey_covariate': 2,
+        'plot.location_habitat': 0, 'plot.location_management': 0,
+        'plot.location_group': 0, 'plot.taxon': 1, 'plot.survey': 1, 'plot.survey_covariate': 2,
         'plot.observation': 2}
     assert result.warnings == []
     # No facility anywhere near: every location goes to the review queue.
@@ -116,9 +117,83 @@ def test_reloading_replaces_and_retract_removes_the_slice(
                              registry_types.get_type(PLOT))
     assert deleted['plot.observation'] == 1
     assert deleted['plot.survey'] == 1
-    for table in ('plot.site', 'plot.location', 'plot.taxon', 'plot.survey',
-                  'plot.survey_covariate', 'plot.observation', 'core.site'):
+    for table in ('plot.site', 'plot.location', 'plot.location_habitat',
+                  'plot.location_management', 'plot.location_group',
+                  'plot.taxon', 'plot.survey', 'plot.survey_covariate',
+                  'plot.observation', 'core.site'):
         assert helpers.scalar(engine, 'SELECT count(*) FROM ' + table) == 0
+
+
+# -- location detail, ;-lists and covariate instruments ------------------------
+
+def _append(*new_rows):
+    def change(rows):
+        return list(rows) + [dict(r) for r in new_rows]
+    return change
+
+
+def _set(column, value):
+    def change(rows):
+        for row in rows:
+            row[column] = value
+        return rows
+    return change
+
+
+def test_location_detail_lists_and_instruments_load(warehouse, registry_types,
+                                                     settings, tmp_path):
+    changes = {
+        'location_habitats': _append(
+            {'locationID': 'LOC-T01', 'habitatClass': 'panelRows',
+             'rank': '1', 'percentCover': '60'},
+            {'locationID': 'LOC-T01', 'habitatClass': 'desert',
+             'rank': '2', 'percentCover': '40'}),
+        'location_management': _append(
+            {'locationID': 'LOC-T01', 'validFrom': '2022-01-01',
+             'validTo': '2022-12-31', 'managementMethods': 'none',
+             'mowingsPerYear': '', 'seedMixType': 'notSeeded'},
+            {'locationID': 'LOC-T01', 'validFrom': '2023-01-01',
+             'validTo': '', 'managementMethods': 'prescribedFire;mown',
+             'mowingsPerYear': '0.5', 'seedMixType': 'native'}),
+        'location_groups': _append(
+            {'locationID': 'LOC-T01', 'groupType': 'block',
+             'groupID': 'BLOCK-1'}),
+        'survey_covariates': _append(
+            {'surveyID': 'SURV-001',
+             'variable': 'globeTemperatureBetweenRows',
+             'statistic': 'instantaneous', 'value': '71.5', 'unit': 'degC',
+             'source': 'inSituMeasurement', 'instrument': 'Kestrel 5400'}),
+        'observations': _set('behavior', 'flying;basking'),
+    }
+    result = _load(warehouse, _request(registry_types, tmp_path, changes),
+                   settings)
+    assert result.warnings == []
+    assert (result.row_counts['plot.location_habitat'],
+            result.row_counts['plot.location_management'],
+            result.row_counts['plot.location_group'],
+            result.row_counts['plot.survey_covariate']) == (2, 2, 1, 3)
+    engine = warehouse['loader']
+    location_pk = helpers.scalar(engine, 'SELECT location_pk FROM '
+                                 'plot.location')
+    assert helpers.rows(
+        engine, 'SELECT habitat_class, rank, percent_cover, location_pk '
+        'FROM plot.location_habitat ORDER BY rank') == [
+            ('panelRows', 1, 60, location_pk), ('desert', 2, 40, location_pk)]
+    assert helpers.rows(
+        engine, "SELECT to_char(valid_from, 'YYYY-MM-DD'), "
+        "to_char(valid_to, 'YYYY-MM-DD'), management_methods, "
+        'mowings_per_year, seed_mix_type FROM plot.location_management '
+        'ORDER BY valid_from') == [
+            ('2022-01-01', '2022-12-31', ['none'], None, 'notSeeded'),
+            ('2023-01-01', None, ['prescribedFire', 'mown'], 0.5, 'native')]
+    assert helpers.rows(engine, 'SELECT group_type, group_id FROM '
+                        'plot.location_group') == [('block', 'BLOCK-1')]
+    assert helpers.rows(
+        engine, 'SELECT variable, value, instrument FROM '
+        "plot.survey_covariate WHERE variable LIKE 'globe%'") == [
+            ('globeTemperatureBetweenRows', 71.5, 'Kestrel 5400')]
+    assert helpers.rows(engine, 'SELECT DISTINCT behavior FROM '
+                        'plot.observation') == [(['flying', 'basking'],)]
 
 
 # -- search effort -------------------------------------------------------------
@@ -427,8 +502,10 @@ def test_web_and_app_roles_cannot_read_plot_rows(warehouse, registry_types,
     _load(warehouse, request, settings)
     roles = [r for r in ('mart', 'dossier', 'app') if r in warehouse]
     for role in roles:
-        for table in ('plot.site', 'plot.location', 'plot.survey',
-                      'plot.observation', 'effort.v_plot_effort',
+        for table in ('plot.site', 'plot.location', 'plot.location_habitat',
+                      'plot.location_management', 'plot.location_group',
+                      'plot.survey', 'plot.observation',
+                      'effort.v_plot_effort',
                       'effort.v_all_effort', 'core.site'):
             with pytest.raises(sa.exc.ProgrammingError):
                 helpers.scalar(warehouse[role],

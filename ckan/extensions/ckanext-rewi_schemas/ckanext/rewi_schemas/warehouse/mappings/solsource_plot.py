@@ -27,8 +27,11 @@
   match the loader made for ``observations``; names only the opportunistic
   sightings or the taxon list use are linked when ``core.taxon_match``
   already knows them. The verbatim name is always kept.
-- ``location_groups``, ``location_habitats`` and ``location_management``
-  are validated and archived but not loaded (no table needs them yet).
+- ``location_habitats``, ``location_management`` and ``location_groups``
+  go to their own tables keyed to ``plot.location``.
+- Fields holding several ``;``-separated vocabulary values
+  (``"rewi:separator"``: ``behavior``, ``managementMethods``) become
+  ``text[]``.
 """
 import sqlalchemy as sa
 
@@ -37,9 +40,11 @@ from ckanext.rewi_schemas.warehouse import taxa
 from ckanext.rewi_schemas.warehouse.mappings.common import (
     count_rows, execute, point)
 
-MAPPING_VERSION = '1'
+MAPPING_VERSION = '2'
 SLICE_TABLES = ['plot.observation', 'plot.survey_covariate', 'plot.survey',
-                'plot.location', 'plot.taxon', 'plot.site', 'core.site']
+                'plot.location_group', 'plot.location_management',
+                'plot.location_habitat', 'plot.location', 'plot.taxon',
+                'plot.site', 'core.site']
 #: Column the mapping adds to the staged locations: the facility reference
 #: of the location's site.
 REFERENCE_COLUMN = '_rewi_facility_ref'
@@ -77,6 +82,11 @@ def _add_references(conn, locations, site_facilities):
             loc=locations, ref=REFERENCE_COLUMN, sf=site_facilities)))
 
 
+def _list(expr):
+    """SQL for a ``;``-separated text column as ``text[]`` (NULL if blank)."""
+    return "string_to_array(nullif({}, ''), ';')".format(expr)
+
+
 def _taxon_id(taxa_table, name_expr):
     """SQL for the taxon id of a verbatim name: the load's GBIF match, else
     the cached one (needs ``LEFT JOIN core.taxon_match tm``)."""
@@ -93,6 +103,9 @@ def load(conn, staging, ctx):
     observations = staging['observations']
     site_facilities = _table(conn, ctx, staging, 'site_facilities')
     location_facilities = _table(conn, ctx, staging, 'location_facilities')
+    habitats = _table(conn, ctx, staging, 'location_habitats')
+    management = _table(conn, ctx, staging, 'location_management')
+    groups = _table(conn, ctx, staging, 'location_groups')
     covariates = _table(conn, ctx, staging, 'survey_covariates')
     opportunistic = _table(conn, ctx, staging, 'opportunistic_observations')
     taxa_staged = staging['taxa']
@@ -193,6 +206,47 @@ def load(conn, staging, ctx):
                locations=locations, facility=facility,
                location_facilities=location_facilities), params)
 
+    loc_join = ('JOIN plot.location l ON l.package_id = '
+                'CAST(:package_id AS uuid) AND l.location_id = {}."locationID"')
+    counts['plot.location_habitat'] = execute(conn, """
+        INSERT INTO plot.location_habitat (
+            location_pk, location_id, habitat_class, rank, percent_cover,
+            {lineage})
+        SELECT l.location_pk, h."locationID", h."habitatClass", h."rank",
+               h."percentCover", {values}
+          FROM {habitats} h
+          {loc_join}
+         ORDER BY h._src_row
+    """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('h'),
+               habitats=habitats, loc_join=loc_join.format('h')),
+        ctx.params('location_habitats'))
+
+    counts['plot.location_management'] = execute(conn, """
+        INSERT INTO plot.location_management (
+            location_pk, location_id, valid_from, valid_to,
+            management_methods, mowings_per_year, seed_mix_type, {lineage})
+        SELECT l.location_pk, m."locationID", m."validFrom", m."validTo",
+               {methods}, m."mowingsPerYear", m."seedMixType", {values}
+          FROM {management} m
+          {loc_join}
+         ORDER BY m._src_row
+    """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('m'),
+               methods=_list('m."managementMethods"'), management=management,
+               loc_join=loc_join.format('m')),
+        ctx.params('location_management'))
+
+    counts['plot.location_group'] = execute(conn, """
+        INSERT INTO plot.location_group (
+            location_pk, location_id, group_type, group_id, {lineage})
+        SELECT l.location_pk, g."locationID", g."groupType", g."groupID",
+               {values}
+          FROM {groups} g
+          {loc_join}
+         ORDER BY g._src_row
+    """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('g'),
+               groups=groups, loc_join=loc_join.format('g')),
+        ctx.params('location_groups'))
+
     taxa_table = ctx.taxa_table(conn)
     taxon_id, taxon_join = _taxon_id(taxa_table, 'x."scientificName"')
     counts['plot.taxon'] = execute(conn, """
@@ -269,9 +323,9 @@ def load(conn, staging, ctx):
     counts['plot.survey_covariate'] = execute(conn, """
         INSERT INTO plot.survey_covariate (
             survey_pk, survey_id, variable, statistic, value, unit, source,
-            {lineage})
+            instrument, {lineage})
         SELECT v.survey_pk, c."surveyID", c."variable", c."statistic",
-               c."value", c."unit", c."source", {values}
+               c."value", c."unit", c."source", c."instrument", {values}
           FROM {covariates} c
           JOIN plot.survey v ON v.package_id = CAST(:package_id AS uuid)
                             AND v.survey_id = c."surveyID"
@@ -295,7 +349,7 @@ def load(conn, staging, ctx):
                l.location_pk, l.location_id, l.site_pk, l.site_id,
                v.event_start, o."scientificName", {taxon_id},
                o."observationType", o."quantity", o."quantityType",
-               o."individualID", o."lifeStage", o."sex", o."behavior",
+               o."individualID", o."lifeStage", o."sex", {behavior},
                o."distance_m", o."distanceUncertainty_m",
                o."distanceUncertaintyType", o."detectionIntervalStart_s",
                o."detectionIntervalEnd_s", o."detectedByPrimary",
@@ -309,6 +363,7 @@ def load(conn, staging, ctx):
          ORDER BY o._src_row
     """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('o'),
                taxon_id=taxon_id, taxon_join=taxon_join,
+               behavior=_list('o."behavior"'),
                observations=observations), ctx.params('observations'))
 
     sightings = execute(conn, """
@@ -345,6 +400,10 @@ def load(conn, staging, ctx):
     counts['plot.observation'] = surveyed + sightings
 
     for role, table, written in (
+            ('location_habitats', habitats, counts['plot.location_habitat']),
+            ('location_management', management,
+             counts['plot.location_management']),
+            ('location_groups', groups, counts['plot.location_group']),
             ('surveys', surveys, counts['plot.survey']),
             ('survey_covariates', covariates,
              counts['plot.survey_covariate']),

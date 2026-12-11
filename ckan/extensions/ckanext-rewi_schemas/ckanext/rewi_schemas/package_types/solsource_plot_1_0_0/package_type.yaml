@@ -101,8 +101,7 @@ resources:
 supplementary_allowed: true
 package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
 # Loaded into the plot schema (warehouse/mappings/solsource_plot.py).
-# location_groups, location_habitats and location_management are validated
-# and archived but not loaded.
+# location_geometries is validated and archived but not loaded.
 warehouse:
   mapping: ckanext.rewi_schemas.warehouse.mappings.solsource_plot:load
   targets:
@@ -111,6 +110,9 @@ warehouse:
     taxa: plot.taxon
     locations: [plot.location, core.site]
     location_facilities: plot.location
+    location_habitats: plot.location_habitat
+    location_management: plot.location_management
+    location_groups: plot.location_group
     surveys: plot.survey
     survey_covariates: plot.survey_covariate
     observations: plot.observation

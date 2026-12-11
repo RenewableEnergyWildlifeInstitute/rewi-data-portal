@@ -10,8 +10,10 @@ FACT_TABLES = (
     'camtrap.observation', 'movement.animal', 'movement.tag',
     'movement.tag_deployment', 'movement.gps_fix',
     'facility.characteristics', 'facility.infrastructure_unit',
-    'operations.schedule', 'plot.site', 'plot.location', 'plot.taxon',
-    'plot.survey', 'plot.survey_covariate', 'plot.observation')
+    'operations.schedule', 'plot.site', 'plot.location',
+    'plot.location_habitat', 'plot.location_management',
+    'plot.location_group', 'plot.taxon', 'plot.survey',
+    'plot.survey_covariate', 'plot.observation')
 SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility', 'operations',
            'effort', 'literature', 'lineage', 'staging', 'covariates', 'mart',
            'sim', 'plot')
@@ -69,8 +71,10 @@ def test_every_listed_table_and_view_exists(warehouse):
         'camtrap.observation', 'movement.animal', 'movement.tag',
         'movement.tag_deployment', 'movement.gps_fix',
         'facility.characteristics', 'facility.infrastructure_unit',
-        'operations.schedule', 'plot.site', 'plot.location', 'plot.taxon',
-        'plot.survey', 'plot.survey_covariate', 'plot.observation',
+        'operations.schedule', 'plot.site', 'plot.location',
+        'plot.location_habitat', 'plot.location_management',
+        'plot.location_group', 'plot.taxon', 'plot.survey',
+        'plot.survey_covariate', 'plot.observation',
         'effort.v_camtrap_effort', 'effort.v_movement_effort',
         'effort.v_plot_effort', 'effort.v_all_effort',
         'literature.paper_dataset', 'literature.paper_project',
