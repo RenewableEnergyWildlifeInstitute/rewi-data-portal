@@ -48,7 +48,7 @@
     {
       "name": "capacityMW_AC",
       "type": "number",
-      "description": "Nameplate generating capacity of the facility, in megawatts AC (alternating current), not MW DC. Leave blank if not known.",
+      "description": "Nameplate generating capacity of the phase this row covers (facilityPhase), in megawatts AC (alternating current), not MW DC; for a single-phase facility, the whole facility. Summing a plant's rows gives the plant total. Leave blank if not known.",
       "rewi:unit": "MW AC",
       "constraints": {
         "minimum": 0
@@ -58,7 +58,7 @@
     {
       "name": "projectFootprintArea_acres",
       "type": "number",
-      "description": "Land directly occupied or enclosed by facility infrastructure, in acres: the fenced area for solar; turbine pads, roads and other permanent infrastructure for wind (not the wind project boundary). Leave blank if not known.",
+      "description": "Land directly occupied or enclosed by the infrastructure of the phase this row covers (facilityPhase; for a single-phase facility, the whole facility), in acres: the fenced area for solar; turbine pads, roads and other permanent infrastructure for wind (not the wind project boundary). Leave blank if not known.",
       "rewi:unit": "acres",
       "constraints": {
         "minimum": 0

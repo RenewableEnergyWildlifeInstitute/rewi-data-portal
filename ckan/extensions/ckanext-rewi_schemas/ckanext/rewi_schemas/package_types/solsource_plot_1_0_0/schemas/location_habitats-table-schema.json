@@ -14,20 +14,22 @@
     {
       "name": "habitatClass",
       "type": "string",
-      "description": "A habitat class present at the location.",
+      "description": "A habitat class present at the location. Classify each part of the location by the first class in the list whose definition fits (the list is in that order; definitions on the Vocabularies sheet).",
       "constraints": {
         "required": true,
         "enum": [
-          "prairie",
-          "woodland",
-          "riparian",
-          "agriculture",
-          "bareGround",
           "panelRows",
+          "openWater",
+          "riverine",
+          "riparian",
+          "wetland",
+          "agriculture",
+          "woodland",
           "shrubland",
-          "managedHerbaceous",
+          "bareGround",
           "desert",
-          "openWater"
+          "managedHerbaceous",
+          "prairie"
         ]
       },
       "rewi:vocabulary": "habitat-classes"
@@ -35,7 +37,7 @@
     {
       "name": "rank",
       "type": "integer",
-      "description": "Rank of this habitat class at the location: 1 = the main (most extensive) class, then 2 and 3. Each rank once per location.",
+      "description": "Rank of this habitat class at the location: 1 = the most extensive class by area, then 2 and 3 in decreasing extent; when percentCover is given, a lower rank never has more cover than a higher one. Each rank once per location.",
       "constraints": {
         "required": true,
         "minimum": 1,

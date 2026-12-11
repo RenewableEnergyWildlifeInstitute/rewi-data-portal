@@ -1,4 +1,4 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
-block,Block,TODO(definition),active,1.0.0,,
-pair,Pair,TODO(definition),active,1.0.0,,
-cluster,Cluster,TODO(definition),active,1.0.0,,
+block,Block,"Locations laid out together so that each treatment or condition being compared (e.g. under panels, between rows, off-site reference) appears in the block, sharing similar soil, habitat and timing. Analysed as a blocking factor (fixed or random effect) in a blocked design.",active,1.0.0,,
+pair,Pair,"Exactly two locations matched to be compared with each other, e.g. a plot inside the array and a matched reference plot outside the fence (rule D33). Analysed as paired differences or a pair effect.",active,1.0.0,,
+cluster,Cluster,"Locations close enough together that their results are not independent, e.g. points along one transect or plots within one field, with no design intent to balance treatments. Analysed as a random effect for spatial non-independence.",active,1.0.0,,

@@ -22,25 +22,28 @@
     {
       "name": "validTo",
       "type": "date",
-      "description": "Date this management period ended, as YYYY-MM-DD, on or after validFrom (rule D09). Blank means still in effect."
+      "description": "Last day this management period applied (inclusive), as YYYY-MM-DD, on or after validFrom (rule D09). The next period for the location starts the following day at the earliest. Blank means still in effect."
     },
     {
-      "name": "managementRegime",
+      "name": "managementMethods",
       "type": "string",
-      "description": "How the vegetation at the location was managed during the period.",
+      "description": "How the vegetation at the location was managed during the period: one or more methods, separated by ; with no spaces, e.g. prescribedFire;mown. Use none or hardSurface on its own (rule D32). Whether the vegetation is native is recorded in seedMixType.",
       "constraints": {
         "required": true,
-        "enum": [
-          "mown",
-          "grazed",
-          "hayed",
-          "rowCropped",
-          "nativeManaged",
-          "minimalManagement",
-          "hardSurface"
-        ]
+        "pattern": "^(mown|hayed|grazed|rowCropped|prescribedFire|herbicide|none|hardSurface)(;(mown|hayed|grazed|rowCropped|prescribedFire|herbicide|none|hardSurface))*$"
       },
-      "rewi:vocabulary": "management-regimes"
+      "rewi:vocabulary": "management-methods",
+      "rewi:separator": ";"
+    },
+    {
+      "name": "mowingsPerYear",
+      "type": "number",
+      "description": "How many times a year the vegetation was cut (mown or hayed) during the period, on average, e.g. 3, or 0.5 for every other year. Required when managementMethods includes mown or hayed; leave blank otherwise (rule D31).",
+      "rewi:unit": "times per year",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
     },
     {
       "name": "seedMixType",

@@ -112,19 +112,11 @@
     {
       "name": "behavior",
       "type": "string",
-      "description": "What the animal was doing when detected. Leave blank if not recorded.",
+      "description": "What the animal was doing during the detection: one or more values from the list, separated by ; with no spaces, in the order seen, e.g. flying;nectaring. Leave blank if not recorded.",
       "rewi:vocabulary": "behaviors",
+      "rewi:separator": ";",
       "constraints": {
-        "enum": [
-          "foraging",
-          "resting",
-          "moving",
-          "flying",
-          "vocalizing",
-          "basking",
-          "burrowing",
-          "nectaring"
-        ]
+        "pattern": "^(foraging|resting|moving|flying|vocalizing|basking|burrowing|nectaring)(;(foraging|resting|moving|flying|vocalizing|basking|burrowing|nectaring))*$"
       }
     },
     {

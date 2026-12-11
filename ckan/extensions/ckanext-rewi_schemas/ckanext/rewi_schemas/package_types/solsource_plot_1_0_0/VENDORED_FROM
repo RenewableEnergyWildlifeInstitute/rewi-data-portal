@@ -1,6 +1,6 @@
 # Written by ckan/tools/vendor_rewi_standards.py. Do not edit.
 repository: https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
-commit: bb29ac19bd0eaf1d44a10932616bfd883ae63e8c
+commit: 52ebf46e8daa6640281c77cec5f7156c1a9aedcc
 checks_py:
   source: scripts/checks.py
   sha256: 9040aef283183c877b504b7472044788d8fc5f306038ddfd987f3e17f260f356
@@ -41,7 +41,7 @@ files:
   vocabularies/keyword-themes.csv: core/vocabularies/keyword-themes.csv
   vocabularies/license-scopes.csv: core/vocabularies/license-scopes.csv
   vocabularies/life-stages.csv: core/vocabularies/life-stages.csv
-  vocabularies/management-regimes.csv: core/vocabularies/management-regimes.csv
+  vocabularies/management-methods.csv: core/vocabularies/management-methods.csv
   vocabularies/observation-sources.csv: core/vocabularies/observation-sources.csv
   vocabularies/observation-types.csv: core/vocabularies/observation-types.csv
   vocabularies/planting-contexts.csv: core/vocabularies/planting-contexts.csv

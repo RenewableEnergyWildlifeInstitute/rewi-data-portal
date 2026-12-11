@@ -84,7 +84,7 @@
     {
       "name": "coordinateUncertainty_m",
       "type": "number",
-      "description": "How far the true centre of the site could be from the latitude and longitude given, in metres (for example the GPS or map accuracy). Leave blank if not known.",
+      "description": "How far the true centre of the site could be from the latitude and longitude given, in metres (for example the GPS or map accuracy). This is the accuracy of the recorded point only, not the extent of the site, so it is not Darwin Core coordinateUncertaintyInMeters. Leave blank if not known.",
       "rewi:unit": "m",
       "constraints": {
         "minimum": 0

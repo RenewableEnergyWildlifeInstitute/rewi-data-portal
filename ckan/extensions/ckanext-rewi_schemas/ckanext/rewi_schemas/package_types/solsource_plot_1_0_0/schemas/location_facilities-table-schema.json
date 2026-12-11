@@ -30,7 +30,7 @@
     {
       "name": "panelDensity",
       "type": "number",
-      "description": "Density of solar panels at the location, as a proportion from 0 to 1 (not a percent), e.g. 0.4. Leave blank if not recorded.",
+      "description": "Ground coverage ratio (GCR) at the location: the panel area projected onto the ground divided by the ground area, roughly panel width ÷ row spacing. A proportion from 0 to 1 (not a percent), e.g. 0.4. Leave blank if not recorded.",
       "rewi:unit": "proportion 0–1",
       "constraints": {
         "minimum": 0,

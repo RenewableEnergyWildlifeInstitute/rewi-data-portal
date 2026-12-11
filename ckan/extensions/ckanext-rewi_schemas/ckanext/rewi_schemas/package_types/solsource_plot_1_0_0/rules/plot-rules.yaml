@@ -92,7 +92,8 @@
   applies_to:
   - survey_covariates
   description: A covariate's unit matches its variable's unit; skyCover is a whole number 0–8; windSpeed
-    0–60; temperatures −40 to 60; relativeHumidity 0–100.
+    0–60; airTemperature −40 to 60; globe temperatures −40 to 80 (a black globe in full sun runs well
+    above air temperature); relativeHumidity 0–100.
   message: 'survey_covariates.csv, row {row}: {variable} must be in {expected_unit} and within its range.'
   source: build plan 8.2
   status: active
@@ -202,7 +203,7 @@
   severity: error
   applies_to:
   - location_management
-  description: Management periods for one location do not overlap; validFrom ≤ validTo.
+  description: Management periods for one location do not overlap; validFrom ≤ validTo. Both dates are inclusive, so a period may start no earlier than the day after the previous validTo.
   message: 'location_management.csv, row {row}: this period overlaps another for {locationID}, or ends
     before it starts.'
   source: build plan 8.2
@@ -452,6 +453,38 @@
   message: 'location_geometries.geojson, feature {index}: {problem}.'
   source: build plan 8.2
   status: active
+- id: D31
+  title: Cutting frequency given for mown or hayed periods
+  layer: row
+  severity: error
+  applies_to:
+  - location_management
+  description: mowingsPerYear is filled exactly when managementMethods includes mown or hayed.
+  message: 'location_management.csv, row {row}: give mowingsPerYear when the methods include mown or
+    hayed, and only then.'
+  source: user decision 2026-12-10
+  status: active
+- id: D32
+  title: Management methods are consistent
+  layer: row
+  severity: error
+  applies_to:
+  - location_management
+  description: managementMethods lists each method once; none and hardSurface appear only on their own.
+  message: 'location_management.csv, row {row}: list each method once, and use none or hardSurface on
+    its own.'
+  source: user decision 2026-12-10
+  status: active
+- id: D33
+  title: A pair has two locations
+  layer: dataset
+  severity: error
+  applies_to:
+  - location_groups
+  description: Every group with groupType pair has exactly two locations.
+  message: 'location_groups.csv: pair {groupID} has {count} location(s); a pair has exactly two.'
+  source: user decision 2026-12-10
+  status: active
 - id: R14
   title: Strictly positive values
   layer: row
@@ -476,4 +509,16 @@
     location's design, or searchedArea_m2).
   message: 'surveys.csv, row {row}: {column} is {value}, which does not fit the survey times or observers.'
   source: survey effort fields, 2026-12-08
+  status: active
+- id: R16
+  title: Globe temperatures name their instrument
+  layer: row
+  severity: error
+  applies_to:
+  - survey_covariates
+  description: Rows for globeTemperatureUnderPanels and globeTemperatureBetweenRows have source
+    inSituMeasurement and a non-empty instrument, because readings differ between meters.
+  message: 'survey_covariates.csv, row {row}: give the meter model in instrument, and source
+    inSituMeasurement, for {variable}.'
+  source: user decision 2026-12-10
   status: active

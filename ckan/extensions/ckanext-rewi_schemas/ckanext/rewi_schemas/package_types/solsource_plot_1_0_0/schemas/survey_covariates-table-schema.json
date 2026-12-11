@@ -22,8 +22,8 @@
           "windSpeed",
           "airTemperature",
           "relativeHumidity",
-          "wetBulbTemperatureSun",
-          "wetBulbTemperatureShade"
+          "globeTemperatureUnderPanels",
+          "globeTemperatureBetweenRows"
         ]
       },
       "rewi:vocabulary": "covariate-variables"
@@ -46,7 +46,7 @@
     {
       "name": "value",
       "type": "number",
-      "description": "The recorded value, in the unit in the unit column. Ranges: skyCover a whole number 0–8; windSpeed 0–60; temperatures −40 to 60; relativeHumidity 0–100 (rule R10).",
+      "description": "The recorded value, in the unit in the unit column. Ranges: skyCover a whole number 0–8; windSpeed 0–60; airTemperature −40 to 60; globe temperatures −40 to 80; relativeHumidity 0–100 (rule R10).",
       "rewi:unit": "given in the unit column",
       "constraints": {
         "required": true
@@ -83,6 +83,11 @@
         ]
       },
       "rewi:vocabulary": "covariate-sources"
+    },
+    {
+      "name": "instrument",
+      "type": "string",
+      "description": "Make and model of the instrument that took the reading, e.g. Kestrel 5400; required for globe temperatures, which differ between meters. Leave blank for values not measured at the location."
     }
   ],
   "missingValues": [

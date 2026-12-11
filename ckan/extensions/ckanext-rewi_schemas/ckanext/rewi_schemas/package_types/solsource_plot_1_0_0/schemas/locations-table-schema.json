@@ -29,7 +29,7 @@
     {
       "name": "latitude",
       "type": "number",
-      "description": "Latitude of the location (for example the plot centre or the survey point), in decimal degrees (WGS84, EPSG:4326), e.g. 35.0021.",
+      "description": "Latitude of the location (the plot centre, the survey point, or the start point of a transect), in decimal degrees (WGS84, EPSG:4326), e.g. 35.0021.",
       "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,
@@ -41,7 +41,7 @@
     {
       "name": "longitude",
       "type": "number",
-      "description": "Longitude of the location, in decimal degrees (WGS84, EPSG:4326), e.g. -115.0040; negative in the western hemisphere.",
+      "description": "Longitude of the location (the same point as latitude), in decimal degrees (WGS84, EPSG:4326), e.g. -115.0040; negative in the western hemisphere.",
       "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,
@@ -53,7 +53,7 @@
     {
       "name": "coordinateUncertainty_m",
       "type": "number",
-      "description": "How far the true location could be from the latitude and longitude given, in metres (for example the GPS accuracy). Leave blank if not known.",
+      "description": "How far the true location could be from the latitude and longitude given, in metres (for example the GPS accuracy). This is the accuracy of the recorded point only, not the size of the plot or the length of the transect, so it is not Darwin Core coordinateUncertaintyInMeters. Leave blank if not known.",
       "rewi:unit": "m",
       "constraints": {
         "minimum": 0
@@ -92,6 +92,9 @@
           "shrubland",
           "woodland",
           "desert",
+          "wetland",
+          "riparian",
+          "openWater",
           "developed",
           "unknown"
         ]
