@@ -128,7 +128,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libgdal-dev libgeos-dev libproj-dev libudunits2-dev libmagick++-dev \
-            libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libpq-dev
+            libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev libpq-dev \
+            cmake gdal-bin gsfonts libabsl-dev pandoc
+          # cmake (nloptr), gdal-bin (sf, terra), gsfonts (magick), libabsl-dev
+          # (s2) and pandoc (knitr, rmarkdown): renv 1.2 checks system
+          # requirements before restoring and fails the whole restore when
+          # one is missing. rewi/r-geo (rocker) already has them.
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: "4.3.3"

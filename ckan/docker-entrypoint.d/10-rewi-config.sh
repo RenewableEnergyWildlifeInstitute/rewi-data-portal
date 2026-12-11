@@ -86,9 +86,20 @@ rewi_apply_dir() {
 # (requests, the e2e client, API scripts) never send the cookie back. Unset,
 # Flask scopes the cookie to the exact host, which is what we want. A
 # fragment that sets a real domain is left alone.
+# Not `sed -i`: it creates its temporary file next to ckan.ini, and in the
+# image /srv/app belongs to ckan-sys while the build runs as ckan, which can
+# write ckan.ini but not create files beside it. Rewriting the file in place
+# keeps its owner and mode.
 rewi_drop_empty_cookie_domain() {
-    sed -i -E '/^[[:space:]]*SESSION_COOKIE_DOMAIN[[:space:]]*=[[:space:]]*$/d' "$CKAN_INI" \
-        || rewi_die "cannot edit $CKAN_INI"
+    local tmp
+    tmp="$(mktemp)" || rewi_die "cannot create a temporary file"
+    if sed -E '/^[[:space:]]*SESSION_COOKIE_DOMAIN[[:space:]]*=[[:space:]]*$/d' \
+            "$CKAN_INI" > "$tmp" && cat "$tmp" > "$CKAN_INI"; then
+        rm -f "$tmp"
+    else
+        rm -f "$tmp"
+        rewi_die "cannot edit $CKAN_INI"
+    fi
 }
 
 # debug = true loads Flask-DebugToolbar, which renders app.config (SECRET_KEY,
