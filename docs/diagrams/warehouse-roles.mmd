@@ -1,0 +1,12 @@
+%%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"nodeSpacing": 15, "rankSpacing": 40}}}%%
+flowchart LR
+%% Which PostgreSQL role each service uses in the Evidence Warehouse
+%% (architecture.md 1.4; maintainer/warehouse.md). Shown next to
+%% component.mmd. wh_owner also runs the migrations at start-up.
+  ckan["CKAN web"] -->|"wh_mart, wh_dossier"| ev
+  w2["ckan-worker-evidence"] -->|"wh_loader, wh_owner"| ev
+  cron["ckan-cron"] -->|"wh_loader, wh_owner"| ev
+  apps["Shiny apps"] -->|wh_app| ev
+  rbatch["r-batch"] -->|wh_trainer| ev
+  analyst(["REWI analyst"]) -->|wh_analyst| ev
+  ev[("rewi_evidence<br/>Evidence Warehouse")]

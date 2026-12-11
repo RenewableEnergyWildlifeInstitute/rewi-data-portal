@@ -14,6 +14,7 @@ which explains what you can do with and without an account.
 | [Downloading data](downloading.md) | Who can download, and how to download on the web and through the API |
 | [Projects and papers](projects-and-papers.md) | How research projects link people, datasets and papers |
 | [Uploading data](uploading.md) | Publishing a dataset and reading its validation reports |
+| [Entering data in Excel](excel-template.md) | Filling in the Excel data-entry template for field surveys, and uploading it |
 | [Dashboards and maps](dashboards.md) | The portal statistics, the coverage map and the state and species tables |
 | [Simulation app](simulation.md) | Estimating what camera traps would detect at a planned solar facility |
 | [Covariate extractor](covariates.md) | Computing landscape covariates around your own sites |

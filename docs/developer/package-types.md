@@ -329,6 +329,7 @@ so that it looks like any other type directory:
 | Path in the type directory | What it is |
 |---|---|
 | `solsource-plot-profile.bundled.json`, `schemas/`, `vocabularies/`, `rules/`, `LICENSE` | The vendored files. Core and plot table schemas share `schemas/`, as do their vocabularies. Never edit them. |
+| `workbooks/` | Vendored: the standards' Excel data-entry template and filled example, offered for download on `/package-types/<key>` (see [Entering data in Excel](../user/excel-template.md)). Never edit them. |
 | `SHA256SUMS` | The sha256 of every vendored file. |
 | `VENDORED_FROM` | The repository, the commit, the source path of every vendored file, and the sha256 of `checks.py`. |
 | `package_type.yaml` | Written by hand once; the vendoring script updates the commit and the profile sha256. |

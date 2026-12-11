@@ -1,19 +1,15 @@
-flowchart LR
+flowchart TB
 %% Nightly backup and quarterly restore drill (architecture.md 12.2;
-%% deploy/backup/backup.sh, deploy/bin/restore-test.sh).
+%% deploy/backup/backup.sh, deploy/bin/restore-test.sh). Top to bottom, with
+%% the backup's contents in one box, so it is not scaled down at page width.
   timer[[systemd rewi-backup.timer<br/>02:00 UTC]] --> run[docker compose run --rm backup]
-  run --> d1[pg_dump -Fc --create ckan]
-  run --> d2[pg_dump -Fc --create datastore]
-  run --> d3[pg_dump -Fc --create rewi_evidence]
-  run --> g[pg_dumpall --globals-only]
-  run --> f["ckan_storage + models volumes<br/>and deploy/.env"]
-  run --> m["manifest: row counts, file counts"]
-  d1 & d2 & d3 & g & f & m --> restic[(restic repository<br/>S3-compatible, object lock<br/>encrypted with RESTIC_PASSWORD)]
-  restic --> keep["forget: 30 daily, 12 weekly, 12 monthly<br/>prune on RESTIC_PRUNE_WEEKDAY"]
+  run --> parts["pg_dump -Fc --create: ckan, datastore, rewi_evidence<br/>pg_dumpall --globals-only<br/>ckan_storage + models volumes, deploy/.env<br/>manifest: row counts, file counts"]
   run --> hc([healthchecks.io HC_URL_BACKUP])
+  parts --> restic[(restic repository<br/>S3-compatible, object lock<br/>encrypted with RESTIC_PASSWORD)]
+  restic --> keep["forget: 30 daily, 12 weekly, 12 monthly<br/>prune on RESTIC_PRUNE_WEEKDAY"]
   drill[[staging rewi-restore-test.timer<br/>quarterly]] --> rt["restore-test.sh:<br/>throwaway compose project"]
   restic --> rt
+  solrnote["Solr is not backed up:<br/>ckan search-index rebuild"] -.-> rt
   rt --> checks{"status_show OK?<br/>counts = manifest?<br/>Solr rebuilt?<br/>PostGIS answers?"}
   checks -->|yes| ok([ping HC_URL_RESTORE_TEST])
   checks -->|no| alert([job fails: healthchecks alert])
-  solrnote["Solr is not backed up:<br/>ckan search-index rebuild"] -.-> rt

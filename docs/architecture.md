@@ -60,7 +60,7 @@ Every row-level domain table carries the same lineage columns: `package_id uuid 
 | `movement` | `animal`, `tag`, `tag_deployment` (facility_id, facility_match), `gps_fix` (`geom Point 4326`, `event_time`; `PARTITION BY RANGE (event_time)` with one partition per year, BRIN index) | Column names follow the Movebank Attribute Dictionary, as INBO movepub does. |
 | `facility` | `characteristics` (SCD-2, i.e. dated versions: facility_id, valid_from, valid_to; solar fields panel_mount, panel_height_min_m, row_spacing_m, ground_cover_ratio, fence_type, fence_height_m, wildlife_permeable_fence, vegetation_cover, total_area_ha, lighting; wind fields turbine_count, hub_height_m, rotor_diameter_m), `infrastructure_unit` (turbine or array block, with geometry) | These are the R25 "Y" inputs. |
 | `operations` | `schedule` (facility_id, unit_id NULL, activity_type curtailment/mowing/grazing/herbicide/construction/maintenance/lighting/operation, start_ts, end_ts, rrule NULL, parameters jsonb) | |
-| `plot` | `site` (SolSource sites with their `site_facilities` row: eia_plant_code, phase, capacity), `location` (plots, transects, points: design length/width/radius/area, `core_site_id`), `taxon` (the package's taxon list, `incidental`), `survey` (reported and derived search effort: search_minutes, observers, person_minutes, area_searched_m2, length_searched_m), `survey_covariate`, `observation` (survey observations and opportunistic sightings, flag `opportunistic`, `survey_pk` NULL for sightings); `facility_id` and `facility_match` on site, location, survey and observation | SolSource Established Plot 1.0.0 (`solsource_plot_1_0_0`). Facilities are resolved per location (§1.6). `eia_plant_code` and the coordinates are protected fields: the schema is granted to the loader and analysts only, and the dossier leaves `plot.site` out. |
+| `plot` | `site` (SolSource sites with their `site_facilities` row: eia_plant_code, phase, capacity), `location` (plots, transects, points: design length/width/radius/area, `core_site_id`), `location_habitat` (habitat class, rank, cover), `location_management` (management periods: `management_methods` text[], `mowings_per_year`, seed mix), `location_group` (block, pair, cluster), `taxon` (the package's taxon list, `incidental`), `survey` (reported and derived search effort: search_minutes, observers, person_minutes, area_searched_m2, length_searched_m), `survey_covariate` (with the meter's `instrument`), `observation` (survey observations and opportunistic sightings, flag `opportunistic`, `survey_pk` NULL for sightings; `behavior` text[]); `facility_id` and `facility_match` on site, location, survey and observation | SolSource Established Plot 1.0.0 (`solsource_plot_1_0_0`). Facilities are resolved per location (§1.6). `eia_plant_code` and the coordinates are protected fields: the schema is granted to the loader and analysts only, and the dossier leaves `plot.site` out. |
 | `effort` | Views only: `v_camtrap_effort` (deployment-days), `v_movement_effort` (tag-days of finished tag deployments), `v_plot_effort` (person-minutes and area or length searched per SolSource survey, aborted surveys excluded), `v_all_effort` (method, unit, value per row of all three) | Effort is derived from the data package it belongs to, never typed in by hand. `effort.survey_effort` and its hand-typed type `rewi_effort_v1` were removed on 2026-12-08 (`wh0003_plot_surveys`). |
 | `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Synced from the CKAN `paper` type (§7). `catalog.paper` holds the paper rows themselves. |
 | `lineage` | `load_run` (load_id, package_id, package_type, type_version, mapping_version, fingerprint, status running/succeeded/failed/superseded/retracted, started_at, finished_at, row_counts jsonb, warnings jsonb, triggered_by, ckan_activity_id), `resource_version` (resource_id, load_id, sha256, size, last_modified, validation_status, schema_key, archive_uri), `unvalidated_blob` (resource_id, package_id, sha256, mimetype, size, facility_ids uuid[], registered_at), `external_identifier` (package_id, scheme doi/dct_identifier/harvest_guid/movebank_study_id, value), `unresolved_facility` (package_id, resource_id, value, suggested_facility_id, status) | `unvalidated_blob` records the **hash and metadata** of unvalidated files so the facility dossier can list them. Their contents are never parsed (R10). |
@@ -130,35 +130,19 @@ The loader tries each method in order and records which one matched in `facility
 ## 2. Component diagram
 
 ```mermaid
-flowchart LR
-  user([Browser / API client]) --> proxy[Caddy proxy<br/>TLS, forward_auth]
-  proxy -->|/| ckan[CKAN web 2.11.6<br/>rewi_* plugins]
-  proxy -->|/apps/slug/| apps[Shiny apps<br/>solar-camtrap-sim, spatcovext]
-  proxy -->|/docs/| docs[(MkDocs static)]
-  proxy -. forward_auth .-> ckan
-  ckan --> solr[(Solr 9 spatial)]
-  ckan --> redis[(Redis queues)]
-  ckan --> pg_ckan[(ckan DB)]
-  ckan --> pg_ds[(datastore DB)]
-  ckan -->|wh_mart| pg_ev[(rewi_evidence<br/>Wildlife Evidence Warehouse)]
-  redis --> w1[ckan-worker<br/>default queue: validation, xloader, mail]
-  redis --> w2[ckan-worker-evidence<br/>package validation, promotion]
-  redis --> hg[harvest-gather] --> hf[harvest-fetch]
-  w1 --> pg_ckan
-  w1 --> pg_ds
-  w2 -->|wh_loader| pg_ev
-  w2 --> fs[(ckan_storage volume<br/>filestore + evidence_archive)]
-  ckan --> fs
-  cron[ckan-cron supercronic] --> redis
-  apps -->|wh_app: mart, sim, covariates| pg_ev
-  rbatch[r-batch transient] -->|wh_trainer| pg_ev
-  analyst([REWI analyst via SSH tunnel]) -->|wh_analyst| pg_ev
-  ext[(External DCAT catalogs)] --> hf
-  subgraph db [postgis/postgis:17-3.5 single cluster]
-    pg_ckan
-    pg_ds
-    pg_ev
-  end
+--8<-- "docs/diagrams/component.mmd"
+```
+
+Background work:
+
+```mermaid
+--8<-- "docs/diagrams/component-jobs.mmd"
+```
+
+Warehouse database roles by service (§1.4):
+
+```mermaid
+--8<-- "docs/diagrams/warehouse-roles.mmd"
 ```
 
 ---
@@ -345,7 +329,7 @@ sync_validation_max_bytes: 10485760       # smaller files validate synchronously
 | `rewi_movement_v1` | `reference-data`, `gps` (Movebank attribute names) | `movement.*`, `effort.v_movement_effort` |
 | `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure`. `listed: false`: curated reference data, offered only to sysadmins | `core.facility`, `core.facility_alias`, `facility.*` |
 | `rewi_operations_v1` | `schedule` | `operations.schedule` |
-| `solsource_plot_1_0_0` | SolSource Established Plot 1.0.0 from the REWI portal standards (Data Package v2): `sites`, `site_facilities`, `taxa`, `locations`, `location_*`, `surveys` (with their search effort), `survey_covariates`, `observations`, `opportunistic_observations`. Vendored from a pinned commit with `SHA256SUMS`; PUBLIC refused (§6.1) | `plot.*`, `core.site`, `effort.v_plot_effort`. `location_groups`, `location_habitats` and `location_management` are validated and archived, not loaded |
+| `solsource_plot_1_0_0` | SolSource Established Plot 1.0.0 from the REWI portal standards (Data Package v2): `sites`, `site_facilities`, `taxa`, `locations`, `location_*`, `surveys` (with their search effort), `survey_covariates`, `observations`, `opportunistic_observations`. Vendored from a pinned commit with `SHA256SUMS`; PUBLIC refused (§6.1) | `plot.*`, `core.site`, `effort.v_plot_effort`. Only `location_geometries` is validated and archived but not loaded; `;`-separated fields (`behavior`, `managementMethods`) become text[] |
 | `unvalidated` | Built-in pseudo-type: any file, any format | none: blob only |
 
 ### 4.5 Form, save flow and type lock

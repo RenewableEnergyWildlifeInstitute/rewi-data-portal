@@ -1,0 +1,15 @@
+%%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"nodeSpacing": 30, "rankSpacing": 45}}}%%
+flowchart TB
+%% Portal components, part 2 of 2: background work. Part 1 is component.mmd.
+%% Same width limit (about 680 px).
+  cron["ckan-cron<br/>scheduled jobs"] --> redis[("Redis queues")]
+  ckan["CKAN web"] -->|queue jobs| redis
+  ext([External DCAT<br/>catalogs]) --> hv
+  redis --> hv["Harvesters<br/>gather, fetch"]
+  redis --> w1["ckan-worker<br/>validation, mail"]
+  redis --> w2["ckan-worker-evidence<br/>promotion, marts"]
+  cron --> db[("PostGIS<br/>CKAN + Warehouse")]
+  hv --> db
+  w1 --> db
+  w2 --> db
+  w2 --> fs[("File<br/>storage")]

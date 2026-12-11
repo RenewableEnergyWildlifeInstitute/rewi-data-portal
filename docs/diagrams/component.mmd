@@ -1,31 +1,18 @@
-flowchart LR
-%% Component diagram (architecture.md section 2). Included in
-%% maintainer/index.md and developer/index.md.
-  user([Browser / API client]) --> proxy[Caddy proxy<br/>TLS, forward_auth]
-  proxy -->|/| ckan["CKAN web 2.11.6<br/>rewi_* plugins"]
-  proxy -->|/apps/slug/| apps[Shiny apps<br/>solar-camtrap-sim, spatcovext]
-  proxy -->|/docs/| docs[(MkDocs static)]
-  proxy -. forward_auth .-> ckan
-  ckan --> solr[(Solr 9 spatial)]
-  ckan --> redis[(Redis queues)]
-  ckan --> pg_ckan[(ckan DB)]
-  ckan --> pg_ds[(datastore DB)]
-  ckan -->|wh_mart| pg_ev[(rewi_evidence<br/>Wildlife Evidence Warehouse)]
-  redis --> w1["ckan-worker<br/>default queue: validation, xloader, mail"]
-  redis --> w2[ckan-worker-evidence<br/>package validation, promotion]
-  redis --> hg[harvest-gather] --> hf[harvest-fetch]
-  w1 --> pg_ckan
-  w1 --> pg_ds
-  w2 -->|wh_loader| pg_ev
-  w2 --> fs[(ckan_storage volume<br/>filestore + evidence_archive)]
-  ckan --> fs
-  cron[ckan-cron supercronic] --> redis
-  apps -->|wh_app: mart, sim, covariates| pg_ev
-  rbatch[r-batch transient] -->|wh_trainer| pg_ev
-  analyst([REWI analyst via SSH tunnel]) -->|wh_analyst| pg_ev
-  ext[(External DCAT catalogs)] --> hf
-  subgraph db [postgis/postgis:17-3.5 single cluster]
-    pg_ckan
-    pg_ds
-    pg_ev
-  end
+%%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"nodeSpacing": 30, "rankSpacing": 45}}}%%
+flowchart TB
+%% Portal components, part 1 of 2: how a request is served. Part 2 is
+%% component-jobs.mmd (background work); warehouse-roles.mmd shows the
+%% Warehouse role of each service; containers-network.mmd shows containers,
+%% networks and volumes. Included in index.md, architecture.md section 2,
+%% maintainer/index.md and developer/index.md. Keep it at about 680 px wide
+%% or less so Material does not scale the text down: few nodes per row,
+%% short labels, no edges to subgraphs.
+  user([Browser or API client]) --> proxy["Caddy proxy<br/>TLS and routing"]
+  proxy -->|/docs/| docs["MkDocs site"]
+  proxy -->|/| ckan["CKAN web<br/>rewi_* plugins"]
+  proxy -->|/apps/| apps["Shiny apps"]
+  ckan --> solr[("Solr<br/>search")]
+  ckan --> fs[("File<br/>storage")]
+  ckan -->|queue jobs| redis[("Redis")]
+  ckan --> db[("PostGIS<br/>CKAN + Warehouse")]
+  apps --> db

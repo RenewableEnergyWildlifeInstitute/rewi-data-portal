@@ -49,6 +49,7 @@ template** (and a filled example) on that type's page. It has one sheet per
 file, drop-down lists for coded fields, and a note on every column giving its
 meaning, unit and allowed values. When it is filled in, export each sheet to
 a CSV file as its *Start here* sheet explains, and upload those files.
+[Entering data in Excel](excel-template.md) walks through it.
 
 ![The new-dataset form, with the package type (1), research project (2) and access tier (3) fields outlined](../assets/screenshots/dataset-new.png){ .screenshot }
 

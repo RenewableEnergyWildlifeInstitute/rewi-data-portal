@@ -125,6 +125,7 @@ nav:
       - Discussing a dataset: user/discussion.md
       - DOIs: user/dois.md
       - Uploading data: user/uploading.md
+      - Entering data in Excel: user/excel-template.md
       - Dashboards and maps: user/dashboards.md
       - Simulation app: user/simulation.md
       - Covariate extractor: user/covariates.md

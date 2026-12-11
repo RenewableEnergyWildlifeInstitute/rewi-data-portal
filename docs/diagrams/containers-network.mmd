@@ -1,56 +1,24 @@
-flowchart LR
+%%{init: {"flowchart": {"nodeSpacing": 15, "rankSpacing": 40}}}%%
+flowchart TB
 %% Containers, networks and volumes (architecture.md 3; deploy/compose.yaml).
-%% Each box sits in its main network; an edge labelled "db net" or "ckan net"
-%% is a connection over that other network. Only proxy publishes ports.
-  internet([Internet :80 / :443]) --> proxy
-  subgraph web ["network: web"]
-    proxy["proxy<br/>caddy:2.10-alpine, 64 MB"]
-    sim["app-solar-sim<br/>Shiny, 2 GB"]
-    cov["app-spatcovext<br/>profile apps-extra, 2 GB"]
-  end
-  ckan["ckan (uwsgi web, 1.5 GB)<br/>on web, ckan and db"]
-  subgraph ckannet ["network: ckan"]
-    redis[("redis 7.4.11<br/>256 MB")]
-    solr[("solr 9 spatial<br/>1.5 GB")]
-    w1["ckan-worker<br/>queue default, 1 GB"]
-    w2["ckan-worker-evidence<br/>queue evidence, 1.5 GB"]
-    cron["ckan-cron<br/>supercronic, 256 MB"]
-    hg["harvest-gather / harvest-fetch<br/>256 + 512 MB"]
-  end
-  subgraph dbnet ["network: db"]
-    db[("db: postgis 17-3.5, 4 GB<br/>ckan, datastore, rewi_evidence")]
-    rb["r-batch<br/>profile batch, transient"]
-    bk["backup / restore<br/>profile batch, transient"]
-  end
-  proxy -->|/| ckan
-  proxy -->|/apps/solar-camtrap-sim/| sim
-  proxy -->|/apps/covariates/| cov
-  proxy -. forward_auth .-> ckan
-  ckan --> solr
-  ckan --> redis
-  ckan -->|db net| db
-  redis --> w1
-  redis --> w2
-  redis --> hg
-  cron --> redis
-  w1 -->|db net| db
-  w2 -->|db net| db
-  cron -->|db net| db
-  hg -->|db net| db
-  sim -->|db net, wh_app| db
-  cov -.->|db net| db
-  rb -->|wh_trainer| db
-  bk --> db
-  subgraph volumes ["named volumes"]
-    v3[("ckan_storage<br/>filestore + evidence_archive")]
-    v1[("pg_data")]
-    v2[("solr_data")]
-    v4[("r_cache, models")]
-    v6[("caddy_data")]
-  end
-  ckan -.-> v3
-  w2 -.-> v3
-  db -.-> v1
-  solr -.-> v2
-  rb -.-> v4
-  proxy -.-> v6
+%% Each box names the container, the networks it joins ("net") and the
+%% volumes only it uses ("vol"); the shared ckan_storage volume has its own node.
+%% Images and memory are in the table under the diagram. Only proxy
+%% publishes ports. No subgraphs, few edge labels and short lines: a
+%% subgraph per network made the layout about 2,400 px wide, which the page
+%% scaled down to unreadable text.
+  internet([Internet :80, :443]) --> proxy["proxy<br/>net: web<br/>vol: caddy_data"]
+  proxy -->|/| ckan["ckan<br/>nets: web, ckan, db"]
+  proxy --> sim["app-solar-sim<br/>nets: web, db<br/>vols: r_cache, models"]
+  proxy --> cov["app-spatcovext<br/>net: web<br/>vol: r_cache"]
+  ckan --> solr[("solr<br/>net: ckan<br/>vol: solr_data")]
+  ckan --> redis[("redis<br/>net: ckan")]
+  cron["ckan-cron<br/>nets: ckan, db"] --> redis
+  redis --> w1["ckan-worker<br/>nets: ckan, db"]
+  redis --> w2["ckan-worker-<br/>evidence<br/>nets: ckan, db"]
+  redis --> hg["harvest-gather,<br/>harvest-fetch<br/>nets: ckan, db"]
+  ckan & cron & w1 & w2 & hg --> db
+  sim -->|wh_app| db
+  jobs["r-batch, backup,<br/>restore (transient)<br/>net: db"] --> db
+  db[("db: PostGIS<br/>net: db<br/>vol: pg_data")]
+  ckan & w2 & jobs -.-> fs[("vol: ckan_storage")]

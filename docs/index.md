@@ -40,13 +40,26 @@ This documentation has one section for each kind of reader:
 
 ## Portal components
 
-The diagram shows the services that make up the portal and how they
-connect. The [architecture](architecture.md) explains the design behind
+The first diagram shows how the portal serves a request; the second shows
+the work done in the background. The [architecture](architecture.md) explains the design behind
 them. The client's numbered requirements are listed in
 [Requirements](requirements.md).
 
 ```mermaid
 --8<-- "docs/diagrams/component.mmd"
+```
+
+Background work runs outside the web requests, in workers fed by job queues:
+
+```mermaid
+--8<-- "docs/diagrams/component-jobs.mmd"
+```
+
+Each service that reads or writes the Wildlife Evidence Warehouse connects
+with its own database role, which limits what it can see:
+
+```mermaid
+--8<-- "docs/diagrams/warehouse-roles.mmd"
 ```
 
 ## Access tiers

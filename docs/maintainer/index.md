@@ -26,8 +26,9 @@ targets.
 
 ## Services
 
-The diagram shows the containers, the networks they share and the
-volumes they use. Only `proxy` publishes ports, 80 and 443. PostgreSQL,
+The diagram shows the containers, the networks they join (*net*) and the
+volumes they use (*vol*); `ckan_storage`, which several containers share,
+has its own box. Only `proxy` publishes ports, 80 and 443. PostgreSQL,
 Solr and Redis have no published port.
 
 ```mermaid
@@ -88,4 +89,17 @@ describes them.
 
 ```mermaid
 --8<-- "docs/diagrams/component.mmd"
+```
+
+Background work runs in workers fed by job queues:
+
+```mermaid
+--8<-- "docs/diagrams/component-jobs.mmd"
+```
+
+The Warehouse database role each service connects as
+([Evidence Warehouse](warehouse.md) lists their rights):
+
+```mermaid
+--8<-- "docs/diagrams/warehouse-roles.mmd"
 ```

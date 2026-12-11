@@ -1,4 +1,4 @@
-flowchart LR
+flowchart TB
 %% DCAT harvesting (maintainer/harvesting.md; architecture.md 9).
   src[(External catalog<br/>DCAT RDF or DCAT-US data.json)] --> gather
   cron[[ckan-cron: ckan harvester run<br/>every 15 minutes]] --> q[(Redis db 1<br/>harvest queues)]

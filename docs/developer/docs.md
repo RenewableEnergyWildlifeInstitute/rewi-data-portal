@@ -13,7 +13,7 @@ source:
 
 | Kind | Source | Made by | Used for |
 |---|---|---|---|
-| Diagrams | `docs/diagrams/*.mmd`, in Mermaid | Material, in the browser | Component, containers and networks, pipeline, request states, tier decision, backup, harvest, download hook, app auth, package-type registration |
+| Diagrams | `docs/diagrams/*.mmd`, in Mermaid | Material, in the browser | Components (requests, background work), Warehouse roles, containers and networks, pipeline, request states, tier decision, backup, harvest, download hook, app auth, package-type registration |
 | Screenshots | `docs/assets/screenshots/*.png` | `docs/tools/screenshots.py`, with Playwright, against a seeded portal | Search, upload form, reports, dashboards, request queues, the simulator |
 | ERD | `docs/assets/erd/*.svg` | `docs/tools/erd.py`, with eralchemy2, against `rewi_evidence` | [Warehouse schema](warehouse-schema.md) |
 

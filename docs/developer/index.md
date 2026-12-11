@@ -40,14 +40,25 @@ Five rules apply to every change:
 
 ## The system at a glance
 
-The first diagram shows the services, and the Warehouse role each one
-connects as:
+The first diagram shows how a request is served:
 
 ```mermaid
 --8<-- "docs/diagrams/component.mmd"
 ```
 
-The second shows how an upload is validated and promoted.
+The second shows the background work:
+
+```mermaid
+--8<-- "docs/diagrams/component-jobs.mmd"
+```
+
+The third shows the Warehouse role each service connects as:
+
+```mermaid
+--8<-- "docs/diagrams/warehouse-roles.mmd"
+```
+
+The fourth shows how an upload is validated and promoted.
 [Validation and promotion hooks](plugins-and-hooks.md#validation-and-promotion-hooks)
 lists the hook behind each step.
 
