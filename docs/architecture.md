@@ -60,8 +60,8 @@ Every row-level domain table carries the same lineage columns: `package_id uuid 
 | `movement` | `animal`, `tag`, `tag_deployment` (facility_id, facility_match), `gps_fix` (`geom Point 4326`, `event_time`; `PARTITION BY RANGE (event_time)` with one partition per year, BRIN index) | Column names follow the Movebank Attribute Dictionary, as INBO movepub does. |
 | `facility` | `characteristics` (SCD-2, i.e. dated versions: facility_id, valid_from, valid_to; solar fields panel_mount, panel_height_min_m, row_spacing_m, ground_cover_ratio, fence_type, fence_height_m, wildlife_permeable_fence, vegetation_cover, total_area_ha, lighting; wind fields turbine_count, hub_height_m, rotor_diameter_m), `infrastructure_unit` (turbine or array block, with geometry) | These are the R25 "Y" inputs. |
 | `operations` | `schedule` (facility_id, unit_id NULL, activity_type curtailment/mowing/grazing/herbicide/construction/maintenance/lighting/operation, start_ts, end_ts, rrule NULL, parameters jsonb) | |
-| `plot` | `site` (SolSource sites with their `site_facilities` row: eia_plant_code, phase, capacity), `location` (plots, transects, points: design length/width/radius/area, `core_site_id`), `location_habitat` (habitat class, rank, cover), `location_management` (management periods: `management_methods` text[], `mowings_per_year`, seed mix), `location_group` (block, pair, cluster), `taxon` (the package's taxon list, `incidental`), `survey` (reported and derived search effort: search_minutes, observers, person_minutes, area_searched_m2, length_searched_m), `survey_covariate` (with the meter's `instrument`), `observation` (survey observations and opportunistic sightings, flag `opportunistic`, `survey_pk` NULL for sightings; `behavior` text[]); `facility_id` and `facility_match` on site, location, survey and observation | SolSource Established Plot 1.0.0 (`solsource_plot_1_0_0`). Facilities are resolved per location (§1.6). `eia_plant_code` and the coordinates are protected fields: the schema is granted to the loader and analysts only, and the dossier leaves `plot.site` out. |
-| `effort` | Views only: `v_camtrap_effort` (deployment-days), `v_movement_effort` (tag-days of finished tag deployments), `v_plot_effort` (person-minutes and area or length searched per SolSource survey, aborted surveys excluded), `v_all_effort` (method, unit, value per row of all three) | Effort is derived from the data package it belongs to, never typed in by hand. `effort.survey_effort` and its hand-typed type `rewi_effort_v1` were removed on 2026-12-08 (`wh0003_plot_surveys`). |
+| `solar_obs` | `site` (solar observational sites with their `site_facilities` row: eia_plant_code, phase, capacity), `location` (plots, transects, points: design length/width/radius/area, `core_site_id`), `location_habitat` (habitat class, rank, cover), `location_management` (management periods: `management_methods` text[], `mowings_per_year`, seed mix), `location_group` (block, pair, cluster), `taxon` (the package's taxon list, `incidental`), `survey` (reported and derived search effort: search_minutes, observers, person_minutes, area_searched_m2, length_searched_m), `survey_covariate` (with the meter's `instrument`), `observation` (survey observations and opportunistic sightings, flag `opportunistic`, `survey_pk` NULL for sightings; `behavior` text[]); `facility_id` and `facility_match` on site, location, survey and observation | REWI Solar Observational 1.0.0 (`rewi_solar_observational_1_0_0`). Facilities are resolved per location (§1.6). `eia_plant_code` and the coordinates are protected fields: the schema is granted to the loader and analysts only, and the dossier leaves `solar_obs.site` out. |
+| `effort` | Views only: `v_camtrap_effort` (deployment-days), `v_movement_effort` (tag-days of finished tag deployments), `v_plot_effort` (person-minutes and area or length searched per solar observational survey, aborted surveys excluded), `v_all_effort` (method, unit, value per row of all three) | Effort is derived from the data package it belongs to, never typed in by hand. `effort.survey_effort` and its hand-typed type `rewi_effort_v1` were removed on 2026-12-08 (`wh0003_plot_surveys`). |
 | `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Synced from the CKAN `paper` type (§7). `catalog.paper` holds the paper rows themselves. |
 | `lineage` | `load_run` (load_id, package_id, package_type, type_version, mapping_version, fingerprint, status running/succeeded/failed/superseded/retracted, started_at, finished_at, row_counts jsonb, warnings jsonb, triggered_by, ckan_activity_id), `resource_version` (resource_id, load_id, sha256, size, last_modified, validation_status, schema_key, archive_uri), `unvalidated_blob` (resource_id, package_id, sha256, mimetype, size, facility_ids uuid[], registered_at), `external_identifier` (package_id, scheme doi/dct_identifier/harvest_guid/movebank_study_id, value), `unresolved_facility` (package_id, resource_id, value, suggested_facility_id, status) | `unvalidated_blob` records the **hash and metadata** of unvalidated files so the facility dossier can list them. Their contents are never parsed (R10). |
 | `staging` | `r<load_id>_<role>` | Per-load scratch tables, dropped after each load. |
@@ -98,9 +98,9 @@ UNION ALL SELECT 'gps_fixes', count(*) FROM movement.gps_fix g
   JOIN movement.tag_deployment t ON t.tag_deployment_pk = g.tag_deployment_pk WHERE t.facility_id = :f
 UNION ALL SELECT 'characteristic_versions', count(*) FROM facility.characteristics WHERE facility_id = :f
 UNION ALL SELECT 'operations_events', count(*) FROM operations.schedule WHERE facility_id = :f
-UNION ALL SELECT 'plot_surveys', count(*) FROM plot.survey WHERE facility_id = :f
+UNION ALL SELECT 'plot_surveys', count(*) FROM solar_obs.survey WHERE facility_id = :f
 UNION ALL SELECT 'plot_person_hours', round(coalesce(sum(person_minutes),0) / 60.0, 2) FROM effort.v_plot_effort WHERE facility_id = :f
-UNION ALL SELECT 'plot_observations', count(*) FROM plot.observation WHERE facility_id = :f
+UNION ALL SELECT 'plot_observations', count(*) FROM solar_obs.observation WHERE facility_id = :f
 UNION ALL SELECT 'papers', count(*) FROM literature.paper_facility WHERE facility_id = :f
 UNION ALL SELECT 'unvalidated_blobs', count(*) FROM lineage.unvalidated_blob WHERE :f = ANY(facility_ids);
 ```
@@ -123,7 +123,7 @@ The loader tries each method in order and records which one matched in `facility
 - **Reference form.** A reference names a facility by EIA plant code as `EIA-<code>`, wherever a facility code is accepted: `facility:EIA-65511` in a manifest's explicit field, or `EIA-65511` in the dataset field `rewi_facilities`. It resolves at the alias step, so `facility_match` is `alias`. A bare number is not read as an EIA plant code, because digits alone are also a valid facility code and a common site or plot ID.
 - **One facility per code.** If a package's `eia_plant_code` is already the alias of a different facility (a seeded one, another package's, or another row of the same package), the load fails. The error names both facility codes, and the previous load stays current. Registering the plant under the seeded facility's own code is not a conflict: the package takes that facility over, alias included. An alias that seeding gave to two facilities (a wind and solar hybrid, or a plant across a state line) is ambiguous and resolves to neither.
 
-**SolSource plots.** `solsource_plot_1_0_0` (`warehouse/mappings/solsource_plot.py`) resolves facilities per location. The reference of a location is its site's `EIA-<eiaPlantCode>` (`site_facilities` has one row per `siteID`), built by the mapping because a manifest `explicit` pattern cannot add the prefix. It resolves at the alias step, so every location of a site with a known plant gets that facility, with `facility_match = alias`. A location whose site has no code, or a code that names no facility, falls back to the dataset's `rewi_facilities`, then to the location point (manifest `facility_resolution.spatial` on `locations`), then to the review queue, labelled `EIA-<code>` or with the location and its point. A site takes the facility most of its locations resolved to; surveys and survey observations take their location's, and an opportunistic sighting its location's, else its site's. The mapping never creates facilities or aliases from `site_facilities`, because only facility packages and seeding register them. `eiaPlantCode` is `rewi:sensitive`: it is kept in `plot.site.eia_plant_code`, which no web role reads, and the alias is not shown on public pages or in `v_facility_public`.
+**Solar observational surveys.** `rewi_solar_observational_1_0_0` (`warehouse/mappings/rewi_solar_observational.py`) resolves facilities per location. The reference of a location is its site's `EIA-<eiaPlantCode>` (`site_facilities` has one row per `siteID`), built by the mapping because a manifest `explicit` pattern cannot add the prefix. It resolves at the alias step, so every location of a site with a known plant gets that facility, with `facility_match = alias`. A location whose site has no code, or a code that names no facility, falls back to the dataset's `rewi_facilities`, then to the location point (manifest `facility_resolution.spatial` on `locations`), then to the review queue, labelled `EIA-<code>` or with the location and its point. A site takes the facility most of its locations resolved to; surveys and survey observations take their location's, and an opportunistic sighting its location's, else its site's. The mapping never creates facilities or aliases from `site_facilities`, because only facility packages and seeding register them. `eiaPlantCode` is `rewi:sensitive`: it is kept in `solar_obs.site.eia_plant_code`, which no web role reads, and the alias is not shown on public pages or in `v_facility_public`.
 
 ---
 
@@ -329,7 +329,7 @@ sync_validation_max_bytes: 10485760       # smaller files validate synchronously
 | `rewi_movement_v1` | `reference-data`, `gps` (Movebank attribute names) | `movement.*`, `effort.v_movement_effort` |
 | `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure`. `listed: false`: curated reference data, offered only to sysadmins | `core.facility`, `core.facility_alias`, `facility.*` |
 | `rewi_operations_v1` | `schedule` | `operations.schedule` |
-| `solsource_plot_1_0_0` | SolSource Established Plot 1.0.0 from the REWI portal standards (Data Package v2): `sites`, `site_facilities`, `taxa`, `locations`, `location_*`, `surveys` (with their search effort), `survey_covariates`, `observations`, `opportunistic_observations`. Vendored from a pinned commit with `SHA256SUMS`; PUBLIC refused (§6.1) | `plot.*`, `core.site`, `effort.v_plot_effort`. Only `location_geometries` is validated and archived but not loaded; `;`-separated fields (`behavior`, `managementMethods`) become text[] |
+| `rewi_solar_observational_1_0_0` | REWI Solar Observational 1.0.0 from the REWI portal standards (Data Package v2): `sites`, `site_facilities`, `taxa`, `locations`, `location_*`, `surveys` (with their search effort), `survey_covariates`, `observations`, `opportunistic_observations`. Vendored from a pinned commit with `SHA256SUMS`; PUBLIC refused (§6.1) | `solar_obs.*`, `core.site`, `effort.v_plot_effort`. Only `location_geometries` is validated and archived but not loaded; `;`-separated fields (`behavior`, `managementMethods`) become text[] |
 | `unvalidated` | Built-in pseudo-type: any file, any format | none: blob only |
 
 ### 4.5 Form, save flow and type lock
@@ -378,7 +378,7 @@ an existing manifest key, so most types declare only `rewi_facilities`;
 Shipped facility sources: Camtrap `deployments.deploymentGroups`
 (`facility:<code>`), movement `reference-data.study-site` (the same
 pattern), operations `schedule.facility_code`, facility
-`facilities.facility_code`, and SolSource `site_facilities.eiaPlantCode`
+`facilities.facility_code`, and solar observational `site_facilities.eiaPlantCode`
 (`as: eia`). The registry checks every named column exists, as for the
 extent keys.
 
@@ -551,12 +551,12 @@ sequenceDiagram
 | Field | Values / default | Behaviour |
 |---|---|---|
 | `rewi_access_tier` | `public`, `meta_only`, `private`; required; **default `meta_only`** (the conservative choice) | Validator `rewi_tier_to_private` sets `data[('private',)] = (tier == 'private')`. The core Visibility select is removed from the form. |
-| `license_id` | — | Validator `rewi_tier_license`: `public` **requires `cc-by` or `cc-zero`** (CC BY 4.0, the default and R21's "CC-A", or CC0; client decision 2026-12-08, §15); `meta_only` defaults to `rewi-restricted-grant`; `private` is free. |
-| `rewi_access_tier` | — | Validator `rewi_tier_protected_fields`: `public` is refused when the dataset's package type has columns marked `rewi:sensitive` or `rewi:generalize` (today only `solsource_plot_1_0_0`), because the portal cannot withhold or round single columns yet (§15, risk 11). |
-| `rewi_allow_aggregate_use` | bool | `public`: forced true. `meta_only` and `private`: **default false (opt-in)**, shown on the form with an explanation. It controls whether the dataset contributes row-derived measures to logged-in insights and model training. The org dashboard nudges owners towards opting in, because otherwise R25 views may be sparse (accepted trade-off, §15). |
+| `license_id` | — | Validator `rewi_tier_license`: **each tier has exactly one licence, set from the tier on every save** (client decision 2026-12-11, §15); the form has no separate licence field, and the tier select is labelled "Access & license". `public` is `cc-by-sa` (CC BY-SA 4.0, `rewi.access.public_license_id`); a `public` save naming a licence outside `rewi.access.public_license_ids` (other than a tier licence) is refused. `meta_only` is `rewi-restricted-grant` and `private` is `rewi-hidden` (`rewi.access.meta_only_license_id`, `rewi.access.private_license_id`), whatever was sent. Harvested records are skipped. |
+| `rewi_access_tier` | — | Validator `rewi_tier_protected_fields`: `public` is refused when the dataset's package type has columns marked `rewi:sensitive` or `rewi:generalize` (today only `rewi_solar_observational_1_0_0`), because the portal cannot withhold or round single columns yet (§15, risk 11). |
+| `rewi_allow_aggregate_use` | bool | Validator `rewi_aggregate_default`; pooling follows the licence (client decision 2026-12-11, §15). `public`: forced true. `meta_only`: **default false (opt-in)**; the checkbox "Add these data to the pooled Evidence Warehouse statistics and models" is shown on the form only while `meta_only` is selected. `private`: **forced false**, and `warehouse/catalog.py` also writes `allow_aggregate_use = false` for private records. It controls whether the dataset contributes row-derived measures to logged-in insights and model training. The org dashboard nudges owners of `meta_only` datasets towards opting in, because otherwise R25 views may be sparse (accepted trade-off, §15). |
 | `rewi_location_precision` | `exact`, `county`, `state`; **default `county`** | `exact` is allowed only for `public`. See §6.6. |
 
-The custom licence list is `ckan/config/licenses.json`, copied into the image and referenced by `licenses_group_url = file:///srv/app/config/licenses.json`. It contains CKAN's default licences plus `rewi-restricted-grant` ("Restricted – access by owner grant").
+The custom licence list is `ckan/config/licenses.json`, copied into the image and referenced by `licenses_group_url = file:///srv/app/config/licenses.json`. It contains CKAN's default licences plus `rewi-restricted-grant` ("Owner-managed – files shared by owner grant") and `rewi-hidden` ("Hidden – not shared outside the organization"). CKAN's other licences stay because papers (Crossref import) and harvested DCAT records keep their source licence; the tier licences are for datasets uploaded to the portal. Seeded open-access papers use `cc-by`.
 
 Tiers apply through CKAN's permission labels: non-private datasets get `public` and private ones get `member-<org_id>`. As a result:
 - PUBLIC and META-ONLY **metadata** is anonymously discoverable (R2).
@@ -852,7 +852,7 @@ Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, th
   - `rewi_states` from `dct:spatial`, and taxa from keywords;
   - defaults for required fields.
 - Harvested resources are link-only and never promoted (R10). The R9 warning shows the harvested variant.
-- **Licence handling.** Harvested `public` records keep the **source licence**: the CC-BY rule is enforced only for user-created datasets (`rewi_tier_license` is skipped when `rewi_harvest_source` is set). We republish only metadata, never the source's data.
+- **Licence handling.** Harvested `public` records keep the **source licence**: the tier licence rule is enforced only for user-created datasets (`rewi_tier_license` is skipped when `rewi_harvest_source` is set). We republish only metadata, never the source's data.
 - **Phase 2 (not in v1):** a harvest-source `config` key `rewi_package_type` that downloads remote resources into the normal validation pipeline.
 
 **Crosswalk:**
@@ -925,7 +925,7 @@ HAVING count(DISTINCT p.study_id) >= 5        -- rewi.insights.min_studies
 - a count of distinct downloading users (names are not shown to Viewers);
 - recent activity;
 - a CSV export;
-- an "aggregate use" opt-in nudge.
+- an "aggregate use" opt-in nudge for META-ONLY datasets that have not opted in.
 
 ### 10.4 App hosting and extensibility (R29)
 
@@ -1183,21 +1183,21 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | 1 | ckanext-validation compatibility: upstream does not support 2.10 or 2.11, so we rely on the single-maintainer qld fork pinned by SHA. It pins frictionless 5.18.0 and `tableschema`, which are unverified on Python 3.14 and block the move to 2.12. | Stay on 2.11.6; add a CI smoke test for the fork; track PR #121; keep a 2.12 branch in the CI matrix. |
 | 2 | A download channel is missed (a new plugin view, a proxy, an API path) | Central `rewi_resource_download`; the middleware wraps by function identity; an e2e **tier matrix** (anonymous / non-member / grantee / expired grantee / Viewer / Data Manager / Administrator × three tiers × every channel E2–E8, E15) must pass before release. |
 | 3 | Facility identity resolution and commercial sensitivity | Alias → explicit → spatial matching with `facility_match` provenance; a review queue; `location_confidential` + `geom_public`; `rewi_location_precision`. |
-| 4 | Aggregate disclosure (differencing, model leakage) | One mart per audience; totals only from released rows; species released only at 5/3 support; opt-in `allow_aggregate_use`; apps have no row access. |
-| 5 | Sparse R25 output because aggregate use is opt-in | The org dashboard nudge; the docs explain the benefit; reported coverage counts make sparsity visible; REWI may revisit the default with the client. |
+| 4 | Aggregate disclosure (differencing, model leakage) | One mart per audience; totals only from released rows; species released only at 5/3 support; opt-in `allow_aggregate_use` for META-ONLY, never for PRIVATE; apps have no row access. |
+| 5 | Sparse R25 output because aggregate use is opt-in for META-ONLY and off for PRIVATE | The org dashboard nudge; the docs explain the benefit; reported coverage counts make sparsity visible; REWI may revisit the default with the client. |
 | 6 | Scientific validity of the simulation | Support thresholds, intervals, extrapolation flag, a model card and an "exploratory" label; REWI scientists sign off. |
 | 7 | Live network sources in spatcovext (MRLC, 3DEP, CHELSA, NHDPlus) | Disk cache, precompute, archetypes; fail soft with "covariate unavailable". |
 | 8 | Single VM is a single point of failure | Nightly off-site backups, quarterly restore drill, a Warehouse that can be rebuilt, staging that mirrors production. |
 | 9 | Volume of movement data | Yearly partitions, BRIN indexes, an optional thinning rule in the mapping, storage alerts. |
 | 10 | Typekit domain lock | REWI adds the domain to the kit; Barlow fallback in the meantime. |
-| 11 | Columns that must be withheld or generalized (`rewi:sensitive`, `rewi:generalize`, e.g. EIA plant codes and exact plot coordinates in `solsource_plot_1_0_0`) would be published as uploaded, because the portal cannot withhold or round single columns | Such types cannot be PUBLIC (`rewi_tier_protected_fields`); META-ONLY grantees still receive the raw columns, as for every type. Column withholding and rounding (standards rules P02/P03) lift the restriction. |
+| 11 | Columns that must be withheld or generalized (`rewi:sensitive`, `rewi:generalize`, e.g. EIA plant codes and exact plot coordinates in `rewi_solar_observational_1_0_0`) would be published as uploaded, because the portal cannot withhold or round single columns | Such types cannot be PUBLIC (`rewi_tier_protected_fields`); META-ONLY grantees still receive the raw columns, as for every type. Column withholding and rounding (standards rules P02/P03) lift the restriction. |
 | 12 | The REWI portal standards and the portal drift apart, or the portal's frictionless pin (5.18) diverges from the standards' | The standards pin the same frictionless version and their CI checks it; the portal vendors a pinned commit with `SHA256SUMS` and tests the vendored copy; `ckan/tools/vendor_rewi_standards.py` is the only update path. |
 | 13 | **Unverified, to check in the first test-container sprint:** CKAN 2.11 on PG17; the caddy, supercronic and restic patch tags; the DCAT-US access-level property in `dcat_us_3`; the 2.12 scheduler and `--no-scheduler` behaviour (taken from the 2.12 changelog); 2.12 file storages for S3; Solr version inside `ckan-solr:2.11-solr9-spatial` | Spike tickets in build-plan component `infra`. |
 
 **Questions for the client:**
-1. Does "CC-A" mean CC BY 4.0? Is CC0 also acceptable? **Decided 2026-12-08:** PUBLIC data use CC BY 4.0 (the default) or CC0 (`rewi.access.public_license_ids`).
+1. Does "CC-A" mean CC BY 4.0? Is CC0 also acceptable? **Decided 2026-12-08:** PUBLIC data use CC BY 4.0 (the default) or CC0 (`rewi.access.public_license_ids`). **Superseded 2026-12-11:** each tier has exactly one licence, set from the tier: PUBLIC `cc-by-sa` (CC BY-SA 4.0), META-ONLY `rewi-restricted-grant` (owner-managed), PRIVATE `rewi-hidden`. CC BY 4.0 and CC0 are no longer offered for datasets; papers and harvested records keep their source licence.
 2. Is a "study" a research project (our default) or a dataset? **Decided 2026-12-08:** a research project; a dataset in no project is its own study.
-3. Should META-ONLY data feed aggregates by default (opt-out) instead of opt-in? **Decided 2026-12-08:** opt-in, for META-ONLY and PRIVATE data.
+3. Should META-ONLY data feed aggregates by default (opt-out) instead of opt-in? **Decided 2026-12-08:** opt-in, for META-ONLY and PRIVATE data. **Superseded 2026-12-11:** pooling follows the licence: PUBLIC always, META-ONLY only if the owner opts in, PRIVATE never (to pool, choose META-ONLY and opt in). The 5/3 thresholds are unchanged.
 4. Should the existing reference library be bulk-imported as papers? *Open.*
 
 ---
@@ -1225,8 +1225,8 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | Plain `shiny::runApp` instead of Shiny Server OSS | warehouse-first; Shiny Server OSS does not pass request headers |
 | Apps never read fact rows; `wh_trainer` reads a mart; FORCE RLS | Fixes the ckan-native META-ONLY leak and its wh_app contradiction |
 | Public species and trap-day counts from PUBLIC rows only | warehouse-first; fixes the ckan-native R24 leak |
-| `rewi_allow_aggregate_use`, opt-in for META-ONLY and PRIVATE | ops-cost and warehouse-first; trade-off stated in §15 |
-| Default tier `meta_only`; CC BY 4.0 or CC0 only for public; harvested records keep their source licence | Judge 3 (public default risk); ops-cost R14 licence gap |
+| `rewi_allow_aggregate_use`, opt-in for META-ONLY, never for PRIVATE (2026-12-11) | ops-cost and warehouse-first; trade-off stated in §15 |
+| Default tier `meta_only`; one licence per tier, CC BY-SA 4.0 for public (2026-12-11); harvested records keep their source licence | Judge 3 (public default risk); ops-cost R14 licence gap |
 | Ack skipped for harvested records, which still show the warning | Judge 3 R9 gap |
 | `rewi_membership_request` queue | ops-cost; R18 gap |
 | Synchronous activity relabel plus a nightly reconcile | Judges' R12 window and fragility findings |
@@ -1269,7 +1269,7 @@ Abbreviation: `ext/` = `ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schema
 | R18 | Admins add members; `rewi_membership_request` queue | `access` / `ext/access/membership.py` |
 | R19 | E9 config keys | `access` / `ckan/config/ckan.ini.d/20-access.ini` |
 | R20 | E3 public branch; grants are the explicit R21 exception | `access` |
-| R21 | Tiers + open-licence rule (CC BY 4.0 or CC0) + request/grant workflow with `expires_at`; PRIVATE through labels | `access` / `ext/access/` |
+| R21 | Tiers + one licence per tier (PUBLIC CC BY-SA 4.0) + request/grant workflow with `expires_at`; PRIVATE through labels | `access` / `ext/access/` |
 | R22 | admin/editor/member relabelled Administrator / Data Manager / Viewer | `access` / `ext/access/templates/organization/` |
 | R23 | `/organization/<id>/dashboard` with validation, loads, requests, `rewi_download_event`, tracking | `insights` + `access` (`rewi_download_stats`) |
 | R24 | `/insights` + home stat cards from `mart.public_stats` | `insights`; `theme` home |

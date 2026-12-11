@@ -111,14 +111,17 @@ def _license_titles(license_ids) -> str:
 
 
 def rewi_tier_license(key, data, errors, context):
-    """PUBLIC requires an open licence: CC BY 4.0 or CC0 (R21's "CC-A";
-    client decision 2026-12-08; ``rewi.access.public_license_ids``), with
-    CC BY 4.0 the default (``rewi.access.public_license_id``); META-ONLY
-    defaults to ``rewi-restricted-grant``; PRIVATE is free.
+    """Each tier carries exactly one licence, set from the tier (client
+    decision 2026-12-11; the form has one "Access & license" choice):
+    PUBLIC is CC BY-SA 4.0 (``rewi.access.public_license_id``), META-ONLY
+    is owner-managed with files by grant (``meta_only_license_id``),
+    PRIVATE is hidden (``private_license_id``).
 
-    An unset licence (or the META-ONLY default left over from a tier change)
-    is filled in rather than refused. Harvested records keep the source's
-    licence (architecture.md 9): we republish only their metadata.
+    A PUBLIC save that names another licence than
+    ``rewi.access.public_license_ids`` allows is refused rather than
+    silently relicensed; every other value is replaced by the tier's
+    licence. Harvested records keep the source's licence (architecture.md
+    9): we republish only their metadata.
     """
     tier = _value(data, key)
     if tier is None or _value(data, HARVEST_KEY) is not None:
@@ -128,15 +131,18 @@ def rewi_tier_license(key, data, errors, context):
     current = _value(data, LICENSE_KEY)
     if tier == cfg.PUBLIC:
         allowed = cfg.public_license_ids()
-        if current in UNSET_LICENSES or current == cfg.meta_only_license_id():
-            data[LICENSE_KEY] = cfg.public_license_id()
-        elif current not in allowed:
+        if current in allowed:
+            return
+        if current not in UNSET_LICENSES and current not in \
+                cfg.tier_licenses():
             _error(errors, LICENSE_KEY, toolkit._(
                 'Public data must be licensed under {}. Choose another '
                 'access level to use a different licence.'
             ).format(_license_titles(allowed)))
-    elif tier == cfg.META_ONLY and current in UNSET_LICENSES:
-        data[LICENSE_KEY] = cfg.meta_only_license_id()
+            return
+    target = cfg.license_for_tier(tier)
+    if target:
+        data[LICENSE_KEY] = target
 
 
 PACKAGE_TYPE_KEY = ('rewi_package_type',)
@@ -145,7 +151,7 @@ PACKAGE_TYPE_KEY = ('rewi_package_type',)
 def rewi_tier_protected_fields(key, data, errors, context):
     """PUBLIC is refused for a data-package type whose Table Schemas mark
     columns ``rewi:sensitive`` or ``rewi:generalize`` (for example the EIA
-    plant code and exact plot coordinates of SolSource plot surveys): the
+    plant code and exact plot coordinates of solar observational surveys): the
     portal cannot yet withhold or round single columns, so PUBLIC would
     publish them as uploaded. Types without such columns are unaffected.
 
@@ -175,12 +181,15 @@ def rewi_tier_protected_fields(key, data, errors, context):
 
 
 def rewi_aggregate_default(key, data, errors, context):
-    """PUBLIC data always feed aggregates and models; META-ONLY and PRIVATE
-    only when the owner opts in (client question 3, decided 2026-12-08:
-    opt-in). ``boolean_validator`` runs next."""
+    """Pooling follows the licence (client decision 2026-12-11): PUBLIC
+    (CC BY-SA) data always feed the pooled statistics and models, META-ONLY
+    (owner-managed) data only when the owner opts in, PRIVATE (hidden) data
+    never. ``boolean_validator`` runs next."""
     tier = _value(data, TIER_KEY)
     if tier == cfg.PUBLIC:
         data[key] = True
+    elif tier == cfg.PRIVATE:
+        data[key] = False
     elif _blank(data.get(key)):
         data[key] = False
 

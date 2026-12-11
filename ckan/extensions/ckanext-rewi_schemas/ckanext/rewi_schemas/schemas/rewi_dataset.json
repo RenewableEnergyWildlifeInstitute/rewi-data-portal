@@ -2,7 +2,7 @@
   "scheming_version": 1,
   "dataset_type": "dataset",
   "about": "REWI dataset schema: a data package of a registered type (or unvalidated files), with access tier, research project, facility links and the ckanext-validation resource fields",
-  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "about_url": "https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal",
   "dataset_fields": [
     {
       "field_name": "title",
@@ -57,25 +57,27 @@
     },
     {
       "field_name": "rewi_access_tier",
-      "label": "Access",
+      "label": "Access & license",
       "preset": "rewi_tier",
       "default": "meta_only",
+      "form_attrs": {"data-module": "rewi-access-tier"},
       "validators": "scheming_required scheming_choices rewi_doi_tier_guard rewi_tier_to_private rewi_tier_license rewi_tier_protected_fields"
     },
     {
       "field_name": "license_id",
       "label": "License",
-      "form_snippet": "license.html",
-      "help_text": "Public data use CC BY 4.0 (the default) or CC0. Metadata-only data default to \"Restricted - access by owner grant\"."
+      "form_snippet": null,
+      "help_text": "Set from the access level: Public data are CC BY-SA 4.0, Restricted Access data are owner-managed, Private data are hidden."
     },
     {
       "field_name": "rewi_allow_aggregate_use",
-      "label": "Allow these data to contribute to summary statistics and models",
+      "label": "Add these data to the pooled Evidence Warehouse statistics and models",
       "form_snippet": "rewi_checkbox.html",
+      "form_attrs": {"data-rewi-show-for-tier": "meta_only"},
       "display_snippet": "rewi_bool.html",
       "validators": "rewi_aggregate_default boolean_validator",
       "output_validators": "boolean_validator",
-      "help_text": "Public data always contribute. For metadata-only and private data this is off unless you opt in: rows are then used only in aggregated counts (never shown individually) and to train the logged-in simulation apps."
+      "help_text": "Only for Restricted Access (owner-managed) data, and off unless you tick it: your rows then count only in pooled statistics shown when at least 5 studies from 3 owners contribute, and train the logged-in simulation apps. They are never shown individually. Public data are always pooled; Private data never are."
     },
     {
       "field_name": "rewi_location_precision",

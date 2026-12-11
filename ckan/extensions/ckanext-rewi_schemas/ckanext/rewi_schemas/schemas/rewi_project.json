@@ -2,7 +2,7 @@
   "scheming_version": 1,
   "dataset_type": "project",
   "about": "REWI research project: the primary unit of organization (R5). A project connects people, collaborating organizations, datasets (which link to it through research_project) and papers (through research_projects). Replaces the retired research_project_group.json group schema; its fields are carried over unchanged.",
-  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "about_url": "https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal",
   "after_validators": "rewi_drop_blank_records",
   "dataset_fields": [
     {

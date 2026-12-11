@@ -32,7 +32,7 @@ type decides which files the dataset needs and how they are checked:
 | [Camera trap data package (Camtrap DP 1.0.2)](../developer/package-types/camtrap_dp_1_0_2.md) | Camera-trap deployments, media and observations | Yes |
 | [Animal movement tracks (REWI movement v1, Movebank attributes)](../developer/package-types/rewi_movement_v1.md) | Tagged animals and their GPS fixes | Yes |
 | [Facility operations schedule (REWI operations v1)](../developer/package-types/rewi_operations_v1.md) | Curtailment, mowing, grazing and other operations | Yes |
-| [Wildlife field observation surveys (SolSource Established Plot 1.0.0)](../developer/package-types/solsource_plot_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys with their search effort, observations. Cannot be made Public yet | Yes |
+| [Wildlife field observation surveys (REWI Solar Observational 1.0.0)](../developer/package-types/rewi_solar_observational_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys with their search effort, observations. Cannot be made Public yet | Yes |
 | **Other data – not a data package (unvalidated)** | Anything else, such as reports, rasters or spreadsheets in your own layout | No, stored as files only |
 
 The facility register ([REWI facility v1](../developer/package-types/rewi_facility_v1.md))
@@ -51,7 +51,7 @@ meaning, unit and allowed values. When it is filled in, export each sheet to
 a CSV file as its *Start here* sheet explains, and upload those files.
 [Entering data in Excel](excel-template.md) walks through it.
 
-![The new-dataset form, with the package type (1), research project (2) and access tier (3) fields outlined](../assets/screenshots/dataset-new.png){ .screenshot }
+![The new-dataset form, with the package type (1), research project (2) and Access & license (3) fields outlined; below the access choice, the pooled Evidence Warehouse checkbox that appears for Restricted Access](../assets/screenshots/dataset-new.png){ .screenshot }
 
 ## Filling in the dataset form
 
@@ -61,9 +61,8 @@ These fields need care:
 |---|---|
 | **Research project** | The project the data belongs to. This field is required. See [Linking a dataset to a project](projects-and-papers.md#linking-a-dataset-to-a-project). |
 | **Organization** | The owner. Only organizations where you are a Data Manager or an Administrator are listed. |
-| **Access** | The tier. The default is Restricted Access. See [Access tiers](tiers.md). |
-| **License** | CC BY 4.0 (the default) or CC0 for PUBLIC data. |
-| **Allow these data to contribute to summary statistics and models** | Off by default. See [Aggregate use](tiers.md#aggregate-use). |
+| **Access & license** | The tier, which also sets the licence: CC BY-SA 4.0 for PUBLIC, owner-managed for Restricted Access, hidden for PRIVATE. There is no separate licence field. The default is Restricted Access. See [Access tiers](tiers.md). |
+| **Add these data to the pooled Evidence Warehouse statistics and models** | Shown only while Restricted Access is selected. Off by default. See [Aggregate use](tiers.md#aggregate-use). |
 | **Where were the data collected?** | The study area and the **Location detail shown to others**. Optional, but it lets people find the dataset by location. See [Study area](#study-area). |
 | **Data collected from**, **Data collected to**, **Taxa** and **US states** | Usually nothing. The portal fills them in from your data once it passes validation. See [Fields filled from your data](#fields-filled-from-your-data). |
 | **Facilities** | The codes of the facilities the data comes from, such as `SOL-TX-0042`. Left blank, the portal fills in the facilities your data names, if it knows them. |
@@ -234,7 +233,7 @@ the Warehouse:
 | **Data collected from**, **Data collected to** | The earliest start and the latest end date in the data, such as the deployment or survey dates. |
 | **Taxa** | The distinct scientific names in the data (up to 500). |
 | **US states** | The states that the data's coordinates fall in. |
-| **Facilities** | The facility codes the data names, such as `facility:SOL-TX-0042` in Camtrap DP `deploymentGroups`, or a SolSource `eiaPlantCode`, which is looked up as the facility with that EIA plant code. Only facilities the portal knows are added. |
+| **Facilities** | The facility codes the data names, such as `facility:SOL-TX-0042` in Camtrap DP `deploymentGroups`, or a solar observational `eiaPlantCode`, which is looked up as the facility with that EIA plant code. Only facilities the portal knows are added. |
 
 The portal only fills **blank** fields. It never replaces something you
 typed:

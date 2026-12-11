@@ -18,7 +18,7 @@ setup(
     keywords='ckan scheming frictionless rewi wildlife',
     author='REWI',
     author_email='awilk@rewi.org',
-    url='https://github.com/rewi/rewi-data-portal',
+    url='https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal',
     license='AGPL',
     packages=find_packages(exclude=['tests']),
     namespace_packages=['ckanext'],

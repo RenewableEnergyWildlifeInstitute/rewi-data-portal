@@ -1,0 +1,33 @@
+surveyID,variable,statistic,value,unit,source,instrument
+MN-S11,skyCover,mean,0,okta,inSituMeasurement,
+MN-S11,windSpeed,mean,4.0,m/s,onSiteWeatherStation,
+MN-S11,airTemperature,mean,25.5,degC,onSiteWeatherStation,
+MN-S11,globeTemperatureUnderPanels,instantaneous,27.7,degC,inSituMeasurement,Kestrel 5400
+MN-S11,globeTemperatureBetweenRows,instantaneous,34.8,degC,inSituMeasurement,Kestrel 5400
+MN-S12,skyCover,mean,0,okta,inSituMeasurement,
+MN-S12,windSpeed,mean,3.5,m/s,onSiteWeatherStation,
+MN-S12,airTemperature,mean,28.2,degC,onSiteWeatherStation,
+MN-S13,skyCover,mean,0,okta,inSituMeasurement,
+MN-S13,windSpeed,mean,1.0,m/s,onSiteWeatherStation,
+MN-S13,airTemperature,mean,28.0,degC,onSiteWeatherStation,
+MN-S13,globeTemperatureUnderPanels,instantaneous,29.2,degC,inSituMeasurement,Kestrel 5400
+MN-S13,globeTemperatureBetweenRows,instantaneous,45.3,degC,inSituMeasurement,Kestrel 5400
+MN-S14,skyCover,mean,3,okta,inSituMeasurement,
+MN-S14,windSpeed,mean,2.1,m/s,onSiteWeatherStation,
+MN-S14,airTemperature,mean,28.3,degC,onSiteWeatherStation,
+MN-S21,skyCover,mean,2,okta,inSituMeasurement,
+MN-S21,windSpeed,mean,1.7,m/s,onSiteWeatherStation,
+MN-S21,airTemperature,mean,24.5,degC,onSiteWeatherStation,
+MN-S21,globeTemperatureUnderPanels,instantaneous,25.7,degC,inSituMeasurement,Kestrel 5400
+MN-S21,globeTemperatureBetweenRows,instantaneous,37.0,degC,inSituMeasurement,Kestrel 5400
+MN-S22,skyCover,mean,3,okta,inSituMeasurement,
+MN-S22,windSpeed,mean,2.8,m/s,onSiteWeatherStation,
+MN-S22,airTemperature,mean,25.9,degC,onSiteWeatherStation,
+MN-S23,skyCover,mean,3,okta,inSituMeasurement,
+MN-S23,windSpeed,mean,3.1,m/s,onSiteWeatherStation,
+MN-S23,airTemperature,mean,28.4,degC,onSiteWeatherStation,
+MN-S23,globeTemperatureUnderPanels,instantaneous,32.0,degC,inSituMeasurement,Kestrel 5400
+MN-S23,globeTemperatureBetweenRows,instantaneous,40.4,degC,inSituMeasurement,Kestrel 5400
+MN-S24,skyCover,mean,1,okta,inSituMeasurement,
+MN-S24,windSpeed,mean,1.1,m/s,onSiteWeatherStation,
+MN-S24,airTemperature,mean,26.0,degC,onSiteWeatherStation,

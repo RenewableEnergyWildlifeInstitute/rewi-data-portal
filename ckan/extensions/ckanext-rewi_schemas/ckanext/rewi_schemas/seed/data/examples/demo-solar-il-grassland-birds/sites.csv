@@ -1,0 +1,3 @@
+siteID,siteType,stateCode,countyFIPS,ecoregionL2,latitude,longitude,coordinateUncertainty_m,siteComments
+IL-SOLAR-7,solarFacility,IL,17113,8.2,40.4122,-88.801,100,
+IL-HAY-REF,agriculturalLand,IL,17113,8.2,40.399,-88.8204,100,

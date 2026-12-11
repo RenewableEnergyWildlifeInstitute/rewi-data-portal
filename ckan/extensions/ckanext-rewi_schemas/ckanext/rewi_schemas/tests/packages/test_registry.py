@@ -20,7 +20,7 @@ SHIPPED = {
     'rewi_movement_v1': {'reference-data', 'gps'},
     'rewi_facility_v1': {'facilities', 'characteristics', 'infrastructure'},
     'rewi_operations_v1': {'schedule'},
-    'solsource_plot_1_0_0': {
+    'rewi_solar_observational_1_0_0': {
         'sites', 'site_facilities', 'taxa', 'locations', 'location_groups',
         'location_habitats', 'location_facilities', 'location_management',
         'surveys', 'survey_covariates', 'observations',
@@ -324,7 +324,7 @@ def test_to_dict_has_no_filesystem_paths():
 
 # -- role from a file name (the form's pre-selection, resource_create) ------
 
-PLOT_ROLES = sorted(SHIPPED['solsource_plot_1_0_0'])
+PLOT_ROLES = sorted(SHIPPED['rewi_solar_observational_1_0_0'])
 
 
 @pytest.mark.parametrize('filename, stem', [
@@ -386,7 +386,7 @@ def test_role_for_filename_treats_hyphens_in_role_names_alike():
 
 
 def test_default_role_tries_the_url_then_the_name():
-    ptype = registry.get_type('solsource_plot_1_0_0')
+    ptype = registry.get_type('rewi_solar_observational_1_0_0')
     assert registry.default_role(ptype, url='surveys.csv',
                                  name='Observations') == 'surveys'
     assert registry.default_role(ptype, url='upload.csv',
@@ -396,7 +396,7 @@ def test_default_role_tries_the_url_then_the_name():
 
 
 def test_default_role_needs_a_format_the_role_accepts():
-    ptype = registry.get_type('solsource_plot_1_0_0')
+    ptype = registry.get_type('rewi_solar_observational_1_0_0')
     assert registry.default_role(ptype, url='surveys.pdf') is None
     assert registry.default_role(ptype, url='surveys.csv', fmt='PDF') is None
     assert registry.default_role(ptype, url='surveys', fmt='CSV') == 'surveys'

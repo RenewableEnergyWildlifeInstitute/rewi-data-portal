@@ -84,7 +84,7 @@ Left for later, now done (client decisions 2026-12-08):
   (`scientificName,taxonRank,reason,status,addedInVersion`; a `genus` row
   covers every species in it, `deprecated` rows are ignored). The vendor
   script copies it to
-  `package_types/solsource_plot_1_0_0/vocabularies/`, and
+  `package_types/rewi_solar_observational_1_0_0/vocabularies/`, and
   `access/sensitive_taxa.py` reads it from there for every dataset,
   whatever its type; `rewi.sensitive_taxa.path` points elsewhere. When a
   dataset's `rewi_taxa` (typed or derived) match the list, `exact` is not

@@ -126,11 +126,12 @@ def package_row(pkg: Dict[str, Any],
         'state': pkg.get('state') or 'active',
         'private': as_bool(pkg.get('private')),
         'access_tier': tier,
-        # PUBLIC data always contributes (rewi_aggregate_default forces it);
-        # META-ONLY and PRIVATE only when the owner opted in (client
-        # question 3 default: opt-in, rewi_allow_aggregate_use false).
-        'allow_aggregate_use': tier == 'public' or as_bool(
-            pkg.get('rewi_allow_aggregate_use')),
+        # Pooling follows the licence (client decision 2026-12-11): PUBLIC
+        # always, META-ONLY when the owner opted in, PRIVATE never, also
+        # for records saved before the rule (rewi_aggregate_default).
+        'allow_aggregate_use': tier == 'public' or (
+            tier == 'meta_only'
+            and as_bool(pkg.get('rewi_allow_aggregate_use'))),
         'location_precision': precision if precision in (
             'exact', 'county', 'state') else None,
         'research_project_id': project_id,
@@ -471,7 +472,7 @@ def record_blob_hash(conn, resource_id: str, sha256: str,
 PACKAGE_FACILITIES = (
     'SELECT facility_id FROM camtrap.deployment WHERE package_id = {p} '
     'UNION SELECT facility_id FROM movement.tag_deployment WHERE package_id '
-    '= {p} UNION SELECT facility_id FROM plot.location WHERE '
+    '= {p} UNION SELECT facility_id FROM solar_obs.location WHERE '
     'package_id = {p} UNION SELECT facility_id FROM operations.schedule '
     'WHERE package_id = {p} UNION SELECT facility_id FROM '
     'facility.characteristics WHERE package_id = {p} UNION SELECT '

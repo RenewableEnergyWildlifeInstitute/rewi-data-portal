@@ -123,7 +123,7 @@ def make_dataset(org_id, package_type=CAMTRAP, tier='public', **kwargs):
             'owner_org': org_id, 'rewi_package_type': package_type,
             'rewi_access_tier': tier, 'rewi_location_precision': 'county'}
     if tier == 'public':
-        data['license_id'] = 'cc-by'
+        data['license_id'] = 'cc-by-sa'
     if package_type == 'unvalidated':
         data['rewi_unvalidated_ack'] = 'true'
     data.update(kwargs)

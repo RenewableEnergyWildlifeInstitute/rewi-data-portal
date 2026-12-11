@@ -1,0 +1,5 @@
+scientificName,taxonID,taxonRank,kingdom,phylum,class,order,family,genus,vernacularName_eng,incidental
+Danaus plexippus,,species,Animalia,Arthropoda,Insecta,Lepidoptera,Nymphalidae,Danaus,monarch,false
+Bombus impatiens,,species,Animalia,Arthropoda,Insecta,Hymenoptera,Apidae,Bombus,common eastern bumble bee,false
+Apis mellifera,,species,Animalia,Arthropoda,Insecta,Hymenoptera,Apidae,Apis,western honey bee,false
+Colias philodice,,species,Animalia,Arthropoda,Insecta,Lepidoptera,Pieridae,Colias,clouded sulphur,false

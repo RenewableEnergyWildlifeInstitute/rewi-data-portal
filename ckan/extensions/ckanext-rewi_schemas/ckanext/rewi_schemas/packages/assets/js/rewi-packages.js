@@ -6,6 +6,11 @@
  *   validator rewi_unvalidated_ack_required stays authoritative; this only
  *   keeps the form uncluttered.
  *
+ * rewi-access-tier    (dataset form, on the "Access & license" select)
+ *   Shows the pooled Evidence Warehouse opt-in only while Restricted Access
+ *   (owner-managed) is selected: Public data are always pooled and Private
+ *   data never are. rewi_aggregate_default stays authoritative.
+ *
  * rewi-template-filter (resource form, on the "Role in the data package" select)
  *   1. Removes roles that belong to another package type than the dataset's
  *      (the server already filters when it knows the dataset; this covers
@@ -34,6 +39,30 @@ this.ckan.module('rewi-package-type', function ($) {
       this.form.find('[data-rewi-show-for-type]').each(function () {
         var wrapper = $(this);
         var show = wrapper.attr('data-rewi-show-for-type') === type;
+        wrapper.toggle(show);
+        if (!show) {
+          wrapper.find('input[type=checkbox]').prop('checked', false);
+        }
+      });
+    }
+  };
+});
+
+this.ckan.module('rewi-access-tier', function ($) {
+  'use strict';
+  return {
+    initialize: function () {
+      $.proxyAll(this, /_on/);
+      this.form = this.el.closest('form');
+      this.el.on('change', this._onChange);
+      this._onChange();
+    },
+
+    _onChange: function () {
+      var tier = this.el.val();
+      this.form.find('[data-rewi-show-for-tier]').each(function () {
+        var wrapper = $(this);
+        var show = wrapper.attr('data-rewi-show-for-tier') === tier;
         wrapper.toggle(show);
         if (!show) {
           wrapper.find('input[type=checkbox]').prop('checked', false);

@@ -145,7 +145,7 @@ class TestLabels(object):
 
     def test_tier_info(self):
         assert helpers.rewi_tier_info('public')['label'] == 'Public'
-        assert 'CC BY 4.0' in helpers.rewi_tier_info('public')['summary']
+        assert 'CC BY-SA 4.0' in helpers.rewi_tier_info('public')['summary']
         assert helpers.rewi_tier_info('bogus')['tier'] == 'meta_only'
 
 

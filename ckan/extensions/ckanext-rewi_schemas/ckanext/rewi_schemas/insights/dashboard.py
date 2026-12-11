@@ -47,7 +47,9 @@ AGGREGATE_FIELD = 'rewi_allow_aggregate_use'
 FACETS = (TIER_FIELD, TYPE_FIELD, PACKAGE_STATUS_FIELD)
 #: Tiers whose datasets feed the logged-in insights and the R25 model only
 #: when the owner opts in (client question 3, decided 2026-12-08: opt-in, false).
-OPT_IN_TIERS = ('meta_only', 'private')
+#: Tiers whose owner may opt in to pooling (PRIVATE never pools, client
+#: decision 2026-12-11).
+OPT_IN_TIERS = ('meta_only',)
 RECENT_ACTIVITY = 10
 TOP_PAGES = 10
 UNRESOLVED_SHOWN = 100
@@ -185,7 +187,8 @@ def summarise_datasets(result: Dict[str, Any]) -> Dict[str, Any]:
                    'package_type': d.get(TYPE_FIELD),
                    'package_validation_status': d.get(PACKAGE_STATUS_FIELD),
                    'allow_aggregate_use': d.get(TIER_FIELD) == 'public'
-                   or _truthy(d.get(AGGREGATE_FIELD)),
+                   or (d.get(TIER_FIELD) == 'meta_only'
+                       and _truthy(d.get(AGGREGATE_FIELD))),
                    'resources': len(d.get('resources') or []),
                    'resources_failed': sum(
                        1 for r in d.get('resources') or []

@@ -21,20 +21,21 @@ log = logging.getLogger(__name__)
 TIER_INFO = {
     cfg.PUBLIC: {
         'label': 'Public',
-        'summary': 'Open data under CC BY 4.0 or CC0. Any registered user '
+        'summary': 'Open data under CC BY-SA 4.0. Any registered user '
                    'can download the files.',
         'icon': 'globe',
     },
     cfg.META_ONLY: {
         'label': 'Restricted Access',
-        'summary': 'The description is public. Files are shared on request: '
-                   'the owning organization may grant time-limited '
-                   'downloads.',
+        'summary': 'Owner-managed. The description is public. Files are '
+                   'shared on request: the owning organization may grant '
+                   'time-limited downloads.',
         'icon': 'lock-open',
     },
     cfg.PRIVATE: {
         'label': 'Private',
-        'summary': 'Visible only to members of the owning organization.',
+        'summary': 'Hidden. Visible only to members of the owning '
+                   'organization.',
         'icon': 'lock',
     },
 }

@@ -141,7 +141,7 @@ class TestRoleFromFileName(object):
     """resource_create sent without validation_template takes the role its
     file name names; anything explicit or unclear is left alone."""
 
-    TYPE = 'solsource_plot_1_0_0'
+    TYPE = 'rewi_solar_observational_1_0_0'
 
     def _dataset(self, make_dataset):
         return make_dataset(self.TYPE, rewi_access_tier='meta_only')
@@ -592,9 +592,9 @@ class TestValidatePackage(object):
                                                         'observations'}
 
 
-# -- SolSource Established Plot (Data Package v2, vendored standards) --------
+# -- REWI Solar Observational (Data Package v2, vendored standards) --------
 
-PLOT = 'solsource_plot_1_0_0'
+PLOT = 'rewi_solar_observational_1_0_0'
 PLOT_ROLES = sorted(['sites', 'site_facilities', 'taxa', 'locations',
                      'surveys', 'survey_covariates', 'observations'])
 
@@ -605,7 +605,7 @@ def _plot_example(role):
         return fh.read()
 
 
-class TestSolsourcePlot(object):
+class TestSolarObservational(object):
 
     @pytest.mark.parametrize('role', PLOT_ROLES)
     def test_every_role_takes_its_example_file(self, make_dataset,

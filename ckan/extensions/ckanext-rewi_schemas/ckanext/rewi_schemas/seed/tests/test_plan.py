@@ -111,10 +111,15 @@ def test_licences_follow_the_tier_rule():
     for item in plan.datasets():
         if item.harvest_source:
             continue
-        if item.tier == plan.PUBLIC:
-            assert item.license_id == 'cc-by'
-        elif item.tier == plan.META_ONLY:
-            assert item.license_id == 'rewi-restricted-grant'
+        assert item.license_id == {
+            plan.PUBLIC: 'cc-by-sa', plan.META_ONLY: 'rewi-restricted-grant',
+            plan.PRIVATE: 'rewi-hidden'}[item.tier]
+
+
+def test_private_data_never_pool():
+    for item in plan.datasets() + tuple(plan.SYNTHETIC_STUDIES):
+        if item.tier == plan.PRIVATE:
+            assert not item.aggregate_ok
 
 
 def test_access_state():

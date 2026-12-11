@@ -25,7 +25,7 @@ from ckanext.rewi_schemas.research.doi import (
 
 API_URL = 'https://api.crossref.org/works/'
 DEFAULT_TIMEOUT = 10
-USER_AGENT = 'REWI-Wildlife-Data-Portal/0.2 (https://github.com/rewi/rewi-data-portal{mailto})'
+USER_AGENT = 'REWI-Wildlife-Data-Portal/0.2 (https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal{mailto})'
 
 #: Creative Commons licence URL fragment -> CKAN licence id (CKAN's default
 #: licence list, which ckan/config/licenses.json extends). Checked in order,

@@ -9,7 +9,8 @@ data packages, so architecture.md section 9 fixes how they are stored:
   ``rewi_access_tier = public`` (we republish metadata only);
 - ``rewi_harvest_source`` = the source URL, which also waives the
   unvalidated acknowledgement, the research-project requirement and the
-  open-licence rule (CC BY 4.0 or CC0), so the **source licence is kept**;
+  tier licence rule (PUBLIC is CC BY-SA 4.0), so the **source licence is
+  kept**;
 - ``owner_org`` = the harvest source's organization
   ("Harvested – <source>");
 - states and taxa derived from coverage text and keywords (derive.py).

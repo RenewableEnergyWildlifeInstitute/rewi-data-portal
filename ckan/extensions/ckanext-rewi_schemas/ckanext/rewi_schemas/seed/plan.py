@@ -17,22 +17,22 @@ channel, and the matrix users stand in every relation to it: anonymous,
 logged-in non-member, grantee, expired grantee, Viewer, Data Manager,
 Administrator and sysadmin.
 """
+import os
 from dataclasses import dataclass, field
-from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
+from typing import (Dict, FrozenSet, Iterable, List, Optional, Sequence,
+                    Set, Tuple)
 
 PUBLIC = 'public'
 META_ONLY = 'meta_only'
 PRIVATE = 'private'
 TIERS = (PUBLIC, META_ONLY, PRIVATE)
 
-#: The default licence of PUBLIC data (client decision 2026-12-08,
-#: architecture.md 15: CC BY 4.0, or CC0 when the owner chooses it).
-#: Configurable in the portal as rewi.access.public_license_id; the seed
-#: must use an allowed id, so change both together.
-PUBLIC_LICENSE = 'cc-by'
-#: The restricted-grant licence of META-ONLY data (ckan/config/licenses.json).
+#: Each tier's one licence (client decision 2026-12-11, architecture.md 15),
+#: set by the portal from the tier: rewi.access.public_license_id,
+#: meta_only_license_id and private_license_id (ckan/config/licenses.json).
+PUBLIC_LICENSE = 'cc-by-sa'
 META_ONLY_LICENSE = 'rewi-restricted-grant'
-PRIVATE_LICENSE = 'other-closed'
+PRIVATE_LICENSE = 'rewi-hidden'
 
 #: The 5/3 disclosure rule (rewi.insights.min_studies / min_owners). The
 #: synthetic studies below are laid out for these values; :func:`released`
@@ -44,11 +44,11 @@ CAMTRAP = 'camtrap_dp_1_0_2'
 MOVEMENT = 'rewi_movement_v1'
 FACILITY = 'rewi_facility_v1'
 OPERATIONS = 'rewi_operations_v1'
-SOLSOURCE_PLOT = 'solsource_plot_1_0_0'
+SOLAR_OBSERVATIONAL = 'rewi_solar_observational_1_0_0'
 UNVALIDATED = 'unvalidated'
 #: Every package type shipped in v1 (architecture.md 4.4); each one's
 #: example/ data is seeded at least once.
-SHIPPED_TYPES = (CAMTRAP, MOVEMENT, FACILITY, OPERATIONS, SOLSOURCE_PLOT)
+SHIPPED_TYPES = (CAMTRAP, MOVEMENT, FACILITY, OPERATIONS, SOLAR_OBSERVATIONAL)
 
 
 @dataclass(frozen=True)
@@ -153,6 +153,10 @@ class Dataset:
     technology_after_load: str = 'unknown'
     #: Part of the access matrix (tests/e2e/expected_matrix.yaml).
     matrix: bool = False
+    #: Whether the package passes validation. The example datasets include
+    #: packages broken on purpose; seed/tests/test_examples.py checks both
+    #: outcomes with the portal's own package validation.
+    expect_valid: bool = True
 
     @property
     def license_id(self) -> str:
@@ -164,10 +168,11 @@ class Dataset:
 
     @property
     def aggregate_ok(self) -> bool:
-        """Contributes to logged-in aggregates and the model (architecture.md
-        6.1: PUBLIC always; META-ONLY and PRIVATE only after opting in;
-        client-question 3 default, decided by the lead)."""
-        return self.tier == PUBLIC or self.allow_aggregate_use
+        """Contributes to the pooled statistics and the model (client
+        decision 2026-12-11: PUBLIC always, META-ONLY only after opting in,
+        PRIVATE never)."""
+        return self.tier == PUBLIC or (self.tier == META_ONLY
+                                       and self.allow_aggregate_use)
 
     @property
     def study_id(self) -> str:
@@ -218,7 +223,8 @@ class Study:
 
     @property
     def aggregate_ok(self) -> bool:
-        return self.tier == PUBLIC or self.allow_aggregate_use
+        return self.tier == PUBLIC or (self.tier == META_ONLY
+                                       and self.allow_aggregate_use)
 
     @property
     def project_name(self) -> str:
@@ -432,18 +438,18 @@ SHOWCASE_DATASETS = (
             facilities=('SOL-TX-0042', 'WND-WY-0007'),
             temporal=('2023-05-02', '2023-09-30'),
             technology_after_load='mixed'),
-    Dataset('demo-solsource-plot',
-            'Desert tortoise transect surveys (demo, SolSource plots)', BETA,
-            META_ONLY, SOLSOURCE_PLOT, PROJECT_META_ONLY, ('CA',),
+    Dataset('demo-solar-tortoise',
+            'Desert tortoise transect surveys (demo, solar observational)', BETA,
+            META_ONLY, SOLAR_OBSERVATIONAL, PROJECT_META_ONLY, ('CA',),
             # The standards' example, without its header-only optional
             # files. Survey effort lives in surveys.csv.
-            _example(SOLSOURCE_PLOT, ('sites', 'sites.csv'),
+            _example(SOLAR_OBSERVATIONAL, ('sites', 'sites.csv'),
                      ('site_facilities', 'site_facilities.csv'),
                      ('taxa', 'taxa.csv'), ('locations', 'locations.csv'),
                      ('surveys', 'surveys.csv'),
                      ('survey_covariates', 'survey_covariates.csv'),
                      ('observations', 'observations.csv')),
-            notes='The SolSource Established Plot example (one transect, '
+            notes='The REWI Solar Observational example (one transect, '
                   'one double-observer survey), as META-ONLY data: this '
                   'type cannot be PUBLIC (protected fields).',
             facilities=('SOL-CA-0103',), taxa=('Gopherus agassizii',),
@@ -466,6 +472,145 @@ SHOWCASE_DATASETS = (
                   'metadata only, link-only resource, source licence.',
             harvest_source=HARVEST_SOURCE,
             temporal=('2022-06-01', '2022-09-30')),
+)
+
+
+# -- example datasets: valid and broken packages ---------------------------
+
+PROJECT_EXAMPLES = 'demo-project-example-datasets'
+
+EXAMPLE_PROJECTS = (
+    Project(PROJECT_EXAMPLES, 'Example datasets: valid and broken packages '
+            '(demo)', BETA, PUBLIC,
+            notes='Camera-trap and solar observational packages that show '
+                  'what the portal\'s validation accepts and what it '
+                  'reports. The data are invented, generated by '
+                  'tests/fixtures/generate_examples.py. Demo project.',
+            partner_orgs=(GAMMA,),
+            members=((ADMIN_BETA, 'PI'), (MANAGER_BETA, 'Data Manager')),
+            start_date='2024-01-01', principal_investigator='Blake Admin'),
+)
+
+EXAMPLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            'data', 'examples')
+EXAMPLE_CAMTRAP_ROLES = ('deployments', 'media', 'observations')
+EXAMPLE_SOLAR_ROLES = (
+    'sites', 'site_facilities', 'taxa', 'locations', 'location_facilities',
+    'location_habitats', 'location_management', 'location_groups',
+    'surveys', 'survey_covariates', 'observations',
+    'opportunistic_observations')
+
+
+def _example_files(name: str, roles: Sequence[str]) -> Tuple[Resource, ...]:
+    """The roles of ``seed/data/examples/<name>/`` that have a file."""
+    return tuple(
+        Resource(role, 'data:examples/{}/{}.csv'.format(name, role),
+                 role=role) for role in roles
+        if os.path.isfile(os.path.join(EXAMPLES_DIR, name, role + '.csv')))
+
+
+def _camtrap_example(name: str, title: str, tier: str, state: str,
+                     notes: str, temporal: Tuple[str, str],
+                     taxa: Tuple[str, ...] = (),
+                     expect_valid: bool = True) -> Dataset:
+    return Dataset(name, title, GAMMA, tier, CAMTRAP, PROJECT_EXAMPLES,
+                   (state,), _example_files(name, EXAMPLE_CAMTRAP_ROLES),
+                   notes=notes, taxa=taxa, temporal=temporal,
+                   expect_valid=expect_valid)
+
+
+def _solar_example(name: str, title: str, tier: str, state: str, notes: str,
+                   temporal: Tuple[str, str], taxa: Tuple[str, ...] = (),
+                   expect_valid: bool = True) -> Dataset:
+    return Dataset(name, title, BETA, tier, SOLAR_OBSERVATIONAL,
+                   PROJECT_EXAMPLES, (state,),
+                   _example_files(name, EXAMPLE_SOLAR_ROLES), notes=notes,
+                   taxa=taxa, temporal=temporal, expect_valid=expect_valid)
+
+
+EXAMPLE_DATASETS = (
+    _camtrap_example(
+        'demo-camtrap-nv-kit-fox',
+        'Kit fox den cameras at a Nevada solar site (demo)', PUBLIC, 'NV',
+        'Camtrap DP 1.0.2: three cameras on kit fox dens, two inside the '
+        'array and one reference den. Passes validation.',
+        ('2024-09-03', '2024-10-08'),
+        taxa=('Vulpes macrotis', 'Canis latrans',
+              'Ammospermophilus leucurus', 'Lepus californicus')),
+    _camtrap_example(
+        'demo-camtrap-ut-pronghorn',
+        'Pronghorn at water points, Utah wind facility (demo)', META_ONLY,
+        'UT',
+        'Camtrap DP 1.0.2: three cameras at water points and a culvert '
+        'inside a wind facility, and one reference water point. Passes '
+        'validation.', ('2024-06-10', '2024-07-08'),
+        taxa=('Antilocapra americana', 'Odocoileus hemionus',
+              'Canis latrans', 'Lepus californicus')),
+    _camtrap_example(
+        'demo-camtrap-invalid-values',
+        'Fence-gap cameras with data-entry errors (demo, fails validation)',
+        PRIVATE, 'TX',
+        'Camtrap DP 1.0.2 with mistakes in single values: a latitude of '
+        '133, an observationType of "mammal", a count of 0 and a timestamp '
+        'without a UTC offset. Validation reports each one.',
+        ('2024-05-01', '2024-05-22'), expect_valid=False),
+    _camtrap_example(
+        'demo-camtrap-invalid-links',
+        'Culvert cameras with a missing deployment (demo, fails validation)',
+        PRIVATE, 'TX',
+        'Camtrap DP 1.0.2 whose deployment dep-st-02 was deleted after its '
+        'media and observations were exported, and one observation names '
+        'an image that is not in media. Each file is valid on its own; the '
+        'package check reports the broken links.',
+        ('2024-05-01', '2024-05-22'), expect_valid=False),
+    _solar_example(
+        'demo-solar-mn-pollinators',
+        'Pollinator transects in a Minnesota solar array (demo)', META_ONLY,
+        'MN',
+        'REWI Solar Observational 1.0.0: paired transects in a pollinator '
+        'planting and in restored prairie, with habitat classes, management '
+        'periods (prescribed fire and mowing), globe temperatures under the '
+        'panels and between rows, and several behaviours per observation. '
+        'Passes validation.', ('2024-07-09', '2024-08-06'),
+        taxa=('Danaus plexippus', 'Bombus impatiens', 'Apis mellifera',
+              'Colias philodice')),
+    _solar_example(
+        'demo-solar-ca-lizards',
+        'Lizard plots under panels and between rows, Mojave (demo)',
+        META_ONLY, 'CA',
+        'REWI Solar Observational 1.0.0: fixed-area plots in three blocks, '
+        'one under the panels and one between rows in each; double-observer '
+        'surveys, one partial survey and an opportunistic desert tortoise. '
+        'Passes validation.', ('2024-05-14', '2024-06-11'),
+        taxa=('Uta stansburiana', 'Dipsosaurus dorsalis',
+              'Aspidoscelis tigris', 'Gopherus agassizii')),
+    _solar_example(
+        'demo-solar-il-grassland-birds',
+        'Grassland bird point counts, Illinois solar site (demo)', META_ONLY,
+        'IL',
+        'REWI Solar Observational 1.0.0: point counts with distances and '
+        'one-minute intervals at clustered points in an array and a '
+        'hayfield reference. Passes validation.',
+        ('2024-06-04', '2024-06-25'),
+        taxa=('Ammodramus savannarum', 'Sturnella magna', 'Spiza americana',
+              'Agelaius phoeniceus')),
+    _solar_example(
+        'demo-solar-invalid-values',
+        'Pollinator transects with data-entry errors (demo, fails '
+        'validation)', PRIVATE, 'MN',
+        'The Minnesota package with mistakes in single values: a behaviour '
+        'list with a space ("flying; nectaring"), a behaviour and a '
+        'management method that are not in their lists, a habitat class of '
+        '"grassland", proportionSearched 1.5 and a unit "oktas".',
+        ('2024-07-09', '2024-08-06'), expect_valid=False),
+    _solar_example(
+        'demo-solar-invalid-links',
+        'Lizard plots with broken links (demo, fails validation)', PRIVATE,
+        'CA',
+        'The Mojave package with a survey at a location that does not exist, '
+        'an observation of a species missing from taxa, a group row for an '
+        'unknown location and a survey without its required primary '
+        'observer.', ('2024-05-14', '2024-06-11'), expect_valid=False),
 )
 
 
@@ -498,8 +643,8 @@ SYNTHETIC_STUDIES: Tuple[Study, ...] = tuple(
     + _studies('CO', (ALPHA, _PUB, False), (ALPHA, _PUB, False),
                (ALPHA, _PUB, False), (BETA, _PUB, False),
                (BETA, _PUB, False), (BETA, _PUB, False))
-    # AZ: 5 studies, 4 owners, but two are META-ONLY / PRIVATE without
-    # opt-in, leaving 3 studies -> suppressed (owners did not opt in).
+    # AZ: 5 studies, 4 owners, but one is META-ONLY without opt-in and one
+    # PRIVATE (never pooled), leaving 3 studies -> suppressed.
     + _studies('AZ', (ALPHA, _PUB, False), (BETA, _PUB, False),
                (GAMMA, _PUB, False), (BETA, META_ONLY, False),
                (LIBRARY, PRIVATE, False))
@@ -614,13 +759,13 @@ FACILITIES = {'SOL-TX-0042': False, 'WND-WY-0007': False,
 # -- the whole plan ---------------------------------------------------------
 
 def projects() -> Tuple[Project, ...]:
-    return SHOWCASE_PROJECTS + tuple(synthetic_project(s)
-                                     for s in SYNTHETIC_STUDIES)
+    return SHOWCASE_PROJECTS + EXAMPLE_PROJECTS + tuple(
+        synthetic_project(s) for s in SYNTHETIC_STUDIES)
 
 
 def datasets() -> Tuple[Dataset, ...]:
-    return SHOWCASE_DATASETS + tuple(synthetic_dataset(s)
-                                     for s in SYNTHETIC_STUDIES)
+    return SHOWCASE_DATASETS + EXAMPLE_DATASETS + tuple(
+        synthetic_dataset(s) for s in SYNTHETIC_STUDIES)
 
 
 def package_names() -> List[str]:

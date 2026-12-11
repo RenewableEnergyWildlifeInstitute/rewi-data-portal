@@ -270,9 +270,10 @@ rows:
     dcat_ap_3: dct:license (a dct:LicenseDocument) on each distribution
     schema_org: schema:license
     notes: >-
-      Public REWI data is CC BY 4.0 (`cc-by`, the reading of R21's "CC-A");
-      META-ONLY defaults to rewi-restricted-grant. Harvested records keep
-      the source licence; unknown licence URLs are kept verbatim.
+      Public REWI data is CC BY-SA 4.0 (`cc-by-sa`, client decision
+      2026-12-11); META-ONLY is rewi-restricted-grant and PRIVATE is
+      rewi-hidden. Harvested records keep the source licence; unknown
+      licence URLs are kept verbatim.
 
   - rewi_field: rewi_harvest_source
     handler: null

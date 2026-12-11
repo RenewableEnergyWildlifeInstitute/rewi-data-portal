@@ -107,7 +107,7 @@ def test_builtin_types_render():
     """Every shipped type renders, with a page per role."""
     pages = hooks.generate_pages()
     keys = [key for key, _ in hooks.discover_types()]
-    assert 'camtrap_dp_1_0_2' in keys and 'solsource_plot_1_0_0' in keys
+    assert 'camtrap_dp_1_0_2' in keys and 'rewi_solar_observational_1_0_0' in keys
     for key in keys:
         page = pages[f'developer/package-types/{key}.md']
         manifest = hooks.load_manifest(

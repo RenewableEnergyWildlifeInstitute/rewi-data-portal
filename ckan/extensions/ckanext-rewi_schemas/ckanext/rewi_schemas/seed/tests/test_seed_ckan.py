@@ -120,10 +120,18 @@ def test_demo_creates_the_plan_and_is_idempotent():
         assert pkg['rewi_package_type'] == item.package_type
         assert sorted(r['name'] for r in pkg['resources']) == sorted(
             r.name for r in item.resources)
-        for resource in pkg['resources']:
-            if item.package_type != plan.UNVALIDATED:
-                assert resource['validation_status'] == 'success', (
-                    item.name, resource['name'])
+        statuses = {r['name']: r.get('validation_status')
+                    for r in pkg['resources']}
+        if item.package_type == plan.UNVALIDATED:
+            continue
+        if item.expect_valid:
+            assert set(statuses.values()) == {'success'}, (item.name,
+                                                          statuses)
+        else:
+            # Broken on purpose (test_examples.py checks why). They arrive
+            # as an import does, so validation is queued, not run inline
+            # (the jobs are not run here).
+            assert 'success' not in statuses.values(), (item.name, statuses)
     with pytest.raises(tk.ObjectNotFound):  # E1: hidden, not forbidden
         show(plan.MATRIX_DATASETS[plan.PRIVATE], plan.OUTSIDER)
     assert show(plan.MATRIX_DATASETS[plan.META_ONLY], plan.OUTSIDER)

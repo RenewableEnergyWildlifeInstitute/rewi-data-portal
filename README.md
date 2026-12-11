@@ -1,0 +1,51 @@
+# REWI Wildlife Data Portal
+
+The REWI Wildlife Data Portal is where researchers, energy companies and
+agencies publish, find and reuse wildlife data from renewable-energy sites.
+It is built on [CKAN](https://ckan.org) 2.11, checks each upload against a
+[Frictionless Data Package](https://datapackage.org) schema, and loads
+validated data into the REWI Wildlife Evidence Warehouse (PostGIS), which
+links camera-trap observations, movement tracks, survey effort, facility
+characteristics, operations schedules and papers by facility.
+
+This is a prototype. The demo data are synthetic.
+
+## Run it locally
+
+You need Docker with the Compose plugin (Docker Desktop on Windows/WSL2 or
+macOS), about 16 GB of RAM for Docker and 60 GB of free disk.
+
+```sh
+git clone https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal
+cd rewi-data-portal
+deploy/bin/init-env.sh localhost you@example.org   # writes deploy/.env with random secrets
+make up REWI_ENV=dev      # build and start every service; ends with "all checks passed"
+make seed REWI_ENV=dev    # demo organizations, users, projects and datasets
+```
+
+Then open <https://localhost> (Caddy's local certificate is self-signed).
+The documentation is served at <https://localhost/docs/> after `make docs`.
+
+Useful targets: `make test REWI_ENV=dev` (extension tests against the
+`*_test` databases), `make test-infra`, `make e2e`, `make restart-workers`
+(workers do not reload code), `make help` for the rest.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `ckan/` | The CKAN image, config fragments (`config/ckan.ini.d/`) and the `ckanext-rewi_schemas` extension |
+| `apps/` | Logged-in apps (solar camera-trap simulator, spatial covariate extraction), the app template, batch jobs and the shared R base image |
+| `deploy/` | Compose files, Caddy, Postgres bootstrap, backups and helper scripts |
+| `docs/` | MkDocs documentation for users, organization admins, maintainers and developers |
+| `tests/` | End-to-end tests and fixture generators |
+
+The data-package standards the portal validates against are maintained in
+[rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards)
+and vendored into `ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/package_types/`
+with `ckan/tools/vendor_rewi_standards.py`.
+
+## Documentation
+
+Start with `docs/index.md`, or `docs/developer/index.md` and
+`docs/maintainer/install.md` for development and deployment.

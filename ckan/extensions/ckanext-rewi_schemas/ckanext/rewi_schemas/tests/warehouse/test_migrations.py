@@ -10,13 +10,13 @@ FACT_TABLES = (
     'camtrap.observation', 'movement.animal', 'movement.tag',
     'movement.tag_deployment', 'movement.gps_fix',
     'facility.characteristics', 'facility.infrastructure_unit',
-    'operations.schedule', 'plot.site', 'plot.location',
-    'plot.location_habitat', 'plot.location_management',
-    'plot.location_group', 'plot.taxon', 'plot.survey',
-    'plot.survey_covariate', 'plot.observation')
+    'operations.schedule', 'solar_obs.site', 'solar_obs.location',
+    'solar_obs.location_habitat', 'solar_obs.location_management',
+    'solar_obs.location_group', 'solar_obs.taxon', 'solar_obs.survey',
+    'solar_obs.survey_covariate', 'solar_obs.observation')
 SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility', 'operations',
            'effort', 'literature', 'lineage', 'staging', 'covariates', 'mart',
-           'sim', 'plot')
+           'sim', 'solar_obs')
 
 
 def _schemas(engine):
@@ -44,14 +44,14 @@ def test_upgrade_downgrade_round_trip(wh_schema, wh_engines):
         owner, "SELECT unit FROM covariates.definition WHERE variable = "
                "'elevation'") == 'meters'
 
-    # wh0003 replaced effort.survey_effort with the plot schema; going back
-    # restores the (empty) table and drops plot.
+    # wh0003 replaced effort.survey_effort with the solar_obs schema; going back
+    # restores the (empty) table and drops solar_obs.
     assert helpers.scalar(owner, "SELECT to_regclass('effort.survey_effort')"
                           ) is None
     migrate.downgrade('wh0002_reference_data', url, include_types=False)
     assert helpers.scalar(owner, "SELECT to_regclass('effort.survey_effort')"
                           ) is not None
-    assert 'plot' not in _schemas(owner)
+    assert 'solar_obs' not in _schemas(owner)
     assert helpers.scalar(owner, 'SELECT count(*) FROM effort.v_all_effort'
                           ) == 0
 
@@ -71,10 +71,10 @@ def test_every_listed_table_and_view_exists(warehouse):
         'camtrap.observation', 'movement.animal', 'movement.tag',
         'movement.tag_deployment', 'movement.gps_fix',
         'facility.characteristics', 'facility.infrastructure_unit',
-        'operations.schedule', 'plot.site', 'plot.location',
-        'plot.location_habitat', 'plot.location_management',
-        'plot.location_group', 'plot.taxon', 'plot.survey',
-        'plot.survey_covariate', 'plot.observation',
+        'operations.schedule', 'solar_obs.site', 'solar_obs.location',
+        'solar_obs.location_habitat', 'solar_obs.location_management',
+        'solar_obs.location_group', 'solar_obs.taxon', 'solar_obs.survey',
+        'solar_obs.survey_covariate', 'solar_obs.observation',
         'effort.v_camtrap_effort', 'effort.v_movement_effort',
         'effort.v_plot_effort', 'effort.v_all_effort',
         'literature.paper_dataset', 'literature.paper_project',

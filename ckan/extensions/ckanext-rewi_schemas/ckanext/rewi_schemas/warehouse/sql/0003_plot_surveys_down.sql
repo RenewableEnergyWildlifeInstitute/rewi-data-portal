@@ -1,9 +1,9 @@
 -- 0003_plot_surveys_down.sql: undo 0003_plot_surveys_up.sql (alembic
 -- downgrade). Restores effort.survey_effort (empty), the 0001 versions of
--- effort.v_all_effort and the dossier functions, and drops the plot schema
+-- effort.v_all_effort and the dossier functions, and drops the solar_obs schema
 -- and the derived effort views. Plot rows are lost: `ckan rewi-warehouse
--- rebuild` cannot refill them at this revision, because the plot mapping
--- needs the plot tables.
+-- rebuild` cannot refill them at this revision, because the solar observational mapping
+-- needs the solar_obs tables.
 
 SET LOCAL search_path = pg_catalog, public;
 SET LOCAL client_min_messages = warning;
@@ -141,10 +141,10 @@ BEGIN
 END
 $fn$;
 
-ALTER DEFAULT PRIVILEGES FOR ROLE wh_owner IN SCHEMA plot
+ALTER DEFAULT PRIVILEGES FOR ROLE wh_owner IN SCHEMA solar_obs
     REVOKE SELECT, INSERT, UPDATE, DELETE ON TABLES FROM wh_loader;
-ALTER DEFAULT PRIVILEGES FOR ROLE wh_owner IN SCHEMA plot
+ALTER DEFAULT PRIVILEGES FOR ROLE wh_owner IN SCHEMA solar_obs
     REVOKE USAGE, SELECT ON SEQUENCES FROM wh_loader;
-ALTER DEFAULT PRIVILEGES FOR ROLE wh_owner IN SCHEMA plot
+ALTER DEFAULT PRIVILEGES FOR ROLE wh_owner IN SCHEMA solar_obs
     REVOKE SELECT ON TABLES FROM wh_analyst;
-DROP SCHEMA plot CASCADE;
+DROP SCHEMA solar_obs CASCADE;

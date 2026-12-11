@@ -2,7 +2,7 @@
   "scheming_version": 1,
   "dataset_type": "paper",
   "about": "REWI published paper: bibliographic metadata linked to research projects and datasets (R5, R16). Always public metadata; a PDF may be attached only for open-access articles.",
-  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "about_url": "https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal",
   "after_validators": "rewi_drop_blank_records",
   "dataset_fields": [
     {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/rewi/rewi-data-portal/package_types/manifest.schema.json",
+  "$id": "https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal/package_types/manifest.schema.json",
   "title": "REWI package type manifest (package_type.yaml)",
   "description": "Contract for a drop-in data-package type (architecture.md section 4.3). The registry validates every package_type.yaml against this schema at startup and skips, with a logged error, any type that does not conform.",
   "type": "object",

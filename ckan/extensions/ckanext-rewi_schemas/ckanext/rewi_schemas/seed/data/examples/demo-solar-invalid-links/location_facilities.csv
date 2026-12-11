@@ -1,0 +1,7 @@
+locationID,trackingType,panelDensity,plantingContext,graded
+CA-B1U,fixedAxis,0.45,bareGround,true
+CA-B1B,fixedAxis,0.45,bareGround,true
+CA-B2U,fixedAxis,0.45,bareGround,true
+CA-B2B,fixedAxis,0.45,bareGround,true
+CA-B3U,fixedAxis,0.45,bareGround,true
+CA-B3B,fixedAxis,0.45,bareGround,true

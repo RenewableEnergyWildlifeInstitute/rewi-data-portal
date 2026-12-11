@@ -351,6 +351,12 @@ class Seeder(object):
             from ckanext.rewi_schemas.dcat.validators import \
                 HARVEST_CONTEXT_FLAG
             flags[HARVEST_CONTEXT_FLAG] = True
+        if not item.expect_valid:
+            # Files that fail validation are refused at upload when small
+            # (sync validation, R11). Broken examples arrive the way a
+            # data-package import does: validated in the background, so
+            # they are stored with their errors for the owner to see.
+            flags['rewi_import'] = True
         return self._ensure_package('dataset', self.dataset_dict(item),
                                     item.resources, item.package_type,
                                     **flags)
@@ -363,8 +369,9 @@ class Seeder(object):
             'authors': [{'name': n, 'affiliation': a}
                         for n, a in paper.authors],
             'open_access': paper.open_access,
-            'license_id': plan.PUBLIC_LICENSE if paper.open_access
-            else 'other-closed',
+            # Articles keep the publisher's licence; the tier licences
+            # (client decision 2026-12-11) are for datasets.
+            'license_id': 'cc-by' if paper.open_access else 'other-closed',
             'research_projects': list(paper.projects),
             'related_datasets': list(paper.datasets),
             'rewi_taxa': list(paper.taxa),

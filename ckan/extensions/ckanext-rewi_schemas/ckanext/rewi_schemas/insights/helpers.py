@@ -61,7 +61,7 @@ LABELS = {
     'rewi_movement_v1': 'Animal movement',
     'rewi_facility_v1': 'Facility characteristics',
     'rewi_operations_v1': 'Facility operations',
-    'solsource_plot_1_0_0': 'Plot surveys (SolSource 1.0.0)',
+    'rewi_solar_observational_1_0_0': 'Solar observational surveys (REWI 1.0.0)',
     'success': 'Valid',
     'failure': 'Failed validation',
     'pending': 'Validation pending',

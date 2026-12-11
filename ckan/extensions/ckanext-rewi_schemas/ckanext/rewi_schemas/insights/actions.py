@@ -353,7 +353,7 @@ def rewi_stats_project_effort(context, data_dict):
     :returns: ``{project_id, available, audience, n_datasets,
         n_deployments, camera_days, n_detections, n_species, n_gps_fixes,
         n_surveys, survey_person_hours, first_ts, last_ts, state_fips}``
-        (n_surveys and survey_person_hours: SolSource plot surveys). Anonymous visitors
+        (n_surveys and survey_person_hours: solar observational surveys). Anonymous visitors
         (``audience: public``) get PUBLIC datasets only; logged-in users
         (``audience: registered``) also get datasets whose owners allowed
         aggregate use. Datasets without that permission never count.

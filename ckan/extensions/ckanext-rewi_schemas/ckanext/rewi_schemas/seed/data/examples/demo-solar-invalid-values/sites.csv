@@ -1,0 +1,3 @@
+siteID,siteType,stateCode,countyFIPS,ecoregionL2,latitude,longitude,coordinateUncertainty_m,siteComments
+MN-SOLAR-1,solarFacility,MN,27139,9.2,44.7012,-93.6721,50,Example array with a native pollinator planting.
+MN-PRAIRIE-REF,restoredHabitat,MN,27139,9.2,44.693,-93.6905,50,Restored prairie 1.7 km south-west.

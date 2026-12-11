@@ -94,11 +94,19 @@ def test_public_data_always_counts_for_aggregates(warehouse):
     pkg = _pkg(rewi_access_tier='public', rewi_allow_aggregate_use=False)
     row, _ = _upsert(warehouse['loader'], pkg)
     assert row['allow_aggregate_use'] is True
-    pkg['rewi_access_tier'] = 'private'
+    # Client decision 2026-12-11: owner-managed (META-ONLY) data pool when
+    # the owner opts in; hidden (PRIVATE) data never do, even if a record
+    # saved before the rule still says so.
+    pkg['rewi_access_tier'] = 'meta_only'
     pkg['rewi_allow_aggregate_use'] = 'true'
     row, previous = _upsert(warehouse['loader'], pkg)
     assert previous == ('public', True)
     assert row['allow_aggregate_use'] is True
+    assert catalog.aggregates_changed(previous, row)
+    pkg['rewi_access_tier'] = 'private'
+    row, previous = _upsert(warehouse['loader'], pkg)
+    assert previous == ('meta_only', True)
+    assert row['allow_aggregate_use'] is False
     assert catalog.aggregates_changed(previous, row)
     row, previous = _upsert(warehouse['loader'], pkg)
     assert not catalog.aggregates_changed(previous, row)

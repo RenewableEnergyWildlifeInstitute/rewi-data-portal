@@ -1,0 +1,5 @@
+scientificName,taxonID,taxonRank,kingdom,phylum,class,order,family,genus,vernacularName_eng,incidental
+Ammodramus savannarum,,species,Animalia,Chordata,Aves,Passeriformes,Passerellidae,Ammodramus,grasshopper sparrow,false
+Sturnella magna,,species,Animalia,Chordata,Aves,Passeriformes,Icteridae,Sturnella,eastern meadowlark,false
+Spiza americana,,species,Animalia,Chordata,Aves,Passeriformes,Cardinalidae,Spiza,dickcissel,false
+Agelaius phoeniceus,,species,Animalia,Chordata,Aves,Passeriformes,Icteridae,Agelaius,red-winged blackbird,false

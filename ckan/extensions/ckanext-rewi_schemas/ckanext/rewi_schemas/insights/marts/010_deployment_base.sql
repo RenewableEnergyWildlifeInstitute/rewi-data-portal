@@ -7,9 +7,9 @@
 -- species, the training set) starts here, so they all agree on three
 -- things:
 --   * the tier rule: is_public is access_tier = 'public'; aggregate_ok is
---     access_tier = 'public' OR allow_aggregate_use (META-ONLY and PRIVATE
---     data count only when the owner opted in; client question 3 default:
---     rewi_allow_aggregate_use defaults to false);
+--     access_tier = 'public' OR allow_aggregate_use (META-ONLY data count
+--     only when the owner opted in; PRIVATE data never: catalog.py writes
+--     allow_aggregate_use false for them, client decision 2026-12-11);
 --   * the place: the deployment point's state, BCR and EPA L3 ecoregion,
 --     else the facility's, else the dataset's only state;
 --   * the effort: effort.v_camtrap_effort (deployment days).

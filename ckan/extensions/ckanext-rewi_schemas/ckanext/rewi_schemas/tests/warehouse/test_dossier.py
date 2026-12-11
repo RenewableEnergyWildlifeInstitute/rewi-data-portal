@@ -7,7 +7,7 @@ import sqlalchemy as sa
 from . import helpers
 
 CAMTRAP = 'camtrap_dp_1_0_2'
-PLOT = 'solsource_plot_1_0_0'
+PLOT = 'rewi_solar_observational_1_0_0'
 
 
 def _load(warehouse, registry_types, settings, type_key, **kwargs):
@@ -27,7 +27,7 @@ def _dossier(engine, code):
 def test_counts_have_no_fan_out_with_two_datasets_on_one_facility(
         warehouse, registry_types, settings):
     """Two camera-trap datasets, the facility register, its operations, a
-    SolSource plot survey, a paper and an unvalidated file all on
+    solar observational survey, a paper and an unvalidated file all on
     SOL-TX-0042: every count must equal its own table's count, not a
     product of joins."""
     _load(warehouse, registry_types, settings, 'rewi_facility_v1')

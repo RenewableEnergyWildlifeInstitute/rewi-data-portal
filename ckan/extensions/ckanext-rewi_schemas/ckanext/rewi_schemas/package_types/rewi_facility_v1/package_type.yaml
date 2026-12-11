@@ -7,7 +7,7 @@ description: >-
   (panel mount, fencing, vegetation, turbines) and infrastructure units.
 version: "1.0.0"
 spec: datapackage-v1
-conforms_to: https://github.com/rewi/rewi-data-portal/tree/main/ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/package_types/rewi_facility_v1
+conforms_to: https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal/tree/main/ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/package_types/rewi_facility_v1
 profile: null
 resources:
   facilities:

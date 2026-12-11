@@ -93,19 +93,25 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
         declaration.declare(
             access.public_license_id,
             defaults['rewi.access.public_license_id']).set_description(
-            'Default licence of PUBLIC datasets, and always allowed for '
-            'them: CC BY 4.0 (cc-by). Client decision 2026-12-08 '
-            '(architecture.md 15).')
+            'Licence of PUBLIC datasets, set from the tier: CC BY-SA 4.0 '
+            '(cc-by-sa). Client decision 2026-12-11 (architecture.md 15).')
         declaration.declare_list(
             access.public_license_ids,
             defaults['rewi.access.public_license_ids'].split()
         ).set_description(
-            'Licences PUBLIC datasets may use (space-separated licence '
-            'ids): CC BY 4.0 or CC0 (cc-by cc-zero).')
+            'Licences a PUBLIC dataset is accepted with (space-separated '
+            'licence ids); the form sets public_license_id. Default '
+            'cc-by-sa.')
         declaration.declare(
             access.meta_only_license_id,
             defaults['rewi.access.meta_only_license_id']).set_description(
-            'Licence META-ONLY datasets get when the owner chooses none.')
+            'Licence of META-ONLY datasets, set from the tier: owner-'
+            'managed, files by grant (rewi-restricted-grant).')
+        declaration.declare(
+            access.private_license_id,
+            defaults['rewi.access.private_license_id']).set_description(
+            'Licence of PRIVATE datasets, set from the tier: hidden, not '
+            'shared (rewi-hidden).')
         declaration.declare_list(access.search_extra_fields, []
                                  ).set_description(
             'Extra Solr fields non-sysadmins may request in package_search '

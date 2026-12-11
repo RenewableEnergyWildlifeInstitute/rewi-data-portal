@@ -40,8 +40,10 @@ REQUIRED = {
     'rewi.access.default_grant_days': '90',
     'rewi.access.max_grant_days': '365',
     'rewi.governance.allow_activity_purge': 'false',
-    'rewi.access.public_license_id': 'cc-by',
+    'rewi.access.public_license_id': 'cc-by-sa',
+    'rewi.access.public_license_ids': 'cc-by-sa',
     'rewi.access.meta_only_license_id': 'rewi-restricted-grant',
+    'rewi.access.private_license_id': 'rewi-hidden',
 }
 
 
@@ -79,9 +81,10 @@ def test_licences(licenses):
     assert isinstance(licenses, list)
     ids = [lic['id'] for lic in licenses]
     assert len(ids) == len(set(ids))
-    # CKAN's default list is kept, and the REWI licence is added
+    # CKAN's default list is kept (papers, harvested records), and the REWI
+    # tier licences are added
     for expected in ('cc-by', 'cc-zero', 'cc-by-sa', 'odc-by', 'notspecified',
-                     'other-closed', 'rewi-restricted-grant'):
+                     'other-closed', 'rewi-restricted-grant', 'rewi-hidden'):
         assert expected in ids
     for lic in licenses:
         assert lic.get('title') and lic.get('status') == 'active', lic['id']
@@ -90,8 +93,13 @@ def test_licences(licenses):
     assert 'CC0' in cc0['title']
     restricted = next(lic for lic in licenses
                       if lic['id'] == 'rewi-restricted-grant')
-    assert restricted['title'] == 'Restricted – access by owner grant'
+    assert restricted['title'] == 'Owner-managed – files shared by owner grant'
     assert restricted['od_conformance'] == 'not reviewed'
+    hidden = next(lic for lic in licenses if lic['id'] == 'rewi-hidden')
+    assert hidden['title'].startswith('Hidden')
+    by_sa = next(lic for lic in licenses if lic['id'] == 'cc-by-sa')
+    assert by_sa['url'] == 'https://creativecommons.org/licenses/by-sa/4.0/'
+    assert 'CC BY-SA 4.0' in by_sa['title']
 
 
 @pytest.fixture(scope='module')
@@ -141,8 +149,14 @@ def test_config_helpers_without_ckan_config():
     from ckanext.rewi_schemas.access import config as cfg
     assert cfg.default_grant_days() == 90
     assert cfg.max_grant_days() == 365
-    assert cfg.public_license_id() == 'cc-by'
-    assert cfg.public_license_ids() == ['cc-by', 'cc-zero']
+    assert cfg.public_license_id() == 'cc-by-sa'
+    assert cfg.public_license_ids() == ['cc-by-sa']
+    assert cfg.tier_licenses() == ['cc-by-sa', 'rewi-restricted-grant',
+                                   'rewi-hidden']
+    assert [cfg.aggregate_use_for(t, True) for t in cfg.TIERS] == [
+        True, True, False]
+    assert [cfg.aggregate_use_for(t, False) for t in cfg.TIERS] == [
+        True, False, False]
     assert cfg.allow_activity_purge() is False
     assert cfg.TIERS == ('public', 'meta_only', 'private')
     assert cfg.DEFAULT_TIER == 'meta_only'

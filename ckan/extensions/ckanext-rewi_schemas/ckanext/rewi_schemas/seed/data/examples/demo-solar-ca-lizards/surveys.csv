@@ -1,0 +1,13 @@
+surveyID,locationID,eventStart,eventEnd,searchDuration_min,observerCount,surveyStatus,detectionsRecorded,primaryObserverID,secondaryObserverIDs,proportionSearched,searchedArea_m2,areaReductionReason,surveyComments
+CA-S01,CA-B1U,2024-05-14T08:05:00-07:00,2024-05-14T08:30:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S02,CA-B1B,2024-05-14T08:10:00-07:00,2024-05-14T08:35:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S03,CA-B2U,2024-05-14T08:15:00-07:00,2024-05-14T08:40:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S04,CA-B2B,2024-05-14T08:20:00-07:00,2024-05-14T08:45:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S05,CA-B3U,2024-05-14T08:25:00-07:00,2024-05-14T08:50:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S06,CA-B3B,2024-05-14T08:30:00-07:00,2024-05-14T08:55:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S07,CA-B1U,2024-06-11T08:35:00-07:00,2024-06-11T09:00:00-07:00,,2,completed,false,CA-OBS-1,CA-OBS-2,1,,,
+CA-S08,CA-B1B,2024-06-11T08:40:00-07:00,2024-06-11T09:05:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S09,CA-B2U,2024-06-11T08:45:00-07:00,2024-06-11T09:10:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S10,CA-B2B,2024-06-11T08:50:00-07:00,2024-06-11T09:15:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
+CA-S11,CA-B3U,2024-06-11T08:55:00-07:00,2024-06-11T09:20:00-07:00,,2,completed,false,CA-OBS-1,CA-OBS-2,1,,,
+CA-S12,CA-B3B,2024-06-11T08:00:00-07:00,2024-06-11T08:25:00-07:00,,2,partial,false,CA-OBS-1,CA-OBS-2,0.75,,infrastructure,Inverter pad blocked a corner.

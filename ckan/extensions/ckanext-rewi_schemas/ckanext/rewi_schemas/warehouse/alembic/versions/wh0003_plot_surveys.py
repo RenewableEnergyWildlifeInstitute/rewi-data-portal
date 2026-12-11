@@ -1,7 +1,7 @@
-"""SolSource Established Plot surveys, and effort derived from each package.
+"""REWI Solar Observational surveys, and effort derived from each package.
 
-- the plot schema (site, location, taxon, survey, survey_covariate,
-  observation) for solsource_plot_1_0_0, with row security and grants;
+- the solar_obs schema (site, location, taxon, survey, survey_covariate,
+  observation) for rewi_solar_observational_1_0_0, with row security and grants;
 - effort.v_plot_effort (search effort per survey) and
   effort.v_movement_effort (tag-days), both in effort.v_all_effort;
 - effort.survey_effort dropped with its only writer, the rewi_effort_v1

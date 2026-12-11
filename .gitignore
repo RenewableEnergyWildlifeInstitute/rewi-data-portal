@@ -14,6 +14,7 @@ deploy/.env.*
 
 # Local tool caches and virtualenvs (make docs, uvx, pytest)
 /.cache/
+tests/e2e/.cache/
 .venv/
 venv/
 __pycache__/

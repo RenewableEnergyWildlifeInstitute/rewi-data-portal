@@ -164,7 +164,7 @@ class RewiWarehousePlugin(plugins.SingletonPlugin):
         ptype = registry.get_type((report or {}).get('package_type')) or \
             self._type_of(package_id)
         if ptype is None or not ptype.is_warehoused:
-            return  # validated only (e.g. solsource_plot_1_0_0)
+            return  # validated only (e.g. rewi_solar_observational_1_0_0)
         try:
             if jobs.last_loaded_fingerprint(package_id) == fingerprint:
                 log.info('Package %s already loaded at %s', package_id,

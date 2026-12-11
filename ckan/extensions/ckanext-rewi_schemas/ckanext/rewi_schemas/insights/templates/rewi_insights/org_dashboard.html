@@ -28,7 +28,7 @@
 
   {% if board.nudge and board.nudge.count %}
     <div class="rewi-nudge" role="note" data-testid="aggregate-nudge">
-      <strong>{% trans count=board.nudge.count %}{{ count }} metadata-only or private dataset does not contribute to the portal's aggregate dashboards and simulation.{% pluralize %}{{ count }} metadata-only or private datasets do not contribute to the portal's aggregate dashboards and simulation.{% endtrans %}</strong>
+      <strong>{% trans count=board.nudge.count %}{{ count }} owner-managed dataset does not contribute to the portal's aggregate dashboards and simulation.{% pluralize %}{{ count }} owner-managed datasets do not contribute to the portal's aggregate dashboards and simulation.{% endtrans %}</strong>
       {{ _('Allowing aggregate use shares only summary numbers (shown when at least 5 studies from 3 owners contribute) and model results, never your rows or files. You can turn it on in each dataset\'s settings:') }}
       <ul class="mb-0">
         {% for d in board.nudge.datasets %}

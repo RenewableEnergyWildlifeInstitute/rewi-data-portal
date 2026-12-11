@@ -1,13 +1,13 @@
 # Entering data in Excel
 
-Wildlife field observation surveys (SolSource Established Plot 1.0.0) can
+Wildlife field observation surveys (REWI Solar Observational 1.0.0) can
 be entered in an Excel workbook instead of written as CSV files by hand.
 This page covers the portal's part: where to get the workbook, how to turn
 it into files the portal accepts, and how to upload them. It also
 summarises how to fill the workbook in.
 
 The full guide for data-entry crews, sheet by sheet, is
-[Filling in the Excel workbook](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards/blob/main/profiles/solsource-plot/docs/data-entry-workbook.md)
+[Filling in the Excel workbook](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards/blob/main/profiles/rewi-solar-observational/docs/data-entry-workbook.md)
 in the REWI portal standards. The standards define the data; the workbook
 is generated from them, so the guide there is always the one that matches
 the workbook.
@@ -15,7 +15,7 @@ the workbook.
 ## Get the workbook
 
 Open the portal's **Data package types** page, `/package-types`, and choose
-**Wildlife field observation surveys (SolSource Established Plot 1.0.0)**.
+**Wildlife field observation surveys (REWI Solar Observational 1.0.0)**.
 Under **Downloads** there are:
 
 | Download | What it is |
@@ -98,7 +98,7 @@ CSV file per sheet in one of two ways.
 ## Upload the files
 
 1. Choose **Contribute data → Add a dataset**, choose the data package type
-   **Wildlife field observation surveys (SolSource Established Plot 1.0.0)**,
+   **Wildlife field observation surveys (REWI Solar Observational 1.0.0)**,
    and fill in the form as described in
    [Filling in the dataset form](uploading.md#filling-in-the-dataset-form).
    The package metadata, such as its title and licence, comes from this
@@ -121,7 +121,7 @@ CSV file per sheet in one of two ways.
 
 ## What the portal checks
 
-The [type's page](../developer/package-types/solsource_plot_1_0_0.md)
+The [type's page](../developer/package-types/rewi_solar_observational_1_0_0.md)
 lists what the portal checks. In short:
 
 - each file, when you add it: column names, types, required values,

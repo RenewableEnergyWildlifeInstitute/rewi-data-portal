@@ -25,8 +25,9 @@ Viewers do not see the **Requests and grants** panel, and only
 Administrators see the pending membership requests in it. The dashboard
 never shows who downloaded.
 
-If some of your Restricted Access or PRIVATE datasets do not allow aggregate use, a
-notice above the panels lists them. See
+If some of your Restricted Access (owner-managed) datasets do not allow
+aggregate use, a notice above the panels lists them. PRIVATE datasets are
+never pooled, so the notice leaves them out. See
 [Tiers and aggregate use](tiers-and-aggregate-use.md).
 
 **Download as CSV** exports one row per dataset, with what the panels show

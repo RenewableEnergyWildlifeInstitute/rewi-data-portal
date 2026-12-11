@@ -209,10 +209,10 @@ class TestCrosswalkRows:
                                 U('http://www.w3.org/ns/oa#hasBody'))
         assert (body, RDF.value, Literal('pending')) in graph
 
-    @pytest.mark.parametrize('license_id', ['cc-by', 'cc-zero'])
+    @pytest.mark.parametrize('license_id', ['cc-by-sa'])
     def test_licence_on_dataset_and_distributions(self, make_dataset,
                                                   serialize, license_id):
-        # PUBLIC data may use CC BY 4.0 or CC0 (client decision 2026-12-08).
+        # PUBLIC data are CC BY-SA 4.0 (client decision 2026-12-11).
         pkg = link_resource(make_dataset(rewi_package_type='unvalidated',
                                          license_id=license_id))
         assert pkg['license_id'] == license_id

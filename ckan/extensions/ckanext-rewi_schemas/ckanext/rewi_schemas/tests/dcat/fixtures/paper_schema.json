@@ -2,7 +2,7 @@
   "scheming_version": 1,
   "dataset_type": "paper",
   "about": "Minimal stand-in for rewi_paper.json (component research), so the DCAT tests do not depend on that component's validators.",
-  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "about_url": "https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal",
   "dataset_fields": [
     {"field_name": "title", "label": "Title", "preset": "title"},
     {"field_name": "name", "label": "URL", "preset": "dataset_slug"},

@@ -23,11 +23,11 @@ TIER_BADGES = {
 #: Tooltips explaining each tier in one line, shown on hover and read out by
 #: screen readers through ``title``.
 TIER_DESCRIPTIONS = {
-    'public': 'Metadata and data are open to everyone under CC BY 4.0 or '
-              'CC0',
-    'meta_only': 'Metadata is public; data is available on request to '
-                 'the owning organization',
-    'private': 'Visible only to members of the owning organization',
+    'public': 'Metadata and data are open to everyone under CC BY-SA 4.0',
+    'meta_only': 'Owner-managed: metadata is public; data is available on '
+                 'request to the owning organization',
+    'private': 'Hidden: visible only to members of the owning '
+               'organization',
 }
 
 #: CKAN ``dataset_type`` -> (label, modifier).

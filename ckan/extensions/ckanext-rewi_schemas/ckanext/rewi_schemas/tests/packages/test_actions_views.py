@@ -246,18 +246,18 @@ class TestPages(object):
                 'observations.csv'} <= set(names)
 
     def test_workbook_downloads(self, app):
-        page = app.get('/package-types/solsource_plot_1_0_0')
+        page = app.get('/package-types/rewi_solar_observational_1_0_0')
         assert 'package-type-workbook' in page.body
         assert 'Data-entry template (.xlsx)' in page.body
-        response = app.get('/package-types/solsource_plot_1_0_0/workbooks/'
-                           'solsource-plot-template.xlsx')
+        response = app.get('/package-types/rewi_solar_observational_1_0_0/workbooks/'
+                           'rewi-solar-observational-template.xlsx')
         assert response.status_code == 200
         assert response.headers['Content-Type'].startswith(
             'application/vnd.openxmlformats-officedocument.spreadsheetml')
         assert 'Start here' in zipfile.ZipFile(
             io.BytesIO(response.data)).read('xl/workbook.xml').decode()
         for bad in ('nope.xlsx', '..%2FSHA256SUMS', 'SHA256SUMS'):
-            assert app.get('/package-types/solsource_plot_1_0_0/workbooks/'
+            assert app.get('/package-types/rewi_solar_observational_1_0_0/workbooks/'
                            + bad).status_code == 404
 
     def test_type_without_workbooks_shows_none(self, app):

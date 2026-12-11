@@ -5,11 +5,11 @@
 
 The standards live in the rewi_portal-standards repository
 (github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards). This
-script copies the files the SolSource Established Plot package type needs,
+script copies the files the REWI Solar Observational package type needs,
 byte for byte, out of ``git show <ref>:<path>`` (so the working tree of the
 checkout does not matter), into a flat layout in the package type directory:
 
-    solsource-plot-profile.bundled.json   the profile
+    rewi-solar-observational-profile.bundled.json   the profile
     schemas/        every table schema (core and plot)
     vocabularies/   every vocabulary CSV (all shared, from core/vocabularies)
     rules/          core-rules.yaml, plot-rules.yaml
@@ -44,12 +44,12 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXT = os.path.join(HERE, '..', 'extensions', 'ckanext-rewi_schemas',
                    'ckanext', 'rewi_schemas')
-TYPE_KEY = 'solsource_plot_1_0_0'
+TYPE_KEY = 'rewi_solar_observational_1_0_0'
 TYPE_DIR = os.path.join(EXT, 'package_types', TYPE_KEY)
 CHECKS_DEST = os.path.join(EXT, 'packages', 'standard_checks.py')
 REPOSITORY = 'https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards'
-PROFILE = 'profiles/solsource-plot/profile/solsource-plot-profile.bundled.json'
-EXAMPLE = 'profiles/solsource-plot/examples/example-tortoise'
+PROFILE = 'profiles/rewi-solar-observational/profile/rewi-solar-observational-profile.bundled.json'
+EXAMPLE = 'profiles/rewi-solar-observational/examples/example-tortoise'
 CHECKS = 'scripts/checks.py'
 
 #: (source directory or file in the standards repository, vendored directory).
@@ -57,11 +57,11 @@ CHECKS = 'scripts/checks.py'
 WANTED = [
     (PROFILE, ''),
     ('core/table-schemas', 'schemas'),
-    ('profiles/solsource-plot/table-schemas', 'schemas'),
+    ('profiles/rewi-solar-observational/table-schemas', 'schemas'),
     ('core/vocabularies', 'vocabularies'),
     ('core/rules', 'rules'),
-    ('profiles/solsource-plot/rules', 'rules'),
-    ('profiles/solsource-plot/templates', 'workbooks'),
+    ('profiles/rewi-solar-observational/rules', 'rules'),
+    ('profiles/rewi-solar-observational/templates', 'workbooks'),
     ('LICENSE', ''),
 ]
 #: Vendored directories this script owns (emptied before each run).

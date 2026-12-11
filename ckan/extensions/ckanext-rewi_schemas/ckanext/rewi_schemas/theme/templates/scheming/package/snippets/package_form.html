@@ -1,0 +1,23 @@
+{#
+  The dataset form has no licence picker: the licence follows the
+  "Access & license" choice (client decision 2026-12-11), so CKAN's
+  "The data license you select above" note is reworded for datasets.
+  Papers keep a licence field and CKAN's note.
+#}
+{% ckan_extends %}
+
+{% block disclaimer %}
+  {% if dataset_type == 'dataset' %}
+    <p class="action-info small">
+      {%- trans -%}
+      The licence set by the access level you choose above applies to the
+      contents of the files you add to this dataset. By submitting this form,
+      you agree to release the <i>metadata</i> values that you enter into the
+      form under the
+      <a href="http://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>.
+      {%- endtrans -%}
+    </p>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

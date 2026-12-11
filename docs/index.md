@@ -69,24 +69,44 @@ find the dataset and who can download its files:
 
 | Tier | Who can find it | Who can download the files |
 |---|---|---|
-| PUBLIC | Everyone, without logging in | Every logged-in user, under CC BY 4.0 or CC0 |
-| META-ONLY | Everyone, without logging in | The owning organization, and users it grants time-limited access |
-| PRIVATE | The owning organization and sysadmins | The owning organization |
+| PUBLIC | Everyone, without logging in | Every logged-in user, under CC BY-SA 4.0 |
+| META-ONLY (owner-managed) | Everyone, without logging in | The owning organization, and users it grants time-limited access |
+| PRIVATE (hidden) | The owning organization and sysadmins | The owning organization |
 
+Each tier has exactly one licence, set from the tier. PUBLIC data always
+count towards the pooled statistics and the simulation model, META-ONLY
+data only if their owner opts in, and PRIVATE data never.
 Downloading a file always requires logging in. [Access tiers](user/tiers.md)
 describes the tiers in full and helps you choose one.
 
 ## Client decisions
 
-The client confirmed three behaviours on 2026-12-08:
+The client decided on 2026-12-11 that each tier has exactly one licence,
+and that pooling follows the licence:
+
+- PUBLIC data use CC BY-SA 4.0 and always contribute to the pooled
+  statistics and the simulation model. CC BY 4.0 and CC0 are no longer
+  offered for datasets.
+- META-ONLY (owner-managed) data use the licence "Owner-managed – files
+  shared by owner grant", and contribute only if their owner opts in.
+- PRIVATE (hidden) data use the licence "Hidden – not shared outside the
+  organization", and never contribute. To pool them, choose META-ONLY and
+  opt in.
+
+Papers and harvested records keep the licence of their source.
+
+The client confirmed three behaviours on 2026-12-08. The first and the
+third were superseded on 2026-12-11:
 
 - Every PUBLIC dataset uses CC BY 4.0 or CC0. CC BY 4.0, the licence that
-  the requirements call "CC-A", is the default.
+  the requirements call "CC-A", is the default. *Superseded: PUBLIC data
+  use CC BY-SA 4.0.*
 - A "study", in the rule that a number is shown only when it combines at
   least 5 studies from 3 owners, is a research project. A dataset that
   belongs to no project is a study of its own.
 - META-ONLY and PRIVATE data contribute to aggregate statistics and to the
-  simulation model only if their owner opts in.
+  simulation model only if their owner opts in. *Superseded: META-ONLY data
+  only if their owner opts in, PRIVATE data never.*
 
 One behaviour is still provisional, and may change when the client decides:
 

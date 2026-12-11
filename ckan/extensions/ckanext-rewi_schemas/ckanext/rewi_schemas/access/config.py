@@ -51,11 +51,14 @@ DEFAULTS = {
     'rewi.access.max_grant_days': 365,
     'rewi.access.request_expiry_days': 30,
     'rewi.access.reminder_days': 7,
-    # Client decision 2026-12-08 (architecture.md 15, question 1): PUBLIC
-    # data use CC BY 4.0 (the default) or CC0.
-    'rewi.access.public_license_id': 'cc-by',
-    'rewi.access.public_license_ids': 'cc-by cc-zero',
+    # Client decision 2026-12-11 (replacing 2026-12-08's CC BY 4.0 or
+    # CC0): each tier has exactly one licence, set from the tier. PUBLIC
+    # data are CC BY-SA 4.0, META-ONLY data are owner-managed (files by
+    # grant), PRIVATE data are hidden.
+    'rewi.access.public_license_id': 'cc-by-sa',
+    'rewi.access.public_license_ids': 'cc-by-sa',
     'rewi.access.meta_only_license_id': 'rewi-restricted-grant',
+    'rewi.access.private_license_id': 'rewi-hidden',
     'rewi.governance.allow_activity_purge': False,
     'rewi.access.search_extra_fields': '',
     # Email verification of self-registered accounts (verification.py).
@@ -75,7 +78,7 @@ DEFAULTS = {
         'OpenStreetMap</a> contributors',
     'rewi.study_area.tiles_max_zoom': 9,
     # REWI's sensitive-taxa list (sensitive_taxa.py). Empty: the copy
-    # vendored from the standards with the SolSource plot package type.
+    # vendored from the standards with the solar observational package type.
     'rewi.sensitive_taxa.path': '',
 }
 
@@ -139,6 +142,36 @@ def public_license_ids() -> List[str]:
 
 def meta_only_license_id() -> str:
     return str(_get('rewi.access.meta_only_license_id'))
+
+
+def private_license_id() -> str:
+    return str(_get('rewi.access.private_license_id'))
+
+
+def license_for_tier(tier: Optional[str]) -> Optional[str]:
+    """The one licence a dataset of this tier carries (client decision
+    2026-12-11), or None for an unknown tier."""
+    return {PUBLIC: public_license_id(), META_ONLY: meta_only_license_id(),
+            PRIVATE: private_license_id()}.get(tier or '')
+
+
+def tier_licenses() -> List[str]:
+    """Every licence a person can give a dataset: one per tier."""
+    return [public_license_id(), meta_only_license_id(),
+            private_license_id()]
+
+
+def aggregate_use_for(tier: Optional[str], opted_in: Any) -> bool:
+    """Whether a dataset's rows feed the pooled Evidence Warehouse
+    statistics and models (client decision 2026-12-11): PUBLIC (CC BY-SA)
+    always, META-ONLY (owner-managed) only when the owner opts in, PRIVATE
+    (hidden) never."""
+    if tier == PUBLIC:
+        return True
+    if tier == META_ONLY:
+        return opted_in is True or str(opted_in).lower() in (
+            'true', 't', 'yes', 'y', '1', 'on')
+    return False
 
 
 def search_extra_fields() -> set:

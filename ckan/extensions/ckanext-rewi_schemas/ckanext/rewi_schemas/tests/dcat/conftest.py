@@ -164,8 +164,9 @@ def make_dataset(org):
             # rewi_tier_to_private (component access) is not loaded here.
             'private': tier == 'private',
             'rewi_location_precision': 'county',
-            'license_id': 'cc-by' if tier == 'public'
-            else 'rewi-restricted-grant',
+            'license_id': {'public': 'cc-by-sa',
+                           'private': 'rewi-hidden'}.get(
+                tier, 'rewi-restricted-grant'),
         }
         data.update(kwargs)
         if data['rewi_package_type'] == 'unvalidated':

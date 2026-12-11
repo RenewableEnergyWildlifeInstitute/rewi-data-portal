@@ -88,7 +88,7 @@ Clone the repository and create `deploy/.env` with fresh secrets:
 
 ```sh
 sudo mkdir -p /opt/rewi-data-portal && sudo chown "$USER" /opt/rewi-data-portal
-git clone https://github.com/rewi/rewi-data-portal /opt/rewi-data-portal
+git clone https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal /opt/rewi-data-portal
 cd /opt/rewi-data-portal
 deploy/bin/init-env.sh data.rewi.org ops@rewi.org
 ```

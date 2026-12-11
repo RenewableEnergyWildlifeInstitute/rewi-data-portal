@@ -31,10 +31,10 @@ an approval gives you access until a set date, 90 days by default. See
 ### Who can see the data I share?
 
 You choose a tier for each dataset. **PUBLIC** files can be downloaded by
-every logged-in user under CC BY 4.0 or CC0. **Restricted Access**, the default, shows
-the description to everyone but keeps the files with your organization
-unless you grant access. **PRIVATE** datasets are visible only to your
-organization. Exact locations are shown only for PUBLIC data, and only if
+every logged-in user under CC BY-SA 4.0. **Restricted Access**, the default, is
+owner-managed: it shows the description to everyone but keeps the files with
+your organization unless you grant access. **PRIVATE** datasets are hidden:
+visible only to your organization. The licence follows from the tier. Exact locations are shown only for PUBLIC data, and only if
 you allow it. See [Data sharing tiers](/pages/tiers).
 
 ### How do I share my own data?

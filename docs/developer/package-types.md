@@ -58,7 +58,7 @@ own directory.
 In this tutorial, you add a type for bat acoustic monitoring. Bat
 researchers use it to upload their detector deployments and the bat
 passes the detectors recorded. The complete type is in
-[`docs/developer/examples/bat_acoustic_v1/`](https://github.com/rewi/rewi-data-portal/tree/main/docs/developer/examples/bat_acoustic_v1).
+[`docs/developer/examples/bat_acoustic_v1/`](https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal/tree/main/docs/developer/examples/bat_acoustic_v1).
 Its tests, in `docs/tools/tests/test_examples.py`, load it with the real
 registry and validate its example with Frictionless. Steps 5 and 6 need a
 running dev stack.
@@ -210,7 +210,7 @@ other Warehouse change:
    separate table or type: it is derived from the package it belongs to.
    Store each detector's nights recorded on `acoustic.detector`, and add a
    view `effort.v_acoustic_effort` (detector-nights) to `effort.v_all_effort`,
-   as `effort.v_plot_effort` does for SolSource surveys.
+   as `effort.v_plot_effort` does for solar observational surveys.
 2. A mapping, such as `ext/warehouse/mappings/bat_acoustic.py`, with a
    [load function](#the-load-function). Copy the structure of
    `mappings/camtrap_dp.py`. Resolve facilities from `detectors`, insert
@@ -298,7 +298,7 @@ def load(conn, staging: dict[str, str], ctx: LoadContext) -> dict[str, int]:
 | `conn` | A SQLAlchemy connection inside the load transaction, as `wh_loader`. |
 | `staging` | Role to typed staging table, `staging.r<load_id>_<role>`, whose rows have a `_src_row` column. |
 | `ctx` | A `LoadContext` (`ext/warehouse/loader.py`). |
-| Return value | Rows written per target table, such as `{'plot.survey': 12}`. |
+| Return value | Rows written per target table, such as `{'solar_obs.survey': 12}`. |
 
 | `LoadContext` member | Meaning |
 |---|---|
@@ -312,15 +312,15 @@ def load(conn, staging: dict[str, str], ctx: LoadContext) -> dict[str, int]:
 Shared SQL helpers, such as `point()`, `site_role()` and `execute()`, are
 in `ext/warehouse/mappings/common.py`. The shipped mappings in
 `ext/warehouse/mappings/` are the reference: `camtrap_dp.py`,
-`movement.py`, `facility.py`, `operations.py` and `solsource_plot.py`.
-`solsource_plot.py` shows a mapping that adds its own resolution column
+`movement.py`, `facility.py`, `operations.py` and `rewi_solar_observational.py`.
+`rewi_solar_observational.py` shows a mapping that adds its own resolution column
 (the `EIA-<code>` reference of each location's site) before calling
 `resolve_facilities`, and fills empty tables for optional roles the
 package did not upload.
 
 ## Types vendored from the REWI portal standards
 
-`solsource_plot_1_0_0` is not written here. It is the SolSource Established
+`rewi_solar_observational_1_0_0` is not written here. It is the REWI Solar Observational
 Plot profile from the REWI portal standards, which live in the
 [rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards)
 repository. The type directory holds a byte-for-byte copy of a pinned commit, flattened
@@ -328,7 +328,7 @@ so that it looks like any other type directory:
 
 | Path in the type directory | What it is |
 |---|---|
-| `solsource-plot-profile.bundled.json`, `schemas/`, `vocabularies/`, `rules/`, `LICENSE` | The vendored files. Core and plot table schemas share `schemas/`, as do their vocabularies. Never edit them. |
+| `rewi-solar-observational-profile.bundled.json`, `schemas/`, `vocabularies/`, `rules/`, `LICENSE` | The vendored files. Core and plot table schemas share `schemas/`, as do their vocabularies. Never edit them. |
 | `workbooks/` | Vendored: the standards' Excel data-entry template and filled example, offered for download on `/package-types/<key>` (see [Entering data in Excel](../user/excel-template.md)). Never edit them. |
 | `SHA256SUMS` | The sha256 of every vendored file. |
 | `VENDORED_FROM` | The repository, the commit, the source path of every vendored file, and the sha256 of `checks.py`. |
@@ -350,7 +350,7 @@ docker exec rewi-ckan-1 rewi-test ckanext/rewi_schemas/tests/packages -q
 
 The tests check every vendored file against `SHA256SUMS`, the checks module against the
 sha256 in `VENDORED_FROM`, and each role's `schema_url` against the profile. A new **major**
-version of a standard needs a new type key (for example `solsource_plot_2_0_0`),
+version of a standard needs a new type key (for example `rewi_solar_observational_2_0_0`),
 because the type of a dataset with data cannot change.
 
 Table Schema fields marked `rewi:sensitive` or `rewi:generalize` make a type's

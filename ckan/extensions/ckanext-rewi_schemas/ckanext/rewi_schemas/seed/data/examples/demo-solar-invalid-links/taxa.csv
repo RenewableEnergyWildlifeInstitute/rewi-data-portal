@@ -1,0 +1,5 @@
+scientificName,taxonID,taxonRank,kingdom,phylum,class,order,family,genus,vernacularName_eng,incidental
+Uta stansburiana,,species,Animalia,Chordata,Reptilia,Squamata,Phrynosomatidae,Uta,common side-blotched lizard,false
+Dipsosaurus dorsalis,,species,Animalia,Chordata,Reptilia,Squamata,Iguanidae,Dipsosaurus,desert iguana,false
+Aspidoscelis tigris,,species,Animalia,Chordata,Reptilia,Squamata,Teiidae,Aspidoscelis,tiger whiptail,false
+Gopherus agassizii,,species,Animalia,Chordata,Reptilia,Testudines,Testudinidae,Gopherus,Mojave desert tortoise,true

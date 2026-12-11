@@ -24,7 +24,13 @@ placeholder. CKAN fills it from `deploy/.env` at run time.
 
 These are the settings a deployment is most likely to change:
 
-- `rewi.access.public_license_id` and `rewi.access.public_license_ids`
+- `rewi.access.public_license_id` and `rewi.access.public_license_ids`,
+  both `cc-by-sa` (CC BY-SA 4.0, client decision 2026-12-11). A PUBLIC save
+  naming another licence than these (other than a tier licence, which is
+  replaced) is refused.
+- `rewi.access.meta_only_license_id` (`rewi-restricted-grant`) and
+  `rewi.access.private_license_id` (`rewi-hidden`), the licences that
+  META-ONLY and PRIVATE datasets get on every save
 - `rewi.access.max_grant_days`
 - `rewi.insights.min_studies` and `rewi.insights.min_owners`
 - `rewi.warehouse.bcr_url` and `rewi.warehouse.bcr_sha256`
@@ -110,7 +116,7 @@ copies it into the portal, and the portal reads the vendored copy unless
 
 | Key | Default | Notes |
 |---|---|---|
-| `rewi.sensitive_taxa.path` | Empty, meaning `package_types/solsource_plot_1_0_0/vocabularies/sensitive-taxa.csv` in the extension | A CSV with the columns `scientificName`, `taxonRank`, `reason`, `status` and `addedInVersion`. A `genus` row covers every species in the genus; `deprecated` rows are ignored. The file is read again when it changes, so editing it needs no restart; changing the key does. If the file cannot be read, exact study areas are refused for every dataset that names taxa. |
+| `rewi.sensitive_taxa.path` | Empty, meaning `package_types/rewi_solar_observational_1_0_0/vocabularies/sensitive-taxa.csv` in the extension | A CSV with the columns `scientificName`, `taxonRank`, `reason`, `status` and `addedInVersion`. A `genus` row covers every species in the genus; `deprecated` rows are ignored. The file is read again when it changes, so editing it needs no restart; changing the key does. If the file cannot be read, exact study areas are refused for every dataset that names taxa. |
 
 To update the list, re-vendor the standards at the new commit and restart
 CKAN and its workers.
@@ -150,6 +156,6 @@ one breaks a guarantee:
 | `ckan.datastore.sqlsearch.enabled` | `false` | E6: free SQL would bypass the tier checks |
 | `ckan.csrf_protection.ignore_extensions` | `false` | E12: CSRF protection on REWI forms |
 | `ckan.views.default_views` | `datatables_view` | E8: previews are gated per file |
-| `licenses_group_url` | `file:///srv/app/config/licenses.json` | The `rewi-restricted-grant` licence |
+| `licenses_group_url` | `file:///srv/app/config/licenses.json` | The `rewi-restricted-grant` and `rewi-hidden` licences |
 | `ckanext.dcat.rdf.profiles` | `dcat_us_3 rewi_dcat` | E15: restricted DCAT distributions |
 | `ckan.max_resource_size` | `1024` | The upload limit in MB. Caddy allows request bodies up to 1100 MB. |

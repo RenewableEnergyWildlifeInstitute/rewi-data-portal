@@ -1,0 +1,13 @@
+surveyID,locationID,eventStart,eventEnd,searchDuration_min,observerCount,surveyStatus,detectionsRecorded,primaryObserverID,secondaryObserverIDs,proportionSearched,searchedArea_m2,areaReductionReason,surveyComments
+IL-S1P1,IL-P1,2024-06-04T05:40:00-05:00,2024-06-04T05:45:00-05:00,5,1,completed,true,IL-OBS-1,,1,,,
+IL-S1P2,IL-P2,2024-06-04T05:48:00-05:00,2024-06-04T05:53:00-05:00,5,1,completed,true,IL-OBS-1,,1,,,
+IL-S1P3,IL-P3,2024-06-04T05:56:00-05:00,2024-06-04T06:01:00-05:00,5,1,completed,true,IL-OBS-1,,1,,,
+IL-S1H1,IL-H1,2024-06-04T06:04:00-05:00,2024-06-04T06:09:00-05:00,5,1,completed,true,IL-OBS-1,,1,,,
+IL-S1H2,IL-H2,2024-06-04T06:12:00-05:00,2024-06-04T06:17:00-05:00,5,1,completed,true,IL-OBS-1,,1,,,
+IL-S1H3,IL-H3,2024-06-04T06:20:00-05:00,2024-06-04T06:25:00-05:00,5,1,completed,true,IL-OBS-1,,1,,,
+IL-S2P1,IL-P1,2024-06-25T05:40:00-05:00,2024-06-25T05:45:00-05:00,5,1,completed,true,IL-OBS-2,,1,,,
+IL-S2P2,IL-P2,2024-06-25T05:48:00-05:00,2024-06-25T05:53:00-05:00,5,1,completed,true,IL-OBS-2,,1,,,
+IL-S2P3,IL-P3,2024-06-25T05:56:00-05:00,2024-06-25T06:01:00-05:00,5,1,completed,true,IL-OBS-2,,1,,,
+IL-S2H1,IL-H1,2024-06-25T06:04:00-05:00,2024-06-25T06:09:00-05:00,5,1,completed,true,IL-OBS-2,,1,,,
+IL-S2H2,IL-H2,2024-06-25T06:12:00-05:00,2024-06-25T06:17:00-05:00,5,1,completed,true,IL-OBS-2,,1,,,
+IL-S2H3,IL-H3,2024-06-25T06:20:00-05:00,2024-06-25T06:25:00-05:00,5,1,completed,true,IL-OBS-2,,1,,,

@@ -1,0 +1,2 @@
+deploymentID,locationID,locationName,latitude,longitude,coordinateUncertainty,deploymentStart,deploymentEnd,setupBy,cameraID,cameraModel,cameraDelay,cameraHeight,cameraDepth,cameraTilt,cameraHeading,detectionDistance,timestampIssues,baitUse,featureType,habitat,deploymentGroups,deploymentTags,deploymentComments
+dep-st-01,loc-st-01,Culvert under county road,32.901,-96.7302,10,2024-05-01T10:10:00-06:00,2024-05-22T15:10:00-06:00,Example Field Services,cam-0201,Reconyx-HyperFire2,0,0.6,,0,90,12.5,false,false,culvert,Riparian strip,,site_role:control,

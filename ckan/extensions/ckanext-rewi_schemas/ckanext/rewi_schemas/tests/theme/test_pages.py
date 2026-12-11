@@ -28,10 +28,12 @@ def test_shipped_pages_parse():
 def test_tiers_page_states_the_r20_r21_rules():
     tiers = {p.name: p for p in pages.shipped_pages()}['tiers']
     text = ' '.join(tiers.content.split())
-    assert 'CC BY 4.0' in text
+    assert 'CC BY-SA 4.0' in text and 'CC0' not in text
+    assert 'owner-managed' in text and 'hidden' in text
     assert 'time-limited' in text
     assert 'single exception' in text
     assert 'opt in' in text
+    assert 'Private data cannot be pooled' in text
 
 
 def test_getting_started_holds_the_questions():

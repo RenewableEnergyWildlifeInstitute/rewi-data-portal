@@ -7,7 +7,7 @@
 -- flags so readers apply the rule they need (is_public / aggregate_ok, as
 -- in mart.deployment_base). effort_days is camera-trap deployment days
 -- (effort.v_camtrap_effort), the column architecture.md 10.2's
--- state-summary SQL sums. Survey effort is SolSource plot surveys
+-- state-summary SQL sums. Survey effort is solar observational surveys
 -- (effort.v_plot_effort, aborted surveys excluded): n_surveys and their
 -- person-hours (search minutes x observers / 60).
 --

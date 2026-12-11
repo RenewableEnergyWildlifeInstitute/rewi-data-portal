@@ -1,14 +1,15 @@
 # Access tiers
 
 Every dataset has one of three access tiers: PUBLIC, Restricted Access or PRIVATE.
-The tier decides who can find the dataset and who can download its files.
-This page describes the tiers, the two options that go with them, and what
-happens when a tier changes.
+The tier decides who can find the dataset, who can download its files, its
+licence, and whether its rows join the pooled Evidence Warehouse statistics
+and models. This page describes the tiers, the two options that go with
+them, and what happens when a tier changes.
 
 ## The three tiers
 
-The owning organization sets the tier in the **Access** field of the
-dataset form. A new dataset is Restricted Access unless you choose otherwise. This
+The owning organization sets the tier in the **Access & license** field of
+the dataset form. A new dataset is Restricted Access unless you choose otherwise. This
 is the cautious choice: people can find the dataset, but the files stay
 with your organization until you decide to share them.
 
@@ -20,17 +21,19 @@ follows:
 |---|---|---|---|
 | Who can see the description | Everyone | Everyone | The owning organization |
 | Who can download files, previews and API rows | Every logged-in user | The owning organization, and users with an active grant | The owning organization |
-| Licence | CC BY 4.0 (the default) or CC0 | "Restricted – access by owner grant" by default | The owner's choice |
+| Licence | CC BY-SA 4.0 | "Owner-managed – files shared by owner grant" | "Hidden – not shared outside the organization" |
 | Counted in the public statistics | Yes | Dataset counts only | No |
-| Counted in the logged-in dashboards and the simulation model | Yes | Only with aggregate use | Only with aggregate use |
+| Counted in the logged-in dashboards and the simulation model | Always | Only if the owner opts in to aggregate use | Never |
 | Exact location published | Allowed, except for sensitive taxa | No, county or state only | No, county or state only |
 
-Sysadmins can see and download every dataset. CC BY 4.0 is the Creative
-Commons Attribution 4.0 licence: anyone may reuse the data if they credit
-the owner. CC0 is the Creative Commons public domain dedication: anyone may
-reuse the data without conditions. The client confirmed both on
-2026-12-08. A harvested record keeps the licence of
-its source. The **Data sharing tiers** page, linked in the portal's
+Sysadmins can see and download every dataset. Each tier has exactly one
+licence, and the portal sets it from the tier every time the dataset is
+saved; there is no separate licence field. CC BY-SA 4.0 is the Creative
+Commons Attribution-ShareAlike 4.0 licence: anyone may reuse the data if
+they credit the owner and share what they build from it under the same
+licence. The client chose it on 2026-12-11, replacing the earlier choice of
+CC BY 4.0 or CC0. A harvested record and a paper keep the licence of their
+source. The **Data sharing tiers** page, linked in the portal's
 footer, summarises the tiers for visitors.
 
 ## Choosing a tier
@@ -44,15 +47,17 @@ its two options:
 
 ### Aggregate use
 
-The option **Allow these data to contribute to summary statistics and
-models** lets a Restricted Access or PRIVATE dataset count towards the logged-in
-dashboards and the training of the [simulation model](simulation.md). Its
-rows are never shown. They count only towards totals and model fits, and
+The option **Add these data to the pooled Evidence Warehouse statistics and
+models** lets a Restricted Access dataset count towards the logged-in
+dashboards and the training of the [simulation model](simulation.md). The
+form shows it only while Restricted Access is selected. Its rows are never
+shown. They count only towards totals and model fits, and
 only where a number combines at least 5 studies from 3 owners. The
 **Effort** section of a research project's page is the exception: it shows
 the project's survey effort to logged-in users even when fewer datasets
 contribute. The option is off unless you turn it on. PUBLIC data always
-counts.
+counts. PRIVATE data never counts and cannot opt in; to pool hidden data,
+choose Restricted Access and opt in.
 
 Without this option, the dashboards and the simulator can use only PUBLIC
 data, so turning it on makes them more useful for everyone.
@@ -82,7 +87,9 @@ Restricted Access or PRIVATE data only at the centre of its county. See
 
 Data Managers and Administrators of the owning organization can change the
 tier on the dataset's edit form at any time. The change takes effect at
-once. For example, a dataset moved to PRIVATE disappears from search. The
+once, and the licence changes with the tier. For example, a dataset moved
+to PRIVATE disappears from search and stops counting in the pooled
+statistics. The
 dataset's **Governance** tab records every change.
 [Tiers and aggregate use](../admin/tiers-and-aggregate-use.md) gives the
 details that Data Managers and Administrators need.

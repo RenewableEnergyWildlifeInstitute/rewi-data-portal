@@ -29,8 +29,8 @@ from .conftest import (CAMTRAP_EXAMPLE, TYPES_DIR, broken_observations,  # noqa:
 pytestmark = ckan_markers() + [pytest.mark.ckan_config(
     'ckan.plugins', 'rewi_schemas rewi_theme scheming_datasets validation')]
 
-SOLSOURCE = 'solsource_plot_1_0_0'
-SOLSOURCE_EXAMPLE = os.path.join(TYPES_DIR, SOLSOURCE, 'example')
+SOLAR_OBS = 'rewi_solar_observational_1_0_0'
+SOLAR_EXAMPLE = os.path.join(TYPES_DIR, SOLAR_OBS, 'example')
 KNOWN = {'SOL-TX-0042': 'SOL-TX-0042', 'EIA-65511': 'SOL-CA-0001'}
 CAMTRAP_FIELDS = ['temporal_start', 'temporal_end', 'rewi_facilities',
                   'rewi_taxa', 'rewi_states']
@@ -62,8 +62,8 @@ def edit(user, package_id, **fields):
     return show(package_id)
 
 
-def solsource_bytes(role, eia=None):
-    with open(os.path.join(SOLSOURCE_EXAMPLE, role + '.csv'),
+def solar_bytes(role, eia=None):
+    with open(os.path.join(SOLAR_EXAMPLE, role + '.csv'),
               encoding='utf-8') as fh:
         text = fh.read()
     if eia and role == 'site_facilities':
@@ -155,15 +155,15 @@ class TestValidationFillsBlanks(object):
                    rewi_derived_notes='[]')
         assert pkg['rewi_derived_fields'] == before
 
-    def test_solsource_without_the_warehouse(self, make_dataset,
+    def test_solar_observational_without_the_warehouse(self, make_dataset,
                                              create_with_upload, enqueued):
-        ptype = registry.get_type(SOLSOURCE)
-        dataset = make_dataset(SOLSOURCE)
+        ptype = registry.get_type(SOLAR_OBS)
+        dataset = make_dataset(SOLAR_OBS)
         for role in ptype.resources:
             create_with_upload(
-                solsource_bytes(role, eia=65511), role + '.csv',
+                solar_bytes(role, eia=65511), role + '.csv',
                 package_id=dataset['id'], name=role, url=role + '.csv',
-                format='CSV', validation_template='{}/{}'.format(SOLSOURCE,
+                format='CSV', validation_template='{}/{}'.format(SOLAR_OBS,
                                                                  role))
         report, pkg = validate(dataset['id'])
         assert report['status'] == 'success', report['errors']
@@ -245,22 +245,22 @@ class TestImportPrefill(object):
         assert {'field': 'rewi_states', 'kind': 'also', 'values': ['TX']} \
             in json.loads(pkg['rewi_derived_notes'])
 
-    def test_solsource_zip(self, make_dataset, enqueued, ckan_config,
+    def test_solar_observational_zip(self, make_dataset, enqueued, ckan_config,
                            monkeypatch, tmpdir, editor):
         monkeypatch.setitem(ckan_config, 'ckan.storage_path', str(tmpdir))
-        dataset = make_dataset(SOLSOURCE)
+        dataset = make_dataset(SOLAR_OBS)
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, 'w') as archive:
-            for name in sorted(os.listdir(SOLSOURCE_EXAMPLE)):
+            for name in sorted(os.listdir(SOLAR_EXAMPLE)):
                 if name.endswith('.csv'):
-                    data = solsource_bytes(name[:-4], eia=65511)
+                    data = solar_bytes(name[:-4], eia=65511)
                 else:
-                    with open(os.path.join(SOLSOURCE_EXAMPLE, name),
+                    with open(os.path.join(SOLAR_EXAMPLE, name),
                               'rb') as fh:
                         data = fh.read()
                 archive.writestr(name, data)
         buffer.seek(0)
-        upload = FileStorage(stream=buffer, filename='plot.zip',
+        upload = FileStorage(stream=buffer, filename='solar_obs.zip',
                              content_type='application/zip')
         result = helpers.call_action('rewi_package_import', editor,
                                      id=dataset['id'], upload=upload)

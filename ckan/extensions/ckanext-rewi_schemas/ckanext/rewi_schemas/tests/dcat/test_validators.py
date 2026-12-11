@@ -106,13 +106,14 @@ class TestEditingAHarvestedRecord:
     def test_a_sysadmin_can_make_it_local(self, record, sysadmin,
                                           make_project):
         """Clearing the field turns the record into a local dataset, which
-        then has to meet the local rules (acknowledgement, project, CC BY).
+        then has to meet the local rules (acknowledgement, project, the
+        tier's licence).
         """
         from ckan.tests import helpers
         helpers.call_action('package_patch',
                             context={'user': sysadmin['name']},
                             id=record['id'], rewi_harvest_source='',
-                            rewi_unvalidated_ack=True, license_id='cc-by',
+                            rewi_unvalidated_ack=True, license_id='cc-by-sa',
                             research_project=make_project()['id'])
         shown = helpers.call_action('package_show', id=record['id'])
         assert not shown.get('rewi_harvest_source')

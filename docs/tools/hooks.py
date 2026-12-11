@@ -46,7 +46,7 @@ OUTPUT_DIR = 'developer/package-types'
 INDEX_PAGE = f'{OUTPUT_DIR}/built-in.md'
 #: Links in a README that are relative to the type directory are rewritten
 #: to the repository browser, because those files are not part of the site.
-REPO_BLOB_URL = 'https://github.com/rewi/rewi-data-portal/blob/main/'
+REPO_BLOB_URL = 'https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal/blob/main/'
 
 _LINK = re.compile(r'(!?\[[^\]]*\])\(([^)\s]+)([^)]*)\)')
 _ABSOLUTE = re.compile(r'^(?:[a-z][a-z0-9+.-]*:|#|/)', re.IGNORECASE)

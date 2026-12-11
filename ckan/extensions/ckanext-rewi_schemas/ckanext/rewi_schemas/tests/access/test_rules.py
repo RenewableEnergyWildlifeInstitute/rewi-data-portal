@@ -57,47 +57,53 @@ class TestTierValidators(object):
             assert dataset['private'] is private, tier
 
     def test_licences(self, org_admin, org):
+        """Client decision 2026-12-11: one licence per tier, set from it."""
         public = _create(org_admin, org, 'public')
-        assert public['license_id'] == 'cc-by'
+        assert public['license_id'] == 'cc-by-sa'
         meta = _create(org_admin, org, 'meta_only')
         assert meta['license_id'] == 'rewi-restricted-grant'
-        private = _create(org_admin, org, 'private', license_id='other-closed')
-        assert private['license_id'] == 'other-closed'
+        private = _create(org_admin, org, 'private')
+        assert private['license_id'] == 'rewi-hidden'
         with pytest.raises(tk.ValidationError) as err:
             _create(org_admin, org, 'public', license_id='cc-nc')
         assert 'license_id' in err.value.error_dict
         message = ' '.join(err.value.error_dict['license_id'])
-        assert 'CC BY 4.0' in message and ' or ' in message
+        assert 'CC BY-SA 4.0' in message
 
-    def test_public_may_use_cc0(self, org_admin, org):
-        """Client decision 2026-12-08: CC BY 4.0 (the default) or CC0."""
-        public = _create(org_admin, org, 'public', license_id='cc-zero')
-        assert public['license_id'] == 'cc-zero'
-        helpers.call_action('package_patch', ctx(org_admin),
-                            id=public['id'], notes='edited')
-        assert helpers.call_action('package_show', id=public['id'])[
-            'license_id'] == 'cc-zero'
-        switched = helpers.call_action('package_patch', ctx(org_admin),
-                                       id=public['id'], license_id='cc-by')
-        assert switched is None or switched['license_id'] == 'cc-by'
+    def test_cc_by_and_cc0_are_no_longer_offered(self, org_admin, org):
+        for license_id in ('cc-by', 'cc-zero'):
+            with pytest.raises(tk.ValidationError) as err:
+                _create(org_admin, org, 'public', license_id=license_id)
+            assert 'license_id' in err.value.error_dict
+
+    def test_other_tiers_take_their_licence_whatever_is_sent(self,
+                                                             org_admin, org):
+        meta = _create(org_admin, org, 'meta_only', license_id='cc-nc')
+        assert meta['license_id'] == 'rewi-restricted-grant'
+        private = _create(org_admin, org, 'private',
+                          license_id='other-closed')
+        assert private['license_id'] == 'rewi-hidden'
 
     def test_allowed_public_licences_are_configurable(self, org_admin, org,
                                                       ckan_config,
                                                       monkeypatch):
         monkeypatch.setitem(ckan_config, 'rewi.access.public_license_ids',
-                            ['cc-by'])
-        with pytest.raises(tk.ValidationError) as err:
-            _create(org_admin, org, 'public', license_id='cc-zero')
-        assert 'license_id' in err.value.error_dict
+                            ['cc-by-sa', 'cc-zero'])
+        public = _create(org_admin, org, 'public', license_id='cc-zero')
+        assert public['license_id'] == 'cc-zero'
 
-    def test_tier_change_resets_restricted_licence(self, org_admin, org):
+    def test_tier_change_moves_the_licence(self, org_admin, org):
         meta = _create(org_admin, org, 'meta_only')
         public = helpers.call_action('package_patch', ctx(org_admin),
                                      id=meta['id'],
                                      rewi_access_tier='public')
         shown = helpers.call_action('package_show', id=meta['id'])
-        assert shown['license_id'] == 'cc-by'
-        assert public is None or public['license_id'] == 'cc-by'
+        assert shown['license_id'] == 'cc-by-sa'
+        assert public is None or public['license_id'] == 'cc-by-sa'
+        helpers.call_action('package_patch', ctx(org_admin), id=meta['id'],
+                            rewi_access_tier='private')
+        assert helpers.call_action('package_show', id=meta['id'])[
+            'license_id'] == 'rewi-hidden'
 
     def test_harvested_records_keep_their_licence(self, org_admin, org):
         harvested = _create(org_admin, org, 'public', license_id='cc-nc',
@@ -119,9 +125,13 @@ class TestTierValidators(object):
         assert public['rewi_allow_aggregate_use'] is True
         meta = _create(org_admin, org, 'meta_only')
         assert meta['rewi_allow_aggregate_use'] is False
-        opted_in = _create(org_admin, org, 'private',
+        opted_in = _create(org_admin, org, 'meta_only',
                            rewi_allow_aggregate_use='true')
         assert opted_in['rewi_allow_aggregate_use'] is True
+        # Client decision 2026-12-11: hidden (PRIVATE) data never pool.
+        private = _create(org_admin, org, 'private',
+                          rewi_allow_aggregate_use='true')
+        assert private['rewi_allow_aggregate_use'] is False
 
     def test_tier_is_required_and_checked(self, org_admin, org):
         with pytest.raises(tk.ValidationError):

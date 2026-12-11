@@ -1,0 +1,74 @@
+{
+  "$schema": "https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/rewi-solar-observational-profile.json",
+  "name": "example-study-tortoise-transects",
+  "title": "Example Study: desert tortoise transects",
+  "description": "Fictional pre-construction desert tortoise survey: one site, one variable-width transect, one double-observer survey. For testing only.",
+  "version": "1.0.0",
+  "created": "2023-06-01T09:00:00-07:00",
+  "contributors": [
+    {
+      "title": "Example Contact",
+      "givenName": "Example",
+      "familyName": "Contact",
+      "email": "contact@example.org",
+      "roles": ["contact"],
+      "organization": "Example Organization"
+    }
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "Creative Commons Attribution 4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "scope": "data"
+    }
+  ],
+  "project": {
+    "id": "example-study",
+    "title": "Example Study",
+    "samplingDesign": "experimental",
+    "individualAnimals": true
+  },
+  "protocol": {
+    "id": "tortoise-transects",
+    "observationSource": "doubleObserverSurvey",
+    "observationAreaType": "variableWidthTransect",
+    "detectionFilter": "allDetections",
+    "baitType": "none",
+    "targetTaxaComplete": true
+  },
+  "coordinatePrecision": 0.01,
+  "spatial": {"type": "Point", "coordinates": [-115.0, 35.0]},
+  "temporal": {"start": "2023-03-02", "end": "2023-03-02"},
+  "taxonomic": [
+    {
+      "scientificName": "Gopherus agassizii",
+      "taxonRank": "species",
+      "kingdom": "Animalia",
+      "phylum": "Chordata",
+      "class": "Reptilia",
+      "order": "Testudines",
+      "family": "Testudinidae",
+      "genus": "Gopherus",
+      "vernacularNames": {"eng": "Mojave desert tortoise"}
+    }
+  ],
+  "targetTaxonomic": [
+    {
+      "scientificName": "Gopherus agassizii",
+      "taxonRank": "species",
+      "vernacularNames": {"eng": "Mojave desert tortoise"}
+    }
+  ],
+  "keywords": ["Gopherus agassizii", "Mojave desert tortoise", "doubleObserverSurvey", "variableWidthTransect", "solarFacility"],
+  "bibliographicCitation": "Contact, E. (2023). Example Study: desert tortoise transects (version 1.0.0). Example Organization.",
+  "resources": [
+    {"name": "sites", "path": "sites.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sites-table-schema.json"},
+    {"name": "site_facilities", "path": "site_facilities.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/site_facilities-table-schema.json"},
+    {"name": "taxa", "path": "taxa.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json"},
+    {"name": "locations", "path": "locations.csv", "schema": "https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/locations-table-schema.json"},
+    {"name": "surveys", "path": "surveys.csv", "schema": "https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/surveys-table-schema.json"},
+    {"name": "survey_covariates", "path": "survey_covariates.csv", "schema": "https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/survey_covariates-table-schema.json"},
+    {"name": "observations", "path": "observations.csv", "schema": "https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/observations-table-schema.json"}
+  ]
+}

@@ -1,0 +1,11 @@
+mediaID,deploymentID,captureMethod,timestamp,filePath,filePublic,fileName,fileMediatype,exifData,favorite,mediaComments
+med-0001,dep-st-01,activityDetection,2024-05-02T13:58:48-06:00,media/dep-st-01/IMG_0001.JPG,false,IMG_0001.JPG,image/jpeg,,false,
+med-0002,dep-st-01,activityDetection,2024-05-07T19:42:31-06:00,media/dep-st-01/IMG_0002.JPG,false,IMG_0002.JPG,image/jpeg,,false,
+med-0003,dep-st-01,activityDetection,2024-05-04T16:30:39-06:00,media/dep-st-01/IMG_0003.JPG,false,IMG_0003.JPG,image/jpeg,,false,
+med-0004,dep-st-01,activityDetection,2024-05-12T12:04:43-06:00,media/dep-st-01/IMG_0004.JPG,false,IMG_0004.JPG,image/jpeg,,false,
+med-0005,dep-st-01,activityDetection,2024-05-10T11:06:19-06:00,media/dep-st-01/IMG_0005.JPG,false,IMG_0005.JPG,image/jpeg,,false,
+med-0006,dep-st-02,activityDetection,2024-05-05T01:39:31-06:00,media/dep-st-02/IMG_0006.JPG,false,IMG_0006.JPG,image/jpeg,,false,
+med-0007,dep-st-02,activityDetection,2024-05-12T13:34:38-06:00,media/dep-st-02/IMG_0007.JPG,false,IMG_0007.JPG,image/jpeg,,false,
+med-0008,dep-st-02,activityDetection,2024-05-15T23:17:31-06:00,media/dep-st-02/IMG_0008.JPG,false,IMG_0008.JPG,image/jpeg,,false,
+med-0009,dep-st-02,activityDetection,2024-05-03T12:40:52-06:00,media/dep-st-02/IMG_0009.JPG,false,IMG_0009.JPG,image/jpeg,,false,
+med-0010,dep-st-02,activityDetection,2024-05-10T21:58:51-06:00,media/dep-st-02/IMG_0010.JPG,false,IMG_0010.JPG,image/jpeg,,false,

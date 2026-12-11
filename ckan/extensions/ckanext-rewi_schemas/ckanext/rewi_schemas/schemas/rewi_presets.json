@@ -1,7 +1,7 @@
 {
   "scheming_presets_version": 1,
   "about": "REWI presets shared by the dataset, project and paper schemas: access tier, data-package type and facility codes",
-  "about_url": "https://github.com/rewi/rewi-data-portal",
+  "about_url": "https://github.com/RenewableEnergyWildlifeInstitute/rewi-data-portal",
   "presets": [
     {
       "preset_name": "rewi_tier",
@@ -12,19 +12,19 @@
         "choices": [
           {
             "value": "public",
-            "label": "Public: open data under CC BY 4.0 or CC0; files downloadable by any registered user"
+            "label": "Public, CC BY-SA 4.0: files downloadable by any registered user; always pooled"
           },
           {
             "value": "meta_only",
-            "label": "Restricted Access: description public; files on request, granted by your organization"
+            "label": "Restricted Access, owner-managed: description public; your organization grants file access; pooled only if you opt in"
           },
           {
             "value": "private",
-            "label": "Private: visible only to your organization"
+            "label": "Private, hidden: visible only to your organization; never pooled"
           }
         ],
         "validators": "scheming_required scheming_choices rewi_tier_to_private rewi_tier_license",
-        "help_text": "Who can see this record and download its files. The licence and the visibility follow from this choice."
+        "help_text": "Who can see this record and download its files, and whether its rows join the pooled Evidence Warehouse statistics. The licence follows from this choice."
       }
     },
     {
