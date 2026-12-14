@@ -15,7 +15,7 @@ render.
 | `plugin.py` | `RewiThemePlugin`: template, public and webassets dirs, config declarations, helpers |
 | `helpers.py` | `rewi_tier_badge`, `rewi_type_badge`, `rewi_package_badges`, `rewi_nav_items`, `rewi_home_stat_cards`, `rewi_theme_settings` |
 | `badges.py`, `nav.py`, `stats.py`, `contrast.py` | Pure logic behind the helpers and the contrast test |
-| `texts.py`, `content/` | The home page's About and FAQ text (`content/about.md`, `content/faq.md`), which the documentation includes too |
+| `texts.py`, `content/` | The home page's About the portal text, an introduction and the frequently asked questions (`content/about.md`), which the documentation includes too |
 | `views.py` | Permanent redirects from the retired `/pages/about`, `/pages/tiers` and `/pages/getting-started` |
 | `assets/css/tokens.css` | Design tokens (source of truth) and the Barlow `@font-face` rules |
 | `public/rewi/tokens.css` | A byte-for-byte copy served at `/rewi/tokens.css` for hosted apps. A test fails if the two copies differ |
@@ -75,7 +75,7 @@ apps link:
 |---|---|---|
 | `rewi.theme.typekit_enabled` | `false` | Load REWI's Typekit kit (URW Form). Turn it on only after REWI adds the portal domain to the kit |
 | `rewi.theme.typekit_kit` | `ojg7ehg` | Kit id |
-| `rewi.theme.about_url` | `/#about` | About link, the home page's About section |
+| `rewi.theme.about_url` | `/#about` | About link, the home page's About the portal block |
 | `rewi.theme.contact_url` | `https://rewi.org/contact-us/` | Footer Contact link |
 | `rewi.theme.hero_image_url` | rewi.org prairie-chicken photo | Home hero background |
 

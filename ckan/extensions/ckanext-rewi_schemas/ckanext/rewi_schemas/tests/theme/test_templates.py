@@ -110,19 +110,22 @@ class TestThemePages:
     def test_unknown_page_is_not_found(self, app):
         app.get('/pages/no-such-page', status=404)
 
-    def test_home_shows_faq_and_about(self, app):
+    def test_home_shows_about_with_intro_and_questions(self, app):
         soup, testids, _classes = structure(app.get('/').body)
-        assert {'home-faq', 'home-about'} <= testids
-        faq = soup.find(attrs={'data-testid': 'home-faq'})
-        assert faq.get('id') == 'faq'
-        questions = faq.select('details.rewi-faq > summary.rewi-faq__question')
-        assert 5 <= len(questions) <= 8
-        assert all(q.get_text().strip().endswith('?') for q in questions)
+        assert {'home-about', 'home-faq'} <= testids
         about = soup.find(attrs={'data-testid': 'home-about'})
         assert about.get('id') == 'about'
-        # The file's "##" sections sit under the section's own <h2>.
-        assert about.select('.home-about__body h3')
-        assert not about.select('.home-about__body h2')
+        # One block: the introduction, then the questions inside it.
+        assert about.select_one('.home-about__intro p')
+        faq = about.find(attrs={'data-testid': 'home-faq'})
+        assert faq.get('id') == 'faq'
+        questions = faq.select('details.rewi-faq > summary.rewi-faq__question')
+        assert 6 <= len(questions) <= 10
+        assert all(q.get_text().strip().endswith('?') for q in questions)
+        # No second About or FAQ section, and no heading from the file
+        # above the block's own <h2>.
+        assert len(soup.select('#about')) == len(soup.select('#faq')) == 1
+        assert not about.select('.home-about__intro h2, .home-faq h2')
 
     def test_home(self, app):
         html = app.get('/').body

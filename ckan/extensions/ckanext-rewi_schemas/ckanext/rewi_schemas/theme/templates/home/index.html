@@ -11,9 +11,10 @@
   The "More statistics and maps" button to /insights sits below the list,
   outside it, so the list holds only the statistics.
 
-  Below them: the most recently published datasets the visitor can see,
-  the Frequently asked questions and the About text (theme/content/faq.md
-  and about.md, which the documentation includes too), and a scrolling
+  Below them, side by side: the most recently published datasets the
+  visitor can see, and About the portal, a short introduction followed by
+  the frequently asked questions (theme/content/about.md, which the
+  documentation includes too). Then a scrolling
   strip of the organizations with at least one public dataset, right above
   the footer. Each section is left out when it has nothing to show.
 
@@ -75,7 +76,7 @@
   {% endblock %}
 
   {#- From 64em the two sections sit side by side, half the width each:
-      the datasets as one column of cards, the questions beside them. -#}
+      the datasets as one column of cards, About the portal beside them. -#}
   <div class="home-split">
 
   {% block rewi_recent_datasets %}
@@ -91,32 +92,29 @@
   {% endif %}
   {% endblock %}
 
-  {% block rewi_faq %}
-  {%- set questions = h.rewi_faq() -%}
-  {% if questions %}
-  <section class="home-section" id="faq" aria-labelledby="home-faq-title" data-testid="home-faq">
+  {% block rewi_about %}
+  {#- One block: a short introduction, then the questions (both from
+      theme/content/about.md). #about is the header's About link; #faq
+      (the questions) is where /pages/getting-started redirects. -#}
+  {%- set about = h.rewi_about() -%}
+  {% if about.intro or about.questions %}
+  <section class="home-section home-about" id="about" aria-labelledby="home-about-title" data-testid="home-about">
     <div class="home-section__head">
-      <h2 class="home-section__title" id="home-faq-title">{{ _('Frequently asked questions') }}</h2>
+      <h2 class="home-section__title" id="home-about-title">{{ _('About the portal') }}</h2>
     </div>
-    <p class="home-faq__hint">{{ _('Select a question to show its answer.') }}</p>
-    <div class="home-faq">{{ questions }}</div>
+    {% if about.intro %}<div class="home-about__intro">{{ about.intro }}</div>{% endif %}
+    {% if about.questions %}
+    <div id="faq" data-testid="home-faq">
+      <h3 class="home-about__faq-title">{{ _('Frequently asked questions') }}</h3>
+      <p class="home-faq__hint">{{ _('Select a question to show its answer.') }}</p>
+      <div class="home-faq">{{ about.questions }}</div>
+    </div>
+    {% endif %}
   </section>
   {% endif %}
   {% endblock %}
 
   </div>
-
-  {% block rewi_about %}
-  {%- set about = h.rewi_about() -%}
-  {% if about %}
-  <section class="home-section home-about" id="about" aria-labelledby="home-about-title" data-testid="home-about">
-    <div class="home-section__head">
-      <h2 class="home-section__title" id="home-about-title">{{ _('About the portal') }}</h2>
-    </div>
-    <div class="home-about__body">{{ about }}</div>
-  </section>
-  {% endif %}
-  {% endblock %}
 
   {% block rewi_contributors %}
   {%- set orgs = h.rewi_contributing_organizations() -%}

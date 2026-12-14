@@ -4,42 +4,43 @@ The portal has no pages of its own that are edited in the browser. The
 text it shows about itself lives in the repository and reaches the portal
 with a deploy, like code:
 
-- **About the portal** and **Frequently asked questions**, on the home
-  page, come from
-  `ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/theme/content/about.md`
-  and `faq.md`. The documentation includes the same files as
-  [About the portal](../about.md) and
-  [Frequently asked questions](../user/faq.md).
+- **About the portal**, on the home page, comes from
+  `ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/theme/content/about.md`:
+  a short introduction, then the frequently asked questions. The
+  documentation includes the same file as [About the portal](../about.md).
 - The **Access terms**, which the footer and the **Request access** form
   link to, are the documentation's [Access terms](../access-terms/index.md)
   section, in `docs/access-terms/`.
 
-The header's **About** link goes to the home page's About section
-(`rewi.theme.about_url`, `/#about` by default).
+On the home page, About the portal sits beside the recently published
+datasets. The header's **About** link goes to it
+(`rewi.theme.about_url`, `/#about` by default); `/#faq` goes to its
+questions.
 
 ## Editing the text
 
 Edit the Markdown file, open a pull request and deploy. The home page and
-the documentation change together. In both files:
+the documentation change together. In `about.md`:
 
-- Start each section with a `##` heading. The home page shows it one level
-  lower, under its own section title.
+- Start with the introduction: a few sentences, without a heading. Links
+  to the footer's pages (contact, access terms, documentation) are not
+  needed here.
+- Then write one `##` heading per question, ending in `?`, followed by its
+  answer:
+
+  ```markdown
+  ## How do I download data?
+
+  Log in, open the dataset ...
+  ```
+
 - Use absolute links, such as `/docs/user/downloading/` or `/search`: the
   same text is served from `/` and from `/docs/`.
-- Do not use tables; the portal renders the files without the tables
+- Do not use tables; the portal renders the file without the tables
   extension.
 
-In `faq.md`, every `##` heading is a question that ends in `?`, followed by
-its answer:
-
-```markdown
-## How do I download data?
-
-Log in, open the dataset ...
-```
-
 On the home page each question is a row that opens to show the answer. If
-a file is missing or empty, the home page leaves its section out.
+the file is missing or empty, the home page leaves the block out.
 
 ## Old addresses
 
@@ -51,7 +52,7 @@ those versions keeps its unused `ckanext_pages` table; it does no harm.
 ## The rest of the home page
 
 - **Recently published datasets**: the three newest datasets the visitor can
-  see, newest first.
+  see, newest first, beside About the portal.
 - **Contributing Organizations**, right above the footer: the logo of every
   organization with at least one public dataset (its name when it has no
   image), in one row that scrolls on its own and pauses on hover or

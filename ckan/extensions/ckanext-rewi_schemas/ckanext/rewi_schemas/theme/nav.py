@@ -30,7 +30,8 @@ APPS_PATH = '/apps'
 APPS_LABEL = 'Apps and insights'
 INSIGHTS_PATH = '/insights'
 
-#: The home page's About section (theme/content/about.md; section 11).
+#: The home page's About the portal block, an introduction and the
+#: frequently asked questions (theme/content/about.md; section 11).
 DEFAULT_ABOUT_PATH = '/#about'
 ABOUT_LABEL = 'About'
 

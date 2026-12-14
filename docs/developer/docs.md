@@ -36,7 +36,7 @@ The same mechanism includes the example files in the
 | [Built-in package types](package-types/built-in.md), and one page per type | `ext/package_types/*/`: README, manifest, Table Schemas | `docs/tools/hooks.py`, at every build |
 | The tables in [Configuration reference](../maintainer/config-reference.md) | `ckan/config/ckan.ini.d/*.ini`, `deploy/config/*/90-*.ini` | `docs/tools/hooks.py`, at every build |
 | [DCAT crosswalk](dcat-crosswalk.md) | `ext/dcat/crosswalk.yaml` | `ckan rewi-dcat crosswalk-doc docs/developer/dcat-crosswalk.md`. CI fails when it is stale. |
-| [About the portal](../about.md) and [Frequently asked questions](../user/faq.md) | `ext/theme/content/about.md`, `ext/theme/content/faq.md` (also shown on the portal's home page) | A `--8<--` snippet, at every build. Edit the files in `ext/theme/content/`, not the pages. |
+| [About the portal](../about.md) | `ext/theme/content/about.md` (also shown on the portal's home page) | A `--8<--` snippet, at every build. Edit the file in `ext/theme/content/`, not the page. |
 
 Do not edit the DCAT crosswalk page by hand.
 
@@ -139,10 +139,10 @@ complete sentences. They give enough detail to act correctly and no more.
 Design rationale belongs in the [architecture](../architecture.md), and a
 page links to it instead of repeating it.
 
-The portal has no static pages of its own. The home page's About and
-Frequently asked questions text is in `ext/theme/content/`, and this site
-includes the same files (`about.md`, `user/faq.md`) with a `--8<--`
-snippet, so each text has one source. The access terms are this site's
+The portal has no static pages of its own. The home page's About the
+portal text, an introduction and the frequently asked questions, is
+`ext/theme/content/about.md`, and this site includes the same file
+(`about.md`) with a `--8<--` snippet, so the text has one source. The access terms are this site's
 `access-terms/` section, which the portal links to. See
 [Home page and FAQ](../maintainer/portal-pages.md).
 

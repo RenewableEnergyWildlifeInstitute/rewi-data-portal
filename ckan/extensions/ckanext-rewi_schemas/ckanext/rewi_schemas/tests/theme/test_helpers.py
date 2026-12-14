@@ -15,7 +15,7 @@ def test_get_helpers_names():
         'rewi_home_stat_cards',
         'rewi_theme_settings',
         'rewi_recent_datasets', 'rewi_contributing_organizations',
-        'rewi_faq', 'rewi_about', 'rewi_record_header'}
+        'rewi_about', 'rewi_record_header'}
 
 
 def test_package_badges_order_and_private_fallback():

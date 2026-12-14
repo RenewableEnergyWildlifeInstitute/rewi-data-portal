@@ -119,7 +119,6 @@ nav:
   - Users:
       - user/index.md
       - Getting started: user/getting-started.md
-      - Frequently asked questions: user/faq.md
       - Searching: user/search.md
       - Access tiers: user/tiers.md
       - Requesting access: user/request-access.md

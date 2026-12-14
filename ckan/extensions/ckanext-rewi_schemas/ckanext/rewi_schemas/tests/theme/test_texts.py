@@ -1,5 +1,5 @@
 # encoding: utf-8
-"""The home page's About and FAQ text (theme/texts.py, theme/content/).
+"""The home page's About the portal text (theme/texts.py, theme/content/).
 
 Plain Python: no CKAN app, database or Solr.
 """
@@ -42,28 +42,29 @@ def test_missing_file_reads_as_empty(tmp_path):
     assert texts.read('nothing-here', directory=str(tmp_path)) == ''
 
 
-def test_faq_headings_are_all_questions():
-    faq = texts.read(texts.FAQ)
-    headings = re.findall(r'^(#+) (.*)$', faq, re.MULTILINE)
-    assert 5 <= len(headings) <= 8
+def test_split_intro_separates_text_before_the_first_section():
+    assert texts.split_intro('Intro.\n\nMore.\n\n## A?\nx\n## B?\ny\n') == (
+        'Intro.\n\nMore.', '## A?\nx\n## B?\ny')
+    assert texts.split_intro('Only intro.\n') == ('Only intro.', '')
+    assert texts.split_intro('## A?\nx') == ('', '## A?\nx')
+
+
+def test_about_is_an_intro_then_questions():
+    intro, questions = texts.split_intro(texts.read(texts.ABOUT))
+    # A short introduction, without headings.
+    assert intro and '#' not in intro
+    assert len(intro.split()) <= 120
+    headings = re.findall(r'^(#+) (.*)$', questions, re.MULTILINE)
+    assert 6 <= len(headings) <= 10
     assert all(level == '##' and text.endswith('?') for level, text in headings)
-
-
-def test_about_has_sections_and_no_questions():
-    about = texts.read(texts.ABOUT)
-    headings = re.findall(r'^(#+) (.*)$', about, re.MULTILINE)
-    assert headings
-    assert all(level == '##' and not text.endswith('?')
-               for level, text in headings)
 
 
 def test_texts_link_only_to_live_addresses():
     """No links to the retired /pages/ URLs; links are absolute, because
     the same text is served from / and from /docs/."""
-    for name in (texts.ABOUT, texts.FAQ):
-        text = texts.read(name)
-        assert '/pages/' not in text, name
-        for target in re.findall(r'\]\(([^)]+)\)', text):
-            assert target.startswith(('/', 'https://')), (name, target)
-        # The portal renders the files without the tables extension.
-        assert '\n|' not in text, name
+    text = texts.read(texts.ABOUT)
+    assert '/pages/' not in text
+    for target in re.findall(r'\]\(([^)]+)\)', text):
+        assert target.startswith(('/', 'https://')), target
+    # The portal renders the file without the tables extension.
+    assert '\n|' not in text

@@ -1,10 +1,11 @@
 # encoding: utf-8
-"""The home page's About and Frequently asked questions text.
+"""The home page's About the portal text: a short introduction followed
+by the frequently asked questions.
 
-Each text is one Markdown file in ``theme/content/``. The documentation
-site includes the same files (``docs/about.md``, ``docs/user/faq.md``), so
-the portal and the docs never disagree. The files are the repository's
-text, edited like code; there is no editor in the portal.
+The text is one Markdown file, ``theme/content/about.md``. The
+documentation site includes the same file (``docs/about.md``), so the
+portal and the docs never disagree. The file is the repository's text,
+edited like code; there is no editor in the portal.
 """
 import os
 import re
@@ -14,7 +15,6 @@ from markupsafe import Markup
 CONTENT_DIR = os.path.join(os.path.dirname(__file__), 'content')
 
 ABOUT = 'about'
-FAQ = 'faq'
 
 _HEADING_TAG = re.compile(r'<(/?)h([1-5])(?=[\s>])')
 
@@ -33,6 +33,16 @@ def read(name: str, directory: str = CONTENT_DIR) -> str:
             return fh.read()
     except FileNotFoundError:
         return ''
+
+
+def split_intro(markdown_text: str) -> tuple:
+    """The text before the first ``##`` heading (the introduction) and the
+    rest (the questions), each stripped."""
+    match = re.search(r'^## ', markdown_text, re.MULTILINE)
+    if not match:
+        return markdown_text.strip(), ''
+    return (markdown_text[:match.start()].strip(),
+            markdown_text[match.start():].strip())
 
 
 def shift_headings(html: str) -> str:

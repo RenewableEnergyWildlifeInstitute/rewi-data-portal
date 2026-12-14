@@ -107,7 +107,7 @@ a:focus {
 .notes a:not(.btn):not(.rewi-button),
 .embedded-content a:not(.btn):not(.rewi-button),
 .module-content p a:not(.btn):not(.rewi-button),
-.home-about__body a:not(.btn):not(.rewi-button),
+.home-about__intro a:not(.btn):not(.rewi-button),
 .rewi-faq__answer a:not(.btn):not(.rewi-button),
 .rewi-prose a:not(.btn):not(.rewi-button),
 .alert a:not(.btn):not(.rewi-button) {
@@ -2476,8 +2476,9 @@ table.table-chunky,
 }
 
 /* ---------------------------------------------------------------------
- * 13. Collapsible questions: the home page's Frequently asked questions
- * (theme/texts.py, from theme/content/faq.md).
+ * 13. Collapsible questions: the frequently asked questions in the home
+ * page's About the portal block (theme/texts.py, from
+ * theme/content/about.md).
  * ------------------------------------------------------------------- */
 .rewi-faq {
   border-top: 1px solid var(--rewi-divider);
@@ -2531,8 +2532,8 @@ table.table-chunky,
 
 /* ---------------------------------------------------------------------
  * 14. Home sections below the stat cards: recently published datasets,
- * Frequently asked questions, About, and the Contributing Organizations
- * logo strip.
+ * About the portal (introduction and questions), and the Contributing
+ * Organizations logo strip.
  * ------------------------------------------------------------------- */
 .home-section {
   box-sizing: content-box;
@@ -2556,22 +2557,30 @@ table.table-chunky,
   color: var(--rewi-navy);
 }
 
-.home-faq,
-.home-about__body {
+.home-about__intro,
+.home-faq {
   max-width: 50rem;
+}
+
+.home-about__intro {
+  margin-bottom: 1.5rem;
+}
+
+.home-about__intro > :last-child {
+  margin-bottom: 0;
 }
 
 .home-faq__hint {
   margin: -.5rem 0 .75rem;
 }
 
-.home-about__body h3 {
-  margin: 1.5rem 0 .5rem;
+.home-about__faq-title {
+  margin: 0 0 .75rem;
   font-size: 1.25rem;
   color: var(--rewi-navy);
 }
 
-/* Recently published | Frequently asked questions: stacked on small screens, two
+/* Recently published | About the portal: stacked on small screens, two
    equal columns from 64em. The dataset cards stack vertically in their
    half. */
 .home-split {
@@ -2610,6 +2619,7 @@ table.table-chunky,
     grid-template-columns: 1fr;
   }
 
+  .home-split .home-about__intro,
   .home-split .home-faq {
     max-width: none;
   }

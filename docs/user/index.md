@@ -8,7 +8,7 @@ which explains what you can do with and without an account.
 | Page | Covers |
 |---|---|
 | [Getting started](getting-started.md) | Accounts, joining an organization, and API tokens |
-| [Frequently asked questions](faq.md) | Short answers to common questions, as on the portal's home page |
+| [About the portal and FAQ](../about.md) | What the portal is, and short answers to common questions, as on the portal's home page |
 | [Searching](search.md) | Finding datasets, research projects and papers |
 | [Access tiers](tiers.md) | What PUBLIC, Restricted Access and PRIVATE mean, and how to choose a tier; the terms themselves are in [Access terms](../access-terms/index.md) |
 | [Requesting access](request-access.md) | Asking the owners for the files of a Restricted Access dataset |

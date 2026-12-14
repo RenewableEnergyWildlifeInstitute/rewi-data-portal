@@ -315,22 +315,20 @@ def rewi_contributing_organizations():
     return sorted(orgs, key=lambda o: (o.get('title') or o['name']).lower())
 
 
-def _render_text(name):
-    return texts.render(texts.read(name), lambda text: tk.h.render_markdown(
+def _render_text(markdown_text):
+    return texts.render(markdown_text, lambda text: tk.h.render_markdown(
         text, auto_link=False, allow_html=True))
 
 
-def rewi_faq():
-    """The home page's Frequently asked questions as collapsible HTML, or
-    '' (theme/content/faq.md, also in the docs as user/faq.md)."""
-    html = _render_text(texts.FAQ)
-    return texts.collapse_questions(html) if html else html
-
-
 def rewi_about():
-    """The home page's About text as HTML, or '' (theme/content/about.md,
-    also in the docs as about.md)."""
-    return _render_text(texts.ABOUT)
+    """The home page's About the portal block (theme/content/about.md, also
+    in the docs as about.md): ``{'intro': html, 'questions': html}``, the
+    questions as collapsible rows; both '' when the file is missing."""
+    intro, questions = texts.split_intro(texts.read(texts.ABOUT))
+    questions = _render_text(questions)
+    return {'intro': _render_text(intro),
+            'questions': (texts.collapse_questions(questions)
+                          if questions else questions)}
 
 
 def _logo_url():
@@ -369,7 +367,6 @@ def get_helpers():
         'rewi_home_stat_cards': rewi_home_stat_cards,
         'rewi_recent_datasets': rewi_recent_datasets,
         'rewi_contributing_organizations': rewi_contributing_organizations,
-        'rewi_faq': rewi_faq,
         'rewi_about': rewi_about,
         'rewi_theme_settings': rewi_theme_settings,
         'rewi_record_header': rewi_record_header,
