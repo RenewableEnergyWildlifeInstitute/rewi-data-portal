@@ -1,0 +1,79 @@
+# Access terms
+
+These are the terms under which data in the REWI Wildlife Data Portal is
+shared. The **Request access** form links here: by accepting the
+data-sharing terms, a requester agrees to use the files only for the
+purpose they stated, not to share them further, and to delete them when
+their access ends.
+
+Every dataset is shared under one of three tiers, chosen by the organization
+that owns it. The tier decides who can find the dataset, who can download its
+files, its licence, and whether its rows join the pooled Evidence Warehouse
+statistics and models. Each tier has exactly one licence.
+
+In short:
+
+- **Public**, licensed **CC BY-SA 4.0**: anyone with an account can
+  download the files. Always counts towards the pooled statistics and
+  models.
+- **Restricted Access**, **owner-managed**: everyone can find and read the
+  description; the owning organization can download, and so can people it
+  grants access to for a limited time. Counts towards the pooled statistics
+  only if the owner opts in.
+- **Private**, **hidden**: only the owning organization can find, read or
+  download it. Never counts towards the pooled statistics.
+
+Downloads always need an account: anonymous visitors can search and read
+descriptions, but are asked to log in before any file is served.
+
+## Public
+
+Descriptions and files are open to every registered user. Public data is
+published under the **Creative Commons Attribution-ShareAlike 4.0** licence
+(CC BY-SA 4.0): reuse it freely, crediting the owner, and share what you
+build from it under the same licence.
+
+## Restricted Access (owner-managed)
+
+The description is public so that others can discover the data, but the
+files are not. A logged-in user who is not a member of the owning
+organization can **request access** from the dataset page, stating the
+intended use. The organization's Administrators and Data Managers decide.
+An approved request gives a **time-limited** download grant (90 days by
+default, at most a year) that the owner can revoke at any time.
+
+This grant is the single exception to the rule that users outside an
+organization may download public data only.
+
+## Private (hidden)
+
+Only members of the owning organization (Administrators, Data Managers and
+Viewers) and portal administrators can see the dataset at all. It does not
+appear in search results, catalog feeds or statistics for anyone else, and
+its rows never join the pooled statistics.
+
+## Pooled statistics and models
+
+Public data always contribute to the pooled Evidence Warehouse statistics
+for logged-in users and to the simulation model. For Restricted Access data
+the owner can **opt in** with "Add these data to the pooled Evidence
+Warehouse statistics and models"; it is off unless the owner ticks it.
+Private data cannot be pooled; to pool them, choose Restricted Access and
+opt in. Even pooled, a statistic is only shown where at least 5 studies from
+at least 3 organizations contribute (the portal's default thresholds), so no
+single study can be singled out, and rows are never shown individually.
+
+## Locations
+
+Exact locations are shown only to members of the owning organization. By
+default other visitors see a dataset's location generalised to its county;
+owners of public data may choose to publish exact locations.
+
+## More
+
+- [Access tiers](../user/tiers.md): how to choose a tier for your own
+  dataset, and what changes when a tier changes.
+- [Requesting access](../user/request-access.md): how to ask for the files
+  of a Restricted Access dataset.
+- [Tiers and aggregate use](../admin/tiers-and-aggregate-use.md): the
+  details for Data Managers and Administrators.
