@@ -13,6 +13,7 @@ PLOT = 'rewi_solar_observational_1_0_0'
 def _load(warehouse, registry_types, settings, type_key, **kwargs):
     from ckanext.rewi_schemas.warehouse import loader
     request = helpers.make_request(registry_types, type_key, **kwargs)
+    helpers.mirror_request(warehouse['loader'], request)
     result = loader.run_load(warehouse['loader'], request, settings)
     assert result.status == 'succeeded', result.error
     return request

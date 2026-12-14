@@ -14,6 +14,7 @@ LOCATION = (-115.0040, 35.0021)
 
 def _load(warehouse, request, settings, fetch=None):
     from ckanext.rewi_schemas.warehouse import loader
+    helpers.mirror_request(warehouse['loader'], request)
     result = loader.run_load(warehouse['loader'], request, settings, fetch)
     assert result.status == 'succeeded', result.error
     return result

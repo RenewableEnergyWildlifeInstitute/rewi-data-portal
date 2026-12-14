@@ -10,8 +10,11 @@
   USGS databases (public domain; cite them);
 - ``rebuild [--package ID]``: replay the latest succeeded load(s) from the
   input archive;
-- ``sync-catalog [--full] [--package ID]``: re-mirror CKAN metadata
-  (nightly with ``--full``, which also retracts purged datasets);
+- ``sync-catalog [--full] [--dry-run] [--package ID]``: re-mirror CKAN
+  metadata (nightly with ``--full``, which also retracts purged datasets,
+  withdraws loaded datasets that are no longer contributed or are under
+  embargo, and queues eligible ones that are not loaded; ``--dry-run``
+  only counts them);
 - ``prune-archive [--dry-run]``: keep the current and previous load's
   inputs per package (nightly);
 - ``promote ID``: run the promotion of one dataset now (operators, tests).
@@ -166,11 +169,22 @@ def rebuild(package_id):
 
 @rewi_warehouse.command(name='sync-catalog')
 @click.option('--full', is_flag=True,
-              help='Every record, and retract what CKAN no longer has.')
+              help='Every record; retract what CKAN no longer has, withdraw '
+                   'loaded datasets that are no longer contributed or are '
+                   'under embargo, and queue eligible ones not loaded yet.')
+@click.option('--dry-run', is_flag=True,
+              help='Write nothing; print how many datasets --full would '
+                   'retract, withdraw and promote.')
 @click.option('--package', 'package_ids', multiple=True)
-def sync_catalog(full, package_ids):
+def sync_catalog(full, dry_run, package_ids):
     """Re-mirror CKAN metadata into catalog.*."""
     from ckanext.rewi_schemas.warehouse import jobs
+    if dry_run:
+        plan = jobs.sync_catalog(list(package_ids) or None, full=True,
+                                 dry_run=True)
+        click.echo('dry run: ' + ', '.join(
+            '{}: {}'.format(k, v) for k, v in plan.items()))
+        return
     stats = jobs.sync_catalog(list(package_ids) or None, full=full)
     click.echo(', '.join('{}: {}'.format(k, v) for k, v in stats.items()))
     if stats.get('failed'):
@@ -198,11 +212,14 @@ def promote(package_id):
     pkg = jobs.show_package(package_id)
     if pkg is None:
         raise click.ClickException('No dataset {}'.format(package_id))
-    result = jobs.promote_package(pkg['id'], compute_fingerprint(pkg))
+    result = jobs.promote_package(pkg['id'], compute_fingerprint(pkg),
+                                  force=True)
     if result is None:
         raise click.ClickException(
             'Nothing promoted: the dataset has no successful package '
-            'validation of its current files, or is not a warehoused type.')
+            'validation of its current files, is not contributed to the '
+            'Evidence Warehouse, is under embargo, or is not a warehoused '
+            'type.')
     click.echo('load {}: {} {}'.format(result['load_id'], result['status'],
                                        result['row_counts']))
     if result['status'] != 'succeeded':

@@ -425,3 +425,76 @@ def test_sql_files_never_grant_fact_tables_to_app_or_mart():
         for schema in ('camtrap', 'movement', 'facility.', 'operations',
                        'effort', 'lineage'):
             assert schema not in line, line
+
+
+# -- eligibility (architecture.md 6.7) ------------------------------------------
+
+def test_embargo_ends_at_midnight_utc_on_the_date():
+    import datetime
+    from ckanext.rewi_schemas.warehouse import eligibility
+    day = datetime.date(2027, 3, 1)
+    assert eligibility.is_embargoed('2027-03-02', today=day)
+    assert not eligibility.is_embargoed('2027-03-01', today=day)
+    assert not eligibility.is_embargoed('2027-02-28', today=day)
+    assert not eligibility.is_embargoed(None, today=day)
+    assert not eligibility.is_embargoed('', today=day)
+    assert not eligibility.is_embargoed('not a date', today=day)
+    assert eligibility.is_embargoed(datetime.datetime(2027, 3, 2, 5),
+                                    today=day)
+
+
+def test_loadable_needs_contribution_no_embargo_and_validity():
+    import datetime
+    from ckanext.rewi_schemas.warehouse import eligibility as el
+    day = datetime.date(2027, 3, 1)
+    assert el.loadable(True, None, 'success', today=day)
+    assert el.loadable(True, '2027-03-01', 'success', today=day)
+    for contributed, until, status, reason in (
+            (False, None, 'success', el.NOT_CONTRIBUTED),
+            (True, '2027-03-02', 'success', el.EMBARGOED),
+            (True, None, 'failure', el.NOT_VALID),
+            (True, None, None, el.NOT_VALID)):
+        result = el.evaluate(contributed, until, status, today=day)
+        assert not result.loadable and result.reason == reason
+    # A failed re-validation keeps the last good load (5.2 step 5); losing
+    # contribution or an embargo does not.
+    assert el.evaluate(True, None, 'failure', today=day).keeps_load
+    assert not el.evaluate(False, None, 'success', today=day).keeps_load
+    assert el.evaluate(True, '2027-04-01', 'success',
+                       today=day).withdraw_reason == el.EMBARGOED
+
+
+def test_package_eligibility_follows_the_contribution_rule():
+    from ckanext.rewi_schemas.warehouse import eligibility as el
+    base = {'type': 'dataset', 'state': 'active',
+            'rewi_package_type': 'camtrap_dp_1_0_2',
+            'rewi_package_validation_status': 'success'}
+    assert el.for_package(dict(base, rewi_access_tier='public')).loadable
+    restricted = dict(base, rewi_access_tier='meta_only',
+                      rewi_allow_aggregate_use='false')
+    assert el.for_package(restricted).reason == el.NOT_CONTRIBUTED
+    assert el.for_package(dict(restricted, rewi_allow_aggregate_use='true')
+                          ).loadable
+    assert el.for_package(dict(base, rewi_access_tier='private',
+                               rewi_allow_aggregate_use=True)).loadable
+    # Facility registers are always contributed.
+    assert el.for_package(dict(restricted,
+                               rewi_package_type='rewi_facility_v1')
+                          ).loadable
+    # The validation job's verdict wins over the not-yet-written field.
+    pending = dict(base, rewi_access_tier='public',
+                   rewi_package_validation_status='pending')
+    assert not el.for_package(pending).loadable
+    assert el.for_package(pending, validation_status='success').loadable
+    assert el.for_package(dict(base, rewi_access_tier='public',
+                               state='deleted')).reason == el.NOT_ACTIVE
+    assert el.for_package(dict(base, rewi_access_tier='public',
+                               rewi_embargo_until='2999-01-01')
+                          ).reason == el.EMBARGOED
+
+
+def test_retention_keeps_withdrawn_archives():
+    from ckanext.rewi_schemas.warehouse import loader
+    plan = loader.plan_retention([('p', 1, 'superseded'), ('p', 2, 'withdrawn'),
+                                  ('p', 3, 'refused')])
+    assert plan == {'p': [1, 2]}

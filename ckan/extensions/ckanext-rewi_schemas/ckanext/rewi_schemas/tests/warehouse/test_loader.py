@@ -14,6 +14,7 @@ CAMTRAP = 'camtrap_dp_1_0_2'
 
 def _load(warehouse, request, settings, fetch=None):
     from ckanext.rewi_schemas.warehouse import loader
+    helpers.mirror_request(warehouse['loader'], request)
     return loader.run_load(warehouse['loader'], request, settings, fetch)
 
 
@@ -274,6 +275,118 @@ def test_retract_deletes_the_rows(warehouse, registry_types, settings):
     assert helpers.scalar(
         warehouse['loader'], 'SELECT count(*) FROM core.site WHERE '
         'package_id = CAST(:p AS uuid)', p=gone.package.id) == 0
+
+
+def _set_catalog(engine, package_id, **values):
+    import sqlalchemy as sa
+    with engine.begin() as conn:
+        for column, value in values.items():
+            conn.execute(sa.text(
+                'UPDATE catalog.package SET {} = :v WHERE id = '
+                'CAST(:p AS uuid)'.format(column)), {'v': value,
+                                                     'p': package_id})
+
+
+def _status(engine, package_id):
+    return [r[0] for r in helpers.rows(
+        engine, 'SELECT status FROM lineage.load_run WHERE package_id = '
+        'CAST(:p AS uuid) ORDER BY load_id', p=package_id)]
+
+
+@pytest.mark.parametrize('change', ['not_contributed', 'embargoed',
+                                    'not_mirrored'])
+def test_a_load_rechecks_eligibility_before_writing(
+        warehouse, registry_types, settings, change):
+    """The final transaction re-reads catalog.package under the package
+    lock: a dataset switched off, put under embargo or never mirrored is
+    not written, the load is 'refused' and the previous load stays."""
+    import datetime
+    from ckanext.rewi_schemas.warehouse import loader
+    helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
+    request = helpers.make_request(registry_types, CAMTRAP)
+    assert _load(warehouse, request, settings).status == 'succeeded'
+    engine = warehouse['loader']
+    if change == 'not_contributed':
+        _set_catalog(engine, request.package.id, allow_aggregate_use=False)
+    elif change == 'embargoed':
+        _set_catalog(engine, request.package.id, embargo_until=(
+            datetime.date.today() + datetime.timedelta(days=30)))
+    else:
+        import sqlalchemy as sa
+        with engine.begin() as conn:
+            conn.execute(sa.text('DELETE FROM catalog.package'))
+    request.fingerprint = 'e' * 40
+    result = loader.run_load(engine, request, settings)
+    assert result.status == 'refused'
+    assert result.error.startswith('Not loaded: ')
+    assert _status(engine, request.package.id) == ['succeeded', 'refused']
+    assert _counts(engine, request.package.id) == (2, 5, 6)
+
+
+def test_withdraw_deletes_the_rows_and_keeps_the_catalog_row(
+        warehouse, registry_types, settings):
+    from ckanext.rewi_schemas.warehouse import loader
+    helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
+    keep = helpers.make_request(registry_types, CAMTRAP)
+    gone = helpers.make_request(registry_types, CAMTRAP)
+    assert _load(warehouse, keep, settings).status == 'succeeded'
+    assert _load(warehouse, gone, settings).status == 'succeeded'
+    engine = warehouse['loader']
+
+    deleted = loader.withdraw(engine, gone.package.id, gone.ptype,
+                              'not_contributed')
+    assert deleted['camtrap.observation'] == 6
+    assert deleted['lineage.load_run(withdrawn)'] == 1
+    assert _counts(engine, gone.package.id) == (0, 0, 0)
+    assert _counts(engine, keep.package.id) == (2, 5, 6)
+    assert _status(engine, gone.package.id) == ['withdrawn']
+    assert helpers.rows(
+        engine, 'SELECT warehouse_load_id, cardinality(facility_ids) FROM '
+        'catalog.package WHERE id = CAST(:p AS uuid)',
+        p=gone.package.id) == [(None, 0)]
+    assert helpers.scalar(engine, 'SELECT count(*) FROM core.site WHERE '
+                          'package_id = CAST(:p AS uuid)',
+                          p=gone.package.id) == 0
+    # Idempotent: nothing left to withdraw.
+    again = loader.withdraw(engine, gone.package.id, gone.ptype)
+    assert not any(again.values())
+    # Contributing again promotes it afresh.
+    gone.fingerprint = 'e' * 40
+    assert _load(warehouse, gone, settings).status == 'succeeded'
+    assert _status(engine, gone.package.id) == ['withdrawn', 'succeeded']
+
+
+def test_withdrawing_a_facility_register_keeps_other_matches(
+        warehouse, registry_types, settings, tmp_path):
+    """Registers are always contributed, so only an embargo withdraws one.
+    Its facilities and aliases stay: other contributors' rows point at
+    them (and resolve through the aliases). Its characteristics go."""
+    from ckanext.rewi_schemas.warehouse import loader
+    engine = warehouse['loader']
+    register = helpers.make_request(registry_types, 'rewi_facility_v1')
+    assert _load(warehouse, register, settings).status == 'succeeded'
+    paths = {'deployments': helpers.variant(
+        tmp_path, CAMTRAP, 'deployments', _groups('facility:EIA-999042'))}
+    data = helpers.make_request(registry_types, CAMTRAP, paths=paths)
+    assert _load(warehouse, data, settings).status == 'succeeded'
+    before = helpers.rows(engine, 'SELECT facility_id::text, facility_code '
+                          'FROM core.facility ORDER BY 2')
+    aliases = helpers.scalar(engine, 'SELECT count(*) FROM '
+                             'core.facility_alias')
+
+    deleted = loader.withdraw(engine, register.package.id, register.ptype,
+                              'embargoed')
+    assert deleted['facility.characteristics'] == 3
+    assert 'core.facility' not in deleted
+    assert helpers.rows(engine, 'SELECT facility_id::text, facility_code '
+                        'FROM core.facility ORDER BY 2') == before
+    assert helpers.scalar(engine, 'SELECT count(*) FROM '
+                          'core.facility_alias') == aliases
+    assert _matches(engine, data.package.id) == {
+        'dep-inside-01': 'alias', 'dep-control-01': 'alias'}
+    assert helpers.scalar(engine, 'SELECT count(*) FROM camtrap.deployment '
+                          'WHERE facility_id IS NULL') == 0
+    assert _status(engine, register.package.id) == ['withdrawn']
 
 
 def test_rebuild_from_the_archive_reproduces_the_counts(

@@ -64,7 +64,7 @@ def no_redis(monkeypatch):
     from ckanext.rewi_schemas.packages import jobs as package_jobs
     from ckanext.rewi_schemas.warehouse import jobs
     calls = {'validate': [], 'promote': [], 'retract': [], 'hash': [],
-             'marts': 0}
+             'withdraw': [], 'marts': 0}
     monkeypatch.setattr(package_jobs, 'enqueue_validation',
                         lambda pid, fp, attempt=0: calls['validate'].append(
                             (pid, fp)))
@@ -79,6 +79,9 @@ def no_redis(monkeypatch):
     def blob(rid):
         calls['hash'].append(rid)
 
+    def withdraw(pid, reason=None):
+        calls['withdraw'].append((pid, reason))
+
     def marts():
         calls['marts'] += 1
         return True
@@ -86,6 +89,7 @@ def no_redis(monkeypatch):
     monkeypatch.setattr(jobs, 'enqueue_promotion', promote)
     monkeypatch.setattr(jobs, 'enqueue_retraction', retract)
     monkeypatch.setattr(jobs, 'enqueue_blob_hash', blob)
+    monkeypatch.setattr(jobs, 'enqueue_withdrawal', withdraw)
     monkeypatch.setattr(jobs, 'enqueue_mart_refresh', marts)
     return calls
 
@@ -243,6 +247,111 @@ def test_deleting_a_dataset_retracts_its_rows(camtrap_dataset, warehouse,
     import ckan.model as model
     assert model.Session.query(Audit).filter_by(
         action='warehouse.retract', object_id=dataset['id']).count() == 1
+
+
+# -- contribution (architecture.md 6.7) ------------------------------------------------
+
+def _patch(package_id, **fields):
+    from ckan.tests import helpers as ckan_helpers
+    # The validation fork's chained package_patch returns None: read back.
+    ckan_helpers.call_action('package_patch', site_context(), id=package_id,
+                             **fields)
+    return show(package_id)
+
+
+def test_valid_data_that_is_not_contributed_is_not_loaded(
+        camtrap_dataset, warehouse, boundaries, no_redis):
+    """Restricted Access, not contributed: validated, mirrored, listed,
+    but never loaded; contributing promotes it, stopping withdraws it."""
+    from ckanext.rewi_schemas.warehouse import jobs
+    helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
+    dataset = camtrap_dataset(tier='meta_only',
+                              rewi_allow_aggregate_use=False)
+    fingerprint = validate(dataset['id'])
+    assert no_redis['promote'] == []
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'lineage.load_run') == 0
+    assert helpers.rows(warehouse['loader'], 'SELECT validation_status, '
+                        'allow_aggregate_use FROM catalog.package') == [
+        ('success', False)]
+    # Even run by hand, the promotion job refuses it.
+    assert jobs.promote_package(dataset['id'], fingerprint) is None
+
+    # The owner contributes it: the save hook queues its promotion (run
+    # here as the evidence worker would: the hook fires after the commit).
+    _patch(dataset['id'], rewi_allow_aggregate_use=True)
+    assert no_redis['promote'] == [(dataset['id'], fingerprint)]
+    assert jobs.promote_package(dataset['id'], fingerprint)['status'] == \
+        'succeeded'
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'camtrap.observation') == 6
+
+    # ...and stops: the withdrawal is queued directly by the save hook.
+    _patch(dataset['id'], rewi_allow_aggregate_use=False)
+    assert no_redis['withdraw'] == [(dataset['id'], 'not_contributed')]
+    jobs.withdraw_package(dataset['id'], 'not_contributed')
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'camtrap.observation') == 0
+    assert helpers.rows(warehouse['loader'], 'SELECT status FROM '
+                        'lineage.load_run') == [('withdrawn',)]
+    # The dataset is still mirrored (it still exists).
+    assert helpers.rows(warehouse['loader'], 'SELECT allow_aggregate_use, '
+                        'warehouse_load_id FROM catalog.package') == [
+        (False, None)]
+    from ckanext.rewi_schemas.access.model import Audit
+    import ckan.model as model
+    audit = model.Session.query(Audit).filter_by(
+        action='warehouse.withdraw', object_id=dataset['id']).one()
+    assert audit.detail['reason'] == 'not_contributed'
+    assert audit.detail['deleted']['camtrap.observation'] == 6
+    # A save that changes nothing about contribution queues nothing more.
+    _patch(dataset['id'], notes='Edited.')
+    assert len(no_redis['withdraw']) == 1
+    assert len(no_redis['promote']) == 1
+
+
+def test_sync_catalog_full_reconciles_both_ways(
+        camtrap_dataset, warehouse, boundaries, no_redis):
+    """The nightly repair: a loaded dataset that is no longer contributed
+    (its withdrawal was lost) is withdrawn; an eligible dataset with no
+    load (its promotion was lost) is queued. --dry-run only counts."""
+    from ckanext.rewi_schemas.warehouse import jobs
+    helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
+    loaded = camtrap_dataset()
+    validate(loaded['id'])
+    unloaded = camtrap_dataset(tier='meta_only',
+                               rewi_allow_aggregate_use=False)
+    validate(unloaded['id'])
+    # Contribution changes whose follow-up jobs never ran.
+    no_redis['promote'].clear()
+    import ckan.model as model
+    for package_id, value in ((loaded['id'], 'false'),
+                              (unloaded['id'], 'true')):
+        pkg = model.Package.get(package_id)
+        if package_id == loaded['id']:
+            # Public data are always contributed: make it Restricted Access
+            # in CKAN's tables only, as if the save hook had never run.
+            pkg.extras['rewi_access_tier'] = 'meta_only'
+            pkg.license_id = 'rewi-restricted-grant'
+        pkg.extras['rewi_allow_aggregate_use'] = value
+    model.Session.commit()
+
+    plan = jobs.sync_catalog(full=True, dry_run=True)
+    assert (plan['withdraw'], plan['promote'], plan['retract']) == (1, 1, 0)
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'camtrap.observation') == 6  # nothing done
+
+    stats = jobs.sync_catalog(full=True)
+    assert (stats['withdrawn'], stats['promotions_queued']) == (1, 1)
+    assert [p for p, _ in no_redis['promote']] == [unloaded['id']]
+    status = dict(helpers.rows(warehouse['loader'], 'SELECT package_id::text,'
+                               ' status FROM lineage.load_run WHERE status '
+                               "IN ('succeeded', 'withdrawn')"))
+    assert status == {loaded['id']: 'withdrawn',
+                      unloaded['id']: 'succeeded'}
+    # Converged: a second run has nothing to do.
+    plan = jobs.sync_catalog(full=True, dry_run=True)
+    assert (plan['withdraw'], plan['promote']) == (0, 0)
 
 
 def test_rebuild_replays_from_the_archive(camtrap_dataset, warehouse,

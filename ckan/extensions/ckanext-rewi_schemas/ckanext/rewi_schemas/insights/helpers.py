@@ -72,6 +72,8 @@ LABELS = {
     'running': 'Loading',
     'superseded': 'Superseded',
     'retracted': 'Retracted',
+    'withdrawn': 'Withdrawn',
+    'refused': 'Not loaded (not eligible)',
     'not_loaded': 'Not loaded',
     'state': 'State',
     'bcr': 'Bird Conservation Region',

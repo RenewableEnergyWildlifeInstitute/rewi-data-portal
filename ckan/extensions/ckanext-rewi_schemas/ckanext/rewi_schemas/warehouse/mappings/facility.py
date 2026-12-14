@@ -37,6 +37,13 @@ MAPPING_VERSION = '1'
 #: Most EIA conflicts listed in the load error.
 MAX_EIA_CONFLICTS = 5
 
+#: What loader.withdraw leaves in place when the register is withdrawn
+#: (an embargo; registers are always contributed): every other package's
+#: facility matches point at these facilities and resolve through these
+#: aliases, so removing them would break other contributors' data. The
+#: characteristics and infrastructure units are withdrawn.
+KEEP_ON_WITHDRAW = ('core.facility', 'core.facility_alias')
+
 
 def delete_slice(conn, ctx):
     """Everything but core.facility itself (see the module docstring)."""

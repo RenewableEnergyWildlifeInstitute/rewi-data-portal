@@ -136,6 +136,7 @@ AUDIT_TITLES = {
     'warehouse.load': 'Warehouse load',
     'warehouse.fail': 'Warehouse load failed',
     'warehouse.retract': 'Warehouse data retracted',
+    'warehouse.withdraw': 'Warehouse data withdrawn',
     # Written by access/comments.py (no comment text).
     'comment.approve': 'Comment approved',
     'comment.delete': 'Comment removed',

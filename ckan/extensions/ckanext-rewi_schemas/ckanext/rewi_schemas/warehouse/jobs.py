@@ -14,21 +14,28 @@ hashing and replays (architecture.md 5.2-5.4).
   ``rewi_warehouse_load_id``, all with ``context['rewi_internal']``, so no
   hook re-validates or re-promotes.
 - :func:`retract_package` follows a dataset deletion.
+- :func:`withdraw_package` follows a dataset that stopped contributing or
+  went under embargo: its rows go, its catalog row stays (architecture.md
+  5.3 step 10, 6.7). :func:`follow_eligibility` decides, after every save,
+  whether a dataset now needs promoting or withdrawing; the nightly
+  ``sync-catalog --full`` does the same for every dataset
+  (:func:`reconcile_action`), with the rules of eligibility.py.
 - :func:`hash_blob` records the sha256 of an unvalidated or supplementary
   upload in ``lineage.unvalidated_blob`` (never parsing it, R10).
 - :func:`rebuild` replays the latest succeeded load of a package from the
   input archive.
 
-Every load, failure and retraction is written to ``rewi_audit`` through
-component access's ``write_audit`` (``warehouse.load`` / ``warehouse.fail``
-/ ``warehouse.retract``), when that plugin is installed.
+Every load, failure, retraction and withdrawal is written to ``rewi_audit``
+through component access's ``write_audit`` (``warehouse.load`` /
+``warehouse.fail`` / ``warehouse.retract`` / ``warehouse.withdraw``), when
+that plugin is installed.
 """
 import importlib.util
 import json
 import logging
 import os
 import uuid
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import sqlalchemy as sa
 
@@ -37,7 +44,8 @@ from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas import registry
 from ckanext.rewi_schemas.warehouse import archive as wh_archive
-from ckanext.rewi_schemas.warehouse import catalog, db, loader, taxa
+from ckanext.rewi_schemas.warehouse import catalog, db, eligibility, loader
+from ckanext.rewi_schemas.warehouse import taxa
 from ckanext.rewi_schemas.warehouse import config as wh_config
 
 log = logging.getLogger(__name__)
@@ -47,6 +55,9 @@ REPLACEABLE_JOB_STATES = frozenset(['queued', 'deferred', 'scheduled'])
 AUDIT_LOAD = 'warehouse.load'
 AUDIT_FAIL = 'warehouse.fail'
 AUDIT_RETRACT = 'warehouse.retract'
+AUDIT_WITHDRAW = 'warehouse.withdraw'
+PROMOTE = 'promote'
+WITHDRAW = 'withdraw'
 
 
 # -- CKAN access ----------------------------------------------------------------
@@ -184,6 +195,13 @@ def enqueue_retraction(package_id: str) -> str:
                    'Warehouse retraction {}'.format(package_id))
 
 
+def enqueue_withdrawal(package_id: str, reason: Optional[str] = None
+                       ) -> str:
+    return enqueue(withdraw_package, [package_id, reason],
+                   wh_config.WITHDRAW_JOB_PREFIX + package_id,
+                   'Warehouse withdrawal {}'.format(package_id))
+
+
 def enqueue_blob_hash(resource_id: str) -> str:
     return enqueue(hash_blob, [resource_id],
                    wh_config.BLOB_JOB_PREFIX + resource_id,
@@ -285,10 +303,13 @@ def write_back(pkg: Dict[str, Any], result: loader.LoadResult,
                       pkg['id'])
 
 
-def promote_package(package_id: str, fingerprint: str
+def promote_package(package_id: str, fingerprint: str, force: bool = False
                     ) -> Optional[Dict[str, Any]]:
     """The promotion job (architecture.md 5.3). Returns the LoadResult as a
-    dict, or None when there was nothing to do."""
+    dict, or None when there was nothing to do: the dataset changed, is not
+    valid at ``fingerprint``, is not eligible (not contributed, under
+    embargo; eligibility.py) or, unless ``force``, is already loaded at
+    ``fingerprint``."""
     pkg = show_package(package_id)
     if pkg is None or pkg.get('state') == 'deleted':
         log.info('Package %s is gone; nothing to promote', package_id)
@@ -305,6 +326,15 @@ def promote_package(package_id: str, fingerprint: str
     if latest is None or latest.fingerprint != fingerprint \
             or latest.status != 'success':
         log.info('Package %s has no successful validation of %s', package_id,
+                 fingerprint)
+        return None
+    elig = eligibility.for_package(pkg, validation_status=latest.status)
+    if not elig.loadable:
+        log.info('Package %s not promoted: %s', package_id,
+                 eligibility.REASON_TEXT[elig.reason])
+        return None
+    if not force and last_loaded_fingerprint(package_id) == fingerprint:
+        log.info('Package %s is already loaded at %s', package_id,
                  fingerprint)
         return None
     ptype = registry.get_type(pkg.get('rewi_package_type'))
@@ -336,6 +366,11 @@ def _run(pkg: Dict[str, Any], request: loader.LoadRequest
         write_back(pkg, result, request.ptype)
         audit(AUDIT_LOAD, pkg, pkg['id'], detail)
         enqueue_mart_refresh()
+    elif result.status == 'refused':
+        # Switched off (or put under embargo) while loading: the
+        # withdrawal that change enqueued is audited instead.
+        log.info('Load %s of %s refused: %s', result.load_id, pkg['id'],
+                 result.error)
     else:
         # The previous load stays current (architecture.md 5.2, step 5).
         audit(AUDIT_FAIL, pkg, pkg['id'], dict(detail, error=result.error))
@@ -362,6 +397,26 @@ def retract_package(package_id: str) -> Dict[str, int]:
         audit(AUDIT_RETRACT, pkg, package_id, {'deleted': deleted})
         enqueue_mart_refresh()
     log.info('Retracted %s: %s', package_id, deleted)
+    return deleted
+
+
+def withdraw_package(package_id: str, reason: Optional[str] = None
+                     ) -> Dict[str, int]:
+    """Delete the rows of a dataset that stopped contributing or went
+    under embargo and mark its load withdrawn; catalog.package keeps
+    mirroring it (loader.withdraw). Idempotent: a dataset with no current
+    load is left alone and nothing is audited."""
+    engine = db.get_engine('loader')
+    deleted = loader.withdraw(engine, package_id,
+                              _type_of_last_load(package_id), reason)
+    if any(deleted.values()):
+        pkg_obj = model.Package.get(package_id)
+        pkg = {'owner_org': pkg_obj.owner_org} if pkg_obj is not None \
+            else None
+        audit(AUDIT_WITHDRAW, pkg, package_id,
+              {'deleted': deleted, 'reason': reason})
+        enqueue_mart_refresh()
+    log.info('Withdrew %s (%s): %s', package_id, reason, deleted)
     return deleted
 
 
@@ -405,6 +460,15 @@ def rebuild(package_id: Optional[str] = None) -> Dict[str, str]:
         if load is None or pkg is None or pkg.get('state') == 'deleted':
             outcome[pid] = 'skipped'
             continue
+        # A replay repeats a load that once passed validation, so only
+        # contribution and embargo decide (eligibility.Eligibility
+        # .keeps_load); a dataset that may not keep its rows loses them.
+        elig = eligibility.for_package(pkg)
+        if not elig.keeps_load:
+            withdraw_package(pid, elig.withdraw_reason)
+            outcome[pid] = 'withdrawn: {}'.format(
+                eligibility.REASON_TEXT[elig.withdraw_reason])
+            continue
         ptype = registry.get_type(load['package_type'])
         try:
             request = loader.replay_request(engine, package_info(pkg), ptype,
@@ -417,11 +481,80 @@ def rebuild(package_id: Optional[str] = None) -> Dict[str, str]:
     return outcome
 
 
+# -- eligibility -----------------------------------------------------------------
+
+def is_warehoused(pkg: Dict[str, Any]) -> bool:
+    ptype = registry.get_type(pkg.get('rewi_package_type'))
+    return ptype is not None and ptype.is_warehoused
+
+
+def reconcile_action(pkg: Dict[str, Any], load: Optional[Dict[str, Any]]
+                     ) -> Optional[Tuple[str, Optional[str]]]:
+    """What a dataset needs so the Warehouse matches its eligibility:
+    ``(WITHDRAW, reason)`` when it has a current ``load`` it may not keep,
+    ``(PROMOTE, fingerprint)`` when it is loadable and its current files
+    are not loaded, else None. ``load`` is its current (succeeded)
+    lineage.load_run, or None."""
+    if (pkg.get('type') or 'dataset') != 'dataset':
+        return None
+    elig = eligibility.for_package(pkg)
+    if load is not None and not elig.keeps_load:
+        return WITHDRAW, elig.withdraw_reason
+    if elig.loadable and is_warehoused(pkg):
+        from ckanext.rewi_schemas.packages.fingerprint import \
+            compute_fingerprint
+        fingerprint = compute_fingerprint(pkg)
+        if load is None or load.get('fingerprint') != fingerprint:
+            return PROMOTE, fingerprint
+    return None
+
+
+def follow_eligibility(pkg: Dict[str, Any],
+                       eligible_before: Optional[bool] = None
+                       ) -> Optional[str]:
+    """After a dataset is saved: enqueue its withdrawal (contribution
+    stopped, embargo set) right away, independent of the catalog mirror;
+    if the current load cannot be read, a dataset that may not keep one is
+    withdrawn anyway (the job is idempotent). Enqueue its promotion only
+    when the save made it eligible (``eligible_before`` is False: it was
+    not contributed, or under embargo, per the mirror's previous row); a
+    newly validated version is promoted by ``after_package_validation``."""
+    if (pkg.get('type') or 'dataset') != 'dataset' or \
+            pkg.get('state') == 'deleted':
+        return None
+    try:
+        load = loader.latest_load(db.get_engine('loader'), pkg['id'])
+    except Exception:
+        log.warning('Could not read the load of %s', pkg['id'],
+                    exc_info=True)
+        elig = eligibility.for_package(pkg)
+        if elig.keeps_load:
+            return None
+        load = {'fingerprint': None}
+    action = reconcile_action(pkg, load)
+    if action is None:
+        return None
+    kind, arg = action
+    if kind == PROMOTE and eligible_before is not False:
+        return None
+    try:
+        if kind == WITHDRAW:
+            enqueue_withdrawal(pkg['id'], arg)
+        else:
+            enqueue_promotion(pkg['id'], arg)
+    except Exception:
+        log.warning('Could not enqueue %s of %s; the nightly sync-catalog '
+                    'will', kind, pkg['id'], exc_info=True)
+        return None
+    return kind
+
+
 # -- catalog mirror -------------------------------------------------------------
 
 def sync_record(conn, pkg: Dict[str, Any]) -> Dict[str, Any]:
     """Mirror one CKAN record; returns what follow-up jobs are needed."""
-    outcome = {'refresh_marts': False, 'hash': [], 'retract': False}
+    outcome = {'refresh_marts': False, 'hash': [], 'retract': False,
+               'eligible_before': None}
     if pkg.get('state') == 'deleted':
         catalog.delete_record(conn, pkg['id'])
         outcome['retract'] = pkg.get('type', 'dataset') == 'dataset'
@@ -438,6 +571,10 @@ def sync_record(conn, pkg: Dict[str, Any]) -> Dict[str, Any]:
         row = catalog.package_row(pkg, resolve_package_id)
         previous = catalog.upsert_package(conn, row)
         outcome['refresh_marts'] = catalog.aggregates_changed(previous, row)
+        if previous is not None:
+            # Whether the dataset could keep a load before this save.
+            outcome['eligible_before'] = bool(previous[1]) and \
+                not eligibility.is_embargoed(previous[2])
         outcome['hash'] = catalog.sync_blobs(conn, pkg)
     return outcome
 
@@ -460,12 +597,21 @@ def follow_up(outcome: Dict[str, Any], package_id: str) -> None:
 
 
 def sync_catalog(package_ids: Optional[Iterable[str]] = None,
-                 full: bool = False) -> Dict[str, int]:
+                 full: bool = False, dry_run: bool = False
+                 ) -> Dict[str, int]:
     """Re-mirror CKAN into catalog.* (``ckan rewi-warehouse sync-catalog``).
 
     ``full`` also retracts Warehouse rows of datasets CKAN no longer has
-    (purged) or has deleted, so the mirror and the facts converge nightly.
+    (purged) or has deleted, and reconciles eligibility both ways
+    (:func:`reconcile_action`): datasets loaded but no longer eligible are
+    withdrawn now, eligible datasets whose current files are not loaded are
+    queued for promotion. So the mirror and the facts converge nightly.
+
+    ``dry_run`` writes nothing and enqueues nothing: it only counts what
+    ``full`` would retract, withdraw and promote.
     """
+    if dry_run:
+        return reconcile_plan(package_ids)
     engine = db.get_engine('loader')
     query = model.Session.query(model.Package.id).filter(
         model.Package.type.in_(['dataset', 'project', 'paper']))
@@ -473,7 +619,8 @@ def sync_catalog(package_ids: Optional[Iterable[str]] = None,
         ids = [resolve_package_id(p) or p for p in package_ids]
     else:
         ids = [row[0] for row in query.all()]
-    stats = {'synced': 0, 'deleted': 0, 'retracted': 0, 'failed': 0}
+    stats = {'synced': 0, 'deleted': 0, 'retracted': 0, 'withdrawn': 0,
+             'promotions_queued': 0, 'failed': 0}
     for pid in ids:
         pkg = show_package(pid)
         if pkg is None:
@@ -494,6 +641,8 @@ def sync_catalog(package_ids: Optional[Iterable[str]] = None,
             stats['synced'] += 1
             for resource_id in outcome['hash']:
                 hash_blob(resource_id)
+            if full:
+                _reconcile_one(engine, pkg, stats)
     if full and not package_ids:
         known = set(ids)
         with engine.connect() as conn:
@@ -510,3 +659,51 @@ def sync_catalog(package_ids: Optional[Iterable[str]] = None,
             retract_package(pid)
             stats['retracted'] += 1
     return stats
+
+
+def _reconcile_one(engine, pkg: Dict[str, Any], stats: Dict[str, int]
+                   ) -> None:
+    try:
+        action = reconcile_action(pkg, loader.latest_load(engine, pkg['id']))
+        if action is None:
+            return
+        kind, arg = action
+        if kind == WITHDRAW:
+            withdraw_package(pkg['id'], arg)
+            stats['withdrawn'] += 1
+        else:
+            enqueue_promotion(pkg['id'], arg)
+            stats['promotions_queued'] += 1
+    except Exception:
+        stats['failed'] += 1
+        log.exception('Eligibility reconcile of %s failed', pkg['id'])
+
+
+def reconcile_plan(package_ids: Optional[Iterable[str]] = None
+                   ) -> Dict[str, int]:
+    """What ``sync-catalog --full`` would do, without doing it: datasets
+    to retract (deleted or purged), to withdraw (loaded, no longer
+    eligible) and to promote (eligible, current files not loaded)."""
+    engine = db.get_engine('loader')
+    if package_ids:
+        ids = [resolve_package_id(p) or p for p in package_ids]
+    else:
+        ids = [row[0] for row in model.Session.query(model.Package.id).filter(
+            model.Package.type == 'dataset').all()]
+    plan = {'retract': 0, 'withdraw': 0, 'promote': 0, 'unchanged': 0}
+    for pid in ids:
+        pkg = show_package(pid)
+        load = loader.latest_load(engine, pid)
+        if pkg is None or pkg.get('state') == 'deleted':
+            plan['retract' if load is not None else 'unchanged'] += 1
+            continue
+        action = reconcile_action(pkg, load)
+        plan[action[0] if action else 'unchanged'] += 1
+    if not package_ids:
+        known = set(ids)
+        with engine.connect() as conn:
+            loaded = [r[0] for r in conn.execute(sa.text(
+                "SELECT DISTINCT package_id::text FROM lineage.load_run "
+                "WHERE status = 'succeeded'"))]
+        plan['retract'] += sum(1 for pid in loaded if pid not in known)
+    return plan

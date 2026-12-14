@@ -48,6 +48,7 @@ DEFAULTS = {
 QUEUE = 'evidence'
 PROMOTE_JOB_PREFIX = 'rewi-promote-'
 RETRACT_JOB_PREFIX = 'rewi-retract-'
+WITHDRAW_JOB_PREFIX = 'rewi-withdraw-'
 BLOB_JOB_PREFIX = 'rewi-blobhash-'
 #: Component insights' debounced mart refresh.
 MARTS_JOB = 'ckanext.rewi_schemas.insights.jobs.refresh_marts'

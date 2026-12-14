@@ -9,8 +9,14 @@ plugin keeps it in step:
 - **Promotion.** ``after_package_validation`` (IRewiPackageValidation, from
   component packages): on ``success`` with a fingerprint different from the
   last succeeded load, enqueue ``jobs.promote_package`` on queue
-  ``evidence`` as ``rewi-promote-<package_id>``. A failure does nothing: the
-  last good load stays current.
+  ``evidence`` as ``rewi-promote-<package_id>``, but only while the dataset
+  is contributed and not under embargo (eligibility.py). A failure does
+  nothing: the last good load stays current.
+- **Contribution and embargo.** After every dataset save
+  (``jobs.follow_eligibility``, run once CKAN commits and independent of
+  the mirror): a dataset that stopped contributing or went under embargo
+  has its rows withdrawn (``rewi-withdraw-<package_id>``); one that started
+  contributing, or whose embargo ended, is promoted.
 - **Catalog mirror.** ``after_dataset_create/update/delete``: upsert
   ``catalog.package`` (or ``catalog.project`` / ``catalog.paper`` and the
   ``literature`` links) right after CKAN commits, register unvalidated and
@@ -35,7 +41,8 @@ from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas import registry
 from ckanext.rewi_schemas.interfaces import IRewiPackageValidation
-from ckanext.rewi_schemas.warehouse import actions, cli, db, jobs, views
+from ckanext.rewi_schemas.warehouse import actions, cli, db, eligibility
+from ckanext.rewi_schemas.warehouse import jobs, views
 from ckanext.rewi_schemas.warehouse import config as wh_config
 
 log = logging.getLogger(__name__)
@@ -53,19 +60,29 @@ def _after_commit(callback) -> None:
 
 
 def mirror(pkg: Dict[str, Any]) -> None:
-    """Write one record to the catalog mirror, then queue follow-ups.
+    """Write one record to the catalog mirror, then queue follow-ups:
+    blob hashes, retraction, mart refresh, and a promotion or withdrawal
+    when the dataset's eligibility changed (``jobs.follow_eligibility``; a
+    withdrawal is queued even when the mirror write fails, so stopping
+    contribution never waits for the nightly repair).
 
     Never raises: the Warehouse is derived data, a failure is logged and
     ``ckan rewi-warehouse sync-catalog --full`` (nightly) repairs it.
     """
+    outcome = None
     try:
         with db.get_engine('loader').begin() as conn:
             outcome = jobs.sync_record(conn, pkg)
     except Exception:
         log.exception('Catalog mirror of %s failed; the nightly '
                       'sync-catalog will retry', pkg.get('id'))
-        return
-    jobs.follow_up(outcome, pkg['id'])
+    if outcome is not None:
+        jobs.follow_up(outcome, pkg['id'])
+    try:
+        jobs.follow_eligibility(pkg, (outcome or {}).get('eligible_before'))
+    except Exception:
+        log.exception('Could not follow the eligibility of %s',
+                      pkg.get('id'))
 
 
 class RewiWarehousePlugin(plugins.SingletonPlugin):
@@ -165,6 +182,15 @@ class RewiWarehousePlugin(plugins.SingletonPlugin):
             self._type_of(package_id)
         if ptype is None or not ptype.is_warehoused:
             return  # validated only (e.g. rewi_solar_observational_1_0_0)
+        pkg = jobs.show_package(package_id)
+        elig = eligibility.for_package(pkg or {}, validation_status=status)
+        if pkg is None or not elig.loadable:
+            # Valid but not loaded: the org dashboard lists it as not
+            # contributed or embargoed (architecture.md 5.2, step 4).
+            log.info('Package %s is valid but not promoted: %s', package_id,
+                     eligibility.REASON_TEXT[elig.reason or
+                                             eligibility.NOT_ACTIVE])
+            return
         try:
             if jobs.last_loaded_fingerprint(package_id) == fingerprint:
                 log.info('Package %s already loaded at %s', package_id,

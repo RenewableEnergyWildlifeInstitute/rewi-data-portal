@@ -32,8 +32,12 @@ finds it only through the `rewi.warehouse.*_url` settings, and the apps and
 ## Promotion
 
 Data gets into the Warehouse only through the promotion of a validated
-package. After each successful package validation, `ckan-worker-evidence`
-does the following:
+package that is contributed to the Evidence Warehouse and not under
+embargo ([architecture §6.7](../architecture.md#67-evidence-warehouse-contribution-and-embargo)).
+Public datasets and facility registers are always contributed; other
+datasets only when their owner ticks **Contribute to the Evidence
+Warehouse**. After each successful package validation of such a dataset,
+`ckan-worker-evidence` does the following:
 
 1. It records a `lineage.load_run`.
 2. It copies every input file, with its sha256, to
@@ -42,12 +46,20 @@ does the following:
    domain tables, and resolves facilities, sites and taxa. Taxa are matched
    against the GBIF backbone.
 4. It swaps the package's rows in one transaction, so that readers see
-   either the old load or the new one, never a mix.
+   either the old load or the new one, never a mix. That transaction first
+   checks `catalog.package` again: if the dataset stopped contributing or
+   went under embargo while it loaded, nothing is written and the load is
+   `refused`.
 5. It writes the derived states, taxa, dates and extent back to CKAN, and
    refreshes the marts.
 
 A failed load leaves the previous load current. Deleting a dataset
-retracts its rows. Unvalidated datasets are never loaded, and a `CHECK`
+retracts its rows. When an owner stops contributing a dataset, or puts it
+under embargo, the save queues a withdrawal: its rows are deleted, its load
+is marked `withdrawn` and the `catalog.package` row stays. A withdrawn
+facility register keeps its facilities and their aliases, because other
+datasets' rows point at them. Contributing again, or the embargo ending,
+promotes the latest valid version. Unvalidated datasets are never loaded, and a `CHECK`
 constraint on `lineage.load_run` enforces this. For them, the Warehouse
 keeps only a hash record in `lineage.unvalidated_blob`.
 
@@ -187,14 +199,14 @@ Each command runs as
 | `seed-facilities --uswtdb and/or --uspvdb [--state XX ...] [--file SOURCE PATH ...]` | Registers facilities from the USGS wind-turbine and solar databases. Facilities that a REWI package registered are kept. |
 | `promote PACKAGE_ID` | Promotes one dataset now, at its current files. It needs a successful package validation of those files. |
 | `rebuild [--package ID]` | Replays the latest successful load of every package, or of one, from the input archive |
-| `sync-catalog [--full] [--package ID ...]` | Copies the CKAN metadata into `catalog.*` again. `--full` covers every record and retracts what CKAN no longer has. Runs nightly with `--full`. |
+| `sync-catalog [--full] [--dry-run] [--package ID ...]` | Copies the CKAN metadata into `catalog.*` again. `--full` covers every record, retracts what CKAN no longer has, withdraws loaded datasets that are no longer contributed or are under embargo, and queues the promotion of contributed, valid datasets whose current files are not loaded. `--dry-run` changes nothing and prints how many datasets `--full` would retract, withdraw and promote. Runs nightly with `--full`. |
 | `prune-archive [--dry-run]` | Keeps only the current and the previous archived load of each package. Runs nightly. |
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| A dataset passed validation but was never loaded | The promotion job failed or did not run | Read `deploy/bin/compose.sh logs ckan-worker-evidence`, the **Wildlife Evidence Warehouse** panel of the organization dashboard, and `SELECT * FROM lineage.load_run WHERE package_id = ...` |
+| A dataset passed validation but was never loaded | It is not contributed or is under embargo (expected), or the promotion job failed or did not run | Read `deploy/bin/compose.sh logs ckan-worker-evidence`, the **Wildlife Evidence Warehouse** panel of the organization dashboard, and `SELECT * FROM lineage.load_run WHERE package_id = ...` |
 | Loads fail with GBIF timeouts | GBIF answers too slowly | Raise `rewi.warehouse.gbif_timeout`, or set `rewi.warehouse.gbif_enabled = false` to load without taxon matching |
 | Facilities are not matched | The Warehouse could not match the rows to a registered facility | The dataset's Administrators or Data Managers fix the codes, as in [Facility review](../admin/facility-review.md). The rows are listed in `lineage.unresolved_facility`. |
 | Facility keys stay unmatched after the codes were fixed | Changing a dataset's **Facilities** field, or registering a new facility, does not load the dataset again. Only a change to its files does. | Run `ckan rewi-warehouse promote <dataset>` to load it again with the current facilities. |

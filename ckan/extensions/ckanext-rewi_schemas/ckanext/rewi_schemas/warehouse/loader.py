@@ -24,6 +24,13 @@ steps 1-6 and 8:
    The previous load stays current: its rows were never touched, because
    the slice replacement is a single transaction that rolled back.
 
+The final transaction first re-checks, under the package's lock, that
+``catalog.package`` still says the dataset is contributed and not under
+embargo (eligibility.py). A dataset switched off while it was loading is
+not written: the load is ``refused``. :func:`withdraw` removes the rows of
+a dataset that stopped contributing or went under embargo (``withdrawn``);
+:func:`retract` those of a deleted dataset (``retracted``).
+
 Step 7 (write-back to CKAN), the audit trail and the mart refresh need CKAN
 and live in jobs.py.
 """
@@ -37,7 +44,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 import sqlalchemy as sa
 
 from ckanext.rewi_schemas.warehouse import archive as wh_archive
-from ckanext.rewi_schemas.warehouse import catalog, facilities, staging, taxa
+from ckanext.rewi_schemas.warehouse import catalog, eligibility, facilities
+from ckanext.rewi_schemas.warehouse import staging, taxa
 from ckanext.rewi_schemas.warehouse.config import Settings
 
 log = logging.getLogger(__name__)
@@ -58,6 +66,12 @@ class LoadRefused(ValueError):
 
 class LoadError(RuntimeError):
     """The load failed; the previous load stays current."""
+
+
+class LoadIneligible(LoadError):
+    """The dataset stopped being eligible (contribution withdrawn, an
+    embargo set, deleted) while the load ran: nothing is written and the
+    load is recorded as ``refused``."""
 
 
 @dataclass
@@ -517,15 +531,33 @@ def _finish(conn, ctx: LoadContext, result: LoadResult) -> None:
     catalog.refresh_load_links(conn, ctx.package_id, ctx.load_id)
 
 
-def _fail(engine, load_id: int, warnings: List[str]) -> None:
+def _fail(engine, load_id: int, warnings: List[str],
+          status: str = 'failed') -> None:
     try:
         with engine.begin() as conn:
             conn.execute(sa.text(
-                "UPDATE lineage.load_run SET status = 'failed', finished_at = "
+                "UPDATE lineage.load_run SET status = :s, finished_at = "
                 "now(), warnings = CAST(:w AS jsonb) WHERE load_id = :l"),
-                {'l': load_id, 'w': json.dumps(warnings)})
+                {'l': load_id, 'w': json.dumps(warnings), 's': status})
     except Exception:
-        log.exception('Could not mark load %s failed', load_id)
+        log.exception('Could not mark load %s %s', load_id, status)
+
+
+def recheck(conn, package_id: str) -> Optional[str]:
+    """Why ``catalog.package`` says the dataset may not be loaded now, or
+    None. Validity is the promotion job's check (against the validation
+    history); this one closes the race with a dataset switched off, put
+    under embargo or deleted while its load ran. Call under :func:`_lock`.
+    """
+    row = conn.execute(sa.text(
+        'SELECT state, type, allow_aggregate_use, embargo_until FROM '
+        'catalog.package WHERE id = CAST(:p AS uuid) FOR SHARE'),
+        {'p': package_id}).mappings().first()
+    if row is None:
+        return 'the dataset is not in the catalog mirror'
+    reason = eligibility.for_catalog_row(
+        dict(row, validation_status=eligibility.SUCCESS)).reason
+    return eligibility.REASON_TEXT[reason] if reason else None
 
 
 def _drop_staging(engine, tables: Iterable[str]) -> None:
@@ -546,7 +578,7 @@ def run_load(engine, req: LoadRequest, settings: Settings,
              ) -> LoadResult:
     """Load one package. Raises LoadRefused (nothing written) for packages
     that may never be loaded; otherwise returns a LoadResult whose status is
-    ``succeeded`` or ``failed``."""
+    ``succeeded``, ``failed`` or ``refused`` (no longer eligible)."""
     check_request(req)
     module, mapping = load_mapping(req.ptype.warehouse['mapping'])
     mapping_version = str(getattr(module, 'MAPPING_VERSION', '1'))
@@ -573,6 +605,9 @@ def run_load(engine, req: LoadRequest, settings: Settings,
         with engine.begin() as conn:
             _lock(conn, req.package.id)
             conn.execute(sa.text("SET LOCAL TIME ZONE 'UTC'"))
+            reason = recheck(conn, req.package.id)
+            if reason:
+                raise LoadIneligible('Not loaded: {}.'.format(reason))
             delete_slice(conn, module, ctx)
             counts = mapping(conn, dict(staged), ctx) or {}
             result.row_counts = {k: int(v) for k, v in counts.items()}
@@ -584,6 +619,12 @@ def run_load(engine, req: LoadRequest, settings: Settings,
         result.status = 'succeeded'
         log.info('Load %s of %s succeeded: %s', load_id, req.package.id,
                  result.row_counts)
+    except LoadIneligible as exc:
+        log.info('Load %s of %s refused: %s', load_id, req.package.id, exc)
+        result.status = 'refused'
+        result.error = str(exc)
+        result.warnings = [result.error]
+        _fail(engine, load_id, result.warnings, status='refused')
     except Exception as exc:
         log.exception('Load %s of %s failed', load_id, req.package.id)
         result.status = 'failed'
@@ -651,6 +692,61 @@ def retract(engine, package_id: str, ptype=None) -> Dict[str, int]:
     return deleted
 
 
+def withdraw(engine, package_id: str, ptype=None,
+             reason: Optional[str] = None) -> Dict[str, int]:
+    """Delete a package's Warehouse rows and mark its current load
+    ``withdrawn``: the dataset stopped contributing or went under embargo
+    (architecture.md 5.3 step 10, 6.7). Unlike :func:`retract`, the
+    catalog.package row, unvalidated-file hashes, identifiers and paper
+    links stay: the dataset still exists. Idempotent.
+
+    Rows other packages depend on stay: a mapping lists them in
+    ``KEEP_ON_WITHDRAW`` (the facility register keeps ``core.facility`` and
+    its aliases, which every other package's facility matches point at).
+    """
+    deleted: Dict[str, int] = {}
+    keep: set = set()
+    with engine.begin() as conn:
+        _lock(conn, package_id)
+        ordered: List[str] = []
+        if ptype is not None and ptype.warehouse:
+            module, _ = load_mapping(ptype.warehouse['mapping'])
+            keep = set(getattr(module, 'KEEP_ON_WITHDRAW', ()) or ())
+            if getattr(module, 'delete_slice', None) is None:
+                ordered = slice_tables(module, ptype)
+        for table in ordered + _package_tables(conn):
+            if table in keep:
+                continue
+            result = conn.execute(sa.text(
+                'DELETE FROM {} WHERE package_id = CAST(:p AS uuid)'.format(
+                    table)), {'p': package_id})
+            if result.rowcount:
+                deleted[table] = deleted.get(table, 0) + result.rowcount
+        if 'core.facility_alias' not in keep:
+            result = conn.execute(sa.text(
+                'DELETE FROM core.facility_alias WHERE source_package_id = '
+                'CAST(:p AS uuid)'), {'p': package_id})
+            if result.rowcount:
+                deleted['core.facility_alias'] = result.rowcount
+        conn.execute(sa.text(
+            "DELETE FROM lineage.unresolved_facility WHERE package_id = "
+            "CAST(:p AS uuid) AND status = 'open'"), {'p': package_id})
+        conn.execute(sa.text(
+            'UPDATE catalog.package SET warehouse_load_id = NULL, synced_at '
+            '= now() WHERE id = CAST(:p AS uuid)'), {'p': package_id})
+        catalog.refresh_load_links(conn, package_id, None)
+        # A load still running is left to its own final re-check, which
+        # refuses it once catalog.package says the dataset is ineligible.
+        withdrawn = conn.execute(sa.text(
+            "UPDATE lineage.load_run SET status = 'withdrawn', warnings = "
+            "warnings || CAST(:w AS jsonb) WHERE package_id = CAST(:p AS "
+            "uuid) AND status = 'succeeded'"),
+            {'p': package_id, 'w': json.dumps(
+                ['withdrawn: {}'.format(reason)] if reason else [])})
+        deleted['lineage.load_run(withdrawn)'] = withdrawn.rowcount
+    return deleted
+
+
 def latest_load(engine, package_id: str, status: str = 'succeeded'
                 ) -> Optional[Dict[str, Any]]:
     with engine.connect() as conn:
@@ -697,7 +793,8 @@ def plan_retention(rows: Sequence[Sequence[Any]], keep: int = 2
     """package_id -> load ids whose archives to keep.
 
     ``rows`` are (package_id, load_id, status). Kept: the newest ``keep``
-    loads that ever held data (succeeded, superseded, retracted) and any
+    loads that ever held data (succeeded, superseded, retracted, withdrawn)
+    and any
     load still running. Failed loads are never kept.
     """
     by_package: Dict[str, List] = {}
@@ -708,7 +805,8 @@ def plan_retention(rows: Sequence[Sequence[Any]], keep: int = 2
     for package_id, loads in by_package.items():
         loads.sort(reverse=True)
         data = [lid for lid, status in loads
-                if status in ('succeeded', 'superseded', 'retracted')]
+                if status in ('succeeded', 'superseded', 'retracted',
+                              'withdrawn')]
         running = [lid for lid, status in loads if status == 'running']
         plan[package_id] = sorted(set(data[:keep] + running))
     return plan
