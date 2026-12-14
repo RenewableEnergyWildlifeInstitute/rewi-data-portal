@@ -56,7 +56,7 @@
           {% block footer_links %}
             {%- set rewi_settings = h.rewi_theme_settings() -%}
             {{ super() }}
-            <li><a href="{{ h.url_for('/pages/tiers') }}">{{ _('Data sharing tiers') }}</a></li>
+            <li><a href="/docs/access-terms/">{{ _('Access terms') }}</a></li>
             <li><a href="{{ h.url_for('/docs/') }}">{{ _('Docs') }}</a></li>
             <li><a href="https://docs.ckan.org/en/{{ g.ckan_doc_version }}/api/">{{ _('API docs') }}</a></li>
             <li><a href="{{ rewi_settings.contact_url }}">{{ _('Contact') }}</a></li>

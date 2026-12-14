@@ -1,8 +1,8 @@
 # Documentation
 
-This site is MkDocs with the Material theme, built to meet R31. The design
+This site is MkDocs with the Material theme, built to meet [R31](../requirements.md#r31 "Documentation for four audiences"). The design
 is in the architecture's
-[Documentation](../architecture.md#14-documentation-r31) section.
+[Documentation](../architecture.md#14-documentation) section.
 `mkdocs.yml` is at the repository root, the pages are in `docs/`, and on
 the server Caddy serves the built site at `/docs/`.
 
@@ -36,6 +36,7 @@ The same mechanism includes the example files in the
 | [Built-in package types](package-types/built-in.md), and one page per type | `ext/package_types/*/`: README, manifest, Table Schemas | `docs/tools/hooks.py`, at every build |
 | The tables in [Configuration reference](../maintainer/config-reference.md) | `ckan/config/ckan.ini.d/*.ini`, `deploy/config/*/90-*.ini` | `docs/tools/hooks.py`, at every build |
 | [DCAT crosswalk](dcat-crosswalk.md) | `ext/dcat/crosswalk.yaml` | `ckan rewi-dcat crosswalk-doc docs/developer/dcat-crosswalk.md`. CI fails when it is stale. |
+| [About the portal](../about.md) | `ext/theme/content/about.md` (also shown on the portal's home page) | A `--8<--` snippet, at every build. Edit the file in `ext/theme/content/`, not the page. |
 
 Do not edit the DCAT crosswalk page by hand.
 
@@ -138,12 +139,12 @@ complete sentences. They give enough detail to act correctly and no more.
 Design rationale belongs in the [architecture](../architecture.md), and a
 page links to it instead of repeating it.
 
-Static portal pages (`/pages/about`, `/pages/tiers`) are not part of this
-site. `ckan rewi-theme ensure-pages` creates them from
-`ext/theme/pages/*.md`, and sysadmins edit them in the portal. In those
-pages a `### Question?` heading becomes a collapsible question
-(`pages.collapse_questions`); see
-[Portal pages and FAQ](../maintainer/portal-pages.md#the-getting-started-questions).
+The portal has no static pages of its own. The home page's About the
+portal text, an introduction and the frequently asked questions, is
+`ext/theme/content/about.md`, and this site includes the same file
+(`about.md`) with a `--8<--` snippet, so the text has one source. The access terms are this site's
+`access-terms/` section, which the portal links to. See
+[Home page and FAQ](../maintainer/portal-pages.md).
 
 ### Level of detail
 
@@ -157,10 +158,21 @@ what they need:
 | Maintainers | People with SSH access to the servers | Commands, settings, file paths, failure modes and recovery | Design rationale and source-code detail |
 | Developers | People who change the code | Interfaces, modules, enforcement points, requirement and architecture references | Operational procedures (link to Maintainers) |
 
-Requirement numbers (R1 to R32) and enforcement points (E1 to E19) appear
-only in the developer pages, the configuration reference and the
-verification log. Where a page refers to the architecture, it links to the
-section by name.
+Requirement numbers ([R1](../requirements.md#r1 "Three ways to share data") to [R32](../requirements.md#r32 "Frictionless data packages, not Trapper")) and enforcement points (E1 to E19) appear
+only in the architecture, the developer pages, the configuration reference
+and the verification log. Where a page refers to the architecture, it links
+to the section by name.
+
+Write a requirement number as a link to its entry on the
+[Requirements](../requirements.md) page, with its short title (from the
+index there) as the link title, so it shows on hover:
+`[R21](../requirements.md#r21 "The three sharing terms")`. Where the
+sentence does not already say what the requirement asks, say it in a few
+words too, as in "anonymous metadata discovery ([R2](../requirements.md#r2 "Metadata open to all, downloads for signed-in users"))". Keep
+requirement numbers out of headings: put a *Requirements:* line under the
+heading instead, listing each number with its title. When a client decision
+changes what a requirement means, record it under that requirement on the
+Requirements page, not only on the page that uses it.
 
 ### Page structure
 

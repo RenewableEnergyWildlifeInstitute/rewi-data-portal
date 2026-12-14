@@ -12,14 +12,14 @@ Class paths are relative to the `ckanext.rewi_schemas` package.
 
 | Plugin | Class | CKAN interfaces | Purpose |
 |---|---|---|---|
-| `rewi_theme` | `theme.plugin:RewiThemePlugin` | IConfigurer, IConfigDeclaration, ITemplateHelpers, IClick | REWI styling, header, footer and static pages (R7) |
+| `rewi_theme` | `theme.plugin:RewiThemePlugin` | IConfigurer, IConfigDeclaration, ITemplateHelpers, IBlueprint | REWI styling, header, footer, the home page's About and FAQ, and redirects from the retired `/pages/` addresses ([R7](../requirements.md#r7 "rewi.org styling")) |
 | `rewi_access` | `access.plugin:RewiAccessPlugin` | IConfigurer, IConfigDeclaration, IValidators, IAuthFunctions, IActions, IPackageController, IMiddleware, ISignal, IClick, IBlueprint, ITemplateHelpers | Tiers, the download gate, access and membership requests, grants, flat organizations, audit, the governance tab |
-| `rewi_research` | `research.plugin:RewiResearchPlugin` | IConfigurer, IConfigDeclaration, ITemplateHelpers, IValidators, IActions, IAuthFunctions, IBlueprint, IClick, IPackageController | Projects and papers (R5), `/search` (R16), Crossref, `rewi-papers import` |
-| `rewi_insights` | `insights.plugin:RewiInsightsPlugin` | IConfigurer, IConfigDeclaration, IActions, IAuthFunctions, IBlueprint, IClick, ITemplateHelpers, IRewiInsight | Marts, `/insights` pages, the organization dashboard (R15, R23 to R25) |
-| `rewi_apps` | `apps.plugin:RewiAppsPlugin` | IConfigurer, IConfigDeclaration, IBlueprint, ITemplateHelpers | The `/apps` gallery, `/rewi/app-auth/<slug>` (R29) |
-| `rewi_dcat` | `dcat.plugin:RewiDcatPlugin` | IConfigurable, IConfigDeclaration, IActions, IAuthFunctions, IClick, IDCATRDFHarvester, IDCATURIGenerator | Harvest hooks, crosswalk actions (R14) |
-| `rewi_warehouse` | `warehouse.plugin:RewiWarehousePlugin` | IConfigurer, IConfigDeclaration, IPackageController, IActions, IAuthFunctions, IBlueprint, IClick, IRewiPackageValidation | Catalog mirror, promotion, facility dossier (R3, R10) |
-| `rewi_schemas` | `plugin:RewiSchemasPlugin` | IConfigurer, IConfigurable, IConfigDeclaration, ITemplateHelpers, IValidators, IActions, IAuthFunctions, IBlueprint, IClick, IResourceController, IPackageController, IDataValidation, IXloader | Package types, template resolution, sync and async validation, package validation (R8 to R11, R13, R32) |
+| `rewi_research` | `research.plugin:RewiResearchPlugin` | IConfigurer, IConfigDeclaration, ITemplateHelpers, IValidators, IActions, IAuthFunctions, IBlueprint, IClick, IPackageController | Projects and papers ([R5](../requirements.md#r5 "Research projects as the primary unit")), `/search` ([R16](../requirements.md#r16 "One search for datasets, projects and papers")), Crossref, `rewi-papers import` |
+| `rewi_insights` | `insights.plugin:RewiInsightsPlugin` | IConfigurer, IConfigDeclaration, IActions, IAuthFunctions, IBlueprint, IClick, ITemplateHelpers, IRewiInsight | Marts, `/insights` pages, the organization dashboard ([R15](../requirements.md#r15 "US coverage maps"), [R23](../requirements.md#r23 "Organization dashboard") to [R25](../requirements.md#r25 "Dashboards and a simulation app for signed-in users")) |
+| `rewi_apps` | `apps.plugin:RewiAppsPlugin` | IConfigurer, IConfigDeclaration, IBlueprint, ITemplateHelpers | The `/apps` gallery, `/rewi/app-auth/<slug>` ([R29](../requirements.md#r29 "Room for new visualizations and apps")) |
+| `rewi_dcat` | `dcat.plugin:RewiDcatPlugin` | IConfigurable, IConfigDeclaration, IActions, IAuthFunctions, IClick, IDCATRDFHarvester, IDCATURIGenerator | Harvest hooks, crosswalk actions ([R14](../requirements.md#r14 "DCAT harvesting and crosswalk")) |
+| `rewi_warehouse` | `warehouse.plugin:RewiWarehousePlugin` | IConfigurer, IConfigDeclaration, IPackageController, IActions, IAuthFunctions, IBlueprint, IClick, IRewiPackageValidation | Catalog mirror, promotion, facility dossier ([R3](../requirements.md#r3 "A database for CKAN and a cumulative database"), [R10](../requirements.md#r10 "Unvalidated data stay as files")) |
+| `rewi_schemas` | `plugin:RewiSchemasPlugin` | IConfigurer, IConfigurable, IConfigDeclaration, ITemplateHelpers, IValidators, IActions, IAuthFunctions, IBlueprint, IClick, IResourceController, IPackageController, IDataValidation, IXloader | Package types, template resolution, sync and async validation, package validation ([R8](../requirements.md#r8 "New package types, and data that is not a package") to [R11](../requirements.md#r11 "Validate on upload and change"), [R13](../requirements.md#r13 "More package types later"), [R32](../requirements.md#r32 "Frictionless data packages, not Trapper")) |
 | `rewi_seed` | `seed.plugin:RewiSeedPlugin` | IClick, IConfigDeclaration | Demo data, for dev and staging only |
 | `rewi_dcat` RDF profile | `dcat.profiles:RewiDCATProfile`, entry point group `ckan.rdf.profiles` | ckanext-dcat `RDFProfile` | The REWI crosswalk, applied after `dcat_us_3` |
 
@@ -95,7 +95,7 @@ the architecture's
 
 | Point | Protects | Hook or setting | Rule |
 |---|---|---|---|
-| E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, which `rewi_tier_to_private` sets | PUBLIC and META-ONLY metadata is public (R2). PRIVATE metadata is visible to the organization only. |
+| E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, which `rewi_tier_to_private` sets | PUBLIC and META-ONLY metadata is public ([R2](../requirements.md#r2 "Metadata open to all, downloads for signed-in users")). PRIVATE metadata is visible to the organization only. |
 | E2 | File and redirect downloads | `IMiddleware.make_middleware` wraps every view function that is `ckan.views.resource.download`: `resource.download`, `dataset_resource.download`, `project_resource.download`, `paper_resource.download` | Anonymous: redirect to `/user/login?came_from=`. Denied: 403. Success: a `rewi_download_event`. |
 | E3 | The auth function `rewi_resource_download` | `IAuthFunctions`, not allowed for anonymous users | The package comes from the `Resource` row. Sysadmins and any org role: allow. PUBLIC: logged in. META-ONLY: active grant. PRIVATE: deny. |
 | E4 | Resource URLs | `IPackageController.after_dataset_show`, skipped under `ignore_auth`. Chained `package_search`, `resource_search` and `current_package_list_with_resources` in `access/redaction.py`. | `resource.url` becomes the gated `/download` URL whenever E3 would deny. `resource_search` refuses `url:` queries from non-sysadmins, because a substring match would reveal file locations. |
@@ -103,7 +103,7 @@ the architecture's
 | E6 | The DataStore | Chained `datastore_search` and `datastore_search_sql` auth, ANDed with E3. `_table_metadata` denied. `ckan.datastore.sqlsearch.enabled = false`. | Covers the API, `/datastore/dump/<id>` and DataTables AJAX. |
 | E7 | Validation reports, which contain cell values | Chained `resource_validation_show` and `rewi_package_validation_show` auth, ANDed with E3 | Only users who may download see reports. |
 | E8 | Previews | `ckan.views.default_views = datatables_view`. `package/resource_read.html` hides views unless `h.rewi_can_download(res.id)`. | Only users who may download see previews. |
-| E9 | Uploads (R19) | `ckan.auth.create_unowned_dataset`, `create_dataset_if_not_in_organization`, `anon_create_dataset`, `user_create_organizations` = false | `package_create` needs `create_dataset` on an organization. |
+| E9 | Uploads ([R19](../requirements.md#r19 "Only organization members upload")) | `ckan.auth.create_unowned_dataset`, `create_dataset_if_not_in_organization`, `anon_create_dataset`, `user_create_organizations` = false | `package_create` needs `create_dataset` on an organization. |
 | E10 | Tier consistency | Chained `bulk_update_public` and `bulk_update_private` auth deny | The tier changes only through validators. |
 | E11 | Side doors | `allow_dataset_collaborators`, `reveal_private_datasets`, `public_activity_stream_detail`, `public_user_details`, `user_create_groups` = false. Activity redaction in `access/activity.py`. | See [Activity snapshots](#activity-snapshots). |
 | E12 | CSRF | `ckan.csrf_protection.ignore_extensions = false`. `{{ h.csrf_input() }}` in every REWI form. | REWI forms are protected like core forms. |
@@ -134,7 +134,7 @@ are relabelled `member-<org_id>` at once, and again nightly by
 
 ### Flat organizations
 
-Organizations are flat (R28). Chained `organization_create` and
+Organizations are flat ([R28](../requirements.md#r28 "Flat organizations")). Chained `organization_create` and
 `organization_update` in `access/actions.py` reject a non-empty `groups`.
 A chained `member_create` auth denies `object_type == 'group'` into an
 organization, and `ckan.auth.roles_that_cascade_to_sub_groups` is empty.
@@ -196,5 +196,4 @@ All actions are at `/api/3/action/<name>`.
 | `ckan rewi-warehouse` | `upgrade`, `downgrade`, `status`, `load-boundaries`, `seed-facilities`, `rebuild`, `sync-catalog`, `prune-archive`, `promote` |
 | `ckan rewi-dcat` | `crosswalk-doc OUTPUT [--check]`, `add-source URL TITLE [--type] [--frequency] [--rdf-format]` |
 | `ckan rewi-insights` | `refresh-marts [--recreate \| --if-stale]`, `status`, `render-sql` |
-| `ckan rewi-theme` | `ensure-pages [--overwrite]` |
 | `ckan rewi-seed` | `demo [--reset] [--no-warehouse] [--no-boundaries]`, `tokens [--output] [--name]`, `plan` |

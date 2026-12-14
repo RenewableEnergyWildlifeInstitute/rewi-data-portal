@@ -1,8 +1,8 @@
 # Apps
 
-The portal hosts visualisations and apps in three ways (R29), described
+The portal hosts visualisations and apps in three ways ([R29](../requirements.md#r29 "Room for new visualizations and apps")), described
 in the architecture's
-[App hosting and extensibility](../architecture.md#104-app-hosting-and-extensibility-r29)
+[App hosting and extensibility](../architecture.md#104-app-hosting-and-extensibility)
 section. Deploying an app is a maintainer task:
 [Deploying apps](../maintainer/apps.md).
 
@@ -179,7 +179,7 @@ in [Deploying apps](../maintainer/apps.md).
 
 | Slug | Image | Audience | Notes |
 |---|---|---|---|
-| `solar-camtrap-sim` | `rewi/solar-camtrap-sim`, from `apps/solar-camtrap-sim/` | `logged_in` | The R25 simulator. See [Simulation app](../user/simulation.md). Its help links to `REWI_SIM_DOCS_URL`, by default `/docs/user/simulation/`. |
+| `solar-camtrap-sim` | `rewi/solar-camtrap-sim`, from `apps/solar-camtrap-sim/` | `logged_in` | The [R25](../requirements.md#r25 "Dashboards and a simulation app for signed-in users") simulator. See [Simulation app](../user/simulation.md). Its help links to `REWI_SIM_DOCS_URL`, by default `/docs/user/simulation/`. |
 | `covariates` | `rewi/spatcovext`, from `apps/spatcovext/inst/app` | `logged_in` | Disabled by default, with `enabled: false` and the compose profile `apps-extra`. See [Covariate extractor](../user/covariates.md). |
 
 Both build on the R package `rewicov`, in `apps/spatcovext`. It holds

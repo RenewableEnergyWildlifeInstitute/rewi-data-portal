@@ -114,6 +114,8 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - About the portal: about.md
+  - Access terms: access-terms/index.md
   - Users:
       - user/index.md
       - Getting started: user/getting-started.md
@@ -135,7 +137,7 @@ nav:
       - Membership: admin/membership.md
       - Access requests and grants: admin/access-requests.md
       - Organization dashboard: admin/org-dashboard.md
-      - Tiers and aggregate use: admin/tiers-and-aggregate-use.md
+      - Tiers, contribution and embargo: admin/tiers-and-aggregate-use.md
       - Facility review: admin/facility-review.md
       - Moderating comments: admin/comments.md
       - Minting DOIs: admin/dois.md
@@ -146,7 +148,7 @@ nav:
       - Backups and restore: maintainer/backups.md
       - Upgrades: maintainer/upgrades.md
       - Deploying apps: maintainer/apps.md
-      - Portal pages and FAQ: maintainer/portal-pages.md
+      - Home page and FAQ: maintainer/portal-pages.md
       - Harvesting: maintainer/harvesting.md
       - Evidence Warehouse: maintainer/warehouse.md
       - Insights marts: maintainer/insights.md

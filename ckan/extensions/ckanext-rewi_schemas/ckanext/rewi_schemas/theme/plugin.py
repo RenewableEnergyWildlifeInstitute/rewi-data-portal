@@ -9,38 +9,21 @@ plugins (and by ckanext-tracking, which also extends
 import ckan.plugins.toolkit as tk
 from ckan import plugins
 
-from ckanext.rewi_schemas.theme import cli, helpers
-
-
-def _no_blog():
-    from flask import request
-    if (request.endpoint or '').startswith('pages.blog'):
-        tk.abort(404)
+from ckanext.rewi_schemas.theme import helpers, nav, views
 
 
 class RewiThemePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IConfigurer)
     plugins.implements(plugins.IConfigDeclaration)
     plugins.implements(plugins.ITemplateHelpers)
-    plugins.implements(plugins.IClick)
-    plugins.implements(plugins.IMiddleware, inherit=True)
+    plugins.implements(plugins.IBlueprint)
 
-    # IClick
+    # IBlueprint
 
-    def get_commands(self):
-        # `ckan rewi-theme ensure-pages`: the /pages/about and /pages/tiers
-        # pages the header and footer link to (theme/pages.py).
-        return cli.get_commands()
-
-    # IMiddleware
-
-    def make_middleware(self, app, config):
-        # ckanext-pages always registers its blog (/blog, /blog_edit, ...)
-        # and has no setting to turn it off. The portal has no blog, so
-        # those routes are 404s.
-        if hasattr(app, 'before_request'):
-            app.before_request(_no_blog)
-        return app
+    def get_blueprint(self):
+        # Permanent redirects from the retired ckanext-pages URLs
+        # (/pages/about, /pages/tiers, /pages/getting-started).
+        return views.get_blueprints()
 
     # IConfigurer
 
@@ -64,8 +47,10 @@ class RewiThemePlugin(plugins.SingletonPlugin):
         declaration.declare(rewi_theme.typekit_kit,
                             helpers.DEFAULT_TYPEKIT_KIT).set_description(
             'Typekit kit id.')
-        declaration.declare(rewi_theme.about_url, '/pages/about').set_description(
-            'Target of the About link (a ckanext-pages page by default).')
+        declaration.declare(rewi_theme.about_url,
+                            nav.DEFAULT_ABOUT_PATH).set_description(
+            "Target of the About link (the home page's About section by "
+            'default).')
         declaration.declare(rewi_theme.contact_url,
                             helpers.DEFAULT_CONTACT_URL).set_description(
             'Target of the footer Contact link.')

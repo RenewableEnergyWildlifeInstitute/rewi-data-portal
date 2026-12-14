@@ -210,7 +210,6 @@ class TestPins:
     @pytest.mark.parametrize('name,repo,sha_prefix', [
         ('ckanext-scheming', 'ckan/ckanext-scheming', '8d303d5040d4'),
         ('ckanext-validation', 'qld-gov-au/ckanext-validation', 'ea14c1cbab50'),
-        ('ckanext-pages', 'ckan/ckanext-pages', '28eba99ad85d'),
     ])
     def test_git_pins(self, name, repo, sha_prefix):
         match = re.search(rf'git\+https://github\.com/{re.escape(repo)}@([0-9a-f]+)', self.REQS)

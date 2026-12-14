@@ -19,7 +19,8 @@ RUN_JOB = DEPLOY / 'cron' / 'run-job.sh'
 
 def _architecture_schedule(text):
     section = text.split('### 12.3 Cron', 1)[1].split('\n### ', 1)[0]
-    rows = re.findall(r'^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*$', section, re.MULTILINE)
+    # A row may add a note after the command, e.g. "(no-op while ...)".
+    rows = re.findall(r'^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`[^|]*\|\s*$', section, re.MULTILINE)
     return [(schedule.split(), command) for schedule, command in rows]
 
 

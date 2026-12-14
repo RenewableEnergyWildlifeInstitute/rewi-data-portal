@@ -25,10 +25,18 @@ Viewers do not see the **Requests and grants** panel, and only
 Administrators see the pending membership requests in it. The dashboard
 never shows who downloaded.
 
-If some of your Restricted Access (owner-managed) datasets do not allow
-aggregate use, a notice above the panels lists them. PRIVATE datasets are
-never pooled, so the notice leaves them out. See
-[Tiers and aggregate use](tiers-and-aggregate-use.md).
+If some of your valid datasets are not contributed to the Evidence
+Warehouse, a notice above the panels counts and lists them, with a
+**Contribute** button for each; it covers Restricted Access and PRIVATE
+datasets alike. The dashboard also lists your embargoed datasets with their
+end dates, and the outside researchers REWI has given Warehouse access that
+covers your data. See
+[Tiers, contribution and embargo](tiers-and-aggregate-use.md).
+
+!!! warning "Not yet in the portal"
+    Until the agreed changes of 2026-12-14 are released, the notice lists only
+    Restricted Access datasets that do not allow aggregate use, and the
+    embargo and Warehouse-access lists are not shown.
 
 **Download as CSV** exports one row per dataset, with what the panels show
 about it.
@@ -42,7 +50,7 @@ at that time. The exceptions are:
 - Page views are counted nightly, at 01:00 UTC.
 - Downloads and page views cover the last 12 months.
 - In an organization with more than 1,000 datasets, the file validation
-  counts, **Needing attention** and the aggregate-use notice cover the
+  counts, **Needing attention** and the contribution notice cover the
   1,000 most recently changed datasets. The page says when this applies.
 
 A sysadmin can change the period and the dataset limit.

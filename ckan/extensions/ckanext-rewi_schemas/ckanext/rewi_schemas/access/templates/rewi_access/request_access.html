@@ -54,7 +54,7 @@
         <input class="form-check-input" type="checkbox" id="field-terms" name="terms_accepted" value="true" required {% if data.terms_accepted %}checked{% endif %}>
         <label class="form-check-label" for="field-terms">
           {{ _('I accept the data-sharing terms: I will use the files only for the purpose stated, not share them further, and delete them when access ends.') }}
-          <a href="/pages/tiers">{{ _('Read the terms') }}</a>
+          <a href="/docs/access-terms/" target="_blank" rel="noopener">{{ _('Read the terms') }}</a>
         </label>
         {% if errors.terms_accepted %}<div class="error-block">{{ errors.terms_accepted|join(' ') }}</div>{% endif %}
       </div>

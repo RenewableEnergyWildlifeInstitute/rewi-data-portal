@@ -1,7 +1,11 @@
----
-title: Data sharing tiers
-order: 2
----
+# Access terms
+
+These are the terms under which data in the REWI Wildlife Data Portal is
+shared. The **Request access** form links here: by accepting the
+data-sharing terms, a requester agrees to use the files only for the
+purpose they stated, not to share them further, and to delete them when
+their access ends.
+
 Every dataset is shared under one of three tiers, chosen by the organization
 that owns it. The tier decides who can find the dataset, who can download its
 files, its licence, and whether its rows join the pooled Evidence Warehouse
@@ -48,6 +52,11 @@ Viewers) and portal administrators can see the dataset at all. It does not
 appear in search results, catalog feeds or statistics for anyone else, and
 its rows never join the pooled statistics.
 
+Portal administrators are REWI staff who run the portal, and they can reach
+every file. "Hidden" therefore means hidden from other users and
+organizations, not from REWI. REWI's administrators open private data only
+to run and support the portal.
+
 ## Pooled statistics and models
 
 Public data always contribute to the pooled Evidence Warehouse statistics
@@ -64,3 +73,12 @@ single study can be singled out, and rows are never shown individually.
 Exact locations are shown only to members of the owning organization. By
 default other visitors see a dataset's location generalised to its county;
 owners of public data may choose to publish exact locations.
+
+## More
+
+- [Access tiers](../user/tiers.md): how to choose a tier for your own
+  dataset, and what changes when a tier changes.
+- [Requesting access](../user/request-access.md): how to ask for the files
+  of a Restricted Access dataset.
+- [Tiers, contribution and embargo](../admin/tiers-and-aggregate-use.md): the
+  details for Data Managers and Administrators.

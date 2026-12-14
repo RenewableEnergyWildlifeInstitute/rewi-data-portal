@@ -15,12 +15,14 @@ render.
 | `plugin.py` | `RewiThemePlugin`: template, public and webassets dirs, config declarations, helpers |
 | `helpers.py` | `rewi_tier_badge`, `rewi_type_badge`, `rewi_package_badges`, `rewi_nav_items`, `rewi_home_stat_cards`, `rewi_theme_settings` |
 | `badges.py`, `nav.py`, `stats.py`, `contrast.py` | Pure logic behind the helpers and the contrast test |
+| `texts.py`, `content/` | The home page's About the portal text, an introduction and the frequently asked questions (`content/about.md`), which the documentation includes too |
+| `views.py` | Permanent redirects from the retired `/pages/about`, `/pages/tiers` and `/pages/getting-started` |
 | `assets/css/tokens.css` | Design tokens (source of truth) and the Barlow `@font-face` rules |
 | `public/rewi/tokens.css` | A byte-for-byte copy served at `/rewi/tokens.css` for hosted apps. A test fails if the two copies differ |
 | `assets/css/rewi.css` | Bootstrap 5 mapping, component styles and the local layout tokens (below) |
 | `assets/js/rewi.js` | Mobile menu (the page behind it is inert, so focus stays in the menu; an outside click closes it), slide-down search, the click-to-open Explore and account dropdowns (shared disclosure code, Escape closes one layer at a time; Tab out closes them on desktop only, where they hang over the page), transparent home header, a fit check that gives the nav a second row when translated labels do not fit the one-row desktop bar (`.site-header--wrap`), and a tab stop for CKAN's htmx Follow button |
 | `public/fonts/` | Barlow and Barlow Condensed 300/700 latin woff2 (SIL OFL 1.1, see `LICENSE`), from @fontsource 5.1.0 |
-| `templates/` | `base.html`, `header.html`, `footer.html`, `home/index.html`, `snippets/package_item.html`, `package/read.html`, `package/resource_read.html`, `ckanext_pages/page.html`, `user/login.html`, `user/logout.html`, `user/snippets/login_form.html`, `user/edit.html`, `user/dashboard.html`, `user/read_base.html`, `admin/base.html`, `organization/confirm_delete.html`, `group/confirm_delete.html` (Cancel is a link: CKAN's submitted the delete form) |
+| `templates/` | `base.html`, `header.html`, `footer.html`, `home/index.html`, `snippets/package_item.html`, `package/read.html`, `package/resource_read.html`, `user/login.html`, `user/logout.html`, `user/snippets/login_form.html`, `user/edit.html`, `user/dashboard.html`, `user/read_base.html`, `admin/base.html`, `organization/confirm_delete.html`, `group/confirm_delete.html` (Cancel is a link: CKAN's submitted the delete form) |
 
 The theme does **not** override `organization/members.html` or
 `member_new.html`. Those belong to `rewi_access`.
@@ -73,7 +75,7 @@ apps link:
 |---|---|---|
 | `rewi.theme.typekit_enabled` | `false` | Load REWI's Typekit kit (URW Form). Turn it on only after REWI adds the portal domain to the kit |
 | `rewi.theme.typekit_kit` | `ojg7ehg` | Kit id |
-| `rewi.theme.about_url` | `/pages/about` | About link, a ckanext-pages page |
+| `rewi.theme.about_url` | `/#about` | About link, the home page's About the portal block |
 | `rewi.theme.contact_url` | `https://rewi.org/contact-us/` | Footer Contact link |
 | `rewi.theme.hero_image_url` | rewi.org prairie-chicken photo | Home hero background |
 
