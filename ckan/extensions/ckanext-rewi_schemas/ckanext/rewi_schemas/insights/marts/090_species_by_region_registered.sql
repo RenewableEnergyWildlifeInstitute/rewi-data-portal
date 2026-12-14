@@ -4,8 +4,9 @@
 -- rewi-mart: mart.species_by_region_registered
 --
 -- Regions: the state and the Bird Conservation Region of each deployment
--- point (mart.deployment_base). Tier rule: PUBLIC plus aggregate-use
--- datasets. A region x species row exists only when the detections come
+-- point (mart.deployment_base). Contribution rule: datasets contributed
+-- to the Evidence Warehouse, not under embargo and with a current load
+-- (aggregate_ok). A region x species row exists only when the detections come
 -- from at least {{min_studies}} studies of at least {{min_owners}} owning
 -- organizations.
 --
@@ -77,6 +78,6 @@ CREATE UNIQUE INDEX species_by_region_registered_pk
     ON mart.species_by_region_registered (region_type, region_id, scientific_name);
 
 COMMENT ON MATERIALIZED VIEW mart.species_by_region_registered IS
-    'Logged-in species by state/BCR, PUBLIC + aggregate-use, released at {{min_studies}} studies / {{min_owners}} owners (component insights, R25).';
+    'Logged-in species by state/BCR, contributed datasets, released at {{min_studies}} studies / {{min_owners}} owners (component insights, R25).';
 
 GRANT SELECT ON mart.species_by_region_registered TO wh_mart, wh_app;

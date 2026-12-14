@@ -5,14 +5,15 @@
 --
 -- One row per active dataset of the catalog, every tier, with its tier
 -- flags so readers apply the rule they need (is_public / aggregate_ok, as
--- in mart.deployment_base). effort_days is camera-trap deployment days
+-- in mart.deployment_base: only contributed, not embargoed datasets with a
+-- current load have either). effort_days is camera-trap deployment days
 -- (effort.v_camtrap_effort), the column architecture.md 10.2's
 -- state-summary SQL sums. Survey effort is solar observational surveys
 -- (effort.v_plot_effort, aborted surveys excluded): n_surveys and their
 -- person-hours (search minutes x observers / 60).
 --
 -- Readable by wh_mart (CKAN web) only: it holds per-dataset measures of
--- META-ONLY and PRIVATE datasets, which the apps must never see.
+-- Restricted Access and Private datasets, which the apps must never see.
 
 SET LOCAL search_path = pg_catalog, public;
 SET LOCAL client_min_messages = warning;
@@ -59,8 +60,8 @@ SELECT p.id AS package_id,
        p.study_id,
        p.research_project_id,
        p.access_tier,
-       (p.access_tier = 'public') AS is_public,
-       (p.access_tier = 'public' OR p.allow_aggregate_use) AS aggregate_ok,
+       (p.access_tier = 'public' AND w.package_id IS NOT NULL) AS is_public,
+       (w.package_id IS NOT NULL) AS aggregate_ok,
        coalesce(p.package_type, 'unknown') AS package_type,
        coalesce(p.technology, 'unknown') AS technology,
        coalesce(dep.n_deployments, 0)::integer AS n_deployments,
@@ -77,6 +78,7 @@ SELECT p.id AS package_id,
        nullif(greatest(coalesce(dep.last_ts, '-infinity'),
                        coalesce(survey.last_ts, '-infinity')), '-infinity') AS last_ts
   FROM catalog.package p
+  LEFT JOIN catalog.v_warehouse_package w ON w.package_id = p.id
   LEFT JOIN dep ON dep.package_id = p.id
   LEFT JOIN det ON det.package_id = p.id
   LEFT JOIN gps ON gps.package_id = p.id

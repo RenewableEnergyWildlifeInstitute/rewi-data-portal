@@ -30,34 +30,72 @@ def add_package(engine, org_id: str, tier: str = 'public',
                 spatial_point: Optional[tuple] = None,
                 temporal: tuple = ('2024-03-01', '2024-04-30'),
                 validation_status: str = 'success',
-                package_id: Optional[str] = None) -> str:
+                package_id: Optional[str] = None,
+                embargo_until: Optional[str] = None,
+                loaded: Optional[bool] = None) -> str:
     """A catalog.package row as the mirror writes it: public datasets
-    always allow aggregate use, the study is the project, else the dataset."""
+    always contribute, the study is the project, else the dataset.
+
+    ``loaded`` (default: a valid, typed dataset that may be loaded, i.e.
+    contributed and not embargoed) also records a succeeded
+    lineage.load_run, as promotion would: the marts count a dataset only
+    with a current load (architecture.md 6.7)."""
     package_id = package_id or new_id()
+    contributed = tier == 'public' or aggregate or \
+        package_type == 'rewi_facility_v1'
+    if loaded is None:
+        embargoed = embargo_until is not None and \
+            datetime.date.fromisoformat(embargo_until) > \
+            datetime.datetime.now(datetime.timezone.utc).date()
+        loaded = contributed and not embargoed and \
+            validation_status == 'success' and package_type != 'unvalidated'
     with engine.begin() as conn:
         conn.execute(sa.text(
             'INSERT INTO catalog.package (id, name, title, type, owner_org_id,'
             ' state, private, access_tier, allow_aggregate_use, '
             'location_precision, research_project_id, study_id, package_type,'
             ' validation_status, technology, state_fips, spatial_public, '
-            'temporal_start, temporal_end) VALUES (CAST(:id AS uuid), :name, '
+            'temporal_start, temporal_end, embargo_until) VALUES ('
+            'CAST(:id AS uuid), :name, '
             ":title, 'dataset', CAST(:org AS uuid), 'active', :private, :tier,"
             " :agg, 'county', CAST(:project AS uuid), CAST(:study AS uuid), "
             ':ptype, :vstatus, :tech, CAST(:states AS text[]), CASE WHEN '
             'CAST(:x AS float8) IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint('
             'CAST(:x AS float8), CAST(:y AS float8)), 4326) END, '
-            'CAST(:t0 AS date), CAST(:t1 AS date))'),
+            'CAST(:t0 AS date), CAST(:t1 AS date), CAST(:emb AS date))'),
             {'id': package_id, 'name': 'pkg-' + package_id[:8],
              'title': 'Package ' + package_id[:8], 'org': org_id,
              'private': tier == 'private', 'tier': tier,
-             'agg': tier == 'public' or aggregate, 'project': project_id,
+             'agg': contributed, 'project': project_id,
              'study': project_id or package_id, 'ptype': package_type,
              'vstatus': validation_status, 'tech': technology,
              'states': list(states),
              'x': spatial_point[0] if spatial_point else None,
              'y': spatial_point[1] if spatial_point else None,
-             't0': temporal[0], 't1': temporal[1]})
+             't0': temporal[0], 't1': temporal[1], 'emb': embargo_until})
+    if loaded:
+        add_load(engine, package_id, org_id, package_type)
     return package_id
+
+
+def add_load(engine, package_id: str, org_id: str,
+             package_type: str = CAMTRAP) -> int:
+    """A succeeded lineage.load_run for the package, as promotion records
+    it (the previous one superseded)."""
+    with engine.begin() as conn:
+        conn.execute(sa.text(
+            "UPDATE lineage.load_run SET status = 'superseded' WHERE "
+            "package_id = CAST(:p AS uuid) AND status = 'succeeded'"),
+            {'p': package_id})
+        load_id = conn.execute(sa.text(
+            'INSERT INTO lineage.load_run (package_id, owner_org_id, '
+            "package_type, status, finished_at) VALUES (CAST(:p AS uuid), "
+            "CAST(:o AS uuid), :t, 'succeeded', now()) RETURNING load_id"),
+            {'p': package_id, 'o': org_id, 't': package_type}).scalar()
+        conn.execute(sa.text(
+            'UPDATE catalog.package SET warehouse_load_id = :l WHERE id = '
+            'CAST(:p AS uuid)'), {'l': load_id, 'p': package_id})
+    return load_id
 
 
 def add_deployment(engine, package_id: str, org_id: str, state: str = TX,

@@ -3,12 +3,13 @@
 --
 -- rewi-mart: mart.project_effort
 --
--- Tier rule: public plus aggregate-use datasets only. The measures come in
--- two sets because the project page is anonymous while the owner's opt-in
--- (rewi_allow_aggregate_use, architecture.md 6.1) covers logged-in
--- insights: public_* columns count PUBLIC datasets only and are what an
--- anonymous visitor gets; the unprefixed columns add opted-in META-ONLY and
--- PRIVATE datasets and are served to logged-in users
+-- Contribution rule: only datasets contributed to the Evidence Warehouse,
+-- not under embargo and with a current load (aggregate_ok, architecture.md
+-- 6.7). The measures come in two sets because the project page is
+-- anonymous while contribution (rewi_allow_aggregate_use) covers logged-in
+-- insights: public_* columns count Public datasets only and are what an
+-- anonymous visitor gets; the unprefixed columns add contributed
+-- Restricted Access and Private datasets and are served to logged-in users
 -- (actions.rewi_stats_project_effort).
 
 SET LOCAL search_path = pg_catalog, public;
@@ -80,7 +81,7 @@ SELECT t.project_id,
 CREATE UNIQUE INDEX project_effort_pk ON mart.project_effort (project_id);
 
 COMMENT ON MATERIALIZED VIEW mart.project_effort IS
-    'Effort per research project: public_* from PUBLIC datasets, the rest adds aggregate-use opt-ins (component insights).';
+    'Effort per research project: public_* from Public datasets, the rest adds contributed datasets of other tiers (component insights).';
 
 REVOKE ALL ON mart.project_effort FROM wh_app;
 GRANT SELECT ON mart.project_effort TO wh_mart;

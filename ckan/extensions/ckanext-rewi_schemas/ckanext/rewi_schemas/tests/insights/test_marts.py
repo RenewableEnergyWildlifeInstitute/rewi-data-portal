@@ -305,11 +305,13 @@ def test_meta_only_without_aggregate_use_counts_as_metadata_only(marts):
                           ' WHERE package_id = CAST(:p AS uuid)',
                           p=hidden) == 0
 
-    # The owner opts in: the dataset now counts as the fifth study.
+    # The owner contributes it, and promotion loads it: the dataset now
+    # counts as the fifth study.
     with loader.begin() as conn:
         conn.execute(sa.text('UPDATE catalog.package SET allow_aggregate_use'
                              ' = true WHERE id = CAST(:p AS uuid)'),
                      {'p': hidden})
+    helpers.add_load(loader, hidden, owners[3])
     marts.refresh()
     assert helpers.scalar(owner, "SELECT n_studies FROM "
                           "mart.state_summary_registered WHERE level = "
@@ -319,6 +321,88 @@ def test_meta_only_without_aggregate_use_counts_as_metadata_only(marts):
                           p=hidden) == 1
     # Still nothing of it in the public statistics.
     assert helpers.scalar(owner, 'SELECT species FROM mart.public_stats') == 1
+
+
+def _four_public_studies(loader):
+    owners = orgs(3)
+    for i in range(4):
+        helpers.add_study(loader, owners[i % 3], TX)
+    return owners
+
+
+def _texas_studies(owner):
+    return helpers.scalar(owner, "SELECT n_studies FROM "
+                          "mart.state_summary_registered WHERE level = "
+                          "'state' AND state_fips = :s", s=TX)
+
+
+def test_a_contributed_private_dataset_counts(marts):
+    """Contribution is open to every tier (client decision 2026-12-14): a
+    Private dataset that is contributed is the fifth study, in the logged-in
+    aggregates and the training set, never in the public measures."""
+    loader = marts.engines['loader']
+    _four_public_studies(loader)
+    private = helpers.add_study(loader, orgs(1)[0], TX, tier='private',
+                                aggregate=True, species=('Puma concolor',))
+    marts.refresh()
+    owner = marts.engines['owner']
+    assert _texas_studies(owner) == 5
+    assert helpers.scalar(owner, 'SELECT count(*) FROM mart.sim_training_set'
+                          ' WHERE package_id = CAST(:p AS uuid)',
+                          p=private) == 1
+    assert helpers.scalar(owner, "SELECT count(*) FROM "
+                          "mart.species_by_region_registered WHERE "
+                          "scientific_name = 'Puma concolor'") == 0  # 1 study
+    stats = helpers.rows(owner, 'SELECT * FROM mart.public_stats')[0]
+    assert stats['species'] == 1 and float(stats['trap_days']) == 120.0
+
+
+def test_a_restricted_dataset_that_is_not_contributed_does_not_count(marts):
+    """Not contributed: not loaded, so not a study, even if rows of an
+    earlier load have not been withdrawn yet."""
+    loader = marts.engines['loader']
+    _four_public_studies(loader)
+    restricted = helpers.add_study(loader, orgs(1)[0], TX, tier='meta_only',
+                                   aggregate=False)
+    # Rows left behind as if the withdrawal had not run yet.
+    helpers.add_load(loader, restricted, orgs(1)[0])
+    marts.refresh()
+    owner = marts.engines['owner']
+    assert _texas_studies(owner) is None
+    assert helpers.scalar(owner, 'SELECT count(*) FROM mart.deployment_base '
+                          'WHERE aggregate_ok AND package_id = CAST(:p AS '
+                          'uuid)', p=restricted) == 0
+    assert helpers.scalar(owner, 'SELECT count(*) FROM mart.sim_training_set'
+                          ' WHERE package_id = CAST(:p AS uuid)',
+                          p=restricted) == 0
+
+
+def test_an_embargoed_study_does_not_count_toward_the_5_3_rule(marts):
+    """An embargoed dataset is contributed but not loaded (architecture.md
+    6.7). Even with a current load (the embargo was set after it), it does
+    not count until 00:00 UTC on the end date."""
+    import datetime
+    loader = marts.engines['loader']
+    _four_public_studies(loader)
+    tomorrow = (datetime.datetime.now(datetime.timezone.utc).date()
+                + datetime.timedelta(days=1)).isoformat()
+    embargoed = helpers.add_study(loader, orgs(1)[0], TX,
+                                  embargo_until=tomorrow)
+    helpers.add_load(loader, embargoed, orgs(1)[0])
+    marts.refresh()
+    owner = marts.engines['owner']
+    assert _texas_studies(owner) is None
+    stats = helpers.rows(owner, 'SELECT * FROM mart.public_stats')[0]
+    assert float(stats['trap_days']) == 120.0  # its 30 days are not counted
+
+    # The embargo ends today: released together with the data.
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    with loader.begin() as conn:
+        conn.execute(sa.text('UPDATE catalog.package SET embargo_until = '
+                             'CAST(:d AS date) WHERE id = CAST(:p AS uuid)'),
+                     {'d': today, 'p': embargoed})
+    marts.refresh()
+    assert _texas_studies(owner) == 5
 
 
 def test_private_datasets_never_reach_public_counts(marts):
@@ -518,8 +602,9 @@ def test_plot_surveys_count_as_survey_effort(marts):
 def test_org_functions_return_only_that_organization(marts, wh_urls):
     loader = marts.engines['loader']
     mine, theirs = orgs(2)
-    pkg = helpers.add_package(loader, mine)
-    other = helpers.add_package(loader, theirs)
+    # The load history is written below.
+    pkg = helpers.add_package(loader, mine, loaded=False)
+    other = helpers.add_package(loader, theirs, loaded=False)
     with loader.begin() as conn:
         for package_id, org, status, counts in (
                 (pkg, mine, 'superseded', '{"camtrap.deployment": 1}'),

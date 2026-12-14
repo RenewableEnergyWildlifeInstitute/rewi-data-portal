@@ -6,10 +6,14 @@
 -- Every row-derived measure of the other marts (camera-days, deployments,
 -- species, the training set) starts here, so they all agree on three
 -- things:
---   * the tier rule: is_public is access_tier = 'public'; aggregate_ok is
---     access_tier = 'public' OR allow_aggregate_use (META-ONLY data count
---     only when the owner opted in; PRIVATE data never: catalog.py writes
---     allow_aggregate_use false for them, client decision 2026-12-11);
+--   * the contribution rule (architecture.md 6.7, client decisions
+--     2026-12-14): aggregate_ok is true for a dataset in
+--     catalog.v_warehouse_package, i.e. contributed, not under embargo and
+--     with a current load. Any tier may contribute (Public data and
+--     facility registers always do); a dataset that is not contributed, or
+--     is embargoed, never counts, even before its rows are withdrawn.
+--     is_public adds access_tier = 'public' for the measures anonymous
+--     visitors see;
 --   * the place: the deployment point's state, BCR and EPA L3 ecoregion,
 --     else the facility's, else the dataset's only state;
 --   * the effort: effort.v_camtrap_effort (deployment days).
@@ -33,8 +37,8 @@ SELECT d.deployment_pk,
        p.study_id,
        p.research_project_id,
        p.access_tier,
-       (p.access_tier = 'public') AS is_public,
-       (p.access_tier = 'public' OR p.allow_aggregate_use) AS aggregate_ok,
+       (p.access_tier = 'public' AND w.package_id IS NOT NULL) AS is_public,
+       (w.package_id IS NOT NULL) AS aggregate_ok,
        coalesce(p.package_type, 'unknown') AS package_type,
        coalesce(p.technology, 'unknown') AS package_technology,
        d.facility_id,
@@ -53,6 +57,7 @@ SELECT d.deployment_pk,
   FROM camtrap.deployment d
   JOIN catalog.package p
     ON p.id = d.package_id AND p.state = 'active' AND p.type = 'dataset'
+  LEFT JOIN catalog.v_warehouse_package w ON w.package_id = d.package_id
   LEFT JOIN core.facility f ON f.facility_id = d.facility_id
   LEFT JOIN effort.v_camtrap_effort e ON e.deployment_pk = d.deployment_pk
  CROSS JOIN LATERAL (

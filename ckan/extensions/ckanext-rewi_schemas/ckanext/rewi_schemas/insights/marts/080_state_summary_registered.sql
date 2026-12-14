@@ -3,9 +3,12 @@
 --
 -- rewi-mart: mart.state_summary_registered
 --
--- Tier rule: PUBLIC datasets plus datasets whose owner allowed aggregate
--- use. Study = catalog.package.study_id (the research project, else the
--- dataset; client question 2 default).
+-- Contribution rule: datasets contributed to the Evidence Warehouse, not
+-- under embargo and with a current load (catalog.v_warehouse_package,
+-- architecture.md 6.7), whatever their tier. A dataset that is not
+-- contributed, embargoed or not loaded is not a study here. Study =
+-- catalog.package.study_id (the research project, else the dataset; client
+-- question 2 default).
 --
 -- Primary suppression: a state x package_type x technology cell is
 -- released only with at least {{min_studies}} studies from at least
@@ -32,10 +35,10 @@ WITH elig AS (
            coalesce(p.package_type, 'unknown') AS package_type,
            coalesce(p.technology, 'unknown') AS technology
       FROM catalog.package p
+      JOIN catalog.v_warehouse_package w ON w.package_id = p.id
      CROSS JOIN LATERAL unnest(p.state_fips) AS sf(state_fips)
       JOIN core.us_state s ON s.state_fips::text = sf.state_fips
      WHERE p.state = 'active' AND p.type = 'dataset'
-       AND (p.access_tier = 'public' OR p.allow_aggregate_use)
 ), released AS (
     SELECT state_fips, package_type, technology
       FROM elig
@@ -89,6 +92,6 @@ CREATE UNIQUE INDEX state_summary_registered_pk
     ON mart.state_summary_registered (state_fips, package_type, technology);
 
 COMMENT ON MATERIALIZED VIEW mart.state_summary_registered IS
-    'Logged-in state summary, PUBLIC + aggregate-use, cells released at {{min_studies}} studies / {{min_owners}} owners; totals from released cells only (component insights, R25).';
+    'Logged-in state summary, contributed datasets with a current load, cells released at {{min_studies}} studies / {{min_owners}} owners; totals from released cells only (component insights, R25).';
 
 GRANT SELECT ON mart.state_summary_registered TO wh_mart, wh_app;

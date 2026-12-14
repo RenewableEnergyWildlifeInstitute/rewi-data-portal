@@ -13,10 +13,11 @@
 --   * technology is the matched facility's (NULL when the deployment has no
 --     facility: a control site for the model);
 --   * lon / lat are the deployment point.
--- Tier rule: PUBLIC data plus data whose owner allowed aggregate use, for
--- the deployments and equally for the facility characteristics and
--- operations joined to them (those come from their own packages, with their
--- own tiers). The species release rule (5/3) is applied by the model job
+-- Contribution rule: contributed data that are not under embargo and have
+-- a current load (aggregate_ok, catalog.v_warehouse_package), for the
+-- deployments and equally for the facility characteristics and operations
+-- joined to them (those come from their own packages, with their own
+-- settings). The species release rule (5/3) is applied by the model job
 -- (sim.model_species.released), not here: the model needs every row.
 --
 -- The facility characteristics are the version valid when the deployment
@@ -26,7 +27,7 @@
 -- baseline).
 --
 -- Readable by wh_trainer only (and analysts): it holds deployment points
--- of META-ONLY and PRIVATE data whose owners opted in. The default
+-- of contributed Restricted Access and Private data. The default
 -- privileges of the mart schema grant every new view to wh_mart and wh_app,
 -- so they are revoked explicitly.
 
@@ -39,8 +40,7 @@ CREATE MATERIALIZED VIEW mart.sim_training_set AS
 WITH dep AS (
     SELECT * FROM mart.deployment_base WHERE aggregate_ok AND camera_days > 0
 ), usable AS (
-    SELECT p.id FROM catalog.package p
-     WHERE p.state = 'active' AND (p.access_tier = 'public' OR p.allow_aggregate_use)
+    SELECT w.package_id AS id FROM catalog.v_warehouse_package w
 ), ch AS (
     SELECT DISTINCT ON (dep.deployment_pk)
            dep.deployment_pk, c.panel_mount, c.panel_height_min_m, c.row_spacing_m,
