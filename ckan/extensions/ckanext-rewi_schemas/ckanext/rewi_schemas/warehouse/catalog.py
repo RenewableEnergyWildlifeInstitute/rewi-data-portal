@@ -2,7 +2,7 @@
 """The catalog mirror: CKAN metadata in ``catalog.*`` and ``literature.*``.
 
 ``catalog.package`` mirrors every dataset, including unvalidated and
-harvested ones (metadata only, R10): tier, aggregate-use opt-in, location
+harvested ones (metadata only, R10): tier, contribution, embargo, location
 precision, project, the study id the 5-studies/3-owners rule counts, the
 package type, the *generalised* ``spatial`` (never ``rewi_spatial_exact``)
 and the states it covers. Papers and projects go to ``catalog.paper`` /
@@ -135,6 +135,9 @@ def package_row(pkg: Dict[str, Any],
         'allow_aggregate_use': access_config.aggregate_use_for(
             tier, as_bool(pkg.get('rewi_allow_aggregate_use')),
             pkg.get('rewi_package_type')),
+        # rewi_embargo_until (architecture.md 6.7): no load until 00:00 UTC
+        # on the date. Read when present; older records have none.
+        'embargo_until': date_or_none(pkg.get('rewi_embargo_until')),
         'location_precision': precision if precision in (
             'exact', 'county', 'state') else None,
         'research_project_id': project_id,
@@ -184,14 +187,15 @@ _TECHNOLOGY = (
 
 UPSERT_PACKAGE = sa.text(
     'INSERT INTO catalog.package AS p (id, name, title, type, owner_org_id, '
-    'state, private, access_tier, allow_aggregate_use, location_precision, '
-    'research_project_id, study_id, package_type, validation_status, '
+    'state, private, access_tier, allow_aggregate_use, embargo_until, '
+    'location_precision, research_project_id, study_id, package_type, validation_status, '
     'harvest_source, facility_codes, technology, taxa, state_fips, '
     'spatial_public, temporal_start, temporal_end, metadata_modified, '
     'synced_at) '
     'SELECT CAST(:id AS uuid), :name, :title, :type, '
     'CAST(:owner_org_id AS uuid), :state, :private, :access_tier, '
-    ':allow_aggregate_use, :location_precision, '
+    ':allow_aggregate_use, CAST(:embargo_until AS date), '
+    ':location_precision, '
     'CAST(:research_project_id AS uuid), CAST(:study_id AS uuid), '
     ':package_type, :validation_status, :harvest_source, '
     'CAST(:codes AS text[]), ' + _TECHNOLOGY.format(
@@ -206,6 +210,7 @@ UPSERT_PACKAGE = sa.text(
     'owner_org_id = EXCLUDED.owner_org_id, state = EXCLUDED.state, '
     'private = EXCLUDED.private, access_tier = EXCLUDED.access_tier, '
     'allow_aggregate_use = EXCLUDED.allow_aggregate_use, '
+    'embargo_until = EXCLUDED.embargo_until, '
     'location_precision = EXCLUDED.location_precision, '
     'research_project_id = EXCLUDED.research_project_id, '
     'study_id = EXCLUDED.study_id, package_type = EXCLUDED.package_type, '
@@ -233,29 +238,35 @@ def upsert_organization(conn, org: Dict[str, Any]) -> None:
 
 
 def upsert_package(conn, row: Dict[str, Any]
-                   ) -> Optional[Tuple[Optional[str], bool]]:
+                   ) -> Optional[Tuple[Optional[str], bool, Optional[str]]]:
     """Insert or update one catalog.package row.
 
-    Returns the previous (access_tier, allow_aggregate_use), or None for a
-    new row, so the caller can tell whether the marts need refreshing.
+    Returns the previous (access_tier, allow_aggregate_use, embargo_until
+    as ISO text), or None for a new row, so the caller can tell whether
+    the marts need refreshing.
     """
     previous = conn.execute(sa.text(
-        'SELECT access_tier, allow_aggregate_use FROM catalog.package '
-        'WHERE id = CAST(:id AS uuid) FOR UPDATE'), {'id': row['id']}).first()
+        'SELECT access_tier, allow_aggregate_use, embargo_until::text FROM '
+        'catalog.package WHERE id = CAST(:id AS uuid) FOR UPDATE'),
+        {'id': row['id']}).first()
     params = dict(row)
     params['codes'] = params.pop('facility_codes')
     params['min_share'] = STATE_MIN_SHARE
+    params.setdefault('embargo_until', None)
     conn.execute(UPSERT_PACKAGE, params)
-    return (previous[0], bool(previous[1])) if previous else None
+    return (previous[0], bool(previous[1]), previous[2]) if previous \
+        else None
 
 
-def aggregates_changed(previous: Optional[Tuple[Optional[str], bool]],
+def aggregates_changed(previous: Optional[Tuple[Optional[str], bool,
+                                                Optional[str]]],
                        row: Dict[str, Any]) -> bool:
     """True when what the marts may count changed (architecture.md 5.3,
-    step 10): a new dataset, its tier, or its aggregate-use opt-in."""
+    step 10): a new dataset, its tier, its contribution or its embargo."""
     if previous is None:
         return True
-    return previous != (row['access_tier'], row['allow_aggregate_use'])
+    return tuple(previous) != (row['access_tier'], row['allow_aggregate_use'],
+                               row.get('embargo_until'))
 
 
 def upsert_project(conn, pkg: Dict[str, Any]) -> None:

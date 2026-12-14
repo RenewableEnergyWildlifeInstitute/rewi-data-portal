@@ -14,6 +14,7 @@ FACT_TABLES = (
     'solar_obs.location_habitat', 'solar_obs.location_management',
     'solar_obs.location_group', 'solar_obs.taxon', 'solar_obs.survey',
     'solar_obs.survey_covariate', 'solar_obs.observation')
+HEAD = 'wh0004_contribution'
 SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility', 'operations',
            'effort', 'literature', 'lineage', 'staging', 'covariates', 'mart',
            'sim', 'solar_obs')
@@ -36,13 +37,25 @@ def test_upgrade_downgrade_round_trip(wh_schema, wh_engines):
 
     migrate.upgrade(url, include_types=False)
     assert set(SCHEMAS) <= _schemas(owner)
-    assert migrate.current_heads(url) == ['wh0003_plot_surveys']
+    assert migrate.current_heads(url) == [HEAD]
     # The data revision loaded the covariate definitions from the CSV.
     assert helpers.scalar(owner, 'SELECT count(*) FROM covariates.definition'
                           ) == 67
     assert helpers.scalar(
         owner, "SELECT unit FROM covariates.definition WHERE variable = "
                "'elevation'") == 'meters'
+
+    # wh0004 added the embargo column and the eligibility views; going back
+    # removes them again.
+    assert helpers.scalar(owner, "SELECT to_regclass("
+                          "'catalog.v_loadable_package')") is not None
+    migrate.downgrade('wh0003_plot_surveys', url, include_types=False)
+    assert helpers.scalar(owner, "SELECT to_regclass("
+                          "'catalog.v_loadable_package')") is None
+    assert helpers.scalar(
+        owner, "SELECT count(*) FROM information_schema.columns WHERE "
+               "table_schema = 'catalog' AND table_name = 'package' AND "
+               "column_name = 'embargo_until'") == 0
 
     # wh0003 replaced effort.survey_effort with the solar_obs schema; going back
     # restores the (empty) table and drops solar_obs.
@@ -59,7 +72,7 @@ def test_upgrade_downgrade_round_trip(wh_schema, wh_engines):
     assert helpers.scalar(owner, 'SELECT count(*) FROM covariates.definition'
                           ) == 0
     migrate.upgrade(url, include_types=False)
-    assert migrate.current_heads(url) == ['wh0003_plot_surveys']
+    assert migrate.current_heads(url) == [HEAD]
 
 
 def test_every_listed_table_and_view_exists(warehouse):
@@ -83,7 +96,8 @@ def test_every_listed_table_and_view_exists(warehouse):
         'lineage.unvalidated_blob', 'lineage.external_identifier',
         'lineage.unresolved_facility', 'covariates.definition',
         'covariates.site_covariate', 'covariates.cache_index',
-        'sim.model_run', 'sim.model_species', 'core.v_facility_public']
+        'sim.model_run', 'sim.model_species', 'core.v_facility_public',
+        'catalog.v_loadable_package', 'catalog.v_warehouse_package']
     for name in expected:
         assert helpers.scalar(warehouse['owner'], 'SELECT to_regclass(:n)',
                               n=name) is not None, name
@@ -138,6 +152,7 @@ def _load_camtrap(warehouse, registry_types, settings):
     from ckanext.rewi_schemas.warehouse import loader
     helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
     request = helpers.make_request(registry_types, 'camtrap_dp_1_0_2')
+    helpers.mirror_request(warehouse['loader'], request)
     result = loader.run_load(warehouse['loader'], request, settings)
     assert result.status == 'succeeded', result.error
     return result
@@ -297,15 +312,14 @@ def test_third_party_package_types_add_their_own_migrations(
     command.upgrade(cfg, 'heads')
     try:
         assert sorted(migrate.current_heads(wh_schema['owner'])) == [
-            'pt_bat_0001', 'wh0003_plot_surveys']
+            'pt_bat_0001', HEAD]
         owner = helpers.scalar(
             create_engine(wh_schema['owner']),
             "SELECT to_regclass('effort.bat_pass_test')::text")
         assert owner == 'effort.bat_pass_test'
     finally:
         command.downgrade(cfg, 'rewi_pt_bat@base')
-    assert migrate.current_heads(wh_schema['owner']) == [
-        'wh0003_plot_surveys']
+    assert migrate.current_heads(wh_schema['owner']) == [HEAD]
 
 
 def create_engine(url):

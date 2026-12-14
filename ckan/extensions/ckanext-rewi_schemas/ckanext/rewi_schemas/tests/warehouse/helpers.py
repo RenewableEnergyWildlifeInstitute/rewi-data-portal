@@ -140,3 +140,24 @@ def rows(engine, sql: str, **params):
     import sqlalchemy as sa
     with engine.connect() as conn:
         return [tuple(r) for r in conn.execute(sa.text(sql), params)]
+
+
+def mirror_request(engine, request, contributed: bool = True,
+                   embargo_until: Optional[str] = None) -> None:
+    """The catalog.package row the CKAN hooks would have mirrored for the
+    request's dataset (kept if one exists): the loader re-checks it before
+    writing (contributed, not embargoed; architecture.md 6.7)."""
+    import sqlalchemy as sa
+    package = request.package
+    with engine.begin() as conn:
+        conn.execute(sa.text(
+            'INSERT INTO catalog.package (id, name, type, owner_org_id, '
+            'access_tier, allow_aggregate_use, embargo_until, study_id, '
+            "package_type, validation_status) VALUES (CAST(:id AS uuid), "
+            ":name, 'dataset', CAST(:org AS uuid), :tier, :contributed, "
+            "CAST(:embargo AS date), CAST(:id AS uuid), :ptype, 'success') "
+            'ON CONFLICT (id) DO NOTHING'),
+            {'id': package.id, 'name': package.name or package.id,
+             'org': package.owner_org_id, 'tier': package.access_tier,
+             'contributed': contributed, 'embargo': embargo_until,
+             'ptype': package.package_type})
