@@ -58,7 +58,7 @@ apps link:
 - `h.rewi_package_badges(pkg)` returns all of the above for a package dict.
   It reads the REWI fields at the top level (scheming) or from `extras`.
   A non-private record with no `rewi_access_tier` gets no tier badge,
-  because the schema default is META-ONLY.
+  because the schema default is Restricted Access.
 - `h.rewi_home_stat_cards()` builds the home cards from `h.rewi_public_stats()`
   (component insights), or from the `rewi_stats_public` action when only
   the action is registered. With neither, or on error, the cards are hidden.

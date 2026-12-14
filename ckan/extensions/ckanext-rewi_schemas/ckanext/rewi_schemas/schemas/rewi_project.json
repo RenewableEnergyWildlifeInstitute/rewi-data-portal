@@ -224,11 +224,11 @@
       "display_snippet": null,
       "choices": [
         { "value": "public", "label": "Public: anyone can find and read the project page" },
-        { "value": "meta_only", "label": "Metadata only: same as public for a project page (projects hold no data)" },
+        { "value": "meta_only", "label": "Restricted Access: same as Public for a project page (projects hold no data)" },
         { "value": "private", "label": "Private: only the lead organization sees the project" }
       ],
       "validators": "rewi_project_tier_default scheming_required scheming_choices rewi_tier_to_private rewi_tier_license",
-      "help_text": "Who can see this project page. Public and metadata-only projects are visible to everyone; a private project only to the lead organization. Each dataset keeps its own access level."
+      "help_text": "Who can see this project page. Public and Restricted Access projects are visible to everyone; a Private project only to the lead organization. Each dataset keeps its own access level."
     }
   ],
   "resource_fields": [

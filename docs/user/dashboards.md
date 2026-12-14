@@ -23,9 +23,9 @@ tier, package type and validation status. They also count organizations,
 research projects, papers, states covered, species detected, camera-trap
 days and GPS fixes.
 
-Dataset counts include PUBLIC and Restricted Access datasets, because their
+Dataset counts include Public and Restricted Access datasets, because their
 descriptions are public. Measures taken from the data itself, such as
-species, camera-trap days and GPS fixes, come from PUBLIC data only.
+species, camera-trap days and GPS fixes, come from Public data only.
 
 ## US data coverage
 
@@ -48,7 +48,7 @@ The **Explore by state and species** page is for logged-in users. A map
 and a table show the studies, owners, datasets, deployments and
 camera-trap days of each state. The **Species by region** table shows
 species detections per state or per Bird Conservation Region. These
-numbers come from PUBLIC data and from data whose owners allow
+numbers come from Public data and from data whose owners allow
 [aggregate use](tiers.md#aggregate-use).
 
 ### The 5 studies from 3 owners rule

@@ -45,7 +45,7 @@ takes that facility over, keeping its links. Otherwise correct or remove
 
 ## Confidential locations
 
-Facilities loaded from META-ONLY or PRIVATE datasets are marked
+Facilities loaded from Restricted Access or Private datasets are marked
 location-confidential: public maps show the county centroid only.
 
 ## Example

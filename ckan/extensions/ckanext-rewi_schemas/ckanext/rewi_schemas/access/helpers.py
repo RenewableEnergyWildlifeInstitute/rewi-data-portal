@@ -78,8 +78,8 @@ def rewi_role_descriptions() -> List[Dict[str, str]]:
                            'decides access requests.')},
         {'role': 'member', 'label': rewi_role_label('member'),
          'text': toolkit._("Reads and downloads all of the organization's "
-                           'data, including private and metadata-only '
-                           'datasets.')},
+                           'data, including Private and Restricted '
+                           'Access datasets.')},
     ]
 
 

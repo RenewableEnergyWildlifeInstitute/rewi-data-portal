@@ -20,7 +20,7 @@ Ask a REWI sysadmin. Only sysadmins issue DOIs, because a DOI cannot be
 deleted once it is published. A record can get one when:
 
 - it is a dataset or a paper (projects do not get DOIs);
-- it is PUBLIC or Restricted Access, so the DOI leads anyone to its page;
+- it is Public or Restricted Access, so the DOI leads anyone to its page;
 - it was uploaded to this portal, not harvested from another catalogue;
 - a dataset has not failed validation;
 - it does not have a DOI already.
@@ -33,7 +33,7 @@ Fill in **Author** before you ask, as `Family, Given; Family, Given`.
 
 - When you edit the record, its DOI information at DataCite is updated
   automatically.
-- A dataset with a published DOI cannot be made PRIVATE or deleted by its
+- A dataset with a published DOI cannot be made Private or deleted by its
   organization. Ask a sysadmin: they *withdraw* the DOI first. A withdrawn
   DOI still works, but leads to a page with the citation details and the
   reason for the withdrawal.

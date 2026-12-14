@@ -23,13 +23,13 @@ def test_package_badges_order_and_private_fallback():
         'type': 'dataset', 'private': True,
         'rewi_package_type': 'unvalidated'})
     assert html.index('DATASET') < html.index('UNVALIDATED') < \
-        html.index('PRIVATE')
+        html.index('>Private<')
 
 
 def test_package_badges_prefers_tier_field():
     html = helpers.rewi_package_badges({
         'type': 'project', 'private': False, 'rewi_access_tier': 'public'})
-    assert 'PROJECT' in html and 'PUBLIC' in html
+    assert 'PROJECT' in html and '>Public<' in html
 
 
 def test_package_badges_read_extras_without_scheming():
@@ -38,7 +38,7 @@ def test_package_badges_read_extras_without_scheming():
         'extras': [{'key': 'rewi_access_tier', 'value': 'meta_only'},
                    {'key': 'rewi_package_validation_status',
                     'value': 'failure'}]})
-    assert 'RESTRICTED ACCESS' in html and 'VALIDATION FAILED' in html
+    assert '>Restricted Access<' in html and 'VALIDATION FAILED' in html
 
 
 def test_package_badges_no_tier_claim_for_untiered_public_record():

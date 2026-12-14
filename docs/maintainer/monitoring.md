@@ -67,7 +67,7 @@ start with `ckan` run inside the `ckan` container, as in
 7. If jobs pile up, run `ckan jobs list`. Check that `ckan-worker` and
    `ckan-worker-evidence` are running, and read their logs.
 8. If you suspect a data exposure, first change the dataset's tier to
-   PRIVATE, which takes effect at once. Then read its downloads in the
+   Private, which takes effect at once. Then read its downloads in the
    audit tables `rewi_download_event` and `rewi_audit` in the `ckan`
    database, and on the dataset's **Governance** tab. Tell the owning
    organization.

@@ -10,7 +10,7 @@
     {"field_name": "owner_org", "label": "Organization", "preset": "dataset_organization"},
     {"field_name": "rewi_access_tier", "label": "Access tier", "preset": "select",
      "choices": [{"value": "public", "label": "Public"},
-                 {"value": "meta_only", "label": "Metadata only"},
+                 {"value": "meta_only", "label": "Restricted Access"},
                  {"value": "private", "label": "Private"}]}
   ],
   "resource_fields": [

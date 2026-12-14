@@ -10,8 +10,8 @@ download files. To publish data, you also need a role in an organization:
 
 | You are | You can |
 |---|---|
-| Not logged in | Search, and read the descriptions of PUBLIC and Restricted Access datasets, projects and papers. See the portal statistics and the coverage map. |
-| Logged in | Also download PUBLIC files, request access to Restricted Access files, use the logged-in dashboard and the apps, and ask to join an organization. |
+| Not logged in | Search, and read the descriptions of Public and Restricted Access datasets, projects and papers. See the portal statistics and the coverage map. |
+| Logged in | Also download Public files, request access to Restricted Access files, use the logged-in dashboard and the apps, and ask to join an organization. |
 | A member of an organization | Also read and download all of the organization's data. Data Managers and Administrators can publish data. |
 
 [Roles and permissions](../admin/roles.md) describes the three roles:

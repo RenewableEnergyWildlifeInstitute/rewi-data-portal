@@ -25,9 +25,9 @@ but not the comment's text.
 
 ## Privacy
 
-A discussion follows the dataset's tier. If you make a dataset PRIVATE, its
+A discussion follows the dataset's tier. If you make a dataset Private, its
 discussion is hidden from everyone outside the organization at once. If
-you make it PUBLIC again, the discussion becomes visible again.
+you make it Public again, the discussion becomes visible again.
 
 Comments are not part of the dataset's activity stream, and the portal does
 not email the dataset's followers about them.

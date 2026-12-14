@@ -61,7 +61,7 @@ These fields need care:
 |---|---|
 | **Research project** | The project the data belongs to. This field is required. See [Linking a dataset to a project](projects-and-papers.md#linking-a-dataset-to-a-project). |
 | **Organization** | The owner. Only organizations where you are a Data Manager or an Administrator are listed. |
-| **Access & license** | The tier, which also sets the licence: CC BY-SA 4.0 for PUBLIC, owner-managed for Restricted Access, hidden for PRIVATE. There is no separate licence field. The default is Restricted Access. See [Access tiers](tiers.md). |
+| **Access & license** | The tier, which also sets the licence: CC BY-SA 4.0 for Public, owner-managed for Restricted Access, hidden for Private. There is no separate licence field. The default is Restricted Access. See [Access tiers](tiers.md). |
 | **Add these data to the pooled Evidence Warehouse statistics and models** | Shown only while Restricted Access is selected. Off by default. See [Aggregate use](tiers.md#aggregate-use). |
 | **Where were the data collected?** | The study area and the **Location detail shown to others**. Optional, but it lets people find the dataset by location. See [Study area](#study-area). |
 | **Data collected from**, **Data collected to**, **Taxa** and **US states** | Usually nothing. The portal fills them in from your data once it passes validation. See [Fields filled from your data](#fields-filled-from-your-data). |
@@ -178,7 +178,7 @@ role the file name names, such as **Surveys** for `Surveys.csv` or
 `surveys_2025.csv`, and shows "Role set from the file name"; check it, and
 change it if it is wrong.
 
-The files of a Restricted Access or PRIVATE dataset must be uploaded, not linked,
+The files of a Restricted Access or Private dataset must be uploaded, not linked,
 because the portal cannot control access to a file on another site. Each
 uploaded file can be up to 1 GB. Do not upload camera-trap photos and
 videos. The `media` table links to wherever you keep them.

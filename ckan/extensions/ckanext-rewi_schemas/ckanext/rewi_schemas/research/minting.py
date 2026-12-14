@@ -201,7 +201,7 @@ def problems(pkg: model.Package,
         'private' if pkg.private else 'public')
     if tier not in PUBLIC_TIERS or pkg.private:
         out.append(toolkit._(
-            'Only PUBLIC and META-ONLY records get DOIs: the DOI must lead '
+            'Only Public and Restricted Access records get DOIs: the DOI must lead '
             'anyone to the record page.'))
     if _extra(pkg, 'rewi_harvest_source'):
         out.append(toolkit._(

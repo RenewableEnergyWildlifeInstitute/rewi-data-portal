@@ -25,12 +25,12 @@ placeholder. CKAN fills it from `deploy/.env` at run time.
 These are the settings a deployment is most likely to change:
 
 - `rewi.access.public_license_id` and `rewi.access.public_license_ids`,
-  both `cc-by-sa` (CC BY-SA 4.0, client decision 2026-12-11). A PUBLIC save
+  both `cc-by-sa` (CC BY-SA 4.0, client decision 2026-12-11). A Public save
   naming another licence than these (other than a tier licence, which is
   replaced) is refused.
 - `rewi.access.meta_only_license_id` (`rewi-restricted-grant`) and
   `rewi.access.private_license_id` (`rewi-hidden`), the licences that
-  META-ONLY and PRIVATE datasets get on every save
+  Restricted Access and Private datasets get on every save
 - `rewi.access.max_grant_days`
 - `rewi.insights.min_studies` and `rewi.insights.min_owners`
 - `rewi.warehouse.bcr_url` and `rewi.warehouse.bcr_sha256`
@@ -45,7 +45,7 @@ request:
 | Setting | Must match | If they differ |
 |---|---|---|
 | `rewi.insights.min_studies` and `rewi.insights.min_owners`, 5 and 3 by default | `REWI_MIN_STUDIES` and `REWI_MIN_OWNERS` in the `r-batch` service of `deploy/compose.yaml` | The simulator releases species that the dashboards hide, or the other way round. See [Changing the 5/3 rule](insights.md#changing-the-53-rule). |
-| `rewi.access.public_license_id` and `rewi.access.public_license_ids` | `PUBLIC_LICENSE` in `ckanext/rewi_schemas/seed/plan.py`, which dev and staging use, must be one of the allowed licences | `make seed` fails, because the portal refuses the licence of the demo PUBLIC datasets |
+| `rewi.access.public_license_id` and `rewi.access.public_license_ids` | `PUBLIC_LICENSE` in `ckanext/rewi_schemas/seed/plan.py`, which dev and staging use, must be one of the allowed licences | `make seed` fails, because the portal refuses the licence of the demo Public datasets |
 | `scheming.dataset_schemas` in `10-packages.ini` | `scheming.dataset_schemas` in `30-research.ini` | The later fragment wins, so a schema added only to `10-packages.ini` has no effect |
 | `rewi.doi.production_site_url` | The production `ckan.site_url`, when `rewi.doi.api_url` is DataCite's production API | Minting and DOI updates are refused, so a staging copy cannot repoint real DOIs |
 

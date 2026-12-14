@@ -48,7 +48,7 @@ access, for example with `toolkit.check_access` or a login check. Read
 data only from `mart.*`, through the `wh_mart` engine
 (`ckanext.rewi_schemas.warehouse.db.get_engine('mart')`). Apply the 5/3
 rule, at least 5 studies from 3 owners, to anything that is not purely
-PUBLIC. `rewi_insights` itself is built this way.
+Public. `rewi_insights` itself is built this way.
 
 ## Container apps
 

@@ -28,7 +28,7 @@ def test_public_plot_survey_is_refused(world):
     with pytest.raises(tk.ValidationError) as caught:
         _create(world, 'public', PLOT)
     message = ' '.join(caught.value.error_dict['rewi_access_tier'])
-    assert 'cannot be public' in message
+    assert 'cannot be Public' in message
     assert 'site_facilities.eiaPlantCode' in message
 
 

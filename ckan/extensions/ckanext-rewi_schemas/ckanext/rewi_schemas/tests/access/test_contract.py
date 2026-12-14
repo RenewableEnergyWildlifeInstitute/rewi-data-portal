@@ -96,7 +96,10 @@ def test_licences(licenses):
     assert restricted['title'] == 'Owner-managed – files shared by owner grant'
     assert restricted['od_conformance'] == 'not reviewed'
     hidden = next(lic for lic in licenses if lic['id'] == 'rewi-hidden')
-    assert hidden['title'].startswith('Hidden')
+    # Client decision 2026-12-14: the title says REWI's operators can reach
+    # the files, so "hidden" is not read as a lock against REWI.
+    assert hidden['title'] == ('Private – files kept within the organization '
+                               '(portal operators can access them)')
     by_sa = next(lic for lic in licenses if lic['id'] == 'cc-by-sa')
     assert by_sa['url'] == 'https://creativecommons.org/licenses/by-sa/4.0/'
     assert 'CC BY-SA 4.0' in by_sa['title']

@@ -66,7 +66,7 @@ each through `run-job.sh`:
 | Every 15 minutes | `ckan harvester run` | Starts the harvest jobs that are due |
 | 01:00 | `ckan tracking update` | Updates the page-view counts |
 | 01:30 | `ckan rewi-access expire` | Expires grants and access requests, and sends reminders |
-| 01:45 | `ckan rewi-access reconcile-activity` | Restricts the activity of PRIVATE datasets to their organization |
+| 01:45 | `ckan rewi-access reconcile-activity` | Restricts the activity of Private datasets to their organization |
 | 03:00 | `ckan rewi-insights refresh-marts` | Refreshes the [insights marts](insights.md) |
 | 03:30 | `ckan rewi-warehouse prune-archive` | Deletes old loads from the Warehouse input archive |
 | 04:00 | `ckan rewi-warehouse sync-catalog --full` | Copies the CKAN metadata into the Warehouse |

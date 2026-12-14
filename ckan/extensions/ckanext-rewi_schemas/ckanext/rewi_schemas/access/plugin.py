@@ -75,12 +75,13 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
         declaration.declare_int(
             access.default_grant_days,
             defaults['rewi.access.default_grant_days']).set_description(
-            'Length of a META-ONLY download grant when the owner does not '
-            'choose one (days).')
+            'Length of a Restricted Access download grant when the owner '
+            'does not choose one (days).')
         declaration.declare_int(
             access.max_grant_days,
             defaults['rewi.access.max_grant_days']).set_description(
-            'Longest META-ONLY download grant an owner may give (days).')
+            'Longest Restricted Access download grant an owner may give '
+            '(days).')
         declaration.declare_int(
             access.request_expiry_days,
             defaults['rewi.access.request_expiry_days']).set_description(
@@ -93,25 +94,25 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
         declaration.declare(
             access.public_license_id,
             defaults['rewi.access.public_license_id']).set_description(
-            'Licence of PUBLIC datasets, set from the tier: CC BY-SA 4.0 '
+            'Licence of Public datasets, set from the tier: CC BY-SA 4.0 '
             '(cc-by-sa). Client decision 2026-12-11 (architecture.md 15).')
         declaration.declare_list(
             access.public_license_ids,
             defaults['rewi.access.public_license_ids'].split()
         ).set_description(
-            'Licences a PUBLIC dataset is accepted with (space-separated '
+            'Licences a Public dataset is accepted with (space-separated '
             'licence ids); the form sets public_license_id. Default '
             'cc-by-sa.')
         declaration.declare(
             access.meta_only_license_id,
             defaults['rewi.access.meta_only_license_id']).set_description(
-            'Licence of META-ONLY datasets, set from the tier: owner-'
+            'Licence of Restricted Access datasets, set from the tier: owner-'
             'managed, files by grant (rewi-restricted-grant).')
         declaration.declare(
             access.private_license_id,
             defaults['rewi.access.private_license_id']).set_description(
-            'Licence of PRIVATE datasets, set from the tier: hidden, not '
-            'shared (rewi-hidden).')
+            'Licence of Private datasets, set from the tier: files kept '
+            'within the organization (rewi-hidden).')
         declaration.declare_list(access.search_extra_fields, []
                                  ).set_description(
             'Extra Solr fields non-sysadmins may request in package_search '

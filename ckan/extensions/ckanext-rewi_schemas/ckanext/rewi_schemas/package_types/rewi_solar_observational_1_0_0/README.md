@@ -81,7 +81,7 @@ plot survey never creates a facility.
 `site_facilities.eiaPlantCode` is sensitive and site and location coordinates
 must be generalized before publication. The portal cannot yet withhold or round
 individual columns, so datasets of this type cannot be made **Public**; use
-Metadata only or Private. In the Warehouse, the exact coordinates and EIA plant
+Restricted Access or Private. In the Warehouse, the exact coordinates and EIA plant
 codes are readable only by the loader and by analysts: the portal's pages and
 apps see counts and survey effort only, and only from datasets whose owners
 allow aggregate use.

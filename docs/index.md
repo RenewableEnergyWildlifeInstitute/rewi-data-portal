@@ -16,7 +16,7 @@ This documentation has one section for each kind of reader:
 - **[Users](user/index.md)**
 
     Create an account and search datasets, projects and papers. Understand
-    the three access tiers, request META-ONLY data and upload a data
+    the three access tiers, request Restricted Access data and upload a data
     package. Use the dashboards and the solar camera-trap simulator.
 
 - **[Organization Administrators and Data Managers](admin/index.md)**
@@ -69,13 +69,13 @@ find the dataset and who can download its files:
 
 | Tier | Who can find it | Who can download the files |
 |---|---|---|
-| PUBLIC | Everyone, without logging in | Every logged-in user, under CC BY-SA 4.0 |
-| META-ONLY (owner-managed) | Everyone, without logging in | The owning organization, and users it grants time-limited access |
-| PRIVATE (hidden) | The owning organization and sysadmins | The owning organization |
+| Public | Everyone, without logging in | Every logged-in user, under CC BY-SA 4.0 |
+| Restricted Access (owner-managed) | Everyone, without logging in | The owning organization, and users it grants time-limited access |
+| Private (hidden) | The owning organization and sysadmins | The owning organization |
 
-Each tier has exactly one licence, set from the tier. PUBLIC data always
-count towards the pooled statistics and the simulation model, META-ONLY
-data only if their owner opts in, and PRIVATE data never.
+Each tier has exactly one licence, set from the tier. Public data always
+count towards the pooled statistics and the simulation model, Restricted Access
+data only if their owner opts in, and Private data never.
 Downloading a file always requires logging in. [Access tiers](user/tiers.md)
 describes the tiers in full and helps you choose one.
 
@@ -86,15 +86,15 @@ changes are still being built; until they are released the portal follows
 the decisions of 2026-12-11 below.
 
 - Contributing a dataset to the Evidence Warehouse is a choice separate
-  from its licence, open to every tier. PUBLIC data are always contributed;
-  Restricted Access and PRIVATE data only if their owner chooses, at any
+  from its licence, open to every tier. Public data are always contributed;
+  Restricted Access and Private data only if their owner chooses, at any
   time. Only contributed data are loaded into the Warehouse, so REWI
   analysts see contributed data only.
 - REWI may give outside researchers access to Warehouse data after they
   apply and REWI approves; the contributing organizations are notified.
 - Owners can embargo a dataset until a date, holding back both downloads
   and contribution.
-- PRIVATE datasets cannot join research projects, and PRIVATE is described
+- Private datasets cannot join research projects, and Private is described
   as hidden from other users, not from REWI's administrators.
 
 The details are in the architecture, under
@@ -103,29 +103,31 @@ The details are in the architecture, under
 The client decided on 2026-12-11 that each tier has exactly one licence,
 and that pooling follows the licence:
 
-- PUBLIC data use CC BY-SA 4.0 and always contribute to the pooled
+- Public data use CC BY-SA 4.0 and always contribute to the pooled
   statistics and the simulation model. CC BY 4.0 and CC0 are no longer
   offered for datasets.
-- META-ONLY (owner-managed) data use the licence "Owner-managed – files
+- Restricted Access (owner-managed) data use the licence "Owner-managed – files
   shared by owner grant", and contribute only if their owner opts in.
-- PRIVATE (hidden) data use the licence "Hidden – not shared outside the
-  organization", and never contribute. To pool them, choose META-ONLY and
-  opt in. *Superseded 2026-12-14: contribution is a separate choice.*
+- Private (hidden) data use the licence "Hidden – not shared outside the
+  organization", and never contribute. To pool them, choose Restricted
+  Access and opt in. *Superseded 2026-12-14: contribution is a separate
+  choice, and the licence is retitled "Private – files kept within the
+  organization (portal operators can access them)".*
 
 Papers and harvested records keep the licence of their source.
 
 The client confirmed three behaviours on 2026-12-08. The first and the
 third were superseded on 2026-12-11:
 
-- Every PUBLIC dataset uses CC BY 4.0 or CC0. CC BY 4.0, the licence that
-  the requirements call "CC-A", is the default. *Superseded: PUBLIC data
+- Every Public dataset uses CC BY 4.0 or CC0. CC BY 4.0, the licence that
+  the requirements call "CC-A", is the default. *Superseded: Public data
   use CC BY-SA 4.0.*
 - A "study", in the rule that a number is shown only when it combines at
   least 5 studies from 3 owners, is a research project. A dataset that
   belongs to no project is a study of its own.
-- META-ONLY and PRIVATE data contribute to aggregate statistics and to the
-  simulation model only if their owner opts in. *Superseded: META-ONLY data
-  only if their owner opts in, PRIVATE data never.*
+- Restricted Access and Private data contribute to aggregate statistics and to the
+  simulation model only if their owner opts in. *Superseded: Restricted Access data
+  only if their owner opts in, Private data never.*
 
 One behaviour is still provisional, and may change when the client decides:
 

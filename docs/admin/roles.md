@@ -13,7 +13,7 @@ and exported member lists use the CKAN names.
 |---|---|---|
 | Administrator | `admin` | Everything a Data Manager can do, plus managing members and deciding membership requests |
 | Data Manager | `editor` | Creating, editing and deleting the organization's datasets, projects and papers, and deciding access requests |
-| Viewer | `member` | Reading and downloading all of the organization's data, including PRIVATE and Restricted Access data |
+| Viewer | `member` | Reading and downloading all of the organization's data, including Private and Restricted Access data |
 
 Sysadmins can do everything in every organization.
 
@@ -27,11 +27,11 @@ organization.
 
 | Action | Administrator | Data Manager | Viewer | Logged-in non-member | Anonymous |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Find and read PUBLIC and Restricted Access metadata | yes | yes | yes | yes | yes |
-| Find and read PRIVATE metadata | yes | yes | yes | – | – |
-| Download PUBLIC files | yes | yes | yes | yes | – |
+| Find and read Public and Restricted Access metadata | yes | yes | yes | yes | yes |
+| Find and read Private metadata | yes | yes | yes | – | – |
+| Download Public files | yes | yes | yes | yes | – |
 | Download Restricted Access files | yes | yes | yes | with an active grant | – |
-| Download PRIVATE files | yes | yes | yes | – | – |
+| Download Private files | yes | yes | yes | – | – |
 | See previews and validation reports of files they can download | yes | yes | yes | yes | – |
 | Request access to Restricted Access files | – | – | – | yes | – |
 | Create, edit and delete datasets, projects and papers | yes | yes | – | – | – |
@@ -61,7 +61,7 @@ The portal applies these rules:
   titles only, because earlier versions can hold the exact study area and
   file locations. Members see the full history on the **Governance** tab.
 - Only sysadmins can search for files by their location, so nobody else
-  can probe for where a Restricted Access or PRIVATE file is stored.
+  can probe for where a Restricted Access or Private file is stored.
 
 ## Choosing roles
 

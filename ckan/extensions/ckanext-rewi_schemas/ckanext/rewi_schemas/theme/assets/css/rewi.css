@@ -1639,7 +1639,14 @@ body.rewi-home .hero--home-page {
   vertical-align: middle;
 }
 
-/* Tier */
+/* Tier: the labels are the tier names (Public, Restricted Access,
+   Private), shown as written rather than upper-cased like the other
+   badges. */
+.rewi-badge--tier {
+  text-transform: none;
+  letter-spacing: .02em;
+}
+
 .rewi-badge--tier-public {
   background-color: var(--rewi-navy);
   border-left-color: var(--rewi-orange);
@@ -1647,7 +1654,7 @@ body.rewi-home .hero--home-page {
 }
 
 /* Restricted Access: outlined in orange with a lock, so it reads as
-   different from the solid navy PUBLIC badge, not only by its words. */
+   different from the solid navy Public badge, not only by its words. */
 .rewi-badge--tier-meta-only {
   background-color: var(--rewi-white);
   border-left-color: var(--rewi-orange);

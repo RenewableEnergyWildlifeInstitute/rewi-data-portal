@@ -18,7 +18,7 @@ assessment.
 
 ## The model
 
-The portal fits the model once a week, from PUBLIC data and data whose
+The portal fits the model once a week, from Public data and data whose
 owners allow [aggregate use](tiers.md#aggregate-use). On a new portal, the
 app says that no fitted model is available until the first fit has run.
 

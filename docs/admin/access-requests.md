@@ -4,7 +4,7 @@ People outside your organization can ask for the files of its Restricted Access
 datasets, and its Data Managers and Administrators decide. An approved
 request becomes a *grant*: the right for one person to download one file,
 or the whole dataset, until a date you set. A grant is the only way for a
-non-member to download data that is not PUBLIC. PRIVATE datasets do not
+non-member to download data that is not Public. Private datasets do not
 accept requests.
 
 The requester's side is described in
@@ -19,7 +19,7 @@ of a request and of its grant.
 
 A grant holder can download the granted files from the web pages, through
 the API and from the table preview. The holder does not become a member of
-your organization, cannot see your PRIVATE data and cannot edit anything.
+your organization, cannot see your Private data and cannot edit anything.
 Each download they make is recorded with its grant.
 
 A grant ends in one of two ways:

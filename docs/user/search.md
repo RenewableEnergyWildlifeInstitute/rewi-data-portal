@@ -25,7 +25,7 @@ Each result also shows its [access tier](tiers.md). A dataset that is
 being validated, failed validation or is unvalidated also has a
 validation badge.
 
-You see only the records you are allowed to see. A PRIVATE dataset appears
+You see only the records you are allowed to see. A Private dataset appears
 only to members of the owning organization and to sysadmins, and the
 portal does not tell anyone else that it exists.
 

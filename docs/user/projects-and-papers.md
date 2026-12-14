@@ -33,7 +33,7 @@ A project page, at `/project/<name>`, has two tabs:
 | **Collaborators** | The lead organization, the collaborating organizations and the funding organizations |
 | **Papers** | The linked papers |
 | **Facilities** | A map and a table of the facilities studied, with each confidential facility at the centre of its county |
-| **Effort** | Survey effort from the project's data: PUBLIC data only if you are not logged in, and also data whose owners allow aggregate use if you are |
+| **Effort** | Survey effort from the project's data: Public data only if you are not logged in, and also data whose owners allow aggregate use if you are |
 | **Details** | Status, dates and the other recorded fields |
 
 People are not shown on project pages, and you cannot search for

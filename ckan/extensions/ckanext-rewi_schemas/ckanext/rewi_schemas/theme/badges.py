@@ -12,12 +12,13 @@ state is a one-line change, and so the tests can enumerate it.
 from markupsafe import Markup, escape
 
 #: ``rewi_access_tier`` value -> (label, modifier). The labels are the
-#: names used in the data-sharing terms, so they are deliberately upper case
-#: and not prettified.
+#: names used in the data-sharing terms and the docs (client decision
+#: 2026-12-14): Public, Restricted Access, Private. The stylesheet keeps
+#: them in this case (``.rewi-badge--tier`` has no upper-casing).
 TIER_BADGES = {
-    'public': ('PUBLIC', 'public'),
-    'meta_only': ('RESTRICTED ACCESS', 'meta-only'),
-    'private': ('PRIVATE', 'private'),
+    'public': ('Public', 'public'),
+    'meta_only': ('Restricted Access', 'meta-only'),
+    'private': ('Private', 'private'),
 }
 
 #: Tooltips explaining each tier in one line, shown on hover and read out by

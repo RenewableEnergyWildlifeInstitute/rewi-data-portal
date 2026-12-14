@@ -95,9 +95,9 @@ the architecture's
 
 | Point | Protects | Hook or setting | Rule |
 |---|---|---|---|
-| E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, which `rewi_tier_to_private` sets | PUBLIC and META-ONLY metadata is public ([R2](../requirements.md#r2 "Metadata open to all, downloads for signed-in users")). PRIVATE metadata is visible to the organization only. |
+| E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, which `rewi_tier_to_private` sets | Public and Restricted Access metadata is public ([R2](../requirements.md#r2 "Metadata open to all, downloads for signed-in users")). Private metadata is visible to the organization only. |
 | E2 | File and redirect downloads | `IMiddleware.make_middleware` wraps every view function that is `ckan.views.resource.download`: `resource.download`, `dataset_resource.download`, `project_resource.download`, `paper_resource.download` | Anonymous: redirect to `/user/login?came_from=`. Denied: 403. Success: a `rewi_download_event`. |
-| E3 | The auth function `rewi_resource_download` | `IAuthFunctions`, not allowed for anonymous users | The package comes from the `Resource` row. Sysadmins and any org role: allow. PUBLIC: logged in. META-ONLY: active grant. PRIVATE: deny. |
+| E3 | The auth function `rewi_resource_download` | `IAuthFunctions`, not allowed for anonymous users | The package comes from the `Resource` row. Sysadmins and any org role: allow. Public: logged in. Restricted Access: active grant. Private: deny. |
 | E4 | Resource URLs | `IPackageController.after_dataset_show`, skipped under `ignore_auth`. Chained `package_search`, `resource_search` and `current_package_list_with_resources` in `access/redaction.py`. | `resource.url` becomes the gated `/download` URL whenever E3 would deny. `resource_search` refuses `url:` queries from non-sysadmins, because a substring match would reveal file locations. |
 | E5 | The search index | `before_dataset_index` drops `res_url`. Chained `package_search` allows only listed `fl` and `facet.field` values, plus `rewi.access.search_extra_fields`. | No URL harvesting through search. |
 | E6 | The DataStore | Chained `datastore_search` and `datastore_search_sql` auth, ANDed with E3. `_table_metadata` denied. `ckan.datastore.sqlsearch.enabled = false`. | Covers the API, `/datastore/dump/<id>` and DataTables AJAX. |
@@ -107,12 +107,12 @@ the architecture's
 | E10 | Tier consistency | Chained `bulk_update_public` and `bulk_update_private` auth deny | The tier changes only through validators. |
 | E11 | Side doors | `allow_dataset_collaborators`, `reveal_private_datasets`, `public_activity_stream_detail`, `public_user_details`, `user_create_groups` = false. Activity redaction in `access/activity.py`. | See [Activity snapshots](#activity-snapshots). |
 | E12 | CSRF | `ckan.csrf_protection.ignore_extensions = false`. `{{ h.csrf_input() }}` in every REWI form. | REWI forms are protected like core forms. |
-| E13 | Uploads in gated tiers | Validator `rewi_require_upload_for_restricted` | META-ONLY and PRIVATE resources must have `url_type == 'upload'`. A sysadmin may set `context['rewi_allow_links']`. |
+| E13 | Uploads in gated tiers | Validator `rewi_require_upload_for_restricted` | Restricted Access and Private resources must have `url_type == 'upload'`. A sysadmin may set `context['rewi_allow_links']`. |
 | E14 | The Warehouse | Roles and `FORCE ROW LEVEL SECURITY`. Marts filter by tier and aggregate use. | Apps read aggregates only. |
-| E15 | DCAT | The `rewi_dcat` profile, which inherits E4 and E5 | META-ONLY distributions get `dcat:accessURL` set to the request page, and no `downloadURL`. Private datasets are never emitted. |
+| E15 | DCAT | The `rewi_dcat` profile, which inherits E4 and E5 | Restricted Access distributions get `dcat:accessURL` set to the request page, and no `downloadURL`. Private datasets are never emitted. |
 | E16 | Apps | Caddy's `forward_auth` asks `/rewi/app-auth/<slug>`, which enforces the registry `audience`. Client `X-Rewi-*` headers are stripped. | See [Apps](apps.md#how-a-request-is-authenticated). |
 | E17 | Study areas | Validator `rewi_generalize_spatial` (`geo.clean`, `geo.generalize_with_places`); `redact_package` strips `rewi_spatial_exact` unless `PackageAccess.sees_exact`; `access/activity.py` drops old snapshots' `spatial` for outsiders; `access/study_area.py` builds page maps from redacted dicts only. | Members, sysadmins and active grantees see the exact shape; everyone else a box per state. See [architecture 6.6](../architecture.md#66-location-privacy). |
-| E18 | Dataset comments | `access/comments.py` chains every ckanext-comments auth function | Threads only on datasets; PRIVATE threads are NotFound to non-members. |
+| E18 | Dataset comments | `access/comments.py` chains every ckanext-comments auth function | Threads only on datasets; Private threads are NotFound to non-members. |
 | E19 | Hidden organizations and governance activities | `access/hidden_orgs.py` (chained org show/list/autocomplete and auth), `access/org_activity.py` with the filter in `access/activity.py`, `research/join.py` | Hidden orgs are NotFound to non-members; Member Added / Access Granted / Access Denied are for the org's members and sysadmins only. |
 
 ### Activity snapshots
@@ -128,7 +128,7 @@ only the `include_data` auth path.
 everyone except sysadmins and members of the owning organization. The
 stub keeps `id`, `name`, `title`, `type`, `owner_org`, `private` and
 `state`. The same users are refused `activity_data_show` and
-`activity_diff`. When a dataset becomes PRIVATE, its earlier activities
+`activity_diff`. When a dataset becomes Private, its earlier activities
 are relabelled `member-<org_id>` at once, and again nightly by
 `ckan rewi-access reconcile-activity`.
 

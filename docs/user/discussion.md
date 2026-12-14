@@ -8,8 +8,8 @@ was used. Projects and papers have no discussion.
 
 - You must be signed in. Signed-out visitors see a **Sign in** link instead
   of the comments.
-- You can read and post on any PUBLIC or Restricted Access dataset.
-- On a PRIVATE dataset, only members of its organization see the
+- You can read and post on any Public or Restricted Access dataset.
+- On a Private dataset, only members of its organization see the
   discussion, as they are the only ones who see the dataset at all.
 
 Comments are not a way to get data. To download the files of a Restricted

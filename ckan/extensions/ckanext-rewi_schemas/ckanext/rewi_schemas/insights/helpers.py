@@ -54,7 +54,7 @@ LABELS = {
     'reference_site': 'Reference site',
     'other': 'Other',
     'public': 'Public',
-    'meta_only': 'Metadata only',
+    'meta_only': 'Restricted Access',
     'private': 'Private',
     'unvalidated': 'Unvalidated',
     'camtrap_dp_1_0_2': 'Camera trap (Camtrap DP 1.0.2)',

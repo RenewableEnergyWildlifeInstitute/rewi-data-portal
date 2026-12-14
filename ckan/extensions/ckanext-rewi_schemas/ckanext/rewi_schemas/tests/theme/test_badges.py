@@ -9,12 +9,12 @@ from ckanext.rewi_schemas.theme import badges
 
 
 @pytest.mark.parametrize('tier, label, modifier', [
-    ('public', 'PUBLIC', 'public'),
-    ('meta_only', 'RESTRICTED ACCESS', 'meta-only'),
-    ('private', 'PRIVATE', 'private'),
-    ('META_ONLY', 'RESTRICTED ACCESS', 'meta-only'),
-    ('meta-only', 'RESTRICTED ACCESS', 'meta-only'),
-    (' Public ', 'PUBLIC', 'public'),
+    ('public', 'Public', 'public'),
+    ('meta_only', 'Restricted Access', 'meta-only'),
+    ('private', 'Private', 'private'),
+    ('META_ONLY', 'Restricted Access', 'meta-only'),
+    ('meta-only', 'Restricted Access', 'meta-only'),
+    (' Public ', 'Public', 'public'),
 ])
 def test_tier_badge_known_tiers(tier, label, modifier):
     html = badges.tier_badge(tier)
@@ -80,7 +80,7 @@ def test_unknown_type_renders_no_type_badge_but_is_markup():
 def test_translation_hook_is_applied_and_escaped():
     html = badges.tier_badge('public', translate=lambda s: '<b>' + s)
     assert '<b>' not in html
-    assert '&lt;b&gt;PUBLIC' in html
+    assert '&lt;b&gt;Public' in html
 
 
 def test_every_table_entry_has_css():
@@ -96,3 +96,20 @@ def test_every_table_entry_has_css():
         for _label, modifier in table.values():
             selector = f'.rewi-badge--{kind}-{modifier}'
             assert selector in css, selector
+
+
+def test_tier_labels_are_shown_as_written():
+    """Public / Restricted Access / Private, not upper-cased by the
+    stylesheet that upper-cases the other badges (client decision
+    2026-12-14)."""
+    import os
+    import re
+    css_path = os.path.join(os.path.dirname(badges.__file__),
+                            'assets', 'css', 'rewi.css')
+    with open(css_path, encoding='utf-8') as css_file:
+        css = css_file.read()
+    rule = re.search(r'\.rewi-badge--tier\s*\{([^}]*)\}', css)
+    assert rule, '.rewi-badge--tier rule missing'
+    assert re.search(r'text-transform:\s*none', rule.group(1))
+    assert [label for label, _ in badges.TIER_BADGES.values()] == \
+        ['Public', 'Restricted Access', 'Private']

@@ -9,11 +9,11 @@ change does. The tiers themselves are described in
 !!! warning "Not yet in the portal"
     The rules on contribution, embargo and research projects on this page
     were agreed on 2026-12-14 and are still being built. Until they are
-    released, the portal works the earlier way: PRIVATE datasets are never
+    released, the portal works the earlier way: Private datasets are never
     pooled, a Restricted Access dataset is pooled only if you tick **Add these
     data to the pooled Evidence Warehouse statistics and models**, every valid
     dataset is loaded into the Evidence Warehouse, there is no embargo, and a
-    PRIVATE dataset can still be linked to a research project.
+    Private dataset can still be linked to a research project.
 
 ## Tier rules
 
@@ -27,26 +27,26 @@ The form applies these rules:
 
 | Rule | Reason |
 |---|---|
-| PUBLIC data use **Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)** | The client's decision of 2026-12-11, replacing CC BY 4.0 or CC0 |
+| Public data use **Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)** | The client's decision of 2026-12-11, replacing CC BY 4.0 or CC0 |
 | Restricted Access data use **Owner-managed – files shared by owner grant** | The licence then states the same terms as the grants |
-| PRIVATE data use **Hidden – not shared outside the organization** | The files are not shared with other users. REWI's sysadmins, who run the portal, can reach every file, so "hidden" is a promise in the [access terms](../access-terms/index.md), not a lock against REWI. |
-| A dataset in a research project must be PUBLIC or Restricted Access | A project's datasets must at least be findable. The form refuses a PRIVATE dataset with a project, and refuses to make a project's dataset PRIVATE: choose another tier or remove it from the project first. |
-| Restricted Access and PRIVATE files must be uploaded, not linked | The portal cannot control access to a file stored elsewhere. A sysadmin can make an exception. |
-| **Location detail shown to others** can be **Exact shape** only for PUBLIC data | Non-members see the study area of other data only at county or state level; people with an active access grant see the exact shape |
+| Private data use **Private – files kept within the organization (portal operators can access them)** | The files are not shared with other users. REWI's sysadmins, who run the portal, can reach every file, so "hidden" is a promise in the [access terms](../access-terms/index.md), not a lock against REWI. |
+| A dataset in a research project must be Public or Restricted Access | A project's datasets must at least be findable. The form refuses a Private dataset with a project, and refuses to make a project's dataset Private: choose another tier or remove it from the project first. |
+| Restricted Access and Private files must be uploaded, not linked | The portal cannot control access to a file stored elsewhere. A sysadmin can make an exception. |
+| **Location detail shown to others** can be **Exact shape** only for Public data | Non-members see the study area of other data only at county or state level; people with an active access grant see the exact shape |
 | **Exact shape** is refused when the dataset's taxa include one on REWI's list of sensitive taxa | Exact locations of sensitive species must not be published. Data filled in by the portal or harvested are shown at county level instead, with a note to the owner. |
 
 Each tier has exactly one licence. The form has no separate licence field:
 the portal sets the licence from the tier every time the dataset is saved.
-A PUBLIC save through the API that names another licence, such as CC BY 4.0,
+A Public save through the API that names another licence, such as CC BY 4.0,
 is refused.
-Restricted Access and PRIVATE saves get their tier's licence whatever was
+Restricted Access and Private saves get their tier's licence whatever was
 sent. Papers and harvested records keep the licence of their source.
 
 The licence covers the files. Contributing to the Evidence Warehouse is a
 separate choice, described below.
 
 Because an organization that is hidden from other users can hold only
-PRIVATE datasets, its datasets cannot join research projects.
+Private datasets, its datasets cannot join research projects.
 
 ## Changing the tier
 
@@ -54,10 +54,10 @@ A change of tier takes effect when you save the dataset form:
 
 | Change | What happens |
 |---|---|
-| Restricted Access → PUBLIC | Every logged-in user can download the files, so existing grants no longer matter. The licence becomes CC BY-SA 4.0, and the dataset is contributed to the Evidence Warehouse, as every PUBLIC dataset is. |
-| PUBLIC → Restricted Access | Downloads now need membership or a grant. The licence becomes the owner-managed one. People who downloaded the files before keep their copies, under the licence they had. **Contribute to the Evidence Warehouse** is switched off unless you tick it in the same save. |
-| Restricted Access or PUBLIC → PRIVATE | Refused while the dataset is in a research project. Otherwise non-members can no longer find the dataset in search, on the coverage map or in the DCAT feed. Its earlier activity history becomes visible to members only. Grants stop working, and nobody can send a new request. The licence becomes the hidden one. The dataset stays contributed only if you tick **Contribute to the Evidence Warehouse**. |
-| PRIVATE → Restricted Access or PUBLIC | Everyone can see the metadata, so check the description and the study area before you save. The licence changes with the tier. If the dataset becomes Restricted Access, grants that have not ended work again. |
+| Restricted Access → Public | Every logged-in user can download the files, so existing grants no longer matter. The licence becomes CC BY-SA 4.0, and the dataset is contributed to the Evidence Warehouse, as every Public dataset is. |
+| Public → Restricted Access | Downloads now need membership or a grant. The licence becomes the owner-managed one. People who downloaded the files before keep their copies, under the licence they had. **Contribute to the Evidence Warehouse** is switched off unless you tick it in the same save. |
+| Restricted Access or Public → Private | Refused while the dataset is in a research project. Otherwise non-members can no longer find the dataset in search, on the coverage map or in the DCAT feed. Its earlier activity history becomes visible to members only. Grants stop working, and nobody can send a new request. The licence becomes the hidden one. The dataset stays contributed only if you tick **Contribute to the Evidence Warehouse**. |
+| Private → Restricted Access or Public | Everyone can see the metadata, so check the description and the study area before you save. The licence changes with the tier. If the dataset becomes Restricted Access, grants that have not ended work again. |
 
 The audit log and the dataset's **Governance** tab record each change, with
 the old and the new tier. The Warehouse and the public statistics follow
@@ -81,12 +81,12 @@ Warehouse** on the dataset form lets REWI:
 
 | Tier | Contribution |
 |---|---|
-| PUBLIC | Always contributed |
+| Public | Always contributed |
 | Restricted Access | Off until you tick the box. You still decide who outside REWI can download the files. |
-| PRIVATE | Off until you tick the box. The dataset stays hidden from other users while REWI can use the data. |
+| Private | Off until you tick the box. The dataset stays hidden from other users while REWI can use the data. |
 
 Only contributed datasets are loaded into the Warehouse. A dataset that is
-not contributed is still validated, listed (unless it is PRIVATE) and
+not contributed is still validated, listed (unless it is Private) and
 downloadable on its tier's terms, but REWI analysts and outside researchers
 never see its data.
 
@@ -112,7 +112,7 @@ rule. It adds up the project's contributed datasets, so if yours is the
 only one, logged-in users see its own totals, such as camera-days and
 detections.
 
-Contributing makes the summaries and the simulator more useful. With PUBLIC
+Contributing makes the summaries and the simulator more useful. With Public
 data alone, many states and species stay hidden, and the simulator has
 little to learn from.
 

@@ -27,7 +27,7 @@ never shows who downloaded.
 
 If some of your valid datasets are not contributed to the Evidence
 Warehouse, a notice above the panels counts and lists them, with a
-**Contribute** button for each; it covers Restricted Access and PRIVATE
+**Contribute** button for each; it covers Restricted Access and Private
 datasets alike. The dashboard also lists your embargoed datasets with their
 end dates, and the outside researchers REWI has given Warehouse access that
 covers your data. See

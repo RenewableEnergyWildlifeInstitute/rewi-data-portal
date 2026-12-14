@@ -4,10 +4,10 @@ The files of a Restricted Access dataset are shared on request. You ask the
 organization that owns the dataset, and its Data Managers and
 Administrators decide whether you may download the files, and for how
 long. This is the only way for someone outside the organization to
-download files that are not PUBLIC.
+download files that are not Public.
 
-You do not need to request PUBLIC files, which every logged-in user can
-download, and you cannot request PRIVATE ones, which you cannot see.
+You do not need to request Public files, which every logged-in user can
+download, and you cannot request Private ones, which you cannot see.
 Members of the owning organization never need to ask.
 
 ## Sending a request

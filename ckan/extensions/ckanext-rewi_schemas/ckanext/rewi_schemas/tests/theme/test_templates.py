@@ -371,7 +371,7 @@ class TestThemePages:
         assert card.find(attrs={'data-testid': 'badge-type'}).get_text() == \
             'DATASET'
         assert card.find(attrs={'data-testid': 'badge-tier'}).get_text() == \
-            'PUBLIC'
+            'Public'
 
     def test_home_browse_row(self, app):
         from urllib.parse import parse_qs, urlsplit
@@ -481,9 +481,9 @@ class TestThemePages:
         assert_snapshot('dataset_page', html)
         soup, _ids, _classes = structure(html)
         # Without rewi_access_tier (scheming not loaded here) CKAN's private
-        # flag still yields the PRIVATE tier badge, and only once.
+        # flag still yields the Private tier badge, and only once.
         tiers = soup.select('[data-testid=page-badges] [data-testid=badge-tier]')
-        assert [t.get_text() for t in tiers] == ['PRIVATE']
+        assert [t.get_text() for t in tiers] == ['Private']
 
     def test_resource_page_sidebar_is_the_resource_list(self, app):
         """ckanext-scheming's `resource_license` table row shares its block

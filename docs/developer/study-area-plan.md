@@ -56,7 +56,7 @@ down.
 Decisions taken while building, within the plan:
 
 - **Projects never use `exact`** (security review S4, option 1): checking
-  "every dataset in the project is PUBLIC and exact" on every save would
+  "every dataset in the project is Public and exact" on every save would
   be fragile, and a project area is rarely worth the risk.
 - **No pyproj**: areas use a Lambert cylindrical equal-area projection on
   the authalic sphere and distances use haversine, so `geo.py` needs only
@@ -69,8 +69,8 @@ Decisions taken while building, within the plan:
   turns them off). Every map offers Street map / Outlines only; tiles stop
   at zoom 9 and send an origin-only Referer.
 - **Exact shapes next to restricted datasets need a confirmation**
-  (client decision 2026-11-20, option 2 of four; S5): a PUBLIC dataset in
-  a research project that also has non-public datasets (PRIVATE included)
+  (client decision 2026-11-20, option 2 of four; S5): a Public dataset in
+  a research project that also has non-public datasets (Private included)
   can use `exact` only with "I understand" (`rewi_spatial_confirmed`). It
   is stored, so later saves do not ask again, and cleared when the
   precision changes. Pipeline and harvest writes are not asked.
@@ -110,7 +110,7 @@ Client request: "allow users to display a geojson which shows the coverage of a 
 Built from three independent plans and one evaluator who verified their claims against the code. Paths are relative to ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/ unless stated.
 
 ### 0. What exists and what is broken today (verified)
-- The coverage area already exists: dataset `spatial` (published) + `rewi_spatial_exact` (owner's geometry, members only) + `rewi_location_precision` (exact|county|state; exact only for PUBLIC). Validator `rewi_generalize_spatial` (access/validators.py) publishes the county/state envelope (access/geo.py with Census 20m states/counties). `rewi_spatial_exact` is stripped for non-members (access/redaction.py), dropped from Solr (`UNINDEXED_KEYS`, redaction.py:79), never in DCAT, stubbed in activity for outsiders (access/activity.py). Solr `ext_bbox` is built from `spatial` only (ckanext-spatial plugin.py:165-184).
+- The coverage area already exists: dataset `spatial` (published) + `rewi_spatial_exact` (owner's geometry, members only) + `rewi_location_precision` (exact|county|state; exact only for Public). Validator `rewi_generalize_spatial` (access/validators.py) publishes the county/state envelope (access/geo.py with Census 20m states/counties). `rewi_spatial_exact` is stripped for non-members (access/redaction.py), dropped from Solr (`UNINDEXED_KEYS`, redaction.py:79), never in DCAT, stubbed in activity for outsiders (access/activity.py). Solr `ext_bbox` is built from `spatial` only (ckanext-spatial plugin.py:165-184).
 - Broken 1: `rewi_spatial_exact` stores the RAW input text (`_as_text(source)`, validators.py:149-153,180,186): Feature `properties` (site names, notes), `crs`, foreign members, Z values survive. Old activity snapshots for members also hold it.
 - Broken 2: no basemap configured (no `ckanext.spatial.common_map.*`); ckanext-spatial's common_map.js shows "No map provider set" — the existing project facility map draws points on a blank map.
 - Broken 3: warehouse/jobs.py:228-231 `write_back` overwrites `spatial` with the data extent on every load — it would silently replace an owner's area.
@@ -127,7 +127,7 @@ Built from three independent plans and one evaluator who verified their claims a
 2. `access/validators.py`: `rewi_spatial_exact` stores `json.dumps(clean(source))`, never raw text; `spatial` is generalised from the cleaned geometry.
 3. New hidden field `rewi_spatial_source` (`upload|drawn|data|harvest`) with a validator that keeps the stored value when the field is absent (form edits would otherwise drop a form-less extra). Backfill: datasets with `rewi_warehouse_load_id` -> `data`, others with spatial -> `upload`.
 4. `warehouse/jobs.py` `write_back`: patch `spatial` only when the stored source is `data` or absent — an owner's area always wins.
-5. Project schema: add `rewi_location_precision` (default county; exact only for PUBLIC projects) and `rewi_spatial_exact` to `rewi_project.json` and reuse the same validator, so a project's own study area is generalised like a dataset's.
+5. Project schema: add `rewi_location_precision` (default county; exact only for Public projects) and `rewi_spatial_exact` to `rewi_project.json` and reuse the same validator, so a project's own study area is generalised like a dataset's.
 6. CLI `ckan rewi-access reclean-spatial`: re-clean every dataset's and project's stored geometry, then rebuild the search index. (Old member-only activity snapshots keep their raw text; accepted, documented.)
 
 ### 2. Capture on upload ("prompted")
@@ -145,10 +145,10 @@ Built from three independent plans and one evaluator who verified their claims a
 ### 3. Privacy model (unchanged rules, new channels)
 | Viewer | Dataset page inset | Project overlay | API / search / Solr | DCAT | Activity |
 |---|---|---|---|---|---|
-| Anonymous | `spatial`: county/state envelope, or exact only for PUBLIC+exact; PRIVATE is 404 | generalised `spatial` of the project's PUBLIC and META-ONLY datasets | `spatial` only; bbox of `spatial` | `spatial` only; PRIVATE never | stub |
+| Anonymous | `spatial`: county/state envelope, or exact only for Public+exact; Private is 404 | generalised `spatial` of the project's Public and Restricted Access datasets | `spatial` only; bbox of `spatial` | `spatial` only; Private never | stub |
 | Signed-in non-member | same | same | same | same | stub |
-| Grantee (META-ONLY) | same (a grant covers data files, not exact metadata) | same | same | same | stub |
-| Org member | envelope + dashed exact layer "Only your organization sees this" | same as everyone (one cacheable overlay; PRIVATE datasets only counted, even for members) | + `rewi_spatial_exact` (existing) | same | full (existing) |
+| Grantee (Restricted Access) | same (a grant covers data files, not exact metadata) | same | same | same | stub |
+| Org member | envelope + dashed exact layer "Only your organization sees this" | same as everyone (one cacheable overlay; Private datasets only counted, even for members) | + `rewi_spatial_exact` (existing) | same | full (existing) |
 | Sysadmin | as member | as member | everything | same | full |
 
 Leak controls (new enforcement point **E17 "Coverage maps"**; also fix the duplicate E14 in docs/architecture.md 6.4):
@@ -162,12 +162,12 @@ Leak controls (new enforcement point **E17 "Coverage maps"**; also fix the dupli
 - Generalise `research/assets/js/rewi-facility-map.js` into `rewi-map.js` (keep the `rewi-facility-map` module name as an alias). Options: layers (each a GeoJSON with a style), exact layer, map config, max zoom.
 - Basemap: default **Census outlines** (US states, plus simplified counties loaded lazily at zoom ≥ 6), drawn with L.geoJSON — $0, no third-party requests, matches the insights maps. Hide ckanext-spatial's "No map provider set" control. OpenStreetMap tiles can be switched on with `ckanext.spatial.common_map.type = custom` (+ URL and attribution), with the tile guards above. This also fixes the blank project facility map.
 - Dataset inset: a "Coverage" block in the sidebar "At a glance" (`theme/templates/package/snippets/info.html`), caption "Shown at county level" / "Shown at state level" / "Exact". Hidden when there is no `spatial`.
-- Project overlay: helper `rewi_project_coverage(pkg)` in `research/helpers.py` on `rollup.project_datasets()`: one feature per dataset (generalised `spatial`; exact PUBLIC shapes simplified at 0.01°), the project's own generalised area dashed, coloured by tier, at most 300 features with "N more not drawn", and "N restricted datasets not shown" from the existing project summary. ONE map in `research/templates/project/read.html` with a layers control (study area, dataset coverage, facilities), replacing the facility-only map.
+- Project overlay: helper `rewi_project_coverage(pkg)` in `research/helpers.py` on `rollup.project_datasets()`: one feature per dataset (generalised `spatial`; exact Public shapes simplified at 0.01°), the project's own generalised area dashed, coloured by tier, at most 300 features with "N more not drawn", and "N restricted datasets not shown" from the existing project summary. ONE map in `research/templates/project/read.html` with a layers control (study area, dataset coverage, facilities), replacing the facility-only map.
 
 ### 5. Tests
 - `tests/access/test_geo.py`: types, crs rejection, out-of-range, properties/bbox/foreign members stripped, Z dropped, rounding, 1 MB / 1,000-feature limits, simplification to 5,000 vertices, GeometryCollection flattening, minimum-area snap.
-- Leak tests extending `tests/access/test_channels.py` / `test_matrix.py` (they already plant coordinates): a sentinel vertex AND a sentinel property in a META-ONLY county dataset and in a project area; viewers anonymous, non-member, grantee, expired grantee, member, sysadmin; channels dataset and project HTML, `package_show`, `package_search` (with and without `fl`), `resource_search`, followee lists, activity, DCAT `.rdf`/`.jsonld`, `datapackage.json` export, warehouse catalog, a Solr `ext_bbox` query around the site.
-- The sentinel property is never stored; `write_back` keeps an uploaded area; a PRIVATE dataset in a project is counted, not drawn; the overlay helper never reads `rewi_spatial_exact`; `rewi_spatial_source` survives a form edit; the edit widget shows members their exact shape.
+- Leak tests extending `tests/access/test_channels.py` / `test_matrix.py` (they already plant coordinates): a sentinel vertex AND a sentinel property in a Restricted Access county dataset and in a project area; viewers anonymous, non-member, grantee, expired grantee, member, sysadmin; channels dataset and project HTML, `package_show`, `package_search` (with and without `fl`), `resource_search`, followee lists, activity, DCAT `.rdf`/`.jsonld`, `datapackage.json` export, warehouse catalog, a Solr `ext_bbox` query around the site.
+- The sentinel property is never stored; `write_back` keeps an uploaded area; a Private dataset in a project is counted, not drawn; the overlay helper never reads `rewi_spatial_exact`; `rewi_spatial_source` survives a form edit; the edit widget shows members their exact shape.
 
 ### 6. Docs
 architecture 6.6 (cleaning, capture, viewer table, tile policy, why intersecting generalised areas cannot narrow below one county), 6.4 E17 + duplicate-E14 fix; user/uploading (adding a coverage area; exporting GeoJSON from QGIS/ArcGIS; what others see); /pages/tiers note.
@@ -175,7 +175,7 @@ architecture 6.6 (cleaning, capture, viewer table, tile policy, why intersecting
 ### 7. Decisions for the client (recommended default)
 1. Coverage area prompted, not required. [prompted]
 2. Grantees see only the generalised area. [yes]
-3. PRIVATE datasets never drawn on the project overlay, even for members; counted. [yes]
+3. Private datasets never drawn on the project overlay, even for members; counted. [yes]
 4. Basemap: Census outlines by default; OSM tiles optional. [outlines]
 5. Drawing: rectangle only in v1. [yes]
 6. Minimum generalised area ~2,500 km². [yes]
@@ -190,8 +190,8 @@ These override the sections above where they conflict.
 S1. Small areas generalise from ONE unit: below ~10 km across, use the county containing `representative_point()`, not the envelope of every county touched (a two-county envelope pins a site to the county line; a transect reveals its corridor). The union rule is kept only for genuinely large areas.
 S2. Coastal/offshore sites: within the US bounding area, use the nearest county (≤50 km) before falling back to the 0.5° grid (barrier-island nests and seabird colonies otherwise get a coast-hugging cell).
 S3. Minimum area: a precomputed, fixed partition of neighbouring-county clusters, each ≥2,500 km² measured on an equal-area projection (not degrees), instead of snapping a single small county outward (reversible). Same treatment for northern grid cells.
-S4. Project study area: never `exact` unless every dataset in the project is PUBLIC+exact (re-checked on dataset saves); migration moves today's raw project `spatial` into the exact field and publishes the generalised one, blanking invalid text.
-S5. Project overlay: when a project has any non-PUBLIC dataset, its PUBLIC+exact datasets are drawn at county level on the overlay; choosing `exact` for a dataset in such a project needs a confirmed warning.
+S4. Project study area: never `exact` unless every dataset in the project is Public+exact (re-checked on dataset saves); migration moves today's raw project `spatial` into the exact field and publishes the generalised one, blanking invalid text.
+S5. Project overlay: when a project has any non-Public dataset, its Public+exact datasets are drawn at county level on the overlay; choosing `exact` for a dataset in such a project needs a confirmed warning.
 S6. Robust parsing: size checked on raw text before json.loads; NaN/Infinity rejected (parse_constant); iterative walk with depth limit 3; finite numbers only (no numeric strings); hard cap 50,000 vertices (reject) before make_valid/union, then simplify to 5,000; re-check empty after make_valid; every exception becomes a validation error (today a deeply nested FeatureCollection gives a 500 and NaN vertices pass — confirmed).
 S7. Validation order is depth then alphabetical: all limits and source handling live inside `rewi_generalize_spatial` (runs first), not in the later fields' own validators.
 S8. `rewi_spatial_source`: on create, `upload` whenever `spatial` is given; `data`/`harvest` accepted only from internal/harvest contexts; never gates privacy logic.

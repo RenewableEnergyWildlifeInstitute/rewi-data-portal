@@ -18,12 +18,12 @@ their use in aggregate statistics.
 
 | Mart | Feeds | Data included |
 |---|---|---|
-| `mart.coverage_state`, `mart.coverage_hex50k` | The coverage map | Metadata counts from PUBLIC and META-ONLY datasets. Measures from PUBLIC datasets only. |
-| `mart.public_stats` | `/insights` and the home page | Species, trap-days and GPS fixes from PUBLIC datasets only |
-| `mart.state_summary_registered`, `mart.species_by_region_registered` | `/insights/explore`, with the 5/3 rule | PUBLIC and aggregate-use datasets |
+| `mart.coverage_state`, `mart.coverage_hex50k` | The coverage map | Metadata counts from Public and Restricted Access datasets. Measures from Public datasets only. |
+| `mart.public_stats` | `/insights` and the home page | Species, trap-days and GPS fixes from Public datasets only |
+| `mart.state_summary_registered`, `mart.species_by_region_registered` | `/insights/explore`, with the 5/3 rule | Public and aggregate-use datasets |
 | `mart.org_load_status(org_id)`, `mart.org_row_counts(org_id)` | The organization dashboard | The organization's own data. CKAN checks membership first. |
-| `mart.project_effort` | Project pages | PUBLIC datasets for anonymous visitors. PUBLIC and aggregate-use datasets for logged-in users. |
-| `mart.sim_training_set` | The simulator's model fit, through `wh_trainer` only | PUBLIC and aggregate-use datasets |
+| `mart.project_effort` | Project pages | Public datasets for anonymous visitors. Public and aggregate-use datasets for logged-in users. |
+| `mart.sim_training_set` | The simulator's model fit, through `wh_trainer` only | Public and aggregate-use datasets |
 
 ## Refreshes
 

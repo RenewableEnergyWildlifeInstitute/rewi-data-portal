@@ -36,15 +36,15 @@ apps, or join an organization. Select **Register** at the top right. See
 The organization that owns a dataset picks one of three tiers, and each
 tier has one licence:
 
-- **PUBLIC**: anyone with an account can download the files, under the
+- **Public**: anyone with an account can download the files, under the
   CC BY-SA 4.0 licence (reuse them, credit the owner, and share what you
   build under the same licence).
 - **Restricted Access**: managed by the owner. Everyone can read the
   description; the files stay with the owning organization, which can
   give you access for a limited time if you ask.
-- **PRIVATE**: hidden. Only the owning organization can see it.
+- **Private**: hidden. Only the owning organization can see it.
 
-Exact locations are shown only for PUBLIC data, and only if the owner
+Exact locations are shown only for Public data, and only if the owner
 allows it. See the [Access terms](/docs/access-terms/).
 
 ## How do I download data?

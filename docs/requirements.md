@@ -26,7 +26,7 @@ The requirements are grouped by topic below. In number order:
 | [R1](#r1) | Three ways to share data | [R17](#r17) | Self sign-up |
 | [R2](#r2) | Metadata open to all, downloads for signed-in users | [R18](#r18) | Organizations accept members |
 | [R3](#r3) | A database for CKAN and a cumulative database | [R19](#r19) | Only organization members upload |
-| [R4](#r4) | Name the cumulative database | [R20](#r20) | Non-members download PUBLIC data only |
+| [R4](#r4) | Name the cumulative database | [R20](#r20) | Non-members download Public data only |
 | [R5](#r5) | Research projects as the primary unit | [R21](#r21) | The three sharing terms |
 | [R6](#r6) | Deployable with Docker | [R22](#r22) | Organization roles |
 | [R7](#r7) | rewi.org styling | [R23](#r23) | Organization dashboard |
@@ -52,9 +52,9 @@ The requirements are grouped by topic below. In number order:
 
 > The system should allow users to publish their data openly, publish only the metadata for their data packages, or keep their data packages private.
 
-**How it is met:** every dataset has one access tier: PUBLIC, Restricted
-Access (internally `meta_only`, called META-ONLY in the architecture) or
-PRIVATE. The tier sets CKAN's `private` flag, and downloads, previews and
+**How it is met:** every dataset has one access tier: Public, Restricted
+Access (stored as `meta_only`) or
+Private. The tier sets CKAN's `private` flag, and downloads, previews and
 the API are gated by it. See [architecture §6.1](architecture.md#61-tier-model).
 
 **Decisions:** the default tier is Restricted Access, the cautious choice.
@@ -65,12 +65,12 @@ the API are gated by it. See [architecture §6.1](architecture.md#61-tier-model)
 
 > The system should only allow data download for registered users, but all metadata should be discoverable without logging in.
 
-**How it is met:** PUBLIC and Restricted Access metadata can be found
+**How it is met:** Public and Restricted Access metadata can be found
 without logging in. Anonymous visitors are sent to the login page when
 they try to download, and never see previews or DataStore tables. See
 [architecture §6.4](architecture.md#64-enforcement-points) (E1 to E8).
 
-**Decisions:** PRIVATE metadata is not discoverable: a PRIVATE record
+**Decisions:** Private metadata is not discoverable: a Private record
 answers "not found" to anyone outside its organization, as [R21](#r21) requires.
 
 **Where:** `access`: `ext/access/auth.py`, `ext/access/middleware.py`.
@@ -105,12 +105,12 @@ are refused (enforcement point E9).
 
 **Where:** `access`: `ckan/config/ckan.ini.d/20-access.ini`.
 
-### R20. Non-members download PUBLIC data only {#r20}
+### R20. Non-members download Public data only {#r20}
 
 > The system should allow members who are NOT part of an organization to download ONLY PUBLIC data
 
 **How it is met:** a signed-in user outside the owning organization can
-download PUBLIC files. The one exception is a time-limited grant that a
+download Public files. The one exception is a time-limited grant that a
 Restricted Access dataset's owner approves ([R21](#r21)). See
 [architecture §6.1](architecture.md#61-tier-model), "R20 vs R21".
 
@@ -127,23 +127,23 @@ datasets, embargoed or not. *Implementation pending.*
 **How it is met:** each tier carries one licence, set from the tier.
 Restricted Access requests go to the owning organization, whose Data
 Managers and Administrators approve or deny them; an approved grant has
-an expiry date and can be revoked. PRIVATE records are visible only to the
+an expiry date and can be revoked. Private records are visible only to the
 owning organization and sysadmins. The terms themselves are published
 as the documentation's [Access terms](access-terms/index.md), which the
 portal's footer and the request-access form link to. See
 [architecture §6.1](architecture.md#61-tier-model) and
-[§6.5](architecture.md#65-meta-only-request-and-grant-workflow).
+[§6.5](architecture.md#65-restricted-access-request-and-grant-workflow).
 
 **Decisions:**
 
 - 2026-12-08: "CC-A" was read as CC BY 4.0, with CC0 also allowed.
-  **Superseded 2026-12-11:** one licence per tier. PUBLIC is CC BY-SA 4.0,
+  **Superseded 2026-12-11:** one licence per tier. Public is CC BY-SA 4.0,
   Restricted Access is "owner-managed" (files shared by owner grant) and
-  PRIVATE is "hidden". Papers and harvested records keep their source licence.
+  Private is "hidden". Papers and harvested records keep their source licence.
 - 2026-12-14 (supersedes "pooling follows the licence" of 2026-12-11):
   the licence covers the files, and **contributing to the Evidence
-  Warehouse** is a separate consent, open to every tier. PUBLIC data are
-  always contributed; Restricted Access and PRIVATE data only if the owner
+  Warehouse** is a separate consent, open to every tier. Public data are
+  always contributed; Restricted Access and Private data only if the owner
   chooses, and the owner can start or stop at any time. Contributing lets
   REWI analyse and pool the data and grant outside analysts Warehouse
   access after a request REWI approves; the contributing organizations are
@@ -151,11 +151,12 @@ portal's footer and the request-access form link to. See
   both file downloads and contribution; both are released when it ends.
   See [architecture §6.7](architecture.md#67-evidence-warehouse-contribution-and-embargo).
   *Implementation pending.*
-- 2026-12-14: PRIVATE stays, described honestly: it is hidden from other
-  users, but REWI's platform administrators can reach every file. PRIVATE
+- 2026-12-14: Private stays, described honestly: it is hidden from other
+  users, but REWI's platform administrators can reach every file. Private
   datasets cannot join research projects ([R5](#r5)).
-- The tier the brief calls META-ONLY is labelled "Restricted Access" on
-  the form and in the user guides.
+- The brief's three terms are labelled Public, Restricted Access and Private
+  on the portal and in the documentation; the stored values are `public`,
+  `meta_only` and `private` (2026-12-14).
 
 **Where:** `access`: `ext/access/`.
 
@@ -383,7 +384,7 @@ views. See [architecture §10.3](architecture.md#103-pages-rewi_insights).
 > The system should include high-level summary statistics and dashboards viewable by any users
 
 **How it is met:** `/insights` and the home page's stat cards, built from
-PUBLIC data only. See [architecture §10.2](architecture.md#102-marts-and-tier-rules).
+Public data only. See [architecture §10.2](architecture.md#102-marts-and-tier-rules).
 
 **Where:** `insights`; `theme` (home page).
 
@@ -398,7 +399,7 @@ detections from a model trained on pooled data, built on the `rewicov`
 covariate package. See [architecture §10](architecture.md#10-visualisations-and-apps).
 
 **Decisions:** 2026-12-08: a study is a research project, or a dataset in
-no project. 2026-12-14: Restricted Access and PRIVATE data feed these
+no project. 2026-12-14: Restricted Access and Private data feed these
 views only if their owners contribute them to the Evidence Warehouse (see
 [R21](#r21)).
 

@@ -44,7 +44,7 @@ email addresses, file links or exact locations.
 - Edits to the record are sent to DataCite by a background job. Failed
   sends are retried every night by `ckan rewi-doi sync`. The DOI page shows
   when the record was last sent.
-- Organization members cannot make the dataset PRIVATE or delete it.
+- Organization members cannot make the dataset Private or delete it.
   Withdraw the DOI first. Then you, or they, can make the change.
 - `ckan rewi-doi status` lists every DOI. It flags a published DOI whose
   record was deleted or made private, which should be withdrawn.

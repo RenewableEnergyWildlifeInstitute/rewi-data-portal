@@ -1,16 +1,16 @@
 flowchart TD
 %% Choosing an access tier (user/tiers.md). Reader-facing: no field or setting names.
   q0([I am about to publish a dataset]) --> q1{"May anyone<br/>download the files<br/>under CC BY-SA 4.0?"}
-  q1 -->|yes| pub[PUBLIC<br/>metadata and files open to every logged-in user<br/>licence CC BY-SA 4.0]
+  q1 -->|yes| pub[Public<br/>metadata and files open to every logged-in user<br/>licence CC BY-SA 4.0]
   q1 -->|no| q2{"May the world know<br/>this dataset exists?<br/>title, description, extent"}
-  q2 -->|yes| meta["META-ONLY, owner-managed<br/>metadata public; files on request,<br/>owners grant time-limited downloads"]
-  q2 -->|no| priv[PRIVATE, hidden<br/>only your organization and sysadmins<br/>see that it exists]
+  q2 -->|yes| meta["Restricted Access, owner-managed<br/>metadata public; files on request,<br/>owners grant time-limited downloads"]
+  q2 -->|no| priv[Private, hidden<br/>only your organization and sysadmins<br/>see that it exists]
   meta --> agg{"Add to the pooled<br/>statistics and models?"}
   agg -->|opt in| yes[Counted in logged-in dashboards<br/>and simulation training]
   agg -->|default| no[Not counted]
   priv --> never[Never counted]
   pub --> forced[Always counted]
   pub & meta & priv --> loc{"Location precision"}
-  loc --> exact["Exact: PUBLIC only"]
+  loc --> exact["Exact: Public only"]
   loc --> county["County: the default"]
   loc --> state[State]

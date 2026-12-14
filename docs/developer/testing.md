@@ -78,7 +78,7 @@ represented:
 
 Alpha Energy owns the Camtrap DP example once per tier:
 `demo-camtrap-public`, `demo-camtrap-meta-only` and `demo-camtrap-private`.
-`outsider` holds an active grant on the META-ONLY one, `manager_beta` an
+`outsider` holds an active grant on the Restricted Access one, `manager_beta` an
 expired one, and `admin_beta` a pending request. There are also projects,
 papers, every shipped package type, an unvalidated dataset, a harvested
 record, and synthetic camera-trap studies across six states, laid out so

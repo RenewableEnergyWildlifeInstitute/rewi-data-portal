@@ -33,7 +33,7 @@ or loads them into the Warehouse.
 | `rewi_harvest_source` | The harvest source |
 | `rewi_states` | The states from `dct:spatial` |
 | `rewi_taxa` | Species names from the keywords |
-| Licence | The source's licence. The tier licence rule (PUBLIC is CC BY-SA 4.0) applies only to data uploaded to the portal. A record whose source gives no licence gets `rewi.dcat.harvest.default_license`, which is `notspecified`. |
+| Licence | The source's licence. The tier licence rule (Public is CC BY-SA 4.0) applies only to data uploaded to the portal. A record whose source gives no licence gets `rewi.dcat.harvest.default_license`, which is `notspecified`. |
 | Locations | Exact, because they are already public at the source. `rewi.dcat.harvest.location_precision` is `exact`. |
 | Other required fields | Defaults. A harvested record needs no research project. |
 

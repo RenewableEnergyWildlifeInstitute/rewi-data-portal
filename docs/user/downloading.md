@@ -9,7 +9,7 @@ account.
 Whether you can download a file depends on the dataset's tier and on your
 relation to the organization that owns it:
 
-| You are | PUBLIC | Restricted Access | PRIVATE |
+| You are | Public | Restricted Access | Private |
 |---|---|---|---|
 | Not logged in | Asked to log in | Asked to log in | Not visible |
 | Logged in, with no relation to the owner | Download | [Request access](request-access.md) | Not visible |
@@ -64,9 +64,9 @@ Not every file is stored on the portal:
 
 - The portal does not store camera-trap photos and videos. The `media`
   table of a Camtrap DP dataset links to wherever the uploader keeps them.
-- A PUBLIC dataset may link to a file on another site. Following the link
+- A Public dataset may link to a file on another site. Following the link
   counts as a download and takes you to the source.
-- A Restricted Access or PRIVATE dataset cannot link to files on other sites,
+- A Restricted Access or Private dataset cannot link to files on other sites,
   because the portal could not control access to them.
 
 ## Download statistics

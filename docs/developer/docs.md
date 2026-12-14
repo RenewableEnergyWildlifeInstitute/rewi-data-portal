@@ -256,6 +256,6 @@ Use admonitions sparingly, with their default titles:
 | select (a button, link or menu item) | click, press, hit |
 | sysadmin | system administrator, site admin |
 | Administrator, Data Manager, Viewer | admin, editor, member (as role names) |
-| PUBLIC, META-ONLY, PRIVATE | public, meta-only, private (as tier names) |
+| Public, Restricted Access, Private (as tier names; the stored values `public`, `meta_only`, `private` only in code formatting) | upper-case tier names, Metadata only, meta-only |
 | the Warehouse | the database, the evidence DB |
 | file (Users and Org Admins pages), resource (developer pages) | |

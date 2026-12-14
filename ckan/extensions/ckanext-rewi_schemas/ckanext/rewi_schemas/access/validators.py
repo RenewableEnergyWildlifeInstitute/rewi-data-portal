@@ -175,9 +175,9 @@ def rewi_tier_protected_fields(key, data, errors, context):
     if len(ptype.protected_fields) > 4:
         columns += ', ...'
     _error(errors, key, toolkit._(
-        '{} data cannot be public yet: some columns ({}) must be withheld or '
+        '{} data cannot be Public yet: some columns ({}) must be withheld or '
         'generalized before publication, and the portal cannot do that yet. '
-        'Choose Metadata only or Private.').format(ptype.title, columns))
+        'Choose Restricted Access or Private.').format(ptype.title, columns))
 
 
 def rewi_aggregate_default(key, data, errors, context):
@@ -302,7 +302,7 @@ def _exact_allowed(key, data, errors, context, precision) -> bool:
                                          pkg.id if pkg is not None else own):
         _error(errors, key, toolkit._(
             'This dataset\'s research project also has datasets that are '
-            'not public, and an exact shape shown to everyone could reveal '
+            'not Public, and an exact shape shown to everyone could reveal '
             'their sites. Tick "I understand" under the study area to '
             'show it anyway, or choose county or state.'))
         return False
@@ -437,7 +437,7 @@ def rewi_generalize_spatial(key, data, errors, context):
     tier = _value(data, TIER_KEY)
     if precision == 'exact' and tier not in (cfg.PUBLIC, None):
         _error(errors, key, toolkit._(
-            'Exact shapes can only be shown for public data. Choose '
+            'Exact shapes can only be shown for Public data. Choose '
             'county or state.'))
         return
     if _is_user_dataset(data):
@@ -503,9 +503,9 @@ def rewi_require_upload_for_restricted(key, data, errors, context):
     if context.get('rewi_allow_links') and _is_sysadmin(context):
         return
     raise Invalid(toolkit._(
-        'Metadata-only and private datasets must hold uploaded files: a '
+        'Restricted Access and Private datasets must hold uploaded files: a '
         'link cannot be access-controlled. Upload the file instead, or make '
-        'the dataset public.'))
+        'the dataset Public.'))
 
 
 def get_validators():
