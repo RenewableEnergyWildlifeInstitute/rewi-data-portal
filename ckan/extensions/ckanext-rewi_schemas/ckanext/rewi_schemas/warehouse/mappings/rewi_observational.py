@@ -1,5 +1,5 @@
 # encoding: utf-8
-"""REWI Solar Observational 1.0.0 -> solar_obs.* (+ core.site).
+"""REWI Observational 1.0.0 -> solar_obs.* (+ core.site).
 
 - **Facilities** are resolved per location (architecture.md 1.6). The
   reference is the location's site's EIA plant code as ``EIA-<code>``

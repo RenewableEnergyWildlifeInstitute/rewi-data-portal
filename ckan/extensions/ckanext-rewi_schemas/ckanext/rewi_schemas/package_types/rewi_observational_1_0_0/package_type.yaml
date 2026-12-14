@@ -1,4 +1,4 @@
-# REWI Solar Observational 1.0.0: wildlife field observation surveys at
+# REWI Observational 1.0.0: wildlife field observation surveys at
 # established plots, transects and points (REWI portal standards).
 # Vendored from github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards at commit
 # f464ab331f2a090c79ae0e5adb891f426fc6c565
@@ -6,16 +6,20 @@
 # against SHA256SUMS by the tests. Do not edit the vendored files
 # (the profile, schemas/, vocabularies/, rules/, example/, LICENSE).
 #
-# The profile is the bundled one: the canonical plot profile with the core
-# profile and both definitions files embedded, so profile validation resolves
-# every REWI $ref offline.
-key: rewi_solar_observational_1_0_0
-title: "Wildlife field observation surveys (REWI Solar Observational 1.0.0)"
+# The profile is the bundled one: the canonical REWI Observational profile
+# with the core profile and both definitions files embedded, so profile
+# validation resolves every REWI $ref offline.
+#
+# Until December 2026 this type was rewi_solar_observational_1_0_0 (REWI
+# Solar Observational). The rewi_schemas migration 5c8e2f41a7b3 moves
+# existing datasets to this key.
+key: rewi_observational_1_0_0
+title: "Wildlife field observation surveys (REWI Observational 1.0.0)"
 description: >-
-  Field surveys of wildlife at established plots, transects and points on or
-  around energy facilities: sites, locations, surveys, observations and
-  opportunistic sightings, in the REWI Solar Observational 1.0.0
-  format.
+  Field surveys of wildlife at established plots, transects and points at
+  solar, wind and transmission sites and their reference sites: sites,
+  locations, surveys, observations and opportunistic sightings, in the
+  REWI Observational 1.0.0 format.
 version: "1.0.0"
 spec: datapackage-v2
 conforms_to: https://standards.rewi.org/profiles/rewi-observational/1.0.0/rewi-observational-profile.json
@@ -142,14 +146,14 @@ resources:
 # implemented yet).
 supplementary_allowed: true
 package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
-# Loaded into the solar_obs schema (warehouse/mappings/rewi_solar_observational.py).
+# Loaded into the solar_obs schema (warehouse/mappings/rewi_observational.py).
 # location_dimensions and location_solar_arrays are folded into
 # solar_obs.location. site_references, turbines, transmission_lines,
 # location_turbines, location_transmission_lines and location_geometries are
 # validated and archived but not loaded: the Warehouse has no tables for them
 # yet (the load warns when a package has rows in them).
 warehouse:
-  mapping: ckanext.rewi_schemas.warehouse.mappings.rewi_solar_observational:load
+  mapping: ckanext.rewi_schemas.warehouse.mappings.rewi_observational:load
   targets:
     sites: solar_obs.site
     site_facilities: solar_obs.site

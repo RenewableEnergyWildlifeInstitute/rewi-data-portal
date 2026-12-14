@@ -23,7 +23,7 @@ def _facilities_spec():
 def test_eia_plant_code_matches_the_standard():
     fields = {f['name']: f for f in _facilities_spec().descriptor()['fields']}
     eia = fields['eia_plant_code']
-    standard = registry.REGISTRY['rewi_solar_observational_1_0_0'].resources[
+    standard = registry.REGISTRY['rewi_observational_1_0_0'].resources[
         'site_facilities'].descriptor()
     expected = {f['name']: f for f in standard['fields']}['eiaPlantCode']
     assert eia['type'] == expected['type'] == 'integer'

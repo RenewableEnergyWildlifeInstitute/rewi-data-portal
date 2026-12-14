@@ -88,7 +88,7 @@ DEFAULTS = {
         'OpenStreetMap</a> contributors',
     'rewi.study_area.tiles_max_zoom': 9,
     # REWI's sensitive-taxa list (sensitive_taxa.py). Empty: the copy
-    # vendored from the standards with the solar observational package type.
+    # vendored from the standards with the REWI Observational package type.
     'rewi.sensitive_taxa.path': '',
 }
 

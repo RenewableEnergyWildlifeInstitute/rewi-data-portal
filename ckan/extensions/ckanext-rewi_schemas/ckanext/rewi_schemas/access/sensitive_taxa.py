@@ -12,7 +12,7 @@ The list is ``core/vocabularies/sensitive-taxa.csv`` of the REWI portal
 standards, maintained by REWI scientists, with the columns
 ``scientificName,taxonRank,reason,status,addedInVersion``. The vendor
 script (ckan/tools/vendor_rewi_standards.py) copies the core vocabularies
-into the solar observational package type, so that is where the portal reads it
+into the REWI Observational package type, so that is where the portal reads it
 from, for every dataset whatever its type. ``rewi.sensitive_taxa.path``
 points elsewhere (tests, or a deployment that keeps a newer list).
 
@@ -41,7 +41,7 @@ CONFIG_KEY = 'rewi.sensitive_taxa.path'
 HERE = os.path.dirname(os.path.abspath(__file__))
 #: Where the vendor script puts the standards' core vocabularies.
 DEFAULT_PATH = os.path.join(
-    os.path.dirname(HERE), 'package_types', 'rewi_solar_observational_1_0_0',
+    os.path.dirname(HERE), 'package_types', 'rewi_observational_1_0_0',
     'vocabularies', 'sensitive-taxa.csv')
 
 GENUS = 'genus'

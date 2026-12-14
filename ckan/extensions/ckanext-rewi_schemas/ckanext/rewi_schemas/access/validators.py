@@ -153,7 +153,7 @@ PACKAGE_TYPE_KEY = ('rewi_package_type',)
 def rewi_tier_protected_fields(key, data, errors, context):
     """PUBLIC is refused for a data-package type whose Table Schemas mark
     columns ``rewi:sensitive`` or ``rewi:generalize`` (for example the EIA
-    plant code and exact plot coordinates of solar observational surveys): the
+    plant code and exact plot coordinates of REWI Observational surveys): the
     portal cannot yet withhold or round single columns, so PUBLIC would
     publish them as uploaded. Types without such columns are unaffected.
 

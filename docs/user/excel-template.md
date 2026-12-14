@@ -121,7 +121,7 @@ CSV file per sheet in one of two ways.
 
 ## What the portal checks
 
-The [type's page](../developer/package-types/rewi_solar_observational_1_0_0.md)
+The [type's page](../developer/package-types/rewi_observational_1_0_0.md)
 lists what the portal checks. In short:
 
 - each file, when you add it: column names, types, required values,

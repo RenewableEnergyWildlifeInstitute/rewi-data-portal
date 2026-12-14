@@ -83,6 +83,37 @@ outsiders see, fills in `rewi_spatial_source`, blanks any project area that
 cannot be read, and reindexes the changed records. It creates no activity
 and is safe to run again: a second run changes nothing.
 
+## Renamed package types
+
+When the REWI standards rename a profile, the portal's package-type key
+follows, and a `rewi_schemas` migration moves the existing datasets to the
+new key. It runs with the other migrations when the `ckan` service starts,
+so `make upgrade` applies it. It changes each dataset's
+`rewi_package_type`, each file's `validation_template` and the package
+validation history. It creates no activity, and it does not reindex, so
+afterwards run:
+
+```bash
+ckan -c $CKAN_INI search-index rebuild
+ckan -c $CKAN_INI rewi-warehouse sync-catalog --full
+```
+
+The first refreshes the type shown on dataset pages and the search
+filters. The second refreshes the type the Warehouse catalog and the
+Insights marts group by. Restart the workers too, because they load the
+package types only when they start. Releases that rename a type:
+
+- **REWI Solar Observational became REWI Observational** (December
+  2026): `rewi_solar_observational_1_0_0` became
+  `rewi_observational_1_0_0`, migration `5c8e2f41a7b3`. The same release
+  moved plot dimensions out of `locations.csv` into
+  `location_dimensions.csv`, and `trackingType` and `panelDensity` out of
+  `location_facilities.csv` into `location_solar_arrays.csv`. The
+  migration does not change the files, so a dataset uploaded before this
+  release fails validation the next time it is checked. Its owner must
+  upload the files again in the new layout. The demo datasets come from
+  `make seed`, which writes the new layout.
+
 ## Rolling back an upgrade
 
 Images are tagged with the commit they were built from. To go back to the

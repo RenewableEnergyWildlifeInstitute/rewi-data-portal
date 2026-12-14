@@ -29,7 +29,7 @@ from .conftest import (CAMTRAP_EXAMPLE, TYPES_DIR, broken_observations,  # noqa:
 pytestmark = ckan_markers() + [pytest.mark.ckan_config(
     'ckan.plugins', 'rewi_schemas rewi_theme scheming_datasets validation')]
 
-SOLAR_OBS = 'rewi_solar_observational_1_0_0'
+SOLAR_OBS = 'rewi_observational_1_0_0'
 SOLAR_EXAMPLE = os.path.join(TYPES_DIR, SOLAR_OBS, 'example')
 KNOWN = {'SOL-TX-0042': 'SOL-TX-0042', 'EIA-65511': 'SOL-CA-0001'}
 CAMTRAP_FIELDS = ['temporal_start', 'temporal_end', 'rewi_facilities',
@@ -155,7 +155,7 @@ class TestValidationFillsBlanks(object):
                    rewi_derived_notes='[]')
         assert pkg['rewi_derived_fields'] == before
 
-    def test_solar_observational_without_the_warehouse(self, make_dataset,
+    def test_observational_without_the_warehouse(self, make_dataset,
                                              create_with_upload, enqueued):
         ptype = registry.get_type(SOLAR_OBS)
         dataset = make_dataset(SOLAR_OBS)
@@ -245,7 +245,7 @@ class TestImportPrefill(object):
         assert {'field': 'rewi_states', 'kind': 'also', 'values': ['TX']} \
             in json.loads(pkg['rewi_derived_notes'])
 
-    def test_solar_observational_zip(self, make_dataset, enqueued, ckan_config,
+    def test_observational_zip(self, make_dataset, enqueued, ckan_config,
                            monkeypatch, tmpdir, editor):
         monkeypatch.setitem(ckan_config, 'ckan.storage_path', str(tmpdir))
         dataset = make_dataset(SOLAR_OBS)

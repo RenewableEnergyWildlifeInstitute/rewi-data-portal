@@ -1,12 +1,15 @@
-# Wildlife field observation surveys (REWI Solar Observational 1.0.0)
+# Wildlife field observation surveys (REWI Observational 1.0.0)
 
-**Key:** `rewi_solar_observational_1_0_0` · **Warehouse:** `solar_obs.*` (and `effort.v_plot_effort`)
+**Key:** `rewi_observational_1_0_0` · **Warehouse:** `solar_obs.*` (and `effort.v_plot_effort`)
 
-Use this type for field surveys of wildlife at established plots, transects and
-points: who surveyed which location when, what they saw, and sightings made
-outside surveys. It follows the REWI Solar Observational profile 1.0.0
-from the REWI portal standards; the full user guide is in the standards
-repository, [rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards) (`profiles/rewi-solar-observational/docs/user-guide.md`).
+Use this type for field surveys of wildlife at established plots, transects
+and points, at solar, wind and transmission sites and their reference sites:
+who surveyed which location when, what they saw, and sightings made outside
+surveys. It follows the REWI Observational profile 1.0.0 (called REWI Solar
+Observational until December 2026) from the REWI portal standards; the full
+user guide is in the standards repository,
+[rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards)
+(`profiles/rewi-observational/docs/user-guide.md`).
 
 ## Resources
 

@@ -1,5 +1,5 @@
 # encoding: utf-8
-"""The REWI Solar Observational 1.0.0 type, vendored from the REWI portal
+"""The REWI Observational 1.0.0 type, vendored from the REWI portal
 standards (architecture.md 4.4), in plain Python.
 
 Covers the vendored copy (hashes, commit, verbatim checks module), the
@@ -21,7 +21,7 @@ import yaml
 from ckanext.rewi_schemas import registry
 from ckanext.rewi_schemas.packages import standard_checks, validation
 
-KEY = 'rewi_solar_observational_1_0_0'
+KEY = 'rewi_observational_1_0_0'
 TYPE_DIR = os.path.join(registry.BUILTIN_DIR, KEY)
 #: What the vendoring script writes and SHA256SUMS covers.
 VENDORED = ('rewi-observational-profile.bundled.json', 'LICENSE', 'schemas',

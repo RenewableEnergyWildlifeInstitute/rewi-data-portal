@@ -565,7 +565,7 @@ def test_project_effort_separates_public_from_opt_in(marts):
 
 
 def test_plot_surveys_count_as_survey_effort(marts):
-    """solar observational surveys are the survey effort of their dataset and project
+    """REWI Observational surveys are the survey effort of their dataset and project
     (effort.v_plot_effort): aborted ones carry none, and only datasets that
     allow aggregate use reach the project."""
     loader = marts.engines['loader']
@@ -573,10 +573,10 @@ def test_plot_surveys_count_as_survey_effort(marts):
     org_a, org_b = orgs(2)
     shared = helpers.add_package(loader, org_a, tier='meta_only',
                                  aggregate=True, project_id=project,
-                                 package_type='rewi_solar_observational_1_0_0')
+                                 package_type='rewi_observational_1_0_0')
     closed = helpers.add_package(loader, org_b, tier='private',
                                  project_id=project,
-                                 package_type='rewi_solar_observational_1_0_0')
+                                 package_type='rewi_observational_1_0_0')
     helpers.add_plot_survey(loader, shared, org_a, 28)
     helpers.add_plot_survey(loader, shared, org_a, 62)
     helpers.add_plot_survey(loader, shared, org_a, 30, status='aborted')

@@ -294,7 +294,7 @@ plugin; no core code changes. See
 **Decisions:** 2026-12-08: the old flat validation templates and their
 compatibility type `legacy_table_v1` were dropped. 2026-12-11: the
 standards profile was renamed REWI Solar Observational
-(`rewi_solar_observational_1_0_0`); REWI standards are vendored from the
+(`rewi_observational_1_0_0`); REWI standards are vendored from the
 rewi_portal-standards repository at a pinned commit.
 
 **Where:** `packages`; `warehouse` mappings.

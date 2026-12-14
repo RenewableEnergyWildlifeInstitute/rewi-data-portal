@@ -59,7 +59,7 @@ def test_defaults_come_from_the_extent_keys():
     assert camtrap.derive['rewi_taxa'] == camtrap.taxon_field
     assert camtrap.derive['temporal'] == camtrap.temporal_extent
     assert camtrap.derive['rewi_facilities']['field'] == 'deploymentGroups'
-    assert registry.REGISTRY['rewi_solar_observational_1_0_0'].derive[
+    assert registry.REGISTRY['rewi_observational_1_0_0'].derive[
         'rewi_facilities'] == {'resource': 'site_facilities',
                                'field': 'eiaPlantCode', 'as': 'eia'}
     # No taxon column, no taxa.
@@ -115,10 +115,10 @@ def test_camtrap_example():
     assert derived.fields == set(derive.FIELDS)
 
 
-def test_solar_observational_example_without_the_warehouse():
-    """rewi_solar_observational_1_0_0 was not warehoused when this was written: the
+def test_observational_example_without_the_warehouse():
+    """rewi_observational_1_0_0 was not warehoused when this was written: the
     fields come from the files alone."""
-    ptype, paths = example_paths('rewi_solar_observational_1_0_0')
+    ptype, paths = example_paths('rewi_observational_1_0_0')
     derived = derive.derive(ptype, paths, lookup)
     assert derived.values == {
         'rewi_states': ['CA'], 'rewi_taxa': ['Gopherus agassizii'],
@@ -127,13 +127,13 @@ def test_solar_observational_example_without_the_warehouse():
     assert derived.notes == []
 
 
-def test_solar_observational_eia_plant_code_is_only_suggested(tmp_path):
+def test_observational_eia_plant_code_is_only_suggested(tmp_path):
     # eiaPlantCode is rewi:sensitive: the resolved facility goes to an
     # owner-only note, never to the public rewi_facilities field.
     def with_eia(rows):
         rows[0].update(eiaStatus='assigned', eiaPlantCode='65511')
         return rows
-    ptype, paths = example_paths('rewi_solar_observational_1_0_0', tmp_path,
+    ptype, paths = example_paths('rewi_observational_1_0_0', tmp_path,
                                  ('site_facilities', with_eia))
     assert ('site_facilities', 'eiaPlantCode') in ptype.protected_fields
     derived = derive.derive(ptype, paths, lookup)
@@ -154,7 +154,7 @@ def test_unknown_eia_plant_code_is_skipped_with_a_note(tmp_path):
     def with_eia(rows):
         rows[0].update(eiaStatus='assigned', eiaPlantCode='424242')
         return rows
-    ptype, paths = example_paths('rewi_solar_observational_1_0_0', tmp_path,
+    ptype, paths = example_paths('rewi_observational_1_0_0', tmp_path,
                                  ('site_facilities', with_eia))
     derived = derive.derive(ptype, paths, lookup)
     assert 'rewi_facilities' not in derived.values
@@ -346,7 +346,7 @@ def test_a_cleared_field_is_filled_again():
 
 def test_example_paths_are_untouched():
     """The edits above write copies, never the vendored examples."""
-    ptype = registry.REGISTRY['rewi_solar_observational_1_0_0']
+    ptype = registry.REGISTRY['rewi_observational_1_0_0']
     with open(os.path.join(ptype.example_dir, 'site_facilities.csv'),
               encoding='utf-8') as fh:
         assert '65511' not in fh.read()

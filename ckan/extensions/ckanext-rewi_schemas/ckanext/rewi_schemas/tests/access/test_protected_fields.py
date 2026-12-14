@@ -13,7 +13,7 @@ from .conftest import ckan_markers, dataset_data, site_context  # noqa: E402
 
 pytestmark = ckan_markers()
 
-PLOT = 'rewi_solar_observational_1_0_0'
+PLOT = 'rewi_observational_1_0_0'
 
 
 def _create(world, tier, package_type, **extra):

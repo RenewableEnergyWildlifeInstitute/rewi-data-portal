@@ -141,7 +141,7 @@ def _references_to_ids(conn, references: Iterable[str]) -> List[str]:
 def eia_alias(value) -> Optional[str]:
     """``EIA-<n>`` for an EIA plant number (``65511``, ``65511.0``), else
     None. Used where a column is declared to hold EIA numbers, such as
-    solar observational ``site_facilities.eiaPlantCode``."""
+    REWI Observational ``site_facilities.eiaPlantCode``."""
     text = str(value).strip() if value is not None else ''
     if text.upper().startswith('EIA-'):
         text = text[4:]

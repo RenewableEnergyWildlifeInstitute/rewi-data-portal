@@ -57,7 +57,7 @@ LATER = 'later'                  # the data ends after temporal_end
 UNKNOWN_FACILITY = 'unknown_facility'
 FACILITY_UNCHECKED = 'facility_unchecked'
 #: The facility came from a protected column (rewi:sensitive, e.g. the
-#: solar observational eiaPlantCode): suggested to the owner, never written to the
+#: REWI Observational eiaPlantCode): suggested to the owner, never written to the
 #: public rewi_facilities field.
 SUGGESTED_FACILITY = 'suggested_facility'
 #: The dataset names a taxon on REWI's sensitive-taxa list, so a pipeline

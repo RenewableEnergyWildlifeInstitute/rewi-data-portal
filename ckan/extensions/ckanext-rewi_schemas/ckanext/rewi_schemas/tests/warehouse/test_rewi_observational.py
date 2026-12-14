@@ -1,5 +1,5 @@
 # encoding: utf-8
-"""REWI Solar Observational packages in the Warehouse (solar_obs.*): search
+"""REWI Observational packages in the Warehouse (solar_obs.*): search
 effort, EIA facility links, taxa and access (architecture.md 1.3-1.6),
 against a real PostGIS database but without CKAN."""
 import pytest
@@ -7,7 +7,7 @@ import sqlalchemy as sa
 
 from . import helpers
 
-PLOT = 'rewi_solar_observational_1_0_0'
+PLOT = 'rewi_observational_1_0_0'
 #: The example's only location, LOC-T01, and its site SITE-A.
 LOCATION = (-115.0040, 35.0021)
 
@@ -543,7 +543,7 @@ def test_taxa_link_to_the_gbif_backbone(warehouse, registry_types, settings,
 
 def test_web_and_app_roles_cannot_read_plot_rows(warehouse, registry_types,
                                                  settings, tmp_path):
-    """Exact solar observational coordinates and EIA plant codes stay in solar_obs.*, which
+    """Exact REWI Observational coordinates and EIA plant codes stay in solar_obs.*, which
     only the loader and analysts read (architecture.md 1.4); the dossier
     leaves solar_obs.site out."""
     fid = helpers.add_facility(warehouse['loader'], 'SOL-CA-E65511',

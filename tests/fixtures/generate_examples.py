@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Deterministic example datasets for the demo seed: Camtrap DP 1.0.2 and
-REWI Solar Observational 1.0.0 packages, some valid and some broken on
+REWI Observational 1.0.0 packages, some valid and some broken on
 purpose, so the portal's validation can be seen passing and failing.
 
     python3 tests/fixtures/generate_examples.py          write the files
@@ -208,7 +208,7 @@ def camtrap_examples() -> Dict[str, Files]:
             'demo-camtrap-invalid-links': bad_links}
 
 
-# -- REWI Solar Observational 1.0.0 -------------------------------------------
+# -- REWI Observational 1.0.0 -------------------------------------------
 
 FIELDS = {
     'sites': ('siteID', 'siteType', 'stateCode', 'countyFIPS', 'ecoregionL2',

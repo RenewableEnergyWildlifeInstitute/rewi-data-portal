@@ -312,15 +312,15 @@ def load(conn, staging: dict[str, str], ctx: LoadContext) -> dict[str, int]:
 Shared SQL helpers, such as `point()`, `site_role()` and `execute()`, are
 in `ext/warehouse/mappings/common.py`. The shipped mappings in
 `ext/warehouse/mappings/` are the reference: `camtrap_dp.py`,
-`movement.py`, `facility.py`, `operations.py` and `rewi_solar_observational.py`.
-`rewi_solar_observational.py` shows a mapping that adds its own resolution column
+`movement.py`, `facility.py`, `operations.py` and `rewi_observational.py`.
+`rewi_observational.py` shows a mapping that adds its own resolution column
 (the `EIA-<code>` reference of each location's site) before calling
 `resolve_facilities`, and fills empty tables for optional roles the
 package did not upload.
 
 ## Types vendored from the REWI portal standards
 
-`rewi_solar_observational_1_0_0` is not written here. It is the REWI Solar Observational
+`rewi_observational_1_0_0` is not written here. It is the REWI Solar Observational
 Plot profile from the REWI portal standards, which live in the
 [rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards)
 repository. The type directory holds a byte-for-byte copy of a pinned commit, flattened
@@ -350,7 +350,7 @@ docker exec rewi-ckan-1 rewi-test ckanext/rewi_schemas/tests/packages -q
 
 The tests check every vendored file against `SHA256SUMS`, the checks module against the
 sha256 in `VENDORED_FROM`, and each role's `schema_url` against the profile. A new **major**
-version of a standard needs a new type key (for example `rewi_solar_observational_2_0_0`),
+version of a standard needs a new type key (for example `rewi_observational_2_0_0`),
 because the type of a dataset with data cannot change.
 
 Table Schema fields marked `rewi:sensitive` or `rewi:generalize` make a type's

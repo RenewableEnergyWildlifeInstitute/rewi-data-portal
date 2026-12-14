@@ -32,7 +32,7 @@ uploaded or changed, and the files are then checked together as one Data Package
 | `rewi_movement_v1` | `reference-data`, `gps` (Movebank attribute names) | yes |
 | `rewi_facility_v1` | `facilities`, `characteristics`, `infrastructure` (unlisted: sysadmins only) | yes |
 | `rewi_operations_v1` | `schedule` | yes |
-| `rewi_solar_observational_1_0_0` | REWI Solar Observational 1.0.0, vendored from rewi_portal-standards (`sites`, `locations`, `surveys`, `observations` and more) | yes: `solar_obs.*` |
+| `rewi_observational_1_0_0` | REWI Observational 1.0.0, vendored from rewi_portal-standards (`sites`, `locations`, `surveys`, `observations` and more) | yes: `solar_obs.*` |
 | `unvalidated` | any file | no: stored as a file only |
 
 Every type also accepts `supplementary` files (protocols, reports, photos), which are stored

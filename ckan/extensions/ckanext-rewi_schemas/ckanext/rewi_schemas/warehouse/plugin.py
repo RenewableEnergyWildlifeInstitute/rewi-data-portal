@@ -181,7 +181,7 @@ class RewiWarehousePlugin(plugins.SingletonPlugin):
         ptype = registry.get_type((report or {}).get('package_type')) or \
             self._type_of(package_id)
         if ptype is None or not ptype.is_warehoused:
-            return  # validated only (e.g. rewi_solar_observational_1_0_0)
+            return  # validated only (e.g. rewi_observational_1_0_0)
         pkg = jobs.show_package(package_id)
         elig = eligibility.for_package(pkg or {}, validation_status=status)
         if pkg is None or not elig.loadable:

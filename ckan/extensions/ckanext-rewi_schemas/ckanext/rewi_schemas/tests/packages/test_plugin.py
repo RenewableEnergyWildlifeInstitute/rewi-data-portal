@@ -141,7 +141,7 @@ class TestRoleFromFileName(object):
     """resource_create sent without validation_template takes the role its
     file name names; anything explicit or unclear is left alone."""
 
-    TYPE = 'rewi_solar_observational_1_0_0'
+    TYPE = 'rewi_observational_1_0_0'
 
     def _dataset(self, make_dataset):
         return make_dataset(self.TYPE, rewi_access_tier='meta_only')
@@ -592,9 +592,9 @@ class TestValidatePackage(object):
                                                         'observations'}
 
 
-# -- REWI Solar Observational (Data Package v2, vendored standards) --------
+# -- REWI Observational (Data Package v2, vendored standards) --------
 
-PLOT = 'rewi_solar_observational_1_0_0'
+PLOT = 'rewi_observational_1_0_0'
 PLOT_ROLES = sorted(['sites', 'site_facilities', 'taxa', 'locations',
                      'surveys', 'survey_covariates', 'observations'])
 

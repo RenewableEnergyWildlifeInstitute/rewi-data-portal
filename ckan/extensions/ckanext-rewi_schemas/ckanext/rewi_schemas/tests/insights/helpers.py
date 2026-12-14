@@ -154,8 +154,8 @@ def add_plot_survey(engine, package_id: str, org_id: str,
                     person_minutes: float, status: str = 'completed',
                     point: tuple = POINTS[TX],
                     start: str = '2024-03-02T07:30:00+00:00') -> None:
-    """One solar observational survey at a new location, with its derived
-    person-minutes, as the rewi_solar_observational mapping writes them."""
+    """One REWI Observational survey at a new location, with its derived
+    person-minutes, as the rewi_observational mapping writes them."""
     key = uuid.uuid4().hex[:8]
     with engine.begin() as conn:
         location = conn.execute(sa.text(

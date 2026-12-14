@@ -116,7 +116,7 @@ copies it into the portal, and the portal reads the vendored copy unless
 
 | Key | Default | Notes |
 |---|---|---|
-| `rewi.sensitive_taxa.path` | Empty, meaning `package_types/rewi_solar_observational_1_0_0/vocabularies/sensitive-taxa.csv` in the extension | A CSV with the columns `scientificName`, `taxonRank`, `reason`, `status` and `addedInVersion`. A `genus` row covers every species in the genus; `deprecated` rows are ignored. The file is read again when it changes (see below). If the file cannot be read, exact study areas are refused for every dataset that names taxa. |
+| `rewi.sensitive_taxa.path` | Empty, meaning `package_types/rewi_observational_1_0_0/vocabularies/sensitive-taxa.csv` in the extension | A CSV with the columns `scientificName`, `taxonRank`, `reason`, `status` and `addedInVersion`. A `genus` row covers every species in the genus; `deprecated` rows are ignored. The file is read again when it changes (see below). If the file cannot be read, exact study areas are refused for every dataset that names taxa. |
 
 **Does a change need a restart?**
 
