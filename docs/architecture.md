@@ -84,6 +84,7 @@ Roles are created by `deploy/postgres/initdb/30_evidence.sql`.
 | `wh_app` | SELECT on `mart.*` except `mart.sim_training_set`, plus `sim.*`, `covariates.*`, `core.us_state`, `core.us_county`, `core.bcr`, `core.ecoregion_l3` | Shiny apps. **No access to fact tables.** |
 | `wh_trainer` | SELECT on `mart.sim_training_set` and `covariates.*`; INSERT/UPDATE on `sim.*` and `covariates.*` | `r-batch` model fitting and covariate refresh |
 | `wh_analyst` | SELECT on every schema | [R3](requirements.md#r3 "A database for CKAN and a cumulative database")'s "superuser query". Named logins (`wha_<name>`) through an SSH tunnel with psql or DBeaver. Never exposed to the web. The fact tables hold contributed data only (§6.7), so analysts see nothing else. Logins are for REWI staff and for outside analysts REWI approves through a Warehouse access request (§6.7); outside analysts' logins expire. |
+| `wh_analyst_ext` | SELECT on the domain schemas, `core`, `effort`, `literature`, `mart` and views of `catalog` limited to contributed packages and their organizations; no `lineage`, `staging` or `sim` (client decision 2026-12-14) | Outside analysts approved through a Warehouse access request (§6.7): expiring `wha_<name>` logins. `wh_analyst` is a member, so REWI staff keep everything. |
 
 - **Defence in depth.** Every domain fact table has `ENABLE` + `FORCE ROW LEVEL SECURITY` with exactly two policies: `loader_all` (TO `wh_loader`, USING true) and `analyst_read` (TO `wh_analyst`, FOR SELECT, USING true). A role granted a fact table by mistake therefore sees zero rows.
 - **Apps never read rows.** Apps only read aggregates and the outputs of models that were trained on contributed data. This replaces two earlier ideas: ckan-native's `access_tier IN ('public','meta_only')` app policy, which leaked META-ONLY data, and warehouse-first's per-user `can_read()` RLS, which trusted identity headers and carried a per-row function cost.
@@ -580,7 +581,7 @@ Tiers apply through CKAN's permission labels: non-private datasets get `public` 
 - PUBLIC and META-ONLY **metadata** is anonymously discoverable ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")).
 - PRIVATE is visible only to the owning org and to REWI's sysadmins, who operate the portal and can reach every file. "Hidden" is therefore a commitment in the access terms, not a technical barrier against REWI (client decision 2026-12-14, [R21](requirements.md#r21 "The three sharing terms")).
 
-**[R20](requirements.md#r20 "Non-members download PUBLIC data only") vs [R21](requirements.md#r21 "The three sharing terms").** A logged-in non-member may download **PUBLIC** data only ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). The single exception is a time-limited META-ONLY grant explicitly approved by the owner ([R21](requirements.md#r21 "The three sharing terms")). This exception is written into the data-sharing terms and the docs.
+**[R20](requirements.md#r20 "Non-members download PUBLIC data only") vs [R21](requirements.md#r21 "The three sharing terms").** A logged-in non-member may download **PUBLIC** data only ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). There are two exceptions, both chosen by the owner: a time-limited META-ONLY grant the owner approves ([R21](requirements.md#r21 "The three sharing terms")), and membership of a research project the dataset is linked to (§7.3, client decision 2026-12-14). Both are written into the data-sharing terms and the docs.
 
 ### 6.2 Roles
 
@@ -617,7 +618,7 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 |---|---|---|---|
 | E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, plus a chained `package_show` / `resource_show` / `package_activity_list` that turn the unauthorized case into `ObjectNotFound` | public and meta_only are anonymous ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")); private is org-only, and indistinguishable from a non-existent dataset to a non-member — these reads answer 404, never a 403 that names the private dataset's id ([R21](requirements.md#r21 "The three sharing terms")) |
 | E2 | File and redirect download | `IMiddleware.make_middleware` wraps every `app.view_functions[ep]` that `is ckan.views.resource.download`: `resource.download`, `dataset_resource.download`, and `<type>_resource.download` for `project` and `paper`. Confirmed: `make_middleware` runs after `register_package_blueprints`. | `check_access('rewi_resource_download')`. Anonymous users are redirected to `/user/login?came_from=` ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")); others get 403. Writes `rewi_download_event` (`channel = filestore` or `redirect`). |
-| E3 | Auth function `rewi_resource_download` | `IAuthFunctions`, **not** `auth_allow_anonymous_access` | Resolves the real `package_id` from the `Resource` row; never trusts the URL. Sysadmin: allow. Org member, any role: allow. `public`: any logged-in user ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). `meta_only`: an active grant (`revoked_at IS NULL AND expires_at > now()`, for the whole dataset or this resource). `private`: deny. While an embargo is in force (§6.7), everyone outside the owning organization is denied, whatever the tier or grant. |
+| E3 | Auth function `rewi_resource_download` | `IAuthFunctions`, **not** `auth_allow_anonymous_access` | Resolves the real `package_id` from the `Resource` row; never trusts the URL. Sysadmin: allow. Org member, any role: allow. `public`: any logged-in user ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). `meta_only`: an active grant (`revoked_at IS NULL AND expires_at > now()`, for the whole dataset or this resource), or being listed in `project_members` of the dataset's research project (§7.3). `private`: deny. While an embargo is in force (§6.7), the "any logged-in user" rule for `public` is suspended; org members, grantees and project members keep access. |
 | E4 | URL redaction | `IPackageController.after_dataset_show` (mutate in place; skipped when `context['ignore_auth']`) and `after_dataset_search` | Replaces `resource.url` with the gated `/download` URL whenever E3 would deny |
 | E5 | Solr leakage | `before_dataset_index` pops `res_url`; `before_dataset_search` whitelists `fl` and `facet.field` for non-sysadmins | Stops URL harvesting through search |
 | E6 | Datastore | `@toolkit.chained_auth_function` + `@toolkit.auth_allow_anonymous_access` on `datastore_search` and `datastore_search_sql`, ANDed with E3. Denies `resource_id='_table_metadata'` to non-sysadmins. `ckan.datastore.sqlsearch.enabled = false`. Successful searches logged through `action_succeeded` with `channel = datastore`. | Covers the API, `/datastore/dump/<rid>` and DataTables AJAX |
@@ -726,21 +727,21 @@ A dataset has three independent settings: its **tier**, which says who outside t
 - **Only contributed data are loaded.** A valid package is promoted only while it is contributed and not under embargo (§5.2). Data that are not contributed are still validated, listed and downloadable on their tier's terms, and `catalog.package` still mirrors their metadata, but none of their rows enter the domain schemas. REWI analysts therefore see contributed data only, by construction rather than by row rules.
 - **Owners can change their minds.** Contributing at any time promotes the latest valid version; stopping retracts its rows (§5.3, step 10) and takes it out of the marts, which refresh immediately. Models keep the data until their next weekly fit (§10.6).
 - **Owners can see what is not contributed.** The org dashboard (§10.3) shows Administrators and Data Managers how many of the organization's valid datasets are not contributed, lists them, and offers to contribute each one.
-- **Any tier may contribute.** PUBLIC data always are. A PRIVATE dataset can be contributed, so an organization can keep its records hidden from other users and still share its data with REWI; a META-ONLY dataset can be contributed while its owner keeps deciding who outside REWI gets the files.
+- **Any tier may contribute.** PUBLIC data always are, and so are facility registers (`rewi_facility_v1`): they are reference data that only sysadmins create, and every contributor's data are matched against their facilities. A PRIVATE dataset can be contributed, so an organization can keep its records hidden from other users and still share its data with REWI; a META-ONLY dataset can be contributed while its owner keeps deciding who outside REWI gets the files.
 
 **Warehouse access requests** (outside analysts):
 
 - An analyst outside REWI asks for access to the Warehouse and states the intended use. REWI sysadmins approve or deny. Contributing is the owners' consent, so they are not asked, but every organization whose contributed data a grant covers is notified, and the grant is listed on its org dashboard.
-- An approved grant is a named, expiring `wha_<name>` login with the `wh_analyst` role (§1.4), reached through the SSH tunnel as for REWI staff. Expiry or revocation removes the login. Requests, decisions, logins and expiries are written to `rewi_audit`.
+- An approved grant is a named, expiring `wha_<name>` login with the `wh_analyst_ext` role (§1.4), reached through the SSH tunnel as for REWI staff. `wh_analyst_ext` reads contributed data and the reference tables only: not the catalog of other datasets (which names PRIVATE datasets and hidden organizations), `staging` or `lineage`. Logins are created by locked-down SECURITY DEFINER functions held only by the evidence worker and cron, and PostgreSQL enforces the expiry (`VALID UNTIL`); the analyst sets the password on the portal and only its hash is stored. Expiry or revocation removes the login. Requests, decisions, logins and expiries are written to `rewi_audit`.
 - In v1 a grant covers all contributed data. Grants limited to a domain or to listed datasets would need a role per scope and are a later step.
 
 **Embargo** (`rewi_embargo_until`, `rewi_embargo_reason`):
 
-- Until the date, nobody outside the owning organization can download the files (E3), no access grant takes effect, and the data are not loaded into the Warehouse even if contributed. The metadata stay as visible as the tier allows, marked "Embargoed until <date>".
-- When the embargo ends, both are released together: the files become available on the tier's terms, and a contributed, valid package is promoted. A nightly `ckan rewi-access lift-embargoes` job does this and reminds owners before the end date; it joins the §12.3 cron table when it is built.
+- Until the date, the files are not open to everyone the tier would allow (for PUBLIC, every logged-in user), and the data are not loaded into the Warehouse even if contributed. The owner can still share them: grants approved during an embargo work at once (requests are also accepted for an embargoed PUBLIC dataset), and members of a research project the dataset is linked to can download it (E3). The metadata stay as visible as the tier allows, marked "Embargoed until <date>". The embargo ends at 00:00 UTC on the date.
+- When the embargo ends, both are released together: the files become available on the tier's terms, and a contributed, valid package is promoted. Downloads follow the date on every request; a nightly `ckan rewi-access lift-embargoes` job promotes the data, records the release and reminds owners 14 days before the end date (`rewi.access.embargo_reminder_days`). It joins the §12.3 cron table when it is built.
 - Setting, extending, shortening or lifting an embargo is written to `rewi_audit` with the actor, the old and new dates and the reason, and shown on the Governance tab (§5.4) and the org dashboard.
 
-**Projects need discoverable datasets.** A dataset linked to a research project must be PUBLIC or META-ONLY (§7.2).
+**Projects and papers need discoverable datasets.** A dataset linked to a research project, or listed as a paper's related dataset, must be PUBLIC or META-ONLY, and projects are never PRIVATE (§7.2).
 
 ---
 
@@ -776,7 +777,7 @@ Projects and papers are therefore dataset types, which gives them all of the fol
 | `rewi_facilities` | Facility codes, with autocomplete from `/api/3/action/rewi_facility_autocomplete` |
 | `spatial` | Study area |
 | `taxa_focus`, `methods`, `tag_string` | |
-| `rewi_access_tier` | Default `public` |
+| `rewi_access_tier` | `public` (default) or `meta_only`; never `private` (client decision 2026-12-14). A project page holds no data, so both tiers show it to everyone. Hidden organizations, whose records must be PRIVATE (E19), therefore cannot lead projects; their people can still join other organizations' projects. Existing PRIVATE projects of visible organizations become PUBLIC on upgrade; any led by a hidden organization are listed for a sysadmin. |
 
 **`schemas/rewi_paper.json`** (`dataset_type: paper`, URL `/paper/<name>`):
 
@@ -790,7 +791,7 @@ Projects and papers are therefore dataset types, which gives them all of the fol
 | `citation` | Generated |
 | `url`, `open_access`, `license_id` | |
 | `research_projects` | Multi project ids |
-| `related_datasets` | Multi dataset ids |
+| `related_datasets` | Multi dataset ids; each must be PUBLIC or META-ONLY (client decision 2026-12-14) |
 | `rewi_facilities`, `rewi_taxa` | |
 
 - `rewi_access_tier` is fixed to `public` (metadata only).
@@ -810,7 +811,7 @@ Projects and papers are therefore dataset types, which gives them all of the fol
   - listed in `project_members`.
 
   This prevents spam or hostile linking.
-- **Membership in a project is for display and discovery only.** Data access always comes from the org role or a grant (§6).
+- **Project members can download the project's data** (client decision 2026-12-14). People listed in `project_members` can download every non-PUBLIC dataset linked to the project, META-ONLY datasets and embargoed ones included (E3). Members of collaborating organizations get this only if they are listed individually. Linking a dataset to a project is therefore a way of sharing its files with the project team; the dataset form says so. Being a project member gives no other rights.
 - **The project page** has two tabs, Overview (`project.read`) and Datasets (`/project/<id>/datasets`); CKAN's Groups tab is removed (`research/templates/package/read_base.html`). Overview shows the description, the focal taxa, states and methods rolled up from the project's non-private datasets (`research/rollup.py`; methods are the datasets' data-package types), the key questions, the Collaborators section (lead, collaborating `partner_orgs` and free-text `funding_organizations`), then:
   - **Datasets** (own tab): `package_search fq=+dataset_type:dataset +research_project:<id>`.
   - **Papers:** `fq=+dataset_type:paper +research_projects:<id>`.

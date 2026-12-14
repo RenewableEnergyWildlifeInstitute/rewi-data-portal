@@ -114,6 +114,10 @@ download PUBLIC files. The one exception is a time-limited grant that a
 Restricted Access dataset's owner approves ([R21](#r21)). See
 [architecture §6.1](architecture.md#61-tier-model), "R20 vs R21".
 
+**Decisions:** 2026-12-14: a second owner-chosen exception: people listed
+as members of a research project can download the project's non-Public
+datasets, embargoed or not. *Implementation pending.*
+
 **Where:** `access`: `ext/access/auth.py` (`rewi_resource_download`).
 
 ### R21. The three sharing terms {#r21}
@@ -330,9 +334,12 @@ lists its members. See
 **Decisions:** 2026-11-19 (client review C5): people are stored on a
 project but not shown or searchable. 2026-12-08: a "study" for the 5/3
 rule ([R25](#r25)) is the research project; a dataset in no project is its
-own study. 2026-12-14: a dataset in a research project must be PUBLIC or
-Restricted Access, so that its metadata can be discovered; PRIVATE
-datasets cannot join projects. *Implementation pending.*
+own study. 2026-12-14: a dataset in a research project, or listed by a
+paper, must be Public or Restricted Access, so that its metadata can be
+discovered; Private datasets cannot join projects, and projects themselves
+can no longer be Private, so hidden organizations cannot lead them. People
+listed as project members can download the project's non-Public datasets
+([R20](#r20)). *Implementation pending.*
 
 **Where:** `research`: `ext/research/`, `ext/schemas/rewi_project.json`, `ext/schemas/rewi_paper.json`.
 
