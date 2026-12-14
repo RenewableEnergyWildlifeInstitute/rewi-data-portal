@@ -4,7 +4,10 @@
 SET LOCAL search_path = pg_catalog, public;
 SET LOCAL client_min_messages = warning;
 
-DROP VIEW catalog.v_warehouse_package;
+-- CASCADE: the marts (component insights) read catalog.v_warehouse_package.
+-- They are derived and disposable; the next refresh recreates them from the
+-- mart SQL of the code that is then running.
+DROP VIEW catalog.v_warehouse_package CASCADE;
 DROP VIEW catalog.v_loadable_package;
 DROP FUNCTION catalog.loadable(boolean, date, text);
 DROP FUNCTION catalog.is_embargoed(date);
