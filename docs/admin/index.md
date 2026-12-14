@@ -15,7 +15,7 @@ belongs to exactly one organization.
 | [Membership](membership.md) | Deciding requests to join, and adding, changing and removing members |
 | [Access requests and grants](access-requests.md) | Deciding requests for Restricted Access files, and revoking grants |
 | [Organization dashboard](org-dashboard.md) | Validation, Warehouse loads, requests, downloads and page views |
-| [Tiers and aggregate use](tiers-and-aggregate-use.md) | Setting and changing a dataset's tier, and allowing aggregate use |
+| [Tiers, contribution and embargo](tiers-and-aggregate-use.md) | Setting and changing a dataset's tier, contributing it to the Evidence Warehouse, and embargoes |
 | [Facility review](facility-review.md) | Fixing facility codes that the Warehouse could not match |
 
 Publishing data is described in [Uploading data](../user/uploading.md), in

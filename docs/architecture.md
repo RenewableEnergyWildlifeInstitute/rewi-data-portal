@@ -36,7 +36,7 @@ Conventions:
 It is called the **REWI Wildlife Evidence Warehouse** ("the Warehouse"). The PostgreSQL database is `rewi_evidence`.
 
 - **Wildlife evidence:** it holds camera-trap observations, movement tracks, plot surveys and their search effort, facility characteristics, operations schedules and papers. All of these are evidence about how wildlife and renewable energy interact. "Observations" alone would be too narrow.
-- **Warehouse:** it is a conformed, typed, read-optimised store, loaded only from validated packages. Data is never authored in it. CKAN plus the archived input files are the system of record, and `ckan rewi-warehouse rebuild` recreates the Warehouse from them.
+- **Warehouse:** it is a conformed, typed, read-optimised store, loaded only from validated packages whose owners contribute them (§6.7). Data is never authored in it. CKAN plus the archived input files are the system of record, and `ckan rewi-warehouse rebuild` recreates the Warehouse from them.
 
 ### 1.2 Decision: one PostgreSQL/PostGIS cluster, three databases, and one Warehouse database split into domain schemas
 
@@ -83,10 +83,10 @@ Roles are created by `deploy/postgres/initdb/30_evidence.sql`.
 | `wh_dossier` | EXECUTE only on the SECURITY DEFINER functions `core.facility_dossier` and `core.facility_dossier_detail` | CKAN web, for the sysadmin-only dossier page |
 | `wh_app` | SELECT on `mart.*` except `mart.sim_training_set`, plus `sim.*`, `covariates.*`, `core.us_state`, `core.us_county`, `core.bcr`, `core.ecoregion_l3` | Shiny apps. **No access to fact tables.** |
 | `wh_trainer` | SELECT on `mart.sim_training_set` and `covariates.*`; INSERT/UPDATE on `sim.*` and `covariates.*` | `r-batch` model fitting and covariate refresh |
-| `wh_analyst` | SELECT on every schema | [R3](requirements.md#r3 "A database for CKAN and a cumulative database")'s "superuser query". Named logins (`wha_<name>`) through an SSH tunnel with psql or DBeaver. Never exposed to the web. |
+| `wh_analyst` | SELECT on every schema | [R3](requirements.md#r3 "A database for CKAN and a cumulative database")'s "superuser query". Named logins (`wha_<name>`) through an SSH tunnel with psql or DBeaver. Never exposed to the web. The fact tables hold contributed data only (§6.7), so analysts see nothing else. Logins are for REWI staff and for outside analysts REWI approves through a Warehouse access request (§6.7); outside analysts' logins expire. |
 
 - **Defence in depth.** Every domain fact table has `ENABLE` + `FORCE ROW LEVEL SECURITY` with exactly two policies: `loader_all` (TO `wh_loader`, USING true) and `analyst_read` (TO `wh_analyst`, FOR SELECT, USING true). A role granted a fact table by mistake therefore sees zero rows.
-- **Apps never read rows.** Apps only read aggregates and the outputs of models that were trained on opt-in data. This replaces two earlier ideas: ckan-native's `access_tier IN ('public','meta_only')` app policy, which leaked META-ONLY data, and warehouse-first's per-user `can_read()` RLS, which trusted identity headers and carried a per-row function cost.
+- **Apps never read rows.** Apps only read aggregates and the outputs of models that were trained on contributed data. This replaces two earlier ideas: ckan-native's `access_tier IN ('public','meta_only')` app policy, which leaked META-ONLY data, and warehouse-first's per-user `can_read()` RLS, which trusted identity headers and carried a per-row function cost.
 
 ### 1.5 The canonical facility query
 
@@ -474,7 +474,7 @@ Per-resource validation cannot check cross-table foreign keys (observations → 
    - writes a `rewi_package_validation` row (`id`, `package_id`, `fingerprint`, `package_type`, `type_version`, `status`, `report jsonb`, `activity_id`, `created`);
    - calls `package_patch` with `rewi_package_validation_status` / `rewi_package_validated_at` under `ignore_auth`, setting `context['rewi_internal'] = True` so the hooks do not fire again. For a valid package the same patch fills blank descriptive fields from the files (§4.7);
    - calls `IRewiPackageValidation.after_package_validation(...)` on every implementer.
-4. **Promotion.** `rewi_warehouse` implements that hook. On `success`, with a fingerprint different from the last succeeded `load_run`, it enqueues `ckanext.rewi_schemas.warehouse.jobs.promote_package(package_id, fingerprint)`.
+4. **Promotion.** `rewi_warehouse` implements that hook. On `success`, with a fingerprint different from the last succeeded `load_run`, it enqueues `ckanext.rewi_schemas.warehouse.jobs.promote_package(package_id, fingerprint)`, but only while the dataset is contributed to the Warehouse and not under embargo (§6.7). Otherwise the package stays valid but unloaded, and the org dashboard counts it.
 5. **Failure keeps the last good load.** The previous succeeded `load_run` stays current. The dataset shows "Warehouse data is from the last valid version (<date>)". Evidence never disappears just because an owner is in the middle of an edit.
 
 ```mermaid
@@ -535,7 +535,7 @@ sequenceDiagram
    - `rewi_warehouse_load_id`.
 8. **On failure:** set `status = failed` with warnings, leave the previous load current, and show the failure on the org dashboard.
 9. **On dataset delete:** `after_dataset_delete` triggers `retract_package`, which deletes the rows and marks the load `retracted`.
-10. **On a tier or aggregate-use change:** `catalog.package` is updated **synchronously** in `after_dataset_update`, and the marts refresh immediately after.
+10. **On a tier, contribution or embargo change:** `catalog.package` is updated **synchronously** in `after_dataset_update`. Starting to contribute, or an embargo ending, enqueues `promote_package` for a valid package; stopping, or a new embargo, runs `retract_package` (as in step 9). The marts refresh immediately after.
 
 ### 5.4 Governance trail
 
@@ -568,16 +568,17 @@ sequenceDiagram
 | Field | Values / default | Behaviour |
 |---|---|---|
 | `rewi_access_tier` | `public`, `meta_only`, `private`; required; **default `meta_only`** (the conservative choice) | Validator `rewi_tier_to_private` sets `data[('private',)] = (tier == 'private')`. The core Visibility select is removed from the form. |
-| `license_id` | — | Validator `rewi_tier_license`: **each tier has exactly one licence, set from the tier on every save** (client decision 2026-12-11, §15); the form has no separate licence field, and the tier select is labelled "Access & license". `public` datasets are licensed **CC BY-SA 4.0** (`cc-by-sa`, `rewi.access.public_license_id`). `rewi.access.public_license_ids` defaults to `cc-by-sa` alone, and the form offers no other licence; an API save that sends a different licence for a `public` dataset is refused rather than silently relicensed. `meta_only` is `rewi-restricted-grant` and `private` is `rewi-hidden` (`rewi.access.meta_only_license_id`, `rewi.access.private_license_id`), whatever was sent. Harvested records are skipped. |
+| `license_id` | — | Validator `rewi_tier_license`: **each tier has exactly one licence, set from the tier on every save** (client decision 2026-12-11, §15); the form has no separate licence field, and the tier select is labelled "Access & license". `public` datasets are licensed **CC BY-SA 4.0** (`cc-by-sa`, `rewi.access.public_license_id`). `rewi.access.public_license_ids` defaults to `cc-by-sa` alone, and the form offers no other licence; an API save that sends a different licence for a `public` dataset is refused rather than silently relicensed. The licence covers the files only; contributing to the Warehouse is a separate consent (§6.7). `meta_only` is `rewi-restricted-grant` and `private` is `rewi-hidden` (`rewi.access.meta_only_license_id`, `rewi.access.private_license_id`), whatever was sent. Harvested records are skipped. |
 | `rewi_access_tier` | — | Validator `rewi_tier_protected_fields`: `public` is refused when the dataset's package type has columns marked `rewi:sensitive` or `rewi:generalize` (today only `rewi_solar_observational_1_0_0`), because the portal cannot withhold or round single columns yet (§15, risk 11). |
-| `rewi_allow_aggregate_use` | bool | Validator `rewi_aggregate_default` (client decision 2026-12-14, §15). `public`: forced true. `meta_only` and `private`: **default false (opt-in)**; the checkbox "Add these data to the pooled Evidence Warehouse statistics and models" is shown on the form while either tier is selected. The PRIVATE opt-in lets an organization keep its records hidden and still share its data with REWI, which maintains the platform: pooled PRIVATE data appear only as aggregates under the 5/3 rule (§10.2) and in model outputs (§10.6), never as records, files or the organization's name. It controls whether the dataset contributes row-derived measures to logged-in insights and model training; REWI analysts (`wh_analyst`, §1.4) read every loaded row whatever its setting. The org dashboard nudges owners of `meta_only` datasets towards opting in, because otherwise [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") views may be sparse (accepted trade-off, §15). *Implementation pending:* the code still forces `private` to false, in `rewi_aggregate_default` and in `warehouse/catalog.py`. |
+| `rewi_allow_aggregate_use` | bool, labelled **"Contribute to the Evidence Warehouse"** | Validator `rewi_aggregate_default` (client decision 2026-12-14). `public`: forced true. `meta_only` and `private`: **default false**; the owner may contribute, or stop, at any time. Leaving `public` resets it to false unless the same save sets it, so a dataset never stays contributed by accident. What contributing grants REWI, and what happens to data that are not contributed, is in §6.7. *Implementation pending:* the code still forces `private` to false and loads every valid package. |
+| `rewi_embargo_until`, `rewi_embargo_reason` | date (optional), text | Holds back file downloads and Warehouse contribution until the date (§6.7). *Implementation pending.* |
 | `rewi_location_precision` | `exact`, `county`, `state`; **default `county`** | `exact` is allowed only for `public`. See §6.6. |
 
 The custom licence list is `ckan/config/licenses.json`, copied into the image and referenced by `licenses_group_url = file:///srv/app/config/licenses.json`. It contains CKAN's default licences plus `rewi-restricted-grant` ("Owner-managed – files shared by owner grant") and `rewi-hidden` ("Hidden – not shared outside the organization"). CKAN's other licences stay because papers (Crossref import) and harvested DCAT records keep their source licence; the tier licences are for datasets uploaded to the portal. Seeded open-access papers use `cc-by`.
 
 Tiers apply through CKAN's permission labels: non-private datasets get `public` and private ones get `member-<org_id>`. As a result:
 - PUBLIC and META-ONLY **metadata** is anonymously discoverable ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")).
-- PRIVATE is visible only to the owning org and sysadmins ([R21](requirements.md#r21 "The three sharing terms")).
+- PRIVATE is visible only to the owning org and to REWI's sysadmins, who operate the portal and can reach every file. "Hidden" is therefore a commitment in the access terms, not a technical barrier against REWI (client decision 2026-12-14, [R21](requirements.md#r21 "The three sharing terms")).
 
 **[R20](requirements.md#r20 "Non-members download PUBLIC data only") vs [R21](requirements.md#r21 "The three sharing terms").** A logged-in non-member may download **PUBLIC** data only ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). The single exception is a time-limited META-ONLY grant explicitly approved by the owner ([R21](requirements.md#r21 "The three sharing terms")). This exception is written into the data-sharing terms and the docs.
 
@@ -616,7 +617,7 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 |---|---|---|---|
 | E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, plus a chained `package_show` / `resource_show` / `package_activity_list` that turn the unauthorized case into `ObjectNotFound` | public and meta_only are anonymous ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")); private is org-only, and indistinguishable from a non-existent dataset to a non-member — these reads answer 404, never a 403 that names the private dataset's id ([R21](requirements.md#r21 "The three sharing terms")) |
 | E2 | File and redirect download | `IMiddleware.make_middleware` wraps every `app.view_functions[ep]` that `is ckan.views.resource.download`: `resource.download`, `dataset_resource.download`, and `<type>_resource.download` for `project` and `paper`. Confirmed: `make_middleware` runs after `register_package_blueprints`. | `check_access('rewi_resource_download')`. Anonymous users are redirected to `/user/login?came_from=` ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")); others get 403. Writes `rewi_download_event` (`channel = filestore` or `redirect`). |
-| E3 | Auth function `rewi_resource_download` | `IAuthFunctions`, **not** `auth_allow_anonymous_access` | Resolves the real `package_id` from the `Resource` row; never trusts the URL. Sysadmin: allow. Org member, any role: allow. `public`: any logged-in user ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). `meta_only`: an active grant (`revoked_at IS NULL AND expires_at > now()`, for the whole dataset or this resource). `private`: deny. |
+| E3 | Auth function `rewi_resource_download` | `IAuthFunctions`, **not** `auth_allow_anonymous_access` | Resolves the real `package_id` from the `Resource` row; never trusts the URL. Sysadmin: allow. Org member, any role: allow. `public`: any logged-in user ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). `meta_only`: an active grant (`revoked_at IS NULL AND expires_at > now()`, for the whole dataset or this resource). `private`: deny. While an embargo is in force (§6.7), everyone outside the owning organization is denied, whatever the tier or grant. |
 | E4 | URL redaction | `IPackageController.after_dataset_show` (mutate in place; skipped when `context['ignore_auth']`) and `after_dataset_search` | Replaces `resource.url` with the gated `/download` URL whenever E3 would deny |
 | E5 | Solr leakage | `before_dataset_index` pops `res_url`; `before_dataset_search` whitelists `fl` and `facet.field` for non-sysadmins | Stops URL harvesting through search |
 | E6 | Datastore | `@toolkit.chained_auth_function` + `@toolkit.auth_allow_anonymous_access` on `datastore_search` and `datastore_search_sql`, ANDed with E3. Denies `resource_id='_table_metadata'` to non-sysadmins. `ckan.datastore.sqlsearch.enabled = false`. Successful searches logged through `action_succeeded` with `channel = datastore`. | Covers the API, `/datastore/dump/<rid>` and DataTables AJAX |
@@ -713,6 +714,34 @@ Every dataset and project has an optional **study area**, given on the form as a
 - **Maintenance.** `ckan rewi-access reclean-spatial` re-cleans and re-generalises every stored area without creating activity; run it after upgrading and after changing the generalisation rules.
 - **Facilities.** `core.facility.location_confidential` is set to true by default when the facility was loaded from `meta_only` or `private` packages. Public marts use `geom_public`.
 
+### 6.7 Evidence Warehouse contribution and embargo
+
+Client decisions 2026-12-14 (§15, Q3), superseding "pooling follows the licence" of 2026-12-11. *Implementation pending:* the code still follows the 2026-12-11 rule (PUBLIC always pooled, META-ONLY by opt-in, PRIVATE never) and loads every valid package.
+
+A dataset has three independent settings: its **tier**, which says who outside the organization can see and download it (§6.1); whether it is **contributed** to the Evidence Warehouse; and an optional **embargo**. The licence covers the files; contribution is a separate consent.
+
+**Contribution** (`rewi_allow_aggregate_use`, labelled "Contribute to the Evidence Warehouse"):
+
+- **What it grants REWI.** REWI may load the data into the Warehouse, analyse them, use them in pooled statistics and models (§10.2, §10.6), and give outside analysts access to Warehouse data through a Warehouse access request that REWI approves (below).
+- **Only contributed data are loaded.** A valid package is promoted only while it is contributed and not under embargo (§5.2). Data that are not contributed are still validated, listed and downloadable on their tier's terms, and `catalog.package` still mirrors their metadata, but none of their rows enter the domain schemas. REWI analysts therefore see contributed data only, by construction rather than by row rules.
+- **Owners can change their minds.** Contributing at any time promotes the latest valid version; stopping retracts its rows (§5.3, step 10) and takes it out of the marts, which refresh immediately. Models keep the data until their next weekly fit (§10.6).
+- **Owners can see what is not contributed.** The org dashboard (§10.3) shows Administrators and Data Managers how many of the organization's valid datasets are not contributed, lists them, and offers to contribute each one.
+- **Any tier may contribute.** PUBLIC data always are. A PRIVATE dataset can be contributed, so an organization can keep its records hidden from other users and still share its data with REWI; a META-ONLY dataset can be contributed while its owner keeps deciding who outside REWI gets the files.
+
+**Warehouse access requests** (outside analysts):
+
+- An analyst outside REWI asks for access to the Warehouse and states the intended use. REWI sysadmins approve or deny. Contributing is the owners' consent, so they are not asked, but every organization whose contributed data a grant covers is notified, and the grant is listed on its org dashboard.
+- An approved grant is a named, expiring `wha_<name>` login with the `wh_analyst` role (§1.4), reached through the SSH tunnel as for REWI staff. Expiry or revocation removes the login. Requests, decisions, logins and expiries are written to `rewi_audit`.
+- In v1 a grant covers all contributed data. Grants limited to a domain or to listed datasets would need a role per scope and are a later step.
+
+**Embargo** (`rewi_embargo_until`, `rewi_embargo_reason`):
+
+- Until the date, nobody outside the owning organization can download the files (E3), no access grant takes effect, and the data are not loaded into the Warehouse even if contributed. The metadata stay as visible as the tier allows, marked "Embargoed until <date>".
+- When the embargo ends, both are released together: the files become available on the tier's terms, and a contributed, valid package is promoted. A nightly `ckan rewi-access lift-embargoes` job does this and reminds owners before the end date; it joins the §12.3 cron table when it is built.
+- Setting, extending, shortening or lifting an embargo is written to `rewi_audit` with the actor, the old and new dates and the reason, and shown on the Governance tab (§5.4) and the org dashboard.
+
+**Projects need discoverable datasets.** A dataset linked to a research project must be PUBLIC or META-ONLY (§7.2).
+
 ---
 
 ## 7. Research project as the primary unit; papers
@@ -770,7 +799,7 @@ Projects and papers are therefore dataset types, which gives them all of the fol
 - `rewi_paper_from_doi` prefills the fields from Crossref (`https://api.crossref.org/works/{doi}`).
 - `ckan rewi-papers import --csv FILE` handles bulk import. Importing from REWI's existing reference library is an optional later step that needs a client decision.
 
-**Datasets** (`rewi_dataset.json`) gain `research_project` (a project id). It is required unless `rewi_harvest_source` is set.
+**Datasets** (`rewi_dataset.json`) gain `research_project` (a project id). It is required for PUBLIC and META-ONLY datasets unless `rewi_harvest_source` is set, and **refused for PRIVATE datasets** (client decision 2026-12-14): a dataset that joins a project must at least have discoverable metadata. Saving a PRIVATE dataset with a project, or making a linked dataset PRIVATE, is refused with a message to choose another tier or remove the link. Datasets of hidden organizations, which are always PRIVATE (E19), therefore never join projects, and a PRIVATE dataset is its own study for the 5/3 rule. *Implementation pending.*
 
 ### 7.3 Links and governance
 
@@ -967,7 +996,8 @@ HAVING count(DISTINCT p.study_id) >= 5        -- rewi.insights.min_studies
 - a count of distinct downloading users (names are not shown to Viewers);
 - recent activity;
 - a CSV export;
-- an "aggregate use" opt-in nudge for META-ONLY datasets that have not opted in.
+- valid datasets that are not contributed to the Evidence Warehouse: a count, the list and a Contribute action for each (§6.7);
+- embargoed datasets with their end dates, and Warehouse access grants that cover the organization's data.
 
 ### 10.4 App hosting and extensibility
 
@@ -1101,12 +1131,12 @@ Bootstrap 5 mapping: `--bs-primary:#dd7527; --bs-body-color:#32394e; --bs-link-c
   - CTA band: two statements, each with its button. "Contribute data" opens the new-dataset form for users who can create datasets and the uploading guide for everyone else; "See our other work and our mission" links to rewi.org. Stacked on phones, side by side from 768 px;
   - navy site-info band with the address and two-column links, plus API docs, Access terms, Docs and Contact;
   - copyright strip with "Powered by CKAN".
-- **`home/index.html`:** a photo hero with the scrim, an overlapping card (−120 px) holding the unified search, and stat cards from `rewi_stats_public`, followed by a "More statistics and maps" button to `/insights`; then the three most recently published datasets the visitor can see, the Frequently asked questions (`theme/content/faq.md`, collapsed), the About text (`theme/content/about.md`, the target of the header's About link), and a one-row, continuously scrolling "Contributing Organizations" logo strip (organizations with at least one PUBLIC dataset) right above the footer.
+- **`home/index.html`:** a photo hero with the scrim, an overlapping card (−120 px) holding the unified search, and stat cards from `rewi_stats_public`, followed by a "More statistics and maps" button to `/insights`; then the three most recently published datasets the visitor can see beside the "About the portal" block (`theme/content/about.md`: a short introduction, then the frequently asked questions, collapsed; anchors `#about`, the target of the header's About link, and `#faq`), and a one-row, continuously scrolling "Contributing Organizations" logo strip (organizations with at least one PUBLIC dataset) right above the footer.
 - **`package/snippets/package_item.html`:** news-item card style with tier, type and validation badges.
 - **`package/new.html`** links the uploading guide (new tab) above the Create Dataset form; **`user/login.html`** and **`user/snippets/login_form.html`** say "Log in", **`user/edit.html`** "Profile settings" and **`user/dashboard.html`** "Dashboard", matching the header's labels; **`user/read_base.html`** names the profile page's action "Profile settings" and **`admin/base.html`** titles the sysadmin pages "Sysadmin settings".
 - **`package/resource_read.html`** keeps the resource page sidebar to the resource list; **`user/logout.html`** gives the logged-out page its "Home / Logged out" breadcrumb; **`organization/confirm_delete.html`** and **`group/confirm_delete.html`** make Cancel a link to the edit page, because CKAN's Cancel submitted the delete form.
 - **Buttons:** square corners, a 5 px coloured left border and a slide-fill hover.
-- **No static pages.** The About and FAQ text is Markdown in `theme/content/`, shown on the home page and included in the documentation, so each text has one source and changes only with a deploy. The access terms are the documentation's `access-terms/` section. The retired ckanext-pages addresses (`/pages/about`, `/pages/tiers`, `/pages/getting-started`) redirect permanently (`theme/views.py`).
+- **No static pages.** The About text and the FAQ are one Markdown file, `theme/content/about.md`, shown on the home page and included in the documentation, so each text has one source and changes only with a deploy. The access terms are the documentation's `access-terms/` section. The retired ckanext-pages addresses (`/pages/about`, `/pages/tiers`, `/pages/getting-started`) redirect permanently (`theme/views.py`).
 
 `organization/members.html` and `member_new.html` belong to `rewi_access`, not the theme.
 
@@ -1237,8 +1267,8 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | 1 | ckanext-validation compatibility: upstream does not support 2.10 or 2.11, so we rely on the single-maintainer qld fork pinned by SHA. It pins frictionless 5.18.0 and `tableschema`, which are unverified on Python 3.14 and block the move to 2.12. | Stay on 2.11.6; add a CI smoke test for the fork; track PR #121; keep a 2.12 branch in the CI matrix. |
 | 2 | A download channel is missed (a new plugin view, a proxy, an API path) | Central `rewi_resource_download`; the middleware wraps by function identity; an e2e **tier matrix** (anonymous / non-member / grantee / expired grantee / Viewer / Data Manager / Administrator × three tiers × every channel E2–E8, E15) must pass before release. |
 | 3 | Facility identity resolution and commercial sensitivity | Alias → explicit → spatial matching with `facility_match` provenance; a review queue; `location_confidential` + `geom_public`; `rewi_location_precision`. |
-| 4 | Aggregate disclosure (differencing, model leakage) | One mart per audience; totals only from released rows; species released only at 5/3 support; opt-in `allow_aggregate_use` for META-ONLY and PRIVATE; apps have no row access. |
-| 5 | Sparse [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") output because aggregate use is opt-in for META-ONLY and PRIVATE | The org dashboard nudge; the docs explain the benefit; reported coverage counts make sparsity visible; REWI may revisit the default with the client. |
+| 4 | Aggregate disclosure (differencing, model leakage) | One mart per audience; totals only from released rows; species released only at 5/3 support; only contributed data are loaded (§6.7), and PUBLIC data are always contributed; apps have no row access. |
+| 5 | Sparse [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") output because contribution is opt-in for META-ONLY and PRIVATE data | The org dashboard lists datasets not contributed, with a Contribute action; the docs explain the benefit; reported coverage counts make sparsity visible; REWI may revisit the default with the client. |
 | 6 | Scientific validity of the simulation | Support thresholds, intervals, extrapolation flag, a model card and an "exploratory" label; REWI scientists sign off. |
 | 7 | Live network sources in spatcovext (MRLC, 3DEP, CHELSA, NHDPlus) | Disk cache, precompute, archetypes; fail soft with "covariate unavailable". |
 | 8 | Single VM is a single point of failure | Nightly off-site backups, quarterly restore drill, a Warehouse that can be rebuilt, staging that mirrors production. |
@@ -1251,7 +1281,7 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 **Questions for the client:**
 1. Does "CC-A" mean CC BY 4.0? Is CC0 also acceptable? **Decided 2026-12-08:** PUBLIC data use CC BY 4.0 (the default) or CC0 (`rewi.access.public_license_ids`). **Superseded 2026-12-11:** each tier has exactly one licence, set from the tier: PUBLIC `cc-by-sa` (CC BY-SA 4.0), META-ONLY `rewi-restricted-grant` (owner-managed), PRIVATE `rewi-hidden`. CC BY 4.0 and CC0 are no longer offered for datasets; papers and harvested records keep their source licence.
 2. Is a "study" a research project (our default) or a dataset? **Decided 2026-12-08:** a research project; a dataset in no project is its own study.
-3. Should META-ONLY data feed aggregates by default (opt-out) instead of opt-in? **Decided 2026-12-08:** opt-in, for META-ONLY and PRIVATE data. **Superseded 2026-12-11:** pooling follows the licence: PUBLIC always, META-ONLY only if the owner opts in, PRIVATE never (to pool, choose META-ONLY and opt in). **Superseded 2026-12-14:** PRIVATE data may also opt in, so an organization can stay hidden and still share its data with REWI for the pooled statistics, models and apps; both META-ONLY and PRIVATE default to off. The 5/3 thresholds are unchanged.
+3. Should META-ONLY data feed aggregates by default (opt-out) instead of opt-in? **Decided 2026-12-08:** opt-in, for META-ONLY and PRIVATE data. **Superseded 2026-12-11:** pooling follows the licence: PUBLIC always, META-ONLY only if the owner opts in, PRIVATE never (to pool, choose META-ONLY and opt in). **Superseded 2026-12-14:** contribution to the Evidence Warehouse is a consent separate from the licence, open to every tier and off by default for META-ONLY and PRIVATE; only contributed data are loaded; REWI may grant outside analysts Warehouse access, notifying the contributing organizations; owners may embargo files and contribution until a date; PRIVATE datasets cannot join research projects (§6.7). The 5/3 thresholds are unchanged.
 4. Should the existing reference library be bulk-imported as papers? *Open.*
 
 ---
@@ -1279,7 +1309,7 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | Plain `shiny::runApp` instead of Shiny Server OSS | warehouse-first; Shiny Server OSS does not pass request headers |
 | Apps never read fact rows; `wh_trainer` reads a mart; FORCE RLS | Fixes the ckan-native META-ONLY leak and its wh_app contradiction |
 | Public species and trap-day counts from PUBLIC rows only | warehouse-first; fixes ckan-native's leak of non-public counts into public statistics ([R24](requirements.md#r24 "Public statistics")) |
-| `rewi_allow_aggregate_use`, opt-in for META-ONLY and PRIVATE (2026-12-14) | ops-cost and warehouse-first; trade-off stated in §15 |
+| Warehouse contribution as a separate consent for every tier; only contributed data loaded; embargo (2026-12-14) | ops-cost and warehouse-first; trade-off stated in §15 |
 | Default tier `meta_only`; one licence per tier, CC BY-SA 4.0 for public (2026-12-11); harvested records keep their source licence | Judge 3 (public default risk); ops-cost: harvested licences were unhandled ([R14](requirements.md#r14 "DCAT harvesting and crosswalk")) |
 | Ack skipped for harvested records, which still show the warning | Judge 3: harvested records could not pass the unvalidated-data acknowledgement ([R9](requirements.md#r9 "Warn that non-package data are unvalidated")) |
 | `rewi_membership_request` queue | ops-cost: no way for organizations to accept members ([R18](requirements.md#r18 "Organizations accept members")) |

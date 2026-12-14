@@ -92,5 +92,5 @@ once, and the licence changes with the tier. For example, a dataset moved
 to PRIVATE disappears from search and stops counting in the pooled
 statistics. The
 dataset's **Governance** tab records every change.
-[Tiers and aggregate use](../admin/tiers-and-aggregate-use.md) gives the
+[Tiers, contribution and embargo](../admin/tiers-and-aggregate-use.md) gives the
 details that Data Managers and Administrators need.

@@ -81,6 +81,25 @@ describes the tiers in full and helps you choose one.
 
 ## Client decisions
 
+The client decided on 2026-12-14 to separate the licence from pooling. These
+changes are still being built; until they are released the portal follows
+the decisions of 2026-12-11 below.
+
+- Contributing a dataset to the Evidence Warehouse is a choice separate
+  from its licence, open to every tier. PUBLIC data are always contributed;
+  Restricted Access and PRIVATE data only if their owner chooses, at any
+  time. Only contributed data are loaded into the Warehouse, so REWI
+  analysts see contributed data only.
+- REWI may give outside researchers access to Warehouse data after they
+  apply and REWI approves; the contributing organizations are notified.
+- Owners can embargo a dataset until a date, holding back both downloads
+  and contribution.
+- PRIVATE datasets cannot join research projects, and PRIVATE is described
+  as hidden from other users, not from REWI's administrators.
+
+The details are in the architecture, under
+[Evidence Warehouse contribution and embargo](architecture.md#67-evidence-warehouse-contribution-and-embargo).
+
 The client decided on 2026-12-11 that each tier has exactly one licence,
 and that pooling follows the licence:
 
@@ -91,7 +110,7 @@ and that pooling follows the licence:
   shared by owner grant", and contribute only if their owner opts in.
 - PRIVATE (hidden) data use the licence "Hidden – not shared outside the
   organization", and never contribute. To pool them, choose META-ONLY and
-  opt in.
+  opt in. *Superseded 2026-12-14: contribution is a separate choice.*
 
 Papers and harvested records keep the licence of their source.
 

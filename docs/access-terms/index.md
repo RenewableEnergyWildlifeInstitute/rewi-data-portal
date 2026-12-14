@@ -52,6 +52,11 @@ Viewers) and portal administrators can see the dataset at all. It does not
 appear in search results, catalog feeds or statistics for anyone else, and
 its rows never join the pooled statistics.
 
+Portal administrators are REWI staff who run the portal, and they can reach
+every file. "Hidden" therefore means hidden from other users and
+organizations, not from REWI. REWI's administrators open private data only
+to run and support the portal.
+
 ## Pooled statistics and models
 
 Public data always contribute to the pooled Evidence Warehouse statistics
@@ -75,5 +80,5 @@ owners of public data may choose to publish exact locations.
   dataset, and what changes when a tier changes.
 - [Requesting access](../user/request-access.md): how to ask for the files
   of a Restricted Access dataset.
-- [Tiers and aggregate use](../admin/tiers-and-aggregate-use.md): the
+- [Tiers, contribution and embargo](../admin/tiers-and-aggregate-use.md): the
   details for Data Managers and Administrators.

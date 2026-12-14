@@ -137,7 +137,7 @@ nav:
       - Membership: admin/membership.md
       - Access requests and grants: admin/access-requests.md
       - Organization dashboard: admin/org-dashboard.md
-      - Tiers and aggregate use: admin/tiers-and-aggregate-use.md
+      - Tiers, contribution and embargo: admin/tiers-and-aggregate-use.md
       - Facility review: admin/facility-review.md
       - Moderating comments: admin/comments.md
       - Minting DOIs: admin/dois.md

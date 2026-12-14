@@ -136,10 +136,20 @@ portal's footer and the request-access form link to. See
   **Superseded 2026-12-11:** one licence per tier. PUBLIC is CC BY-SA 4.0,
   Restricted Access is "owner-managed" (files shared by owner grant) and
   PRIVATE is "hidden". Papers and harvested records keep their source licence.
-- 2026-12-14: pooling into the Evidence Warehouse statistics and models is
-  automatic for PUBLIC and opt-in for both Restricted Access and PRIVATE,
-  so a hidden organization can still share its data with REWI. *The code
-  change is pending.*
+- 2026-12-14 (supersedes "pooling follows the licence" of 2026-12-11):
+  the licence covers the files, and **contributing to the Evidence
+  Warehouse** is a separate consent, open to every tier. PUBLIC data are
+  always contributed; Restricted Access and PRIVATE data only if the owner
+  chooses, and the owner can start or stop at any time. Contributing lets
+  REWI analyse and pool the data and grant outside analysts Warehouse
+  access after a request REWI approves; the contributing organizations are
+  notified. Owners can also **embargo** a dataset until a date, holding back
+  both file downloads and contribution; both are released when it ends.
+  See [architecture §6.7](architecture.md#67-evidence-warehouse-contribution-and-embargo).
+  *Implementation pending.*
+- 2026-12-14: PRIVATE stays, described honestly: it is hidden from other
+  users, but REWI's platform administrators can reach every file. PRIVATE
+  datasets cannot join research projects ([R5](#r5)).
 - The tier the brief calls META-ONLY is labelled "Restricted Access" on
   the form and in the user guides.
 
@@ -197,7 +207,9 @@ facility's counts on its dossier page. See
 
 **Decisions:** 2026-12-08: research effort is built into each data package
 (for example a survey's search time and observers) and derived from it;
-there is no separate effort type.
+there is no separate effort type. 2026-12-14: only datasets whose owners
+contribute them are loaded, so REWI analysts see contributed data only
+([R21](#r21)). *Implementation pending.*
 
 **Where:** `warehouse`: `ext/warehouse/`; `infra`: `deploy/postgres/initdb/`.
 
@@ -318,7 +330,9 @@ lists its members. See
 **Decisions:** 2026-11-19 (client review C5): people are stored on a
 project but not shown or searchable. 2026-12-08: a "study" for the 5/3
 rule ([R25](#r25)) is the research project; a dataset in no project is its
-own study.
+own study. 2026-12-14: a dataset in a research project must be PUBLIC or
+Restricted Access, so that its metadata can be discovered; PRIVATE
+datasets cannot join projects. *Implementation pending.*
 
 **Where:** `research`: `ext/research/`, `ext/schemas/rewi_project.json`, `ext/schemas/rewi_paper.json`.
 
@@ -378,7 +392,8 @@ covariate package. See [architecture §10](architecture.md#10-visualisations-and
 
 **Decisions:** 2026-12-08: a study is a research project, or a dataset in
 no project. 2026-12-14: Restricted Access and PRIVATE data feed these
-views only if their owners opt in (see [R21](#r21)).
+views only if their owners contribute them to the Evidence Warehouse (see
+[R21](#r21)).
 
 **Where:** `insights`; `simapp`: `apps/solar-camtrap-sim/`, `apps/spatcovext/`.
 
