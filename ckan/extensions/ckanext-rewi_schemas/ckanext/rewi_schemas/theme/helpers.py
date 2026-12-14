@@ -12,7 +12,7 @@ import logging
 import ckan.plugins.toolkit as tk
 from markupsafe import Markup
 
-from ckanext.rewi_schemas.theme import badges, nav, pages, stats
+from ckanext.rewi_schemas.theme import badges, nav, stats, texts
 
 log = logging.getLogger(__name__)
 
@@ -272,11 +272,6 @@ def rewi_home_stat_cards():
 #: How many datasets the home page's "Recently published" section lists.
 RECENT_DATASETS = 3
 
-#: The shipped ckanext-pages page whose questions the home page's "Getting
-#: started" section shows (theme/pages/getting-started.md).
-GETTING_STARTED_PAGE = 'getting-started'
-
-
 def _visitor_context():
     """A context for read actions as the current visitor, so search
     permission labels and redaction apply exactly as on /dataset."""
@@ -320,20 +315,22 @@ def rewi_contributing_organizations():
     return sorted(orgs, key=lambda o: (o.get('title') or o['name']).lower())
 
 
-def rewi_getting_started():
-    """The "Getting started" questions as collapsible HTML, or ''.
+def _render_text(name):
+    return texts.render(texts.read(name), lambda text: tk.h.render_markdown(
+        text, auto_link=False, allow_html=True))
 
-    Read from the ckanext-pages page so sysadmins can edit it in the pages
-    admin UI, rendered and sanitised the way /pages/<page> renders it.
-    """
-    try:
-        page = tk.get_action('ckanext_pages_show')(
-            {'ignore_auth': True}, {'page': GETTING_STARTED_PAGE})
-    except Exception:  # ckanext-pages not loaded
-        return ''
-    if not page or not page.get('content'):
-        return ''
-    return pages.collapse_questions(tk.h.render_content(page['content']))
+
+def rewi_faq():
+    """The home page's Frequently asked questions as collapsible HTML, or
+    '' (theme/content/faq.md, also in the docs as user/faq.md)."""
+    html = _render_text(texts.FAQ)
+    return texts.collapse_questions(html) if html else html
+
+
+def rewi_about():
+    """The home page's About text as HTML, or '' (theme/content/about.md,
+    also in the docs as about.md)."""
+    return _render_text(texts.ABOUT)
 
 
 def _logo_url():
@@ -369,11 +366,11 @@ def get_helpers():
         'rewi_nav_items': rewi_nav_items,
         'rewi_home_browse': rewi_home_browse,
         'rewi_contribute_url': rewi_contribute_url,
-        'rewi_collapse_questions': pages.collapse_questions,
         'rewi_home_stat_cards': rewi_home_stat_cards,
         'rewi_recent_datasets': rewi_recent_datasets,
         'rewi_contributing_organizations': rewi_contributing_organizations,
-        'rewi_getting_started': rewi_getting_started,
+        'rewi_faq': rewi_faq,
+        'rewi_about': rewi_about,
         'rewi_theme_settings': rewi_theme_settings,
         'rewi_record_header': rewi_record_header,
     }

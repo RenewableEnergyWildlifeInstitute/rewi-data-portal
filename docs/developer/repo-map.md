@@ -46,7 +46,7 @@ rewi-data-portal/
 │           ├── dcat/             rewi_dcat: profile, harvest hooks, crosswalk.yaml
 │           ├── insights/         rewi_insights: marts SQL, dashboards, coverage map
 │           ├── apps/             rewi_apps: /apps gallery, forward_auth endpoint, IRewiInsight
-│           ├── theme/            rewi_theme: templates, tokens, fonts, static pages
+│           ├── theme/            rewi_theme: templates, tokens, fonts, home-page text
 │           ├── seed/             rewi_seed: demo data (dev and staging only)
 │           ├── migration/        CKAN-db alembic: rewi_schemas/, rewi_access/
 │           └── tests/<component>/  pytest-ckan tests

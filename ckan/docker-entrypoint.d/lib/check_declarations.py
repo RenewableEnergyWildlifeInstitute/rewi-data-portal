@@ -5,8 +5,8 @@ CKAN's ``@toolkit.blanket.config_declarations`` makes a plugin read
 (``ckanext/<name>/``) when the plugin loads. Extensions that forget the file
 in MANIFEST.in install fine from PyPI or git and only fail at runtime, with
 "Unable to import config_declaration ... FileNotFoundError" and a uwsgi that
-serves nothing (ckanext-pages at 28eba99ad85d does exactly this; it is
-therefore installed editable, see ckan/requirements-ext.txt).
+serves nothing (ckanext-pages at 28eba99ad85d, no longer installed, did
+exactly this).
 
 This check is static: it reads each third-party plugin module's source
 instead of importing it, so it needs no CKAN configuration and runs during

@@ -165,7 +165,7 @@ def test_header_account_menu_markup():
     'base.html', 'header.html', 'footer.html', 'home/index.html',
     'snippets/package_item.html', 'package/read.html',
     'package/resource_read.html',
-    'ckanext_pages/page.html', 'user/login.html', 'user/logout.html',
+    'user/login.html', 'user/logout.html',
     'user/snippets/login_form.html', 'user/edit.html', 'user/dashboard.html',
     'user/read_base.html', 'admin/base.html',
     'organization/confirm_delete.html', 'group/confirm_delete.html',

@@ -213,7 +213,6 @@ ckanext-dcat==2.4.4
 ckanext-harvest==1.6.3
 ckanext-xloader==2.6.0
 ckanext-spatial==2.3.2
-ckanext-pages @ git+https://github.com/ckan/ckanext-pages@28eba99ad85d
 psycopg2-binary, GeoAlchemy2, shapely, PyYAML, jsonschema   # exact versions pinned in the lock file at build time
 -e /srv/app/src_extensions/ckanext-rewi_schemas
 ```
@@ -227,7 +226,7 @@ ckan.plugins = rewi_theme rewi_access rewi_research rewi_insights rewi_apps rewi
                rewi_warehouse rewi_schemas
                scheming_datasets validation activity comments datastore xloader datatables_view
                harvest dcat dcat_rdf_harvester dcat_json_harvester structured_data
-               spatial_metadata spatial_query pages tracking image_view text_view
+               spatial_metadata spatial_query tracking image_view text_view
 ```
 
 **Config written into `ckan.ini`.** The image entrypoint runs `ckan config-tool` over the fragments in `ckan/config/ckan.ini.d/*.ini`, in lexical order. Scheming keys must never be passed as envvars, because scheming reads them before ckanext-envvars runs and then silently falls back to the stock form:
@@ -1100,14 +1099,14 @@ Bootstrap 5 mapping: `--bs-primary:#dd7527; --bs-body-color:#32394e; --bs-link-c
   - `header_account`: the account slot: "Log in" for visitors; for logged-in users a "Logged in: NAME" dropdown (Dashboard, My profile, Profile settings, Sysadmin settings for sysadmins, Log out).
 - **`footer.html`:**
   - CTA band: two statements, each with its button. "Contribute data" opens the new-dataset form for users who can create datasets and the uploading guide for everyone else; "See our other work and our mission" links to rewi.org. Stacked on phones, side by side from 768 px;
-  - navy site-info band with the address and two-column links, plus API docs, Data sharing tiers, Docs and Contact;
+  - navy site-info band with the address and two-column links, plus API docs, Access terms, Docs and Contact;
   - copyright strip with "Powered by CKAN".
-- **`home/index.html`:** a photo hero with the scrim, an overlapping card (−120 px) holding the unified search, and stat cards from `rewi_stats_public`, followed by a "More statistics and maps" button to `/insights`; then the three most recently published datasets the visitor can see, the Getting started questions (ckanext-pages page `getting-started`, collapsed), and a one-row, continuously scrolling "Contributing Organizations" logo strip (organizations with at least one PUBLIC dataset) right above the footer.
+- **`home/index.html`:** a photo hero with the scrim, an overlapping card (−120 px) holding the unified search, and stat cards from `rewi_stats_public`, followed by a "More statistics and maps" button to `/insights`; then the three most recently published datasets the visitor can see, the Frequently asked questions (`theme/content/faq.md`, collapsed), the About text (`theme/content/about.md`, the target of the header's About link), and a one-row, continuously scrolling "Contributing Organizations" logo strip (organizations with at least one PUBLIC dataset) right above the footer.
 - **`package/snippets/package_item.html`:** news-item card style with tier, type and validation badges.
-- **`ckanext_pages/page.html`** adds the "Home / page title" breadcrumb to ckanext-pages pages and makes their "### Question?" sections collapsible (the Getting started page, also shown on the home page); **`package/new.html`** links the uploading guide (new tab) above the Create Dataset form; **`user/login.html`** and **`user/snippets/login_form.html`** say "Log in", **`user/edit.html`** "Profile settings" and **`user/dashboard.html`** "Dashboard", matching the header's labels; **`user/read_base.html`** names the profile page's action "Profile settings" and **`admin/base.html`** titles the sysadmin pages "Sysadmin settings".
+- **`package/new.html`** links the uploading guide (new tab) above the Create Dataset form; **`user/login.html`** and **`user/snippets/login_form.html`** say "Log in", **`user/edit.html`** "Profile settings" and **`user/dashboard.html`** "Dashboard", matching the header's labels; **`user/read_base.html`** names the profile page's action "Profile settings" and **`admin/base.html`** titles the sysadmin pages "Sysadmin settings".
 - **`package/resource_read.html`** keeps the resource page sidebar to the resource list; **`user/logout.html`** gives the logged-out page its "Home / Logged out" breadcrumb; **`organization/confirm_delete.html`** and **`group/confirm_delete.html`** make Cancel a link to the edit page, because CKAN's Cancel submitted the delete form.
 - **Buttons:** square corners, a 5 px coloured left border and a slide-fill hover.
-- **Static pages** (About, Terms, Tiers) are managed with ckanext-pages.
+- **No static pages.** The About and FAQ text is Markdown in `theme/content/`, shown on the home page and included in the documentation, so each text has one source and changes only with a deploy. The access terms are the documentation's `access-terms/` section. The retired ckanext-pages addresses (`/pages/about`, `/pages/tiers`, `/pages/getting-started`) redirect permanently (`theme/views.py`).
 
 `organization/members.html` and `member_new.html` belong to `rewi_access`, not the theme.
 
@@ -1214,7 +1213,7 @@ That is about 22 GB at peak. **Use 32 GB.** 16 GB is workable at launch if `app-
 
 *Requirements:* [R31](requirements.md#r31 "Documentation for four audiences") (documentation for four audiences).
 
-- **Site.** MkDocs Material in `docs/` (`mkdocs.yml` at the repo root), built in CI and served by Caddy at `/docs/`. User guides are also linked from CKAN through ckanext-pages.
+- **Site.** MkDocs Material in `docs/` (`mkdocs.yml` at the repo root), built in CI and served by Caddy at `/docs/`. The portal links to it from the header, the footer and its forms; its About and FAQ pages include the same files as the home page (`theme/content/`).
 - **Figures:**
   - Mermaid sources in `docs/diagrams/*.mmd`;
   - annotated screenshots captured by Playwright (`docs/tools/screenshots.py`) against `make seed`, regenerated whenever the theme changes;

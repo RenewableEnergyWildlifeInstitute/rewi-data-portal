@@ -12,7 +12,7 @@ Class paths are relative to the `ckanext.rewi_schemas` package.
 
 | Plugin | Class | CKAN interfaces | Purpose |
 |---|---|---|---|
-| `rewi_theme` | `theme.plugin:RewiThemePlugin` | IConfigurer, IConfigDeclaration, ITemplateHelpers, IClick | REWI styling, header, footer and static pages ([R7](../requirements.md#r7 "rewi.org styling")) |
+| `rewi_theme` | `theme.plugin:RewiThemePlugin` | IConfigurer, IConfigDeclaration, ITemplateHelpers, IBlueprint | REWI styling, header, footer, the home page's About and FAQ, and redirects from the retired `/pages/` addresses ([R7](../requirements.md#r7 "rewi.org styling")) |
 | `rewi_access` | `access.plugin:RewiAccessPlugin` | IConfigurer, IConfigDeclaration, IValidators, IAuthFunctions, IActions, IPackageController, IMiddleware, ISignal, IClick, IBlueprint, ITemplateHelpers | Tiers, the download gate, access and membership requests, grants, flat organizations, audit, the governance tab |
 | `rewi_research` | `research.plugin:RewiResearchPlugin` | IConfigurer, IConfigDeclaration, ITemplateHelpers, IValidators, IActions, IAuthFunctions, IBlueprint, IClick, IPackageController | Projects and papers ([R5](../requirements.md#r5 "Research projects as the primary unit")), `/search` ([R16](../requirements.md#r16 "One search for datasets, projects and papers")), Crossref, `rewi-papers import` |
 | `rewi_insights` | `insights.plugin:RewiInsightsPlugin` | IConfigurer, IConfigDeclaration, IActions, IAuthFunctions, IBlueprint, IClick, ITemplateHelpers, IRewiInsight | Marts, `/insights` pages, the organization dashboard ([R15](../requirements.md#r15 "US coverage maps"), [R23](../requirements.md#r23 "Organization dashboard") to [R25](../requirements.md#r25 "Dashboards and a simulation app for signed-in users")) |
@@ -196,5 +196,4 @@ All actions are at `/api/3/action/<name>`.
 | `ckan rewi-warehouse` | `upgrade`, `downgrade`, `status`, `load-boundaries`, `seed-facilities`, `rebuild`, `sync-catalog`, `prune-archive`, `promote` |
 | `ckan rewi-dcat` | `crosswalk-doc OUTPUT [--check]`, `add-source URL TITLE [--type] [--frequency] [--rdf-format]` |
 | `ckan rewi-insights` | `refresh-marts [--recreate \| --if-stale]`, `status`, `render-sql` |
-| `ckan rewi-theme` | `ensure-pages [--overwrite]` |
 | `ckan rewi-seed` | `demo [--reset] [--no-warehouse] [--no-boundaries]`, `tokens [--output] [--name]`, `plan` |

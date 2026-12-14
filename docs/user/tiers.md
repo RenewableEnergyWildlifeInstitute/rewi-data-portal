@@ -33,8 +33,9 @@ Commons Attribution-ShareAlike 4.0 licence: anyone may reuse the data if
 they credit the owner and share what they build from it under the same
 licence. The client chose it on 2026-12-11, replacing the earlier choice of
 CC BY 4.0 or CC0. A harvested record and a paper keep the licence of their
-source. The **Data sharing tiers** page, linked in the portal's
-footer, summarises the tiers for visitors.
+source. The [Access terms](../access-terms/index.md), linked in the
+portal's footer and from the **Request access** form, state the tiers as
+terms for visitors.
 
 ## Choosing a tier
 

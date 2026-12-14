@@ -13,9 +13,9 @@ def test_get_helpers_names():
         'rewi_tier_badge', 'rewi_type_badge', 'rewi_package_badges',
         'rewi_nav_items', 'rewi_home_browse', 'rewi_contribute_url',
         'rewi_home_stat_cards',
-        'rewi_theme_settings', 'rewi_collapse_questions',
+        'rewi_theme_settings',
         'rewi_recent_datasets', 'rewi_contributing_organizations',
-        'rewi_getting_started', 'rewi_record_header'}
+        'rewi_faq', 'rewi_about', 'rewi_record_header'}
 
 
 def test_package_badges_order_and_private_fallback():

@@ -114,9 +114,12 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - About the portal: about.md
+  - Access terms: access-terms/index.md
   - Users:
       - user/index.md
       - Getting started: user/getting-started.md
+      - Frequently asked questions: user/faq.md
       - Searching: user/search.md
       - Access tiers: user/tiers.md
       - Requesting access: user/request-access.md
@@ -146,7 +149,7 @@ nav:
       - Backups and restore: maintainer/backups.md
       - Upgrades: maintainer/upgrades.md
       - Deploying apps: maintainer/apps.md
-      - Portal pages and FAQ: maintainer/portal-pages.md
+      - Home page and FAQ: maintainer/portal-pages.md
       - Harvesting: maintainer/harvesting.md
       - Evidence Warehouse: maintainer/warehouse.md
       - Insights marts: maintainer/insights.md

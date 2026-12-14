@@ -69,9 +69,15 @@ def test_aria_current_values():
     # A record page is in the Browse section, not the Browse page.
     items = nav.build_nav_items(url_for, current_path='/dataset/x')
     assert by_key(items, 'search')['current'] == 'true'
-    items = nav.build_nav_items(url_for, current_path='/pages/about')
+    items = nav.build_nav_items(url_for, about_path='/about-us',
+                                current_path='/about-us')
     assert by_key(items, 'about')['current'] == 'page'
     assert by_key(items, 'search')['current'] is None
+    # The default About link is a section of the home page, which does not
+    # make About the current page.
+    items = nav.build_nav_items(url_for, current_path='/')
+    assert by_key(items, 'about')['url'].endswith('/#about')
+    assert by_key(items, 'about')['current'] is None
     # /dataset/new belongs to Contribute data, not Browse.
     items = nav.build_nav_items(url_for, contribute_url='/dataset/new',
                                 current_path='/dataset/new')

@@ -12,10 +12,10 @@
   outside it, so the list holds only the statistics.
 
   Below them: the most recently published datasets the visitor can see,
-  the "Getting started" questions (the ckanext-pages page
-  getting-started, so sysadmins can edit them), and a scrolling strip of
-  the organizations with at least one public dataset, right above the
-  footer. Each section is left out when it has nothing to show.
+  the Frequently asked questions and the About text (theme/content/faq.md
+  and about.md, which the documentation includes too), and a scrolling
+  strip of the organizations with at least one public dataset, right above
+  the footer. Each section is left out when it has nothing to show.
 
   body gets .rewi-home so the header is transparent over the hero.
 #}
@@ -75,7 +75,7 @@
   {% endblock %}
 
   {#- From 64em the two sections sit side by side, half the width each:
-      the datasets as one column of cards, Getting started beside them. -#}
+      the datasets as one column of cards, the questions beside them. -#}
   <div class="home-split">
 
   {% block rewi_recent_datasets %}
@@ -91,19 +91,32 @@
   {% endif %}
   {% endblock %}
 
-  {% block rewi_getting_started %}
-  {%- set questions = h.rewi_getting_started() -%}
+  {% block rewi_faq %}
+  {%- set questions = h.rewi_faq() -%}
   {% if questions %}
-  <section class="home-section" id="getting-started" aria-labelledby="home-getting-started-title" data-testid="home-getting-started">
+  <section class="home-section" id="faq" aria-labelledby="home-faq-title" data-testid="home-faq">
     <div class="home-section__head">
-      <h2 class="home-section__title" id="home-getting-started-title">{{ _('Getting started') }}</h2>
+      <h2 class="home-section__title" id="home-faq-title">{{ _('Frequently asked questions') }}</h2>
     </div>
-    <div class="home-getting-started">{{ questions }}</div>
+    <p class="home-faq__hint">{{ _('Select a question to show its answer.') }}</p>
+    <div class="home-faq">{{ questions }}</div>
   </section>
   {% endif %}
   {% endblock %}
 
   </div>
+
+  {% block rewi_about %}
+  {%- set about = h.rewi_about() -%}
+  {% if about %}
+  <section class="home-section home-about" id="about" aria-labelledby="home-about-title" data-testid="home-about">
+    <div class="home-section__head">
+      <h2 class="home-section__title" id="home-about-title">{{ _('About the portal') }}</h2>
+    </div>
+    <div class="home-about__body">{{ about }}</div>
+  </section>
+  {% endif %}
+  {% endblock %}
 
   {% block rewi_contributors %}
   {%- set orgs = h.rewi_contributing_organizations() -%}

@@ -123,7 +123,7 @@ RUN set -eu; \
 # ckan.ini *before* /docker-entrypoint.d runs, and `ckan db init` in between
 # loads whatever is there. Keep it identical to 00-base.ini's plugin line; the
 # check below fails the build if the two drift apart.
-ENV CKAN__PLUGINS="rewi_theme rewi_access rewi_research rewi_insights rewi_apps rewi_dcat rewi_warehouse rewi_schemas scheming_datasets validation activity comments datastore xloader datatables_view harvest dcat dcat_rdf_harvester dcat_json_harvester structured_data spatial_metadata spatial_query pages tracking image_view text_view" \
+ENV CKAN__PLUGINS="rewi_theme rewi_access rewi_research rewi_insights rewi_apps rewi_dcat rewi_warehouse rewi_schemas scheming_datasets validation activity comments datastore xloader datatables_view harvest dcat dcat_rdf_harvester dcat_json_harvester structured_data spatial_metadata spatial_query tracking image_view text_view" \
     CKAN_STORAGE_PATH=/var/lib/ckan \
     REWI_CRONTAB=/srv/app/cron/crontab
 

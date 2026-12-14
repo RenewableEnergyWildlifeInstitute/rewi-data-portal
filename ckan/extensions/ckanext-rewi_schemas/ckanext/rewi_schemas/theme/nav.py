@@ -30,8 +30,8 @@ APPS_PATH = '/apps'
 APPS_LABEL = 'Apps and insights'
 INSIGHTS_PATH = '/insights'
 
-#: ckanext-pages page; static pages are managed there (section 11).
-DEFAULT_ABOUT_PATH = '/pages/about'
+#: The home page's About section (theme/content/about.md; section 11).
+DEFAULT_ABOUT_PATH = '/#about'
 ABOUT_LABEL = 'About'
 
 #: Contribute data: a dropdown of the two create pages (``helpers``

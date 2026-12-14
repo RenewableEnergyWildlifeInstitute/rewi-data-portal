@@ -98,9 +98,31 @@ def account_menu_rows(soup):
 @pytest.mark.usefixtures('with_plugins', 'clean_db', 'clean_index')
 class TestThemePages:
 
-    @pytest.mark.parametrize('url', ['/blog', '/blog/news', '/blog_edit'])
-    def test_ckanext_pages_blog_is_off(self, app, url):
-        assert app.get(url, status=404)
+    @pytest.mark.parametrize('url, target', [
+        ('/pages/about', '/#about'),
+        ('/pages/tiers', '/docs/access-terms/'),
+        ('/pages/getting-started', '/#faq'),
+    ])
+    def test_retired_pages_redirect(self, app, url, target):
+        response = app.get(url, follow_redirects=False, status=301)
+        assert response.headers['Location'].endswith(target)
+
+    def test_unknown_page_is_not_found(self, app):
+        app.get('/pages/no-such-page', status=404)
+
+    def test_home_shows_faq_and_about(self, app):
+        soup, testids, _classes = structure(app.get('/').body)
+        assert {'home-faq', 'home-about'} <= testids
+        faq = soup.find(attrs={'data-testid': 'home-faq'})
+        assert faq.get('id') == 'faq'
+        questions = faq.select('details.rewi-faq > summary.rewi-faq__question')
+        assert 5 <= len(questions) <= 8
+        assert all(q.get_text().strip().endswith('?') for q in questions)
+        about = soup.find(attrs={'data-testid': 'home-about'})
+        assert about.get('id') == 'about'
+        # The file's "##" sections sit under the section's own <h2>.
+        assert about.select('.home-about__body h3')
+        assert not about.select('.home-about__body h2')
 
     def test_home(self, app):
         html = app.get('/').body
@@ -248,7 +270,7 @@ class TestThemePages:
         soup, _ids, _classes = structure(app.get('/').body)
         footer = soup.find(attrs={'data-testid': 'site-footer'})
         hrefs = [a['href'] for a in footer.select('.footer-nav a')]
-        assert any(h.endswith('/pages/tiers') for h in hrefs)
+        assert '/docs/access-terms/' in hrefs
         assert any(h.endswith('/docs/') for h in hrefs)
         assert any('/api/' in h for h in hrefs)
         assert 'Powered by' in footer.select_one(

@@ -124,7 +124,9 @@ Restricted Access dataset's owner approves ([R21](#r21)). See
 Restricted Access requests go to the owning organization, whose Data
 Managers and Administrators approve or deny them; an approved grant has
 an expiry date and can be revoked. PRIVATE records are visible only to the
-owning organization and sysadmins. See
+owning organization and sysadmins. The terms themselves are published
+as the documentation's [Access terms](access-terms/index.md), which the
+portal's footer and the request-access form link to. See
 [architecture §6.1](architecture.md#61-tier-model) and
 [§6.5](architecture.md#65-meta-only-request-and-grant-workflow).
 

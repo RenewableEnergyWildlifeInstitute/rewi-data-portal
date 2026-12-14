@@ -165,16 +165,6 @@ rewi_run_migrations() {
     # The Evidence Warehouse (a separate alembic environment, run as wh_owner).
     rewi_migrate rewi-warehouse upgrade
     rewi_build_stale_marts
-    rewi_ensure_static_pages
-}
-
-# The header and footer link /pages/about and /pages/tiers (ckanext-pages).
-# Create them from the theme's shipped text when missing; pages a sysadmin
-# has edited are kept. Not fatal: a missing page is a 404, not an outage.
-rewi_ensure_static_pages() {
-    rewi_log "pages: ckan rewi-theme ensure-pages"
-    ckan -c "$CKAN_INI" rewi-theme ensure-pages \
-        || rewi_log "WARNING: could not create the static pages (/pages/about, /pages/tiers)"
 }
 
 # Build the insights marts when they are missing or were built from other SQL

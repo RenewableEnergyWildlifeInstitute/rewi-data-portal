@@ -107,7 +107,8 @@ a:focus {
 .notes a:not(.btn):not(.rewi-button),
 .embedded-content a:not(.btn):not(.rewi-button),
 .module-content p a:not(.btn):not(.rewi-button),
-.ckanext-pages-content a:not(.btn):not(.rewi-button),
+.home-about__body a:not(.btn):not(.rewi-button),
+.rewi-faq__answer a:not(.btn):not(.rewi-button),
 .rewi-prose a:not(.btn):not(.rewi-button),
 .alert a:not(.btn):not(.rewi-button) {
   text-decoration: underline;
@@ -2475,8 +2476,8 @@ table.table-chunky,
 }
 
 /* ---------------------------------------------------------------------
- * 13. Collapsible questions: "### Question?" sections of a ckanext-pages
- * page, such as the home page's Getting started (theme/pages.py).
+ * 13. Collapsible questions: the home page's Frequently asked questions
+ * (theme/texts.py, from theme/content/faq.md).
  * ------------------------------------------------------------------- */
 .rewi-faq {
   border-top: 1px solid var(--rewi-divider);
@@ -2530,7 +2531,8 @@ table.table-chunky,
 
 /* ---------------------------------------------------------------------
  * 14. Home sections below the stat cards: recently published datasets,
- * Getting started, and the Contributing Organizations logo strip.
+ * Frequently asked questions, About, and the Contributing Organizations
+ * logo strip.
  * ------------------------------------------------------------------- */
 .home-section {
   box-sizing: content-box;
@@ -2554,11 +2556,22 @@ table.table-chunky,
   color: var(--rewi-navy);
 }
 
-.home-getting-started {
+.home-faq,
+.home-about__body {
   max-width: 50rem;
 }
 
-/* Recently published | Getting started: stacked on small screens, two
+.home-faq__hint {
+  margin: -.5rem 0 .75rem;
+}
+
+.home-about__body h3 {
+  margin: 1.5rem 0 .5rem;
+  font-size: 1.25rem;
+  color: var(--rewi-navy);
+}
+
+/* Recently published | Frequently asked questions: stacked on small screens, two
    equal columns from 64em. The dataset cards stack vertically in their
    half. */
 .home-split {
@@ -2568,7 +2581,7 @@ table.table-chunky,
   padding: 0 var(--rewi-gutter);
 }
 
-/* The dataset cards' titles take the Getting started questions' size
+/* The dataset cards' titles take the questions' size
    (14px bold), so the two halves read at one text size. */
 .home-split .dataset-heading {
   font-size: inherit;
@@ -2597,7 +2610,7 @@ table.table-chunky,
     grid-template-columns: 1fr;
   }
 
-  .home-split .home-getting-started {
+  .home-split .home-faq {
     max-width: none;
   }
 }
