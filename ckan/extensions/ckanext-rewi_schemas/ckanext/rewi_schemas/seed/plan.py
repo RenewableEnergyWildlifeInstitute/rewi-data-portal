@@ -175,6 +175,16 @@ class Dataset:
                 or self.allow_aggregate_use)
 
     @property
+    def loaded(self) -> bool:
+        """Loaded into the Evidence Warehouse once validated: contributed,
+        valid and of a warehoused type (not unvalidated, not harvested).
+        Only loaded datasets count in the logged-in aggregates (architecture
+        .md 6.7). No seeded dataset is under embargo."""
+        return (self.aggregate_ok and self.expect_valid
+                and self.package_type in SHIPPED_TYPES
+                and not self.harvest_source)
+
+    @property
     def study_id(self) -> str:
         """Client-question 2 default, decided by the lead: a study is the
         dataset's research project, or the dataset when it has none."""
@@ -421,7 +431,11 @@ SHOWCASE_DATASETS = (
             BETA, META_ONLY, MOVEMENT, PROJECT_META_ONLY, ('WY',),
             _example(MOVEMENT, ('reference-data', 'reference-data.csv'),
                      ('gps', 'gps.csv')),
-            notes='The movement example, as Restricted Access data.',
+            notes='The movement example, as Restricted Access data '
+                  'contributed to the Evidence Warehouse.',
+            # Contributed, so the Warehouse holds the movement example
+            # (facility dossier of WND-WY-0007).
+            allow_aggregate_use=True,
             facilities=('WND-WY-0007',), taxa=('Antilocapra americana',),
             temporal=('2023-02-14', '2023-09-30'),
             technology_after_load='wind_onshore'),
@@ -450,8 +464,12 @@ SHOWCASE_DATASETS = (
                      ('survey_covariates', 'survey_covariates.csv'),
                      ('observations', 'observations.csv')),
             notes='The REWI Solar Observational example (one transect, '
-                  'one double-observer survey), as Restricted Access data: '
-                  'this type cannot be Public (protected fields).',
+                  'one double-observer survey), as Restricted Access data '
+                  'contributed to the Evidence Warehouse: this type cannot '
+                  'be Public (protected fields).',
+            # Contributed, so the Warehouse holds survey rows at the
+            # confidential facility SOL-CA-0103.
+            allow_aggregate_use=True,
             facilities=('SOL-CA-0103',), taxa=('Gopherus agassizii',),
             temporal=('2023-03-02', '2023-03-02'),
             technology_after_load='solar_pv'),
@@ -792,11 +810,12 @@ def cells(items: Iterable[Dataset], after_load: bool = True
           ) -> Dict[Cell, Tuple[Set[str], Set[str]]]:
     """``{(state, package_type, technology): (studies, owners)}`` over the
     datasets that count for logged-in aggregates (mart
-    state_summary_registered). ``after_load=False`` is the state before
-    the Warehouse resolved any facility (every technology 'unknown')."""
+    state_summary_registered): contributed and loaded (:attr:`Dataset
+    .loaded`). ``after_load=False`` counts them with every technology
+    'unknown', as if no facility had been resolved."""
     out: Dict[Cell, Tuple[Set[str], Set[str]]] = {}
     for item in items:
-        if not item.aggregate_ok:
+        if not item.loaded:
             continue
         technology = item.technology_after_load if after_load else 'unknown'
         for state in item.states:

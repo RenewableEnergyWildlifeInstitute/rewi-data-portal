@@ -126,6 +126,25 @@ def test_contribution_rule():
         assert item.aggregate_ok == (forced or item.allow_aggregate_use)
 
 
+def test_what_the_warehouse_loads():
+    """Only contributed, valid, typed datasets are loaded (architecture.md
+    6.7). The demo keeps the confidential facility register (always
+    contributed) and two Restricted Access datasets contributed, and leaves
+    the Restricted Access matrix dataset not contributed."""
+    loaded = {d.name for d in plan.datasets() if d.loaded}
+    for name in ('demo-facility-confidential', 'demo-movement',
+                 'demo-solar-tortoise', 'demo-facilities',
+                 plan.MATRIX_DATASETS[plan.PUBLIC]):
+        assert name in loaded, name
+    for name in (plan.MATRIX_DATASETS[plan.META_ONLY],
+                 plan.MATRIX_DATASETS[plan.PRIVATE], plan.UNVALIDATED_DATASET,
+                 plan.HARVESTED_DATASET, 'demo-camtrap-invalid-values'):
+        assert name not in loaded, name
+    # Every synthetic study that counts for the 5/3 rule is loaded.
+    for study in plan.SYNTHETIC_STUDIES:
+        assert plan.dataset(study.dataset_name).loaded == study.aggregate_ok
+
+
 def test_access_state():
     meta = plan.MATRIX_DATASETS[plan.META_ONLY]
     active = [g for g in plan.GRANTS if not g.expired]

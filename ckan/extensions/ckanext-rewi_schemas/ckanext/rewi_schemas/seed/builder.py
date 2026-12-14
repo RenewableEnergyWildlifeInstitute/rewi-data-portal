@@ -464,9 +464,11 @@ class Seeder(object):
 
     def sync_warehouse(self, boundaries: bool = True) -> None:
         """Mirror the seeded records into catalog.* now and rebuild the
-        marts, so the 5/3 rule shows at once. Facts arrive later, when the
-        evidence worker has validated and promoted each package (each load
-        refreshes the marts again)."""
+        marts. Facts arrive later, when the evidence worker has validated
+        and promoted each contributed package; each load refreshes the
+        marts again. The 5/3 rule counts loaded datasets only
+        (architecture.md 6.7), so the released states appear as the loads
+        finish."""
         try:
             from ckanext.rewi_schemas.warehouse import db
         except ImportError:  # pragma: no cover - warehouse always ships
