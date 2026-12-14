@@ -116,10 +116,25 @@ copies it into the portal, and the portal reads the vendored copy unless
 
 | Key | Default | Notes |
 |---|---|---|
-| `rewi.sensitive_taxa.path` | Empty, meaning `package_types/rewi_solar_observational_1_0_0/vocabularies/sensitive-taxa.csv` in the extension | A CSV with the columns `scientificName`, `taxonRank`, `reason`, `status` and `addedInVersion`. A `genus` row covers every species in the genus; `deprecated` rows are ignored. The file is read again when it changes, so editing it needs no restart; changing the key does. If the file cannot be read, exact study areas are refused for every dataset that names taxa. |
+| `rewi.sensitive_taxa.path` | Empty, meaning `package_types/rewi_solar_observational_1_0_0/vocabularies/sensitive-taxa.csv` in the extension | A CSV with the columns `scientificName`, `taxonRank`, `reason`, `status` and `addedInVersion`. A `genus` row covers every species in the genus; `deprecated` rows are ignored. The file is read again when it changes (see below). If the file cannot be read, exact study areas are refused for every dataset that names taxa. |
 
-To update the list, re-vendor the standards at the new commit and restart
-CKAN and its workers.
+**Does a change need a restart?**
+
+- **Editing the list file: no.** Every CKAN process, the web server and the
+  workers alike, checks the file's modification time and size each time it
+  uses the list and reads it again when either changes. This is what
+  happens on the dev stack, where the extension is mounted from the
+  repository, and for a file that `rewi.sensitive_taxa.path` names outside
+  the image.
+- **Updating the list from the standards: yes.** Re-vendor the standards at
+  the new commit with `ckan/tools/vendor_rewi_standards.py`. That also
+  replaces the package type's schemas and profile, which CKAN reads only
+  at start-up, and the workers never reload code. In production the
+  vendored copy is part of the CKAN image, so the update reaches the portal
+  with the next image build and deploy, which restarts CKAN and its
+  workers. On the dev stack, restart CKAN and the workers after
+  re-vendoring.
+- **Changing `rewi.sensitive_taxa.path`: yes**, as for any setting.
 
 ## Settings as deployed
 
