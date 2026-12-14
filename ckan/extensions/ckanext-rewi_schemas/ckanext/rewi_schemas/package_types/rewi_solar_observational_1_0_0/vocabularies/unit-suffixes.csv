@@ -1,0 +1,13 @@
+kind,match,unit,ucum,definition,status,addedInVersion
+name,latitude,decimal degrees (WGS84),deg,"Latitude in decimal degrees, WGS84 (EPSG:4326).",active,1.0.0
+name,longitude,decimal degrees (WGS84),deg,"Longitude in decimal degrees, WGS84 (EPSG:4326).",active,1.0.0
+suffix,_m,m,m,Metres.,active,1.0.0
+suffix,_m2,m²,m2,Square metres.,active,1.0.0
+suffix,_s,seconds,s,Seconds.,active,1.0.0
+suffix,_min,minutes,min,Minutes.,active,1.0.0
+suffix,_acres,acres,[acr_us],US survey acres.,active,1.0.0
+suffix,MW_AC,MW AC,MW,"Megawatts of alternating-current capacity (UCUM has no AC qualifier, so the code is MW).",active,1.0.0
+suffix,_Hz,Hz,Hz,Hertz.,active,1.0.0
+suffix,_dB,dB,,"Decibels, relative to the reference the field description names (for example the detector's own scale).",active,1.0.0
+suffix,_dBVPa,dBV/Pa,,Decibels relative to 1 volt per pascal (microphone sensitivity).,active,1.0.0
+suffix,_kV,kV,kV,Kilovolts.,active,1.0.0

@@ -223,11 +223,11 @@ FIELDS = {
              'incidental'),
     'locations': ('locationID', 'siteID', 'parentLocationID', 'latitude',
                   'longitude', 'coordinateUncertainty_m', 'facilityElement',
-                  'historicalLandUse', 'establishedDate', 'length_m',
-                  'width_m', 'radius_m', 'truncationDistance_m', 'shape',
-                  'designArea_m2'),
-    'location_facilities': ('locationID', 'trackingType', 'panelDensity',
-                            'plantingContext', 'graded'),
+                  'historicalLandUse', 'establishedDate'),
+    'location_dimensions': ('locationID', 'length_m', 'width_m', 'radius_m',
+                            'truncationDistance_m', 'shape', 'designArea_m2'),
+    'location_facilities': ('locationID', 'plantingContext', 'graded'),
+    'location_solar_arrays': ('locationID', 'trackingType', 'panelDensity'),
     'location_habitats': ('locationID', 'habitatClass', 'rank',
                           'percentCover'),
     'location_management': ('locationID', 'validFrom', 'validTo',
@@ -305,8 +305,36 @@ def _taxa(names: Sequence[str], incidental: Sequence[str] = ()) -> Rows:
     return rows
 
 
+#: Where the builders' combined rows are split (REWI Observational keeps
+#: plot dimensions in location_dimensions and solar-array fields in
+#: location_solar_arrays): source role -> (detail role, its fields).
+SPLIT = {'locations': 'location_dimensions',
+         'location_facilities': 'location_solar_arrays'}
+
+
+def _split(tables: Dict[str, Rows]) -> Dict[str, Rows]:
+    """The builders write one row per location with every location field;
+    move the fields of the detail tables into rows of their own (only for
+    locations that have a value in one of them)."""
+    out = dict(tables)
+    for source, detail in SPLIT.items():
+        if source not in tables:
+            continue
+        moved = [f for f in FIELDS[detail] if f != 'locationID']
+        rows, details = [], []
+        for row in tables[source]:
+            values = {f: row[f] for f in moved if row.get(f) not in (None, '')}
+            if values:
+                details.append(dict(values, locationID=row['locationID']))
+            rows.append({k: v for k, v in row.items() if k not in moved})
+        out[source] = rows
+        if details:
+            out[detail] = details
+    return out
+
+
 def _files(**tables: Rows) -> Files:
-    return {role: (FIELDS[role], rows) for role, rows in tables.items()}
+    return {role: (FIELDS[role], rows) for role, rows in _split(tables).items()}
 
 
 def _when(day: dt.date, hour: int, minute: int, tz_hours: int) -> dt.datetime:

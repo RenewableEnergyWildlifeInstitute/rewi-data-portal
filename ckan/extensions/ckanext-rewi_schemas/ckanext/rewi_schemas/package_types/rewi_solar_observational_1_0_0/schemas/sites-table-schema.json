@@ -16,7 +16,7 @@
     {
       "name": "siteType",
       "type": "string",
-      "description": "What kind of site this is. solarFacility and windFacility sites also need one row in site_facilities; other site types must have none (rule D03).",
+      "description": "What kind of site this is: an infrastructure type (solarFacility, windFacility, transmission) or the land cover or management of a reference or other site. One type per site: a plant with both wind and solar is two sites, one per type, which share eiaPlantCode. solarFacility and windFacility sites need one row in site_facilities (rule D03), transmission sites at least one in transmission_lines (rule D36). A reference site says what it is a reference for in site_references.",
       "constraints": {
         "required": true,
         "enum": [

@@ -16,16 +16,28 @@ Upload one CSV per table and give each the matching resource role.
 |---|---|---|
 | `sites` | yes | study site |
 | `site_facilities` | no | energy-facility site (one per solar or wind site) |
+| `transmission_lines` | no | transmission line at a site |
+| `turbines` | no | wind turbine at a site |
+| `site_references` | no | pairing of a reference site with an infrastructure site |
 | `taxa` | yes | taxon named anywhere in the package, with `incidental` |
 | `locations` | yes | established plot, transect or point |
+| `location_dimensions` | no | location with a size or shape (length, width, radius, truncation distance, design area) |
 | `location_groups` | no | location and grouping (block, pair, cluster) |
 | `location_habitats` | no | location and ranked habitat class |
-| `location_facilities` | no | location on a facility |
+| `location_facilities` | no | location on a facility (planting context, grading) |
+| `location_solar_arrays` | no | location in a solar array (tracking type, panel density) |
+| `location_turbines` | no | location tied to a wind turbine |
+| `location_transmission_lines` | no | location tied to a transmission line |
 | `location_management` | no | management period of a location |
 | `surveys` | yes | survey visit, including visits with no detections |
 | `survey_covariates` | no | weather or other condition of a survey |
 | `observations` | yes | detection during a survey (header only when nothing was seen) |
 | `opportunistic_observations` | no | sighting made outside a survey |
+
+The shared tables (sites, taxa, locations and the site and location detail
+tables) come from REWI core and are the same in every REWI profile;
+`location_dimensions`, the survey tables and the observation tables belong
+to this profile.
 
 The optional GeoJSON `location_geometries.geojson` (shapes of plots and
 transects) goes up as a **supplementary** file for now; it is stored but not
@@ -49,11 +61,14 @@ when `proportionSearched` is below 1) are not checked yet.
 
 ## In the Warehouse
 
-Once the package is valid, it is loaded into the Evidence Warehouse's `plot`
-schema: sites, locations, the taxon list, surveys, survey covariates, and
-observations (survey observations and opportunistic sightings together).
-`location_groups`, `location_habitats` and `location_management` are checked
-and kept with the files, but not loaded yet.
+Once the package is valid, it is loaded into the Evidence Warehouse's
+`solar_obs` schema: sites, locations (with their dimensions, facility and
+solar-array details), habitats, management periods, groups, the taxon list,
+surveys, survey covariates, and observations (survey observations and
+opportunistic sightings together). `site_references`, `turbines`,
+`transmission_lines`, `location_turbines` and `location_transmission_lines`
+are checked and kept with the files, but not loaded: the Warehouse has no
+tables for them yet, and the load says so in a warning.
 
 **Search effort.** Every survey's effort is worked out as the standard's user
 guide describes it, time x people x coverage, and stored with the survey:
@@ -63,8 +78,8 @@ guide describes it, time x people x coverage, and stored with the survey:
 | Search minutes | `searchDuration_min` | `eventEnd` minus `eventStart` |
 | Observers | `observerCount` | 1 plus the `secondaryObserverIDs` codes (separated by `;`) |
 | Person-minutes | minutes x observers | |
-| Area searched | `searchedArea_m2` | `proportionSearched` x the location's `designArea_m2` (else `length_m` x `width_m`, else the circle of `radius_m`) |
-| Length searched | `proportionSearched` x `length_m` | |
+| Area searched | `searchedArea_m2` | `proportionSearched` x the location's `designArea_m2` (else `length_m` x `width_m`, else the circle of `radius_m`), from `location_dimensions` |
+| Length searched | `proportionSearched` x `length_m` (`location_dimensions`) | |
 
 Aborted surveys are kept but carry no effort. Survey effort is part of this
 package: there is no separate effort package type.
@@ -78,8 +93,8 @@ plot survey never creates a facility.
 
 ## Access
 
-`site_facilities.eiaPlantCode` is sensitive and site and location coordinates
-must be generalized before publication. The portal cannot yet withhold or round
+`site_facilities.eiaPlantCode` is sensitive and site, location and turbine
+coordinates must be generalized before publication. The portal cannot yet withhold or round
 individual columns, so datasets of this type cannot be made **Public**; use
 Restricted Access or Private. In the Warehouse, the exact coordinates and EIA plant
 codes are readable only by the loader and by analysts: the portal's pages and
@@ -89,5 +104,5 @@ allow aggregate use.
 ## Example
 
 `example/` is a fictional desert tortoise survey: one site, one variable-width
-transect and one double-observer survey, with header-only files for the
-optional tables it does not use.
+transect (its length in `location_dimensions`) and one double-observer
+survey, with header-only files for the optional tables it does not use.

@@ -1,5 +1,5 @@
-locationID,siteID,parentLocationID,latitude,longitude,coordinateUncertainty_m,facilityElement,historicalLandUse,establishedDate,length_m,width_m,radius_m,truncationDistance_m,shape,designArea_m2
-MN-T1,MN-SOLAR-1,,44.7023,-93.6721,5,pvArray,rowCrop,2021-05-01,100,4,,,,
-MN-R1,MN-PRAIRIE-REF,,44.6941,-93.6905,5,notOnFacility,rowCrop,2021-05-01,100,4,,,,
-MN-T2,MN-SOLAR-1,,44.7034,-93.6721,5,pvArray,rowCrop,2021-05-01,100,4,,,,
-MN-R2,MN-PRAIRIE-REF,,44.6952,-93.6905,5,notOnFacility,rowCrop,2021-05-01,100,4,,,,
+locationID,siteID,parentLocationID,latitude,longitude,coordinateUncertainty_m,facilityElement,historicalLandUse,establishedDate
+MN-T1,MN-SOLAR-1,,44.7023,-93.6721,5,pvArray,rowCrop,2021-05-01
+MN-R1,MN-PRAIRIE-REF,,44.6941,-93.6905,5,notOnFacility,rowCrop,2021-05-01
+MN-T2,MN-SOLAR-1,,44.7034,-93.6721,5,pvArray,rowCrop,2021-05-01
+MN-R2,MN-PRAIRIE-REF,,44.6952,-93.6905,5,notOnFacility,rowCrop,2021-05-01

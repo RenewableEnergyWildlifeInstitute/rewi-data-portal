@@ -1,6 +1,5 @@
-# REWI Solar Observational rules: conditions the plot schemas cannot express.
-# Documentation and the map for tests. D02 and R14 are enforced by scripts/checks.py;
-# the rest wait for a rules engine (docs/open-items.md, TODO(rules-engine)).
+# REWI Observational rules: conditions the plot schemas cannot express.
+# Documentation and the map for tests. They wait for a rules engine (docs/open-items.md, TODO(rules-engine)).
 # Rule IDs are stable: removed rules stay with status: removed.
 
 - id: R01
@@ -14,18 +13,6 @@
     featureCount and interceptHits; at most 100 for percentCover; exactly 1 for presence.'
   message: '{file}, row {row}: quantity {quantity} does not fit quantityType ''{quantityType}''. Use a
     whole number for counts, at most 100 for percentCover, and 1 for presence.'
-  source: build plan 8.2
-  status: active
-- id: R02
-  title: Times carry a local UTC offset
-  layer: row
-  severity: error
-  applies_to:
-  - surveys
-  - opportunistic_observations
-  description: eventStart, eventEnd and eventDate end in a ±hh:mm offset, not Z.
-  message: '{file}, row {row}, {column}: write local time with its UTC offset, e.g. 2023-03-02T07:30:00-08:00,
-    not ''Z''.'
   source: build plan 8.2
   status: active
 - id: R03
@@ -56,9 +43,9 @@
   layer: row
   severity: error
   applies_to:
-  - locations
+  - location_dimensions
   description: designArea_m2 equals length × width, or πr², within 1% where those fields are given.
-  message: 'locations.csv, row {row}: designArea_m2 {designArea_m2} does not match the length, width or
+  message: 'location_dimensions.csv, row {row}: designArea_m2 {designArea_m2} does not match the length, width or
     radius given. Recalculate it.'
   source: build plan 8.2
   status: active
@@ -83,18 +70,6 @@
   - opportunistic_observations
   description: quantityType individuals is not used with tracks, scat, sign or featherSpot.
   message: '{file}, row {row}: use quantityType ''featureCount'' (not ''individuals'') for {observationType}.'
-  source: build plan 8.2
-  status: active
-- id: R10
-  title: Covariate values are in range
-  layer: row
-  severity: error
-  applies_to:
-  - survey_covariates
-  description: A covariate's unit matches its variable's unit; skyCover is a whole number 0–8; windSpeed
-    0–60; airTemperature −40 to 60; globe temperatures −40 to 80 (a black globe in full sun runs well
-    above air temperature); relativeHumidity 0–100.
-  message: 'survey_covariates.csv, row {row}: {variable} must be in {expected_unit} and within its range.'
   source: build plan 8.2
   status: active
 - id: R11
@@ -138,84 +113,18 @@
   message: ''
   source: build plan 8.2
   status: removed
-- id: D02
-  title: Unique keys are unique
-  layer: dataset
-  severity: error
-  applies_to:
-  - surveys
-  - site_facilities
-  - location_habitats
-  description: Every uniqueKeys combination is unique. Frictionless does not enforce uniqueKeys, so the
-    REWI unique_keys check does (scripts/checks.py).
-  message: '{file}, row {row}: the combination {fields} = {values} already appears in row {other_row}.'
-  source: build plan 8.2
-  status: active
-- id: D04
-  title: Facility in operation without a plant code
-  layer: dataset
-  severity: warning
-  applies_to:
-  - site_facilities
-  - surveys
-  description: eiaStatus is notYetAssigned while commercialOperationDate is before the first survey.
-  message: 'site_facilities.csv, row {row}: the facility was operating before the first survey but has
-    no EIA plant code yet. Check eiaStatus.'
-  source: build plan 8.2
-  status: active
 - id: D06
   title: Geometry fields fit the area type
   layer: dataset
   severity: error
   applies_to:
+  - location_dimensions
   - locations
-  description: Location geometry fields are filled or blank as the area type requires (table 8.3 of the
-    build plan; user guide).
-  message: 'locations.csv, row {row}: for {observationAreaType}, {column} must be {requirement}.'
-  source: build plan 8.2
-  status: active
-- id: D07
-  title: Parent location on the same site, no cycles
-  layer: dataset
-  severity: error
-  applies_to:
-  - locations
-  description: A parent location is on the same site; parent links form no cycle.
-  message: 'locations.csv, row {row}: parentLocationID {parentLocationID} is on a different site, or the
-    parent links loop.'
-  source: build plan 8.2
-  status: active
-- id: D08
-  title: Facility rows only for on-facility locations
-  layer: dataset
-  severity: error
-  applies_to:
-  - location_facilities
-  description: location_facilities rows exist only for locations on energy-facility sites with facilityElement
-    other than notOnFacility.
-  message: 'location_facilities.csv, row {row}: location {locationID} is not on an energy facility. Remove
-    the row.'
-  source: build plan 8.2
-  status: active
-- id: D09
-  title: Management periods do not overlap
-  layer: dataset
-  severity: error
-  applies_to:
-  - location_management
-  description: Management periods for one location do not overlap; validFrom ≤ validTo. Both dates are inclusive, so a period may start no earlier than the day after the previous validTo.
-  message: 'location_management.csv, row {row}: this period overlaps another for {locationID}, or ends
-    before it starts.'
-  source: build plan 8.2
-  status: active
-- id: D10
-  title: Habitat cover adds up
-  layer: dataset
-  severity: error
-  applies_to:
-  - location_habitats
-  description: Habitat percentCover for one location sums to 100 or less.
-  message: 'location_habitats.csv: percentCover for {locationID} adds up to {total}, more than 100.'
+  description: Location dimension fields are filled or blank as the area type requires (table 8.3 of the
+    build plan; user guide). Every location whose area type requires a dimension has a location_dimensions
+    row.
+  message: 'location_dimensions.csv, row {row}: for {observationAreaType}, {column} must be {requirement}.
+    A location that needs a dimension needs a row here.'
   source: build plan 8.2
   status: active
 - id: D11
@@ -323,7 +232,7 @@
   severity: warning
   applies_to:
   - observations
-  - locations
+  - location_dimensions
   description: distance_m − distanceUncertainty_m ≤ the location's truncationDistance_m.
   message: 'observations.csv, row {row}: distance {distance_m} is beyond the truncation distance of {locationID}.'
   source: build plan 8.2
@@ -339,17 +248,6 @@
     in seconds; required for timedRemovalSurvey.
   message: 'observations.csv, row {row}: fill in both detection interval fields, with start before end
     and end within the survey.'
-  source: build plan 8.2
-  status: active
-- id: D22b
-  title: Location near its site
-  layer: dataset
-  severity: warning
-  applies_to:
-  - locations
-  - sites
-  description: A location is more than 5 km from its site centroid.
-  message: 'locations.csv, row {row}: {locationID} is {distance_km} km from site {siteID}. Check the coordinates.'
   source: build plan 8.2
   status: active
 - id: D23
@@ -451,49 +349,6 @@
     exists; geometry type fits the area-type group (lines for transects, polygons for plots, points for
     points); polygon rings close (errors). Each shape lies near its location coordinates (warning).'
   message: 'location_geometries.geojson, feature {index}: {problem}.'
-  source: build plan 8.2
-  status: active
-- id: D31
-  title: Cutting frequency given for mown or hayed periods
-  layer: row
-  severity: error
-  applies_to:
-  - location_management
-  description: mowingsPerYear is filled exactly when managementMethods includes mown or hayed.
-  message: 'location_management.csv, row {row}: give mowingsPerYear when the methods include mown or
-    hayed, and only then.'
-  source: user decision 2026-12-10
-  status: active
-- id: D32
-  title: Management methods are consistent
-  layer: row
-  severity: error
-  applies_to:
-  - location_management
-  description: managementMethods lists each method once; none and hardSurface appear only on their own.
-  message: 'location_management.csv, row {row}: list each method once, and use none or hardSurface on
-    its own.'
-  source: user decision 2026-12-10
-  status: active
-- id: D33
-  title: A pair has two locations
-  layer: dataset
-  severity: error
-  applies_to:
-  - location_groups
-  description: Every group with groupType pair has exactly two locations.
-  message: 'location_groups.csv: pair {groupID} has {count} location(s); a pair has exactly two.'
-  source: user decision 2026-12-10
-  status: active
-- id: R14
-  title: Strictly positive values
-  layer: row
-  severity: error
-  applies_to:
-  - '*'
-  description: 'Fields with "rewi:exclusiveMinimum": 0 are greater than zero. Frictionless 5.18 has no
-    exclusiveMinimum constraint, so the REWI exclusive_minimum check enforces it (scripts/checks.py).'
-  message: '{file}, row {row}, {column}: the value must be greater than 0.'
   source: build plan 8.2
   status: active
 - id: R15

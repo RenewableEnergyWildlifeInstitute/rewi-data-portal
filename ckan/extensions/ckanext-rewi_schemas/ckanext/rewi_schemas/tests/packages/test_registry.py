@@ -21,10 +21,12 @@ SHIPPED = {
     'rewi_facility_v1': {'facilities', 'characteristics', 'infrastructure'},
     'rewi_operations_v1': {'schedule'},
     'rewi_solar_observational_1_0_0': {
-        'sites', 'site_facilities', 'taxa', 'locations', 'location_groups',
-        'location_habitats', 'location_facilities', 'location_management',
-        'surveys', 'survey_covariates', 'observations',
-        'opportunistic_observations'},
+        'sites', 'site_facilities', 'transmission_lines', 'turbines',
+        'site_references', 'taxa', 'locations', 'location_dimensions',
+        'location_groups', 'location_habitats', 'location_facilities',
+        'location_solar_arrays', 'location_turbines',
+        'location_transmission_lines', 'location_management', 'surveys',
+        'survey_covariates', 'observations', 'opportunistic_observations'},
 }
 
 #: Shipped types that are validated but not loaded into the Warehouse.

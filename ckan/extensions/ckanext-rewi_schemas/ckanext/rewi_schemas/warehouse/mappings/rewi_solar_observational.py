@@ -27,8 +27,16 @@
   match the loader made for ``observations``; names only the opportunistic
   sightings or the taxon list use are linked when ``core.taxon_match``
   already knows them. The verbatim name is always kept.
+- ``location_dimensions`` (plot size and shape) and the facility tables
+  ``location_facilities`` and ``location_solar_arrays`` (tracking type,
+  panel density) are folded into ``solar_obs.location``, one row each per
+  location.
 - ``location_habitats``, ``location_management`` and ``location_groups``
   go to their own tables keyed to ``solar_obs.location``.
+- **Not loaded** (validated and archived only; the Warehouse has no tables
+  for them yet): ``site_references``, ``turbines``, ``transmission_lines``,
+  ``location_turbines`` and ``location_transmission_lines``. A load whose
+  package has rows in them says so in a warning (``NOT_LOADED``).
 - Fields holding several ``;``-separated vocabulary values
   (``"rewi:separator"``: ``behavior``, ``managementMethods``) become
   ``text[]``.
@@ -40,7 +48,7 @@ from ckanext.rewi_schemas.warehouse import taxa
 from ckanext.rewi_schemas.warehouse.mappings.common import (
     count_rows, execute, point)
 
-MAPPING_VERSION = '2'
+MAPPING_VERSION = '3'
 SLICE_TABLES = ['solar_obs.observation', 'solar_obs.survey_covariate', 'solar_obs.survey',
                 'solar_obs.location_group', 'solar_obs.location_management',
                 'solar_obs.location_habitat', 'solar_obs.location', 'solar_obs.taxon',
@@ -50,6 +58,9 @@ SLICE_TABLES = ['solar_obs.observation', 'solar_obs.survey_covariate', 'solar_ob
 REFERENCE_COLUMN = '_rewi_facility_ref'
 #: siteType values that are energy facilities (vocabularies/site-types.csv).
 FACILITY_SITE_TYPES = ('solarFacility', 'windFacility', 'transmission')
+#: Optional roles of the standard with no Warehouse table yet.
+NOT_LOADED = ('site_references', 'turbines', 'transmission_lines',
+              'location_turbines', 'location_transmission_lines')
 _MATCH_RANK = ("CASE {} WHEN 'explicit' THEN 0 WHEN 'alias' THEN 1 "
                "WHEN 'spatial' THEN 2 ELSE 3 END")
 
@@ -102,7 +113,9 @@ def load(conn, staging, ctx):
     surveys = staging['surveys']
     observations = staging['observations']
     site_facilities = _table(conn, ctx, staging, 'site_facilities')
+    dimensions = _table(conn, ctx, staging, 'location_dimensions')
     location_facilities = _table(conn, ctx, staging, 'location_facilities')
+    solar_arrays = _table(conn, ctx, staging, 'location_solar_arrays')
     habitats = _table(conn, ctx, staging, 'location_habitats')
     management = _table(conn, ctx, staging, 'location_management')
     groups = _table(conn, ctx, staging, 'location_groups')
@@ -187,15 +200,17 @@ def load(conn, staging, ctx):
         SELECT l."locationID", ps.site_pk, l."siteID", l."parentLocationID",
                l."latitude", l."longitude", {point},
                l."coordinateUncertainty_m", l."facilityElement",
-               l."historicalLandUse", l."establishedDate", l."length_m",
-               l."width_m", l."radius_m", l."truncationDistance_m",
-               l."shape", l."designArea_m2", lf."trackingType",
-               lf."panelDensity", lf."plantingContext", lf."graded",
+               l."historicalLandUse", l."establishedDate", d."length_m",
+               d."width_m", d."radius_m", d."truncationDistance_m",
+               d."shape", d."designArea_m2", arr."trackingType",
+               arr."panelDensity", lf."plantingContext", lf."graded",
                cs.site_id, f.facility_id, f.facility_match, {values}
           FROM {locations} l
           JOIN {facility} f ON f.src_row = l._src_row
+          LEFT JOIN {dimensions} d ON d."locationID" = l."locationID"
           LEFT JOIN {location_facilities} lf
             ON lf."locationID" = l."locationID"
+          LEFT JOIN {solar_arrays} arr ON arr."locationID" = l."locationID"
           LEFT JOIN solar_obs.site ps ON ps.package_id = CAST(:package_id AS uuid)
                                 AND ps.site_id = l."siteID"
           LEFT JOIN core.site cs ON cs.package_id = CAST(:package_id AS uuid)
@@ -203,8 +218,9 @@ def load(conn, staging, ctx):
          ORDER BY l._src_row
     """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('l'),
                point=point('l', 'latitude', 'longitude'),
-               locations=locations, facility=facility,
-               location_facilities=location_facilities), params)
+               locations=locations, facility=facility, dimensions=dimensions,
+               location_facilities=location_facilities,
+               solar_arrays=solar_arrays), params)
 
     loc_join = ('JOIN solar_obs.location l ON l.package_id = '
                 'CAST(:package_id AS uuid) AND l.location_id = {}."locationID"')
@@ -413,4 +429,10 @@ def load(conn, staging, ctx):
             ctx.warn('{}: {} of {} rows loaded (rows referring to unknown '
                      'locations or surveys were skipped)'.format(
                          role, written, staged))
+    for role in NOT_LOADED:
+        staged = count_rows(conn, staging[role]) if role in staging else 0
+        if staged:
+            ctx.warn('{}: {} rows validated and kept with the files, not '
+                     'loaded (the Warehouse has no table for them yet)'
+                     .format(role, staged))
     return counts

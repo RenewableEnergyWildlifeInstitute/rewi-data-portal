@@ -1,0 +1,6 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+taxon,Taxon,A taxon named in taxa.,active,1.0.0,,
+speciesGroup,Species group,"A group of similar-sounding species, e.g. the couplet MYCAMYYU.",active,1.0.0,,
+frequencyGroup,Frequency group,"A group defined by call frequency, e.g. 25k or 40kMyo.",active,1.0.0,,
+noID,No ID,A call of the target group that could not be identified.,active,1.0.0,,
+noise,Noise,"No call of the target group: wind, rain, insects for a bat run, and so on.",active,1.0.0,,

@@ -1,0 +1,7 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+kaleidoscopeMargin,Kaleidoscope margin,Kaleidoscope MARGIN: the classifier's margin for the label.,active,1.0.0,,
+kaleidoscopeMatchRatio,Kaleidoscope match ratio,Kaleidoscope matching pulses divided by pulses.,active,1.0.0,,
+sonobatDiscriminantProbability,SonoBat discriminant probability,"SonoBat Prob: a discriminant score, not a calibrated probability.",active,1.0.0,,
+birdnetConfidence,BirdNET confidence,BirdNET Confidence: not a probability until calibrated per species.,active,1.0.0,,
+clusterDistance,Cluster distance,Distance to the matched cluster (Kaleidoscope cluster analysis).,active,1.0.0,,
+calibratedProbability,Calibrated probability,"A probability from a calibration, named in the run settings.",active,1.0.0,,

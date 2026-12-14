@@ -260,8 +260,14 @@ def test_search_effort_is_derived_per_survey(warehouse, registry_types,
 
 def test_design_area_drives_the_area_searched(warehouse, registry_types,
                                               settings, tmp_path):
-    """designArea_m2 wins; else length x width; else the circle."""
+    """designArea_m2 wins; else length x width; else the circle (all from
+    location_dimensions)."""
     def locations(rows):
+        rows.append(dict(rows[0], locationID='LOC-P01'))
+        rows.append(dict(rows[0], locationID='LOC-C01'))
+        return rows
+
+    def dimensions(rows):
         base = rows[0]
         rows[0] = dict(base, designArea_m2='5000')
         rows.append(dict(base, locationID='LOC-P01', length_m='40',
@@ -284,8 +290,9 @@ def test_design_area_drives_the_area_searched(warehouse, registry_types,
         return [dict(row, surveyID='S-LOC-T01') for row in rows]
 
     request = _request(registry_types, tmp_path, {
-        'locations': locations, 'surveys': surveys,
-        'observations': observations, 'survey_covariates': covariates})
+        'locations': locations, 'location_dimensions': dimensions,
+        'surveys': surveys, 'observations': observations,
+        'survey_covariates': covariates})
     _load(warehouse, request, settings)
     areas = dict(helpers.rows(
         warehouse['loader'], 'SELECT location_id, area_searched_m2 FROM '
@@ -293,6 +300,51 @@ def test_design_area_drives_the_area_searched(warehouse, registry_types,
     assert float(areas['LOC-T01']) == 2500.0
     assert float(areas['LOC-P01']) == 500.0
     assert float(areas['LOC-C01']) == pytest.approx(157.08, abs=0.01)
+
+
+def test_location_facility_tables_fold_into_the_location(
+        warehouse, registry_types, settings, tmp_path):
+    """location_facilities and location_solar_arrays add to the location's
+    row; a location without dimensions keeps blank ones."""
+    def locations(rows):
+        rows.append(dict(rows[0], locationID='LOC-P02'))
+        return rows
+
+    changes = {
+        'locations': locations,
+        'location_facilities': _append(
+            {'locationID': 'LOC-T01', 'plantingContext': 'restorationArea',
+             'graded': 'true'}),
+        'location_solar_arrays': _append(
+            {'locationID': 'LOC-T01', 'trackingType': 'singleAxisTracking',
+             'panelDensity': '0.4'}),
+    }
+    result = _load(warehouse, _request(registry_types, tmp_path, changes),
+                   settings)
+    assert result.warnings == []
+    assert helpers.rows(
+        warehouse['loader'], 'SELECT location_id, length_m, planting_context, '
+        'graded, tracking_type, panel_density FROM solar_obs.location '
+        'ORDER BY 1') == [
+            ('LOC-P02', None, None, None, None, None),
+            ('LOC-T01', 250, 'restorationArea', True, 'singleAxisTracking', 0.4)]
+
+
+def test_tables_without_a_warehouse_table_are_reported_not_loaded(
+        warehouse, registry_types, settings, tmp_path):
+    changes = {
+        'turbines': _append(
+            {'turbineID': 'T-1', 'siteID': 'SITE-A', 'latitude': '35.0',
+             'longitude': '-115.0'}),
+        'location_turbines': _append(
+            {'locationID': 'LOC-T01', 'turbineID': 'T-1',
+             'distanceToTurbine_m': '40'}),
+    }
+    result = _load(warehouse, _request(registry_types, tmp_path, changes),
+                   settings)
+    assert sorted(w.split(':')[0] for w in result.warnings) == [
+        'location_turbines', 'turbines']
+    assert all('not loaded' in w for w in result.warnings)
 
 
 # -- facilities ----------------------------------------------------------------

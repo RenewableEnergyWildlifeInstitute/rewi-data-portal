@@ -460,6 +460,7 @@ SHOWCASE_DATASETS = (
             _example(SOLAR_OBSERVATIONAL, ('sites', 'sites.csv'),
                      ('site_facilities', 'site_facilities.csv'),
                      ('taxa', 'taxa.csv'), ('locations', 'locations.csv'),
+                     ('location_dimensions', 'location_dimensions.csv'),
                      ('surveys', 'surveys.csv'),
                      ('survey_covariates', 'survey_covariates.csv'),
                      ('observations', 'observations.csv')),
@@ -513,10 +514,10 @@ EXAMPLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             'data', 'examples')
 EXAMPLE_CAMTRAP_ROLES = ('deployments', 'media', 'observations')
 EXAMPLE_SOLAR_ROLES = (
-    'sites', 'site_facilities', 'taxa', 'locations', 'location_facilities',
-    'location_habitats', 'location_management', 'location_groups',
-    'surveys', 'survey_covariates', 'observations',
-    'opportunistic_observations')
+    'sites', 'site_facilities', 'taxa', 'locations', 'location_dimensions',
+    'location_facilities', 'location_solar_arrays', 'location_habitats',
+    'location_management', 'location_groups', 'surveys', 'survey_covariates',
+    'observations', 'opportunistic_observations')
 
 
 def _example_files(name: str, roles: Sequence[str]) -> Tuple[Resource, ...]:

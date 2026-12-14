@@ -1,0 +1,7 @@
+locationID,length_m,width_m,radius_m,truncationDistance_m,shape,designArea_m2
+CA-B1U,20,20,,,rectangle,400
+CA-B1B,20,20,,,rectangle,400
+CA-B2U,20,20,,,rectangle,400
+CA-B2B,20,20,,,rectangle,400
+CA-B3U,20,20,,,rectangle,400
+CA-B3B,20,20,,,rectangle,400

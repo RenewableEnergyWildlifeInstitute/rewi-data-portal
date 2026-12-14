@@ -1,36 +1,56 @@
 # Written by ckan/tools/vendor_rewi_standards.py. Do not edit.
 repository: https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
-commit: c9756ac7c9f2c0a8982baf01062c01d93b7c7a01
+commit: f464ab331f2a090c79ae0e5adb891f426fc6c565
+profile:
+  id: rewi-observational
+  version: 1.0.0
+  example: profiles/rewi-observational/examples/example-tortoise
 checks_py:
   source: scripts/checks.py
   sha256: 9040aef283183c877b504b7472044788d8fc5f306038ddfd987f3e17f260f356
   vendored_as: packages/standard_checks.py
 files:
   LICENSE: LICENSE
-  rewi-solar-observational-profile.bundled.json: profiles/rewi-solar-observational/profile/rewi-solar-observational-profile.bundled.json
+  rewi-observational-profile.bundled.json: profiles/rewi-observational/profile/rewi-observational-profile.bundled.json
   rules/core-rules.yaml: core/rules/core-rules.yaml
-  rules/plot-rules.yaml: profiles/rewi-solar-observational/rules/plot-rules.yaml
-  schemas/location_facilities-table-schema.json: profiles/rewi-solar-observational/table-schemas/location_facilities-table-schema.json
-  schemas/location_groups-table-schema.json: profiles/rewi-solar-observational/table-schemas/location_groups-table-schema.json
-  schemas/location_habitats-table-schema.json: profiles/rewi-solar-observational/table-schemas/location_habitats-table-schema.json
-  schemas/location_management-table-schema.json: profiles/rewi-solar-observational/table-schemas/location_management-table-schema.json
-  schemas/locations-table-schema.json: profiles/rewi-solar-observational/table-schemas/locations-table-schema.json
-  schemas/observations-table-schema.json: profiles/rewi-solar-observational/table-schemas/observations-table-schema.json
-  schemas/opportunistic_observations-table-schema.json: profiles/rewi-solar-observational/table-schemas/opportunistic_observations-table-schema.json
+  rules/plot-rules.yaml: profiles/rewi-observational/rules/plot-rules.yaml
+  schemas/location_dimensions-table-schema.json: profiles/rewi-observational/table-schemas/location_dimensions-table-schema.json
+  schemas/location_facilities-table-schema.json: core/table-schemas/location_facilities-table-schema.json
+  schemas/location_groups-table-schema.json: core/table-schemas/location_groups-table-schema.json
+  schemas/location_habitats-table-schema.json: core/table-schemas/location_habitats-table-schema.json
+  schemas/location_management-table-schema.json: core/table-schemas/location_management-table-schema.json
+  schemas/location_solar_arrays-table-schema.json: core/table-schemas/location_solar_arrays-table-schema.json
+  schemas/location_transmission_lines-table-schema.json: core/table-schemas/location_transmission_lines-table-schema.json
+  schemas/location_turbines-table-schema.json: core/table-schemas/location_turbines-table-schema.json
+  schemas/locations-table-schema.json: core/table-schemas/locations-table-schema.json
+  schemas/observations-table-schema.json: profiles/rewi-observational/table-schemas/observations-table-schema.json
+  schemas/opportunistic_observations-table-schema.json: profiles/rewi-observational/table-schemas/opportunistic_observations-table-schema.json
   schemas/site_facilities-table-schema.json: core/table-schemas/site_facilities-table-schema.json
+  schemas/site_references-table-schema.json: core/table-schemas/site_references-table-schema.json
   schemas/sites-table-schema.json: core/table-schemas/sites-table-schema.json
-  schemas/survey_covariates-table-schema.json: profiles/rewi-solar-observational/table-schemas/survey_covariates-table-schema.json
-  schemas/surveys-table-schema.json: profiles/rewi-solar-observational/table-schemas/surveys-table-schema.json
+  schemas/survey_covariates-table-schema.json: profiles/rewi-observational/table-schemas/survey_covariates-table-schema.json
+  schemas/surveys-table-schema.json: profiles/rewi-observational/table-schemas/surveys-table-schema.json
   schemas/taxa-table-schema.json: core/table-schemas/taxa-table-schema.json
+  schemas/transmission_lines-table-schema.json: core/table-schemas/transmission_lines-table-schema.json
+  schemas/turbines-table-schema.json: core/table-schemas/turbines-table-schema.json
+  vocabularies/acoustic-label-types.csv: core/vocabularies/acoustic-label-types.csv
+  vocabularies/acoustic-score-types.csv: core/vocabularies/acoustic-score-types.csv
+  vocabularies/acoustic-software.csv: core/vocabularies/acoustic-software.csv
+  vocabularies/acoustic-target-groups.csv: core/vocabularies/acoustic-target-groups.csv
   vocabularies/area-reduction-reasons.csv: core/vocabularies/area-reduction-reasons.csv
   vocabularies/area-types.csv: core/vocabularies/area-types.csv
   vocabularies/bait-types.csv: core/vocabularies/bait-types.csv
   vocabularies/behaviors.csv: core/vocabularies/behaviors.csv
+  vocabularies/classification-methods.csv: core/vocabularies/classification-methods.csv
+  vocabularies/clutter-types.csv: core/vocabularies/clutter-types.csv
+  vocabularies/comparison-types.csv: core/vocabularies/comparison-types.csv
   vocabularies/contributor-roles.csv: core/vocabularies/contributor-roles.csv
   vocabularies/covariate-sources.csv: core/vocabularies/covariate-sources.csv
   vocabularies/covariate-statistics.csv: core/vocabularies/covariate-statistics.csv
   vocabularies/covariate-units.csv: core/vocabularies/covariate-units.csv
   vocabularies/covariate-variables.csv: core/vocabularies/covariate-variables.csv
+  vocabularies/current-types.csv: core/vocabularies/current-types.csv
+  vocabularies/deployment-end-reasons.csv: core/vocabularies/deployment-end-reasons.csv
   vocabularies/detection-filters.csv: core/vocabularies/detection-filters.csv
   vocabularies/distance-uncertainty-types.csv: core/vocabularies/distance-uncertainty-types.csv
   vocabularies/eia-status.csv: core/vocabularies/eia-status.csv
@@ -42,12 +62,18 @@ files:
   vocabularies/license-scopes.csv: core/vocabularies/license-scopes.csv
   vocabularies/life-stages.csv: core/vocabularies/life-stages.csv
   vocabularies/management-methods.csv: core/vocabularies/management-methods.csv
+  vocabularies/microphone-mounts.csv: core/vocabularies/microphone-mounts.csv
+  vocabularies/microphone-orientations.csv: core/vocabularies/microphone-orientations.csv
   vocabularies/observation-sources.csv: core/vocabularies/observation-sources.csv
   vocabularies/observation-types.csv: core/vocabularies/observation-types.csv
   vocabularies/planting-contexts.csv: core/vocabularies/planting-contexts.csv
+  vocabularies/presence-methods.csv: core/vocabularies/presence-methods.csv
   vocabularies/quantity-types.csv: core/vocabularies/quantity-types.csv
+  vocabularies/recording-modes.csv: core/vocabularies/recording-modes.csv
   vocabularies/related-identifier-types.csv: core/vocabularies/related-identifier-types.csv
   vocabularies/relation-types.csv: core/vocabularies/relation-types.csv
+  vocabularies/review-outcomes.csv: core/vocabularies/review-outcomes.csv
+  vocabularies/review-scopes.csv: core/vocabularies/review-scopes.csv
   vocabularies/sampling-designs.csv: core/vocabularies/sampling-designs.csv
   vocabularies/seed-mix-types.csv: core/vocabularies/seed-mix-types.csv
   vocabularies/sensitive-taxa.csv: core/vocabularies/sensitive-taxa.csv
@@ -59,5 +85,8 @@ files:
   vocabularies/survey-statuses.csv: core/vocabularies/survey-statuses.csv
   vocabularies/taxon-ranks.csv: core/vocabularies/taxon-ranks.csv
   vocabularies/tracking-types.csv: core/vocabularies/tracking-types.csv
-  workbooks/rewi-solar-observational-example-tortoise.xlsx: profiles/rewi-solar-observational/templates/rewi-solar-observational-example-tortoise.xlsx
-  workbooks/rewi-solar-observational-template.xlsx: profiles/rewi-solar-observational/templates/rewi-solar-observational-template.xlsx
+  vocabularies/transmission-structure-types.csv: core/vocabularies/transmission-structure-types.csv
+  vocabularies/unit-suffixes.csv: core/vocabularies/unit-suffixes.csv
+  vocabularies/water-types.csv: core/vocabularies/water-types.csv
+  workbooks/rewi-observational-example-tortoise.xlsx: profiles/rewi-observational/templates/rewi-observational-example-tortoise.xlsx
+  workbooks/rewi-observational-template.xlsx: profiles/rewi-observational/templates/rewi-observational-template.xlsx

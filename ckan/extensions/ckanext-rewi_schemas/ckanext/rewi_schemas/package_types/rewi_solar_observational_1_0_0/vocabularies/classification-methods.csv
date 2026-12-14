@@ -1,0 +1,3 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+automated,Automated,Labels made by software. Camtrap DP classificationMethod machine.,active,1.0.0,,
+manual,Manual,Labels made by a person listening or reading spectrograms. Camtrap DP classificationMethod human.,active,1.0.0,,

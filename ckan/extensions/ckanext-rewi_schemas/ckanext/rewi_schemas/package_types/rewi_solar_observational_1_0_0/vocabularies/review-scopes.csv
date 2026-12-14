@@ -1,0 +1,6 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+allFiles,All files,The review covered every file of the reviewed run.,active,1.0.0,,
+vouchersPerTaxonNight,Vouchers per taxon and night,"The review covered one or more voucher files per taxon, detector and night.",active,1.0.0,,
+randomSample,Random sample,The review covered a random sample of files.,active,1.0.0,,
+flaggedFiles,Flagged files,"The review covered files flagged for checking, e.g. by a presence statistic or where two programs disagreed.",active,1.0.0,,
+other,Other,Another selection; describe it in runComments.,active,1.0.0,,

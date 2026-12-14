@@ -1,0 +1,3 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+kaleidoscopeMle,Kaleidoscope MLE,Kaleidoscope maximum-likelihood estimate of presence (idsummary.csv).,active,1.0.0,,
+sonobatMle,SonoBat MLE,SonoBat maximum-likelihood estimate of presence.,active,1.0.0,,

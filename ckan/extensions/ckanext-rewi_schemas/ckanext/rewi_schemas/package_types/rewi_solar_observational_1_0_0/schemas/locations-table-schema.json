@@ -1,12 +1,12 @@
 {
   "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
   "title": "Locations",
-  "description": "Established plots, transects and points.",
+  "description": "Fixed places where data are collected: plots, transects, survey points, detector stations. Each profile says which kinds it uses; method-specific properties of a location (e.g. plot dimensions) are in profile tables that link here.",
   "fields": [
     {
       "name": "locationID",
       "type": "string",
-      "description": "Your code for the established plot, transect or point, e.g. LOC-T01. Unique within the package; surveys and the other location tables link to it.",
+      "description": "Your code for the location (plot, transect, point or station), e.g. LOC-T01. Unique within the package; surveys, deployments and the other location tables link to it.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -29,7 +29,7 @@
     {
       "name": "latitude",
       "type": "number",
-      "description": "Latitude of the location (the plot centre, the survey point, or the start point of a transect), in decimal degrees (WGS84, EPSG:4326), e.g. 35.0021.",
+      "description": "Latitude of the location (the plot centre, the survey point or station, or the start point of a transect), in decimal degrees (WGS84, EPSG:4326), e.g. 35.0021.",
       "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,
@@ -53,7 +53,7 @@
     {
       "name": "coordinateUncertainty_m",
       "type": "number",
-      "description": "How far the true location could be from the latitude and longitude given, in metres (for example the GPS accuracy). This is the accuracy of the recorded point only, not the size of the plot or the length of the transect, so it is not Darwin Core coordinateUncertaintyInMeters. Leave blank if not known.",
+      "description": "How far the true location could be from the latitude and longitude given, in metres (for example the GPS accuracy). This is the accuracy of the recorded point only, not the size of a plot or the length of a transect, so it is not Darwin Core coordinateUncertaintyInMeters. Leave blank if not known.",
       "rewi:unit": "m",
       "constraints": {
         "minimum": 0
@@ -62,7 +62,7 @@
     {
       "name": "facilityElement",
       "type": "string",
-      "description": "The part of the energy facility the location is in, e.g. pvArray. Use notOnFacility for locations off a facility, including every location on a site that is not an energy facility.",
+      "description": "The part of the infrastructure the location is in or on, e.g. pvArray, turbine or rightOfWay (a location at a turbine or on a transmission line also has a row in location_turbines or location_transmission_lines). Use notOnFacility for every location on a reference site, and for a location on an infrastructure site that is outside the infrastructure (e.g. outside the fence), such as an on-site reference location.",
       "constraints": {
         "required": true,
         "enum": [
@@ -72,7 +72,13 @@
           "road",
           "building",
           "otherInfrastructure",
-          "notOnFacility"
+          "notOnFacility",
+          "turbine",
+          "metTower",
+          "collectionLine",
+          "substation",
+          "transmissionStructure",
+          "rightOfWay"
         ]
       },
       "rewi:vocabulary": "facility-elements"
@@ -104,69 +110,6 @@
       "name": "establishedDate",
       "type": "date",
       "description": "Date the location was set up, as YYYY-MM-DD. Leave blank if not known."
-    },
-    {
-      "name": "length_m",
-      "type": "number",
-      "description": "Length of the transect, or of a rectangular plot, in metres. Required, optional or blank by the protocol's area type (rule D06; table in the user guide).",
-      "rewi:unit": "m",
-      "constraints": {
-        "minimum": 0
-      },
-      "rewi:exclusiveMinimum": 0
-    },
-    {
-      "name": "width_m",
-      "type": "number",
-      "description": "Full width of a fixed-width transect (the whole strip, not the half-width on each side), or of a rectangular plot, in metres. Required, optional or blank by area type (rule D06).",
-      "rewi:unit": "m",
-      "constraints": {
-        "minimum": 0
-      },
-      "rewi:exclusiveMinimum": 0
-    },
-    {
-      "name": "radius_m",
-      "type": "number",
-      "description": "Radius of the survey circle of a fixed-radius point, in metres. Required for fixedRadiusPoint, otherwise blank (rule D06).",
-      "rewi:unit": "m",
-      "constraints": {
-        "minimum": 0
-      },
-      "rewi:exclusiveMinimum": 0
-    },
-    {
-      "name": "truncationDistance_m",
-      "type": "number",
-      "description": "Distance-sampling cut-off, in metres: the farthest distance from the line (transects) or the point at which detections are recorded. Required for variableWidthTransect, optional for points, otherwise blank (rule D06).",
-      "rewi:unit": "m",
-      "constraints": {
-        "minimum": 0
-      },
-      "rewi:exclusiveMinimum": 0
-    },
-    {
-      "name": "shape",
-      "type": "string",
-      "description": "Shape of a plot: rectangle, circle or irregular. Required for fixedAreaPlot, optional for variableAreaPlot, otherwise blank (rule D06).",
-      "rewi:vocabulary": "shapes",
-      "constraints": {
-        "enum": [
-          "rectangle",
-          "circle",
-          "irregular"
-        ]
-      }
-    },
-    {
-      "name": "designArea_m2",
-      "type": "number",
-      "description": "Nominal area of the location as designed, in square metres: length × width, or π × radius² for a circle, within 1% (rule R07). Blank for distance-based area types (rule D06).",
-      "rewi:unit": "m²",
-      "constraints": {
-        "minimum": 0
-      },
-      "rewi:exclusiveMinimum": 0
     }
   ],
   "missingValues": [

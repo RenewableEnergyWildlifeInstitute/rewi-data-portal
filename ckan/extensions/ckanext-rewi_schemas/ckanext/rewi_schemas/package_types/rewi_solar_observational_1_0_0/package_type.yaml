@@ -1,7 +1,7 @@
 # REWI Solar Observational 1.0.0: wildlife field observation surveys at
 # established plots, transects and points (REWI portal standards).
 # Vendored from github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards at commit
-# c9756ac7c9f2c0a8982baf01062c01d93b7c7a01
+# f464ab331f2a090c79ae0e5adb891f426fc6c565
 # by ckan/tools/vendor_rewi_standards.py; every vendored file is checked
 # against SHA256SUMS by the tests. Do not edit the vendored files
 # (the profile, schemas/, vocabularies/, rules/, example/, LICENSE).
@@ -18,10 +18,10 @@ description: >-
   format.
 version: "1.0.0"
 spec: datapackage-v2
-conforms_to: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/rewi-solar-observational-profile.json
+conforms_to: https://standards.rewi.org/profiles/rewi-observational/1.0.0/rewi-observational-profile.json
 profile:
-  path: rewi-solar-observational-profile.bundled.json
-  sha256: 1e80bdadf4a2aac058ff8c10b87c6831b53514a73df61f01eed9d44605d13d26
+  path: rewi-observational-profile.bundled.json
+  sha256: 3ab8b96f107159da603ededd49d1e68cd0123d91df16bc80b30e3a4839d15a4c
 resources:
   sites:
     schema: schemas/sites-table-schema.json
@@ -35,6 +35,24 @@ resources:
     title: Site facilities
     required: false
     formats: [csv]
+  transmission_lines:
+    schema: schemas/transmission_lines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/transmission_lines-table-schema.json
+    title: Transmission lines
+    required: false
+    formats: [csv]
+  turbines:
+    schema: schemas/turbines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/turbines-table-schema.json
+    title: Turbines
+    required: false
+    formats: [csv]
+  site_references:
+    schema: schemas/site_references-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/site_references-table-schema.json
+    title: Site references
+    required: false
+    formats: [csv]
   taxa:
     schema: schemas/taxa-table-schema.json
     schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json
@@ -43,55 +61,79 @@ resources:
     formats: [csv]
   locations:
     schema: schemas/locations-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/locations-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/locations-table-schema.json
     title: Locations
     required: true
     formats: [csv]
+  location_dimensions:
+    schema: schemas/location_dimensions-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/location_dimensions-table-schema.json
+    title: Location dimensions
+    required: false
+    formats: [csv]
   location_groups:
     schema: schemas/location_groups-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/location_groups-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_groups-table-schema.json
     title: Location groups
     required: false
     formats: [csv]
   location_habitats:
     schema: schemas/location_habitats-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/location_habitats-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_habitats-table-schema.json
     title: Location habitats
     required: false
     formats: [csv]
   location_facilities:
     schema: schemas/location_facilities-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/location_facilities-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_facilities-table-schema.json
     title: Location facilities
+    required: false
+    formats: [csv]
+  location_solar_arrays:
+    schema: schemas/location_solar_arrays-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_solar_arrays-table-schema.json
+    title: Location solar arrays
+    required: false
+    formats: [csv]
+  location_turbines:
+    schema: schemas/location_turbines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_turbines-table-schema.json
+    title: Location turbines
+    required: false
+    formats: [csv]
+  location_transmission_lines:
+    schema: schemas/location_transmission_lines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_transmission_lines-table-schema.json
+    title: Location transmission lines
     required: false
     formats: [csv]
   location_management:
     schema: schemas/location_management-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/location_management-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_management-table-schema.json
     title: Location management
     required: false
     formats: [csv]
   surveys:
     schema: schemas/surveys-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/surveys-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/surveys-table-schema.json
     title: Surveys
     required: true
     formats: [csv]
   survey_covariates:
     schema: schemas/survey_covariates-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/survey_covariates-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/survey_covariates-table-schema.json
     title: Survey covariates
     required: false
     formats: [csv]
   observations:
     schema: schemas/observations-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/observations-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/observations-table-schema.json
     title: Observations
     required: true
     formats: [csv]
   opportunistic_observations:
     schema: schemas/opportunistic_observations-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/table-schemas/opportunistic_observations-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/opportunistic_observations-table-schema.json
     title: Opportunistic observations
     required: false
     formats: [csv]
@@ -100,8 +142,12 @@ resources:
 # implemented yet).
 supplementary_allowed: true
 package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
-# Loaded into the plot schema (warehouse/mappings/rewi_solar_observational.py).
-# location_geometries is validated and archived but not loaded.
+# Loaded into the solar_obs schema (warehouse/mappings/rewi_solar_observational.py).
+# location_dimensions and location_solar_arrays are folded into
+# solar_obs.location. site_references, turbines, transmission_lines,
+# location_turbines, location_transmission_lines and location_geometries are
+# validated and archived but not loaded: the Warehouse has no tables for them
+# yet (the load warns when a package has rows in them).
 warehouse:
   mapping: ckanext.rewi_schemas.warehouse.mappings.rewi_solar_observational:load
   targets:
@@ -109,7 +155,9 @@ warehouse:
     site_facilities: solar_obs.site
     taxa: solar_obs.taxon
     locations: [solar_obs.location, core.site]
+    location_dimensions: solar_obs.location
     location_facilities: solar_obs.location
+    location_solar_arrays: solar_obs.location
     location_habitats: solar_obs.location_habitat
     location_management: solar_obs.location_management
     location_groups: solar_obs.location_group

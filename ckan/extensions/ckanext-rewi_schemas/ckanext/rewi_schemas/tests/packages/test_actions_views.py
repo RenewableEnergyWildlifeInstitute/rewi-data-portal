@@ -250,7 +250,7 @@ class TestPages(object):
         assert 'package-type-workbook' in page.body
         assert 'Data-entry template (.xlsx)' in page.body
         response = app.get('/package-types/rewi_solar_observational_1_0_0/workbooks/'
-                           'rewi-solar-observational-template.xlsx')
+                           'rewi-observational-template.xlsx')
         assert response.status_code == 200
         assert response.headers['Content-Type'].startswith(
             'application/vnd.openxmlformats-officedocument.spreadsheetml')

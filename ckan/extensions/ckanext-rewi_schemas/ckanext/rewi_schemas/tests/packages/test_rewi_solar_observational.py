@@ -24,10 +24,10 @@ from ckanext.rewi_schemas.packages import standard_checks, validation
 KEY = 'rewi_solar_observational_1_0_0'
 TYPE_DIR = os.path.join(registry.BUILTIN_DIR, KEY)
 #: What the vendoring script writes and SHA256SUMS covers.
-VENDORED = ('rewi-solar-observational-profile.bundled.json', 'LICENSE', 'schemas',
+VENDORED = ('rewi-observational-profile.bundled.json', 'LICENSE', 'schemas',
             'vocabularies', 'rules', 'workbooks')
-PLOT_URL = ('https://standards.rewi.org/profiles/rewi-solar-observational/1.0.0/'
-            'rewi-solar-observational-profile.json')
+PLOT_URL = ('https://standards.rewi.org/profiles/rewi-observational/1.0.0/'
+            'rewi-observational-profile.json')
 
 
 @pytest.fixture(autouse=True)
@@ -132,6 +132,22 @@ def test_vendored_from_names_a_commit_and_the_manifest_agrees(ptype):
         assert hashlib.sha256(fh.read()).hexdigest() == ptype.profile_sha256
     # every vendored file names where it came from in the standards
     assert set(info['files']) == set(_sums())
+    assert info['profile']['id'] == 'rewi-observational'
+
+
+def test_vendored_schemas_are_the_profiles_tables(ptype):
+    """Shared tables come from core/table-schemas, the profile's own from
+    profiles/rewi-observational/table-schemas (core/manifest.yaml and the
+    profile manifest)."""
+    files = _vendored_from()['files']
+    for role, spec in ptype.resources.items():
+        source = files['schemas/{}-table-schema.json'.format(role)]
+        owner = 'core/' if '/core/' in spec.schema_url else \
+            'profiles/rewi-observational/'
+        assert source == owner + 'table-schemas/{}-table-schema.json'.format(role)
+    assert {'location_dimensions', 'location_solar_arrays', 'site_references',
+            'turbines', 'transmission_lines', 'location_turbines',
+            'location_transmission_lines'} <= set(ptype.resources)
 
 
 def test_checks_module_is_the_vendored_checks_py_verbatim():
@@ -221,7 +237,7 @@ def test_zero_quantity_fails_on_exclusive_minimum(ptype, example):
 
 
 def test_negative_length_fails_once_on_minimum(ptype, example):
-    _edit(example, 'locations', 0, length_m='-1')
+    _edit(example, 'location_dimensions', 0, length_m='-1')
     report = validation.validate_files(ptype, _files(ptype, example))
     errors = [e for e in _task_errors(report) if e[2] == 'length_m']
     assert len(errors) == 1
@@ -253,7 +269,7 @@ def test_bad_metadata_is_a_warning_not_a_failure(ptype, example):
 def test_unresolvable_profile_ref_is_a_profile_error(ptype, monkeypatch):
     broken = ptype.profile()
     broken['allOf'][2]['properties']['protocol'] = {
-        '$ref': '#/definitions/_plot_definitions/definitions/nothing'}
+        '$ref': '#/definitions/_profile_definitions/definitions/nothing'}
     monkeypatch.setattr(type(ptype), 'profile', lambda self: broken)
     errors, _warnings = validation.profile_issues(
         ptype, {'protocol': {}, 'resources': []})
@@ -264,12 +280,13 @@ def test_unresolvable_profile_ref_is_a_profile_error(ptype, monkeypatch):
 # -- the standards' own invalid packages --------------------------------------
 
 def _standards_invalid_cases():
-    """The file-level cases of profiles/rewi-solar-observational/tests/invalid
+    """The file-level cases of profiles/rewi-observational/tests/invalid
     (not vendored), rebuilt from the example: what fails in the standards'
     checks must fail in the portal too."""
     return [
         ('quantity-zero', 'observations', 0, {'quantity': '0'}, 'constraint-error', 'quantity'),
-        ('length-zero', 'locations', 0, {'length_m': '0'}, 'constraint-error', 'length_m'),
+        ('length-zero', 'location_dimensions', 0, {'length_m': '0'}, 'constraint-error',
+         'length_m'),
         ('searchDuration-zero', 'surveys', 0, {'searchDuration_min': '0'},
          'constraint-error', 'searchDuration_min'),
         ('observerCount-zero', 'surveys', 0, {'observerCount': '0'},

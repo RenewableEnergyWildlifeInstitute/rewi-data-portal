@@ -1,0 +1,9 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+pole,Pole,A free-standing pole or mast.,active,1.0.0,,
+tree,Tree,A tree.,active,1.0.0,,
+structure,Structure,"A building, fence or other structure.",active,1.0.0,,
+turbineNacelle,Turbine nacelle,The nacelle of a wind turbine.,active,1.0.0,,
+turbineTower,Turbine tower,The tower of a wind turbine.,active,1.0.0,,
+panelRow,Panel row,A solar panel row or its racking.,active,1.0.0,,
+other,Other,Another mount; describe it in deploymentComments.,active,1.0.0,,
+transmissionStructure,Transmission structure,A transmission tower or pole.,active,1.0.0,,
