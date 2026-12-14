@@ -2,7 +2,7 @@
 
 The REWI Wildlife Evidence Warehouse is the database `rewi_evidence`, with
 one schema per domain. The architecture's
-[cumulative database](../architecture.md#1-the-cumulative-database-r3-r4)
+[cumulative database](../architecture.md#1-the-cumulative-database)
 section explains why it is one database split into schemas, and
 [Evidence Warehouse](../maintainer/warehouse.md#roles) describes its
 roles. The DDL is plain
@@ -31,7 +31,7 @@ migration.
 
 | Schema | Tables | Notes |
 |---|---|---|
-| `catalog` | `package`, `organization`, `project`, `paper` | Metadata mirror of every CKAN dataset, including unvalidated and harvested ones, with no content (R10). `package.study_id` is the study of the 5/3 rule. |
+| `catalog` | `package`, `organization`, `project`, `paper` | Metadata mirror of every CKAN dataset, including unvalidated and harvested ones, with no content ([R10](../requirements.md#r10 "Unvalidated data stay as files")). `package.study_id` is the study of the 5/3 rule. |
 | `core` | `facility`, `facility_alias`, `site`, `taxon`, `taxon_match`, `us_state`, `us_county`, `bcr`, `ecoregion_l3`, and the view `v_facility_public` | Shared dimensions. `v_facility_public` shows non-confidential facilities and `geom_public` only. |
 | `camtrap` | `deployment`, `media`, `observation` | Camtrap DP 1.0.2 columns, plus `site_id`, `facility_id` and `facility_match`. Media files are never stored. |
 | `movement` | `animal`, `tag`, `tag_deployment`, `gps_fix` | Movebank attribute names. `gps_fix` is partitioned by year (`gps_fix_2023`, ...) with a BRIN index. |
@@ -47,12 +47,12 @@ migration.
 | `sim` | `model_run`, `model_species`, `prediction_cache` | The simulator's models. |
 
 `lineage.load_run` has `CHECK (package_type <> 'unvalidated')`. It is the
-third of three guards that keep unvalidated data out of tables (R10),
+third of three guards that keep unvalidated data out of tables ([R10](../requirements.md#r10 "Unvalidated data stay as files")),
 after `IXloader.can_upload` and `IDataValidation.can_validate`.
 
 ## The facility dossier query
 
-`core.facility_dossier(facility_id uuid)` answers R3: it returns one count
+`core.facility_dossier(facility_id uuid)` answers [R3](../requirements.md#r3 "A database for CKAN and a cumulative database"): it returns one count
 per domain for a facility. Each count is an independent sub-select, so
 there is no join fan-out:
 

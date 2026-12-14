@@ -1,6 +1,6 @@
 # REWI Unified Wildlife Data Portal: Architecture
 
-Status: authoritative design, 2026-10-14; last revised 2026-12-14. Scope: R1–R32 in [`docs/requirements.md`](requirements.md) only. Trapper is not deployed, per R32.
+Status: authoritative design, 2026-10-14; last revised 2026-12-14. Scope: the client's requirements [R1](requirements.md#r1 "Three ways to share data") to [R32](requirements.md#r32 "Frictionless data packages, not Trapper") only, listed with how each is met in [Requirements](requirements.md). Each "R" number in this document links to its requirement. Trapper is not deployed, per [R32](requirements.md#r32 "Frictionless data packages, not Trapper").
 
 This document combines three candidate designs (ckan-native, warehouse-first and ops-cost) after three judge reviews. It starts from the highest-scoring overall (ckan-native, 246/300; ops-cost 245; warehouse-first 228). It fixes every factual error and requirement gap the judges raised and takes the best ideas from the other two. Section 17 lists what changed and why.
 
@@ -20,14 +20,16 @@ Conventions:
    - an empty key sets `schema` to `''`;
    - an unknown key raises `ValidationError`;
    - the path-traversal guard stays.
-3. **apps/spatcovext becomes the R package `rewicov`.** The existing Shiny app keeps working. The R25 simulation app is built on top of it.
+3. **apps/spatcovext becomes the R package `rewicov`.** The existing Shiny app keeps working. The [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") simulation app is built on top of it.
 4. **Everything runs on one VM with one compose project**, using pinned images and sized for under $10k/yr including maintenance (§13).
-5. **New package types and apps are added through registries and data folders**, never by editing core code (R8, R13, R29).
+5. **New package types and apps are added through registries and data folders**, never by editing core code ([R8](requirements.md#r8 "New package types, and data that is not a package"), [R13](requirements.md#r13 "More package types later"), [R29](requirements.md#r29 "Room for new visualizations and apps")).
 6. **CKAN is the system of record.** The Evidence Warehouse is derived from it and can always be rebuilt from archived inputs.
 
 ---
 
-## 1. The "[cumulative database]" (R3, R4)
+## 1. The "[cumulative database]"
+
+*Requirements:* [R3](requirements.md#r3 "A database for CKAN and a cumulative database") (a database for CKAN and a cumulative database); [R4](requirements.md#r4 "Name the cumulative database") (name the cumulative database).
 
 ### 1.1 Name
 
@@ -40,10 +42,10 @@ It is called the **REWI Wildlife Evidence Warehouse** ("the Warehouse"). The Pos
 
 | Option | Verdict | Reasoning |
 |---|---|---|
-| Everything in the CKAN database | Rejected | R3 asks for CKAN to have its own database. CKAN's alembic migrations own that database, so mixing in analytic tables puts `ckan db upgrade` at risk and enlarges the impact of any failure. |
+| Everything in the CKAN database | Rejected | [R3](requirements.md#r3 "A database for CKAN and a cumulative database") asks for CKAN to have its own database. CKAN's alembic migrations own that database, so mixing in analytic tables puts `ckan db upgrade` at risk and enlarges the impact of any failure. |
 | Use the CKAN datastore as the Warehouse | Rejected | The datastore makes one UUID-named table per resource, with types inferred by xloader. It has no harmonisation, no cross-package foreign keys, and permissions that follow `resource_show`. It stays as the preview and per-resource API store only. |
-| One database per domain (camtrap DB, movement DB, …) | Rejected | R3's central query is "everything for facility X", which joins every domain. Postgres cannot join across databases without `postgres_fdw` or dblink, which are fragile, plan poorly, and multiply backups and role sets. |
-| **One cluster with databases `ckan`, `datastore` and `rewi_evidence`, where `rewi_evidence` has one schema per domain** | **Chosen** | Cross-domain joins are plain SQL. Schemas give per-domain grants, migrations and `pg_dump -n`. One instance means one memory budget and one backup job (R30). |
+| One database per domain (camtrap DB, movement DB, …) | Rejected | [R3](requirements.md#r3 "A database for CKAN and a cumulative database")'s central query is "everything for facility X", which joins every domain. Postgres cannot join across databases without `postgres_fdw` or dblink, which are fragile, plan poorly, and multiply backups and role sets. |
+| **One cluster with databases `ckan`, `datastore` and `rewi_evidence`, where `rewi_evidence` has one schema per domain** | **Chosen** | Cross-domain joins are plain SQL. Schemas give per-domain grants, migrations and `pg_dump -n`. One instance means one memory budget and one backup job ([R30](requirements.md#r30 "Hosting under $10,000 a year")). |
 
 - **Image:** `postgis/postgis:17-3.5`. CKAN 2.11 on PostgreSQL 17 is *(verify)*: ckan-docker defaults to PG16. If PG17 fails CKAN's test suite, use `postgis/postgis:16-3.5`; nothing else in this design changes.
 - **Splitting later:** if the Warehouse grows past about 200 GB or starts competing with CKAN for CPU, move `rewi_evidence` to its own cluster with a dump/restore. The application only sees the config keys `rewi.warehouse.*_url`.
@@ -54,20 +56,20 @@ Every row-level domain table carries the same lineage columns: `package_id uuid 
 
 | Schema | Tables | Notes |
 |---|---|---|
-| `catalog` | `package` (id, name, type, owner_org_id, access_tier, allow_aggregate_use, location_precision, research_project_id, study_id, package_type, state_fips[], spatial_public geometry, temporal_start/end, metadata_modified), `organization`, `project`, `paper` | A mirror of CKAN metadata for **every** dataset, including unvalidated and harvested ones. It holds metadata only; no content (R10). Written by the `rewi_warehouse` IPackageController hooks. |
+| `catalog` | `package` (id, name, type, owner_org_id, access_tier, allow_aggregate_use, location_precision, research_project_id, study_id, package_type, state_fips[], spatial_public geometry, temporal_start/end, metadata_modified), `organization`, `project`, `paper` | A mirror of CKAN metadata for **every** dataset, including unvalidated and harvested ones. It holds metadata only; no content ([R10](requirements.md#r10 "Unvalidated data stay as files")). Written by the `rewi_warehouse` IPackageController hooks. |
 | `core` | `facility` (facility_id uuid, facility_code UNIQUE e.g. `SOL-TX-0042`, name, technology `solar_pv`/`wind_onshore`/`wind_offshore`/`storage`/`transmission`/`reference_site`/`other`, capacity_mw, status, commercial_operation_date, `geom MultiPolygon 5070`, `centroid Point 4326`, `location_confidential bool`, `geom_public Point 4326` (county centroid when confidential), state_fips, county_fips, bcr, eco_l3, uswtdb_ids int[], uspvdb_id), `facility_alias` (facility_id, alias, source_package_id), `site` (site_id, facility_id NULL, site_role inside/edge/control/reference, geom Point 4326), `taxon` (taxon_id, scientific_name, rank, gbif_key, itis_tsn, vernacular_en, class, order, family), `us_state`, `us_county` (Census cartographic boundaries 1:500k, 4326 and 5070), `bcr`, `ecoregion_l3` | `facility_id` is the cross-domain join key. Taxa resolve against the GBIF backbone at load time. Names that cannot be resolved keep `taxon_id NULL` and their verbatim name. |
 | `camtrap` | `deployment`, `media`, `observation` | Camtrap DP 1.0.2 columns, plus `site_id`, `facility_id` and `facility_match` (`explicit`/`alias`/`spatial`/`none`) **at deployment level**. Media files themselves are never stored; `file_path` keeps the uploader's URL. Index on `(taxon_id, event_start)`, BRIN index on `event_start`. |
 | `movement` | `animal`, `tag`, `tag_deployment` (facility_id, facility_match), `gps_fix` (`geom Point 4326`, `event_time`; `PARTITION BY RANGE (event_time)` with one partition per year, BRIN index) | Column names follow the Movebank Attribute Dictionary, as INBO movepub does. |
-| `facility` | `characteristics` (SCD-2, i.e. dated versions: facility_id, valid_from, valid_to; solar fields panel_mount, panel_height_min_m, row_spacing_m, ground_cover_ratio, fence_type, fence_height_m, wildlife_permeable_fence, vegetation_cover, total_area_ha, lighting; wind fields turbine_count, hub_height_m, rotor_diameter_m), `infrastructure_unit` (turbine or array block, with geometry) | These are the R25 "Y" inputs. |
+| `facility` | `characteristics` (SCD-2, i.e. dated versions: facility_id, valid_from, valid_to; solar fields panel_mount, panel_height_min_m, row_spacing_m, ground_cover_ratio, fence_type, fence_height_m, wildlife_permeable_fence, vegetation_cover, total_area_ha, lighting; wind fields turbine_count, hub_height_m, rotor_diameter_m), `infrastructure_unit` (turbine or array block, with geometry) | These are the [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") "Y" inputs. |
 | `operations` | `schedule` (facility_id, unit_id NULL, activity_type curtailment/mowing/grazing/herbicide/construction/maintenance/lighting/operation, start_ts, end_ts, rrule NULL, parameters jsonb) | |
 | `solar_obs` | `site` (solar observational sites with their `site_facilities` row: eia_plant_code, phase, capacity), `location` (plots, transects, points: design length/width/radius/area, `core_site_id`), `location_habitat` (habitat class, rank, cover), `location_management` (management periods: `management_methods` text[], `mowings_per_year`, seed mix), `location_group` (block, pair, cluster), `taxon` (the package's taxon list, `incidental`), `survey` (reported and derived search effort: search_minutes, observers, person_minutes, area_searched_m2, length_searched_m), `survey_covariate` (with the meter's `instrument`), `observation` (survey observations and opportunistic sightings, flag `opportunistic`, `survey_pk` NULL for sightings; `behavior` text[]); `facility_id` and `facility_match` on site, location, survey and observation | REWI Solar Observational 1.0.0 (`rewi_solar_observational_1_0_0`). Facilities are resolved per location (§1.6). `eia_plant_code` and the coordinates are protected fields: the schema is granted to the loader and analysts only, and the dossier leaves `solar_obs.site` out. |
 | `effort` | Views only: `v_camtrap_effort` (deployment-days), `v_movement_effort` (tag-days of finished tag deployments), `v_plot_effort` (person-minutes and area or length searched per solar observational survey, aborted surveys excluded), `v_all_effort` (method, unit, value per row of all three) | Effort is derived from the data package it belongs to, never typed in by hand. `effort.survey_effort` and its hand-typed type `rewi_effort_v1` were removed on 2026-12-08 (`wh0003_plot_surveys`). |
 | `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Synced from the CKAN `paper` type (§7). `catalog.paper` holds the paper rows themselves. |
-| `lineage` | `load_run` (load_id, package_id, package_type, type_version, mapping_version, fingerprint, status running/succeeded/failed/superseded/retracted, started_at, finished_at, row_counts jsonb, warnings jsonb, triggered_by, ckan_activity_id), `resource_version` (resource_id, load_id, sha256, size, last_modified, validation_status, schema_key, archive_uri), `unvalidated_blob` (resource_id, package_id, sha256, mimetype, size, facility_ids uuid[], registered_at), `external_identifier` (package_id, scheme doi/dct_identifier/harvest_guid/movebank_study_id, value), `unresolved_facility` (package_id, resource_id, value, suggested_facility_id, status) | `unvalidated_blob` records the **hash and metadata** of unvalidated files so the facility dossier can list them. Their contents are never parsed (R10). |
+| `lineage` | `load_run` (load_id, package_id, package_type, type_version, mapping_version, fingerprint, status running/succeeded/failed/superseded/retracted, started_at, finished_at, row_counts jsonb, warnings jsonb, triggered_by, ckan_activity_id), `resource_version` (resource_id, load_id, sha256, size, last_modified, validation_status, schema_key, archive_uri), `unvalidated_blob` (resource_id, package_id, sha256, mimetype, size, facility_ids uuid[], registered_at), `external_identifier` (package_id, scheme doi/dct_identifier/harvest_guid/movebank_study_id, value), `unresolved_facility` (package_id, resource_id, value, suggested_facility_id, status) | `unvalidated_blob` records the **hash and metadata** of unvalidated files so the facility dossier can list them. Their contents are never parsed ([R10](requirements.md#r10 "Unvalidated data stay as files")). |
 | `staging` | `r<load_id>_<role>` | Per-load scratch tables, dropped after each load. |
 | `covariates` | `definition` (loaded from spatcovext `data/example/predictor_definitions.csv`), `site_covariate` (site_id or facility_id, buffer_m, covariate, value, source, source_year), `cache_index` (geometry hash, scale, dataset, year, path) | Filled by the R batch job (§10.6). |
 | `mart` | Materialized views and SECURITY DEFINER functions (§10.2) | The only schema CKAN web and the apps read. |
-| `sim` | `model_run`, `model_species`, `prediction_cache` | For the R25 simulation (§10.6). |
+| `sim` | `model_run`, `model_species`, `prediction_cache` | For the [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") simulation (§10.6). |
 
 ### 1.4 Database roles and row security
 
@@ -81,12 +83,14 @@ Roles are created by `deploy/postgres/initdb/30_evidence.sql`.
 | `wh_dossier` | EXECUTE only on the SECURITY DEFINER functions `core.facility_dossier` and `core.facility_dossier_detail` | CKAN web, for the sysadmin-only dossier page |
 | `wh_app` | SELECT on `mart.*` except `mart.sim_training_set`, plus `sim.*`, `covariates.*`, `core.us_state`, `core.us_county`, `core.bcr`, `core.ecoregion_l3` | Shiny apps. **No access to fact tables.** |
 | `wh_trainer` | SELECT on `mart.sim_training_set` and `covariates.*`; INSERT/UPDATE on `sim.*` and `covariates.*` | `r-batch` model fitting and covariate refresh |
-| `wh_analyst` | SELECT on every schema | R3's "superuser query". Named logins (`wha_<name>`) through an SSH tunnel with psql or DBeaver. Never exposed to the web. |
+| `wh_analyst` | SELECT on every schema | [R3](requirements.md#r3 "A database for CKAN and a cumulative database")'s "superuser query". Named logins (`wha_<name>`) through an SSH tunnel with psql or DBeaver. Never exposed to the web. |
 
 - **Defence in depth.** Every domain fact table has `ENABLE` + `FORCE ROW LEVEL SECURITY` with exactly two policies: `loader_all` (TO `wh_loader`, USING true) and `analyst_read` (TO `wh_analyst`, FOR SELECT, USING true). A role granted a fact table by mistake therefore sees zero rows.
 - **Apps never read rows.** Apps only read aggregates and the outputs of models that were trained on opt-in data. This replaces two earlier ideas: ckan-native's `access_tier IN ('public','meta_only')` app policy, which leaked META-ONLY data, and warehouse-first's per-user `can_read()` RLS, which trusted identity headers and carried a per-row function cost.
 
-### 1.5 The canonical R3 query
+### 1.5 The canonical facility query
+
+*Requirements:* [R3](requirements.md#r3 "A database for CKAN and a cumulative database") (a database for CKAN and a cumulative database).
 
 The query is shipped as `core.facility_dossier(facility_id uuid)`. Each count runs as an independent sub-select, so there is no join fan-out. Links are made at deployment and tag-deployment level, not dataset level.
 
@@ -147,7 +151,9 @@ Warehouse database roles by service (§1.4):
 
 ---
 
-## 3. Containers (R6)
+## 3. Containers
+
+*Requirements:* [R6](requirements.md#r6 "Deployable with Docker") (deployable with Docker).
 
 The compose project lives in `deploy/`, adapted from `ckan/ckan-docker` master. That project has no tags; it was last checked at its 2026-05-07 commit.
 
@@ -238,14 +244,16 @@ scheming.presets = ckanext.scheming:presets.json ckanext.validation:presets.json
 
 ---
 
-## 4. Data-package-type plugin contract (R8, R9, R10, R13, R32)
+## 4. Data-package-type plugin contract
+
+*Requirements:* [R8](requirements.md#r8 "New package types, and data that is not a package") (new package types, and data that is not a package); [R9](requirements.md#r9 "Warn that non-package data are unvalidated") (warn that non-package data are unvalidated); [R10](requirements.md#r10 "Unvalidated data stay as files") (unvalidated data stay as files); [R13](requirements.md#r13 "More package types later") (more package types later); [R32](requirements.md#r32 "Frictionless data packages, not Trapper") (frictionless data packages, not Trapper).
 
 ### 4.1 Concepts
 
 | Term | Meaning |
 |---|---|
 | **Package type** | A Frictionless Data Package profile, plus one Table Schema per **resource role**, plus an optional Warehouse mapping. Keys are identifier-safe: `camtrap_dp_1_0_2`. |
-| `rewi_package_type` (dataset field) | The type the uploader chose (R32). The reserved value `unvalidated` means "not a data package" (R8, R9). |
+| `rewi_package_type` (dataset field) | The type the uploader chose ([R32](requirements.md#r32 "Frictionless data packages, not Trapper")). The reserved value `unvalidated` means "not a data package" ([R8](requirements.md#r8 "New package types, and data that is not a package"), [R9](requirements.md#r9 "Warn that non-package data are unvalidated")). |
 | `rewi_resource_role` (resource field) | The resource's role within the type, e.g. `deployments`. The reserved role `supplementary` means a blob that is never validated or loaded (e.g. protocols, PDFs). |
 | `validation_template` (existing resource field) | Now holds `"<type_key>/<role>"`. The original flat stems (`site_metadata_v1`, `water_quality_sample_v1`) and their compatibility type `legacy_table_v1` were removed on 2026-12-08: the portal is a prototype with no older data to keep. |
 
@@ -343,9 +351,11 @@ sync_validation_max_bytes: 10485760       # smaller files validate synchronously
   - an unknown key raises `ValidationError({'validation_template': [...]})`;
   - it sets `resource['schema']` to the descriptor text and `resource['rewi_resource_role']` to the role.
 - **For `unvalidated` datasets**, every resource gets `schema=''` and `rewi_resource_role='blob'`.
-- **Optional data-package import** (`rewi_package_import`, R32). Upload a `datapackage.json` or a `.zip`, choose the type, and the action creates one resource per descriptor resource, with its role taken from the resource `name`.
+- **Optional data-package import** (`rewi_package_import`, [R32](requirements.md#r32 "Frictionless data packages, not Trapper")). Upload a `datapackage.json` or a `.zip`, choose the type, and the action creates one resource per descriptor resource, with its role taken from the resource `name`.
 
-### 4.6 Unvalidated data (R9, R10)
+### 4.6 Unvalidated data
+
+*Requirements:* [R9](requirements.md#r9 "Warn that non-package data are unvalidated") (warn that non-package data are unvalidated); [R10](requirements.md#r10 "Unvalidated data stay as files") (unvalidated data stay as files).
 
 - **Ack required.** `rewi_unvalidated_ack` (checkbox) is required when `rewi_package_type == 'unvalidated'`. It is **skipped** when `rewi_harvest_source` is set, i.e. for harvested records, which carry their own provenance notice.
 - **Computed status.** `rewi_package_validation_status = 'unvalidated'` is computed and indexed in Solr.
@@ -434,7 +444,9 @@ the same label, and editors see the notes above the dataset
 
 ---
 
-## 5. Ingest, validation and promotion pipeline (R10, R11, R12)
+## 5. Ingest, validation and promotion pipeline
+
+*Requirements:* [R10](requirements.md#r10 "Unvalidated data stay as files") (unvalidated data stay as files); [R11](requirements.md#r11 "Validate on upload and change") (validate on upload and change); [R12](requirements.md#r12 "Track changes for governance") (track changes for governance).
 
 ### 5.1 Resource-level validation (ckanext-validation, qld fork @ `ea14c1cbab50`)
 
@@ -526,7 +538,9 @@ sequenceDiagram
 9. **On dataset delete:** `after_dataset_delete` triggers `retract_package`, which deletes the rows and marks the load `retracted`.
 10. **On a tier or aggregate-use change:** `catalog.package` is updated **synchronously** in `after_dataset_update`, and the marts refresh immediately after.
 
-### 5.4 Governance trail (R12)
+### 5.4 Governance trail
+
+*Requirements:* [R12](requirements.md#r12 "Track changes for governance") (track changes for governance).
 
 1. **CKAN `activity` plugin.** Records a full snapshot for every create, update and delete, including resource changes.
 2. **`rewi_audit` table** (CKAN DB: `id`, `ts`, `actor_id`, `action`, `object_type`, `object_id`, `org_id`, `detail jsonb`). It is filled through an `ISignal` subscription to `toolkit.signals.action_succeeded` for actions that core activity does not record, and through direct `write_audit(...)` calls:
@@ -544,7 +558,9 @@ sequenceDiagram
 
 ---
 
-## 6. Access tiers and enforcement points (R1, R2, R17–R22, R26–R28)
+## 6. Access tiers and enforcement points
+
+*Requirements:* [R1](requirements.md#r1 "Three ways to share data") (three ways to share data); [R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users") (metadata open to all, downloads for signed-in users); [R17](requirements.md#r17 "Self sign-up") (self sign-up); [R18](requirements.md#r18 "Organizations accept members") (organizations accept members); [R19](requirements.md#r19 "Only organization members upload") (only organization members upload); [R20](requirements.md#r20 "Non-members download PUBLIC data only") (non-members download PUBLIC data only); [R21](requirements.md#r21 "The three sharing terms") (the three sharing terms); [R22](requirements.md#r22 "Organization roles") (organization roles); [R26](requirements.md#r26 "No joining an organization directly") (no joining an organization directly); [R27](requirements.md#r27 "Only admins add members") (only admins add members); [R28](requirements.md#r28 "Flat organizations") (flat organizations).
 
 ### 6.1 Tier model
 
@@ -555,18 +571,20 @@ sequenceDiagram
 | `rewi_access_tier` | `public`, `meta_only`, `private`; required; **default `meta_only`** (the conservative choice) | Validator `rewi_tier_to_private` sets `data[('private',)] = (tier == 'private')`. The core Visibility select is removed from the form. |
 | `license_id` | — | Validator `rewi_tier_license`: **each tier has exactly one licence, set from the tier on every save** (client decision 2026-12-11, §15); the form has no separate licence field, and the tier select is labelled "Access & license". `public` datasets are licensed **CC BY-SA 4.0** (`cc-by-sa`, `rewi.access.public_license_id`). `rewi.access.public_license_ids` defaults to `cc-by-sa` alone, and the form offers no other licence; an API save that sends a different licence for a `public` dataset is refused rather than silently relicensed. `meta_only` is `rewi-restricted-grant` and `private` is `rewi-hidden` (`rewi.access.meta_only_license_id`, `rewi.access.private_license_id`), whatever was sent. Harvested records are skipped. |
 | `rewi_access_tier` | — | Validator `rewi_tier_protected_fields`: `public` is refused when the dataset's package type has columns marked `rewi:sensitive` or `rewi:generalize` (today only `rewi_solar_observational_1_0_0`), because the portal cannot withhold or round single columns yet (§15, risk 11). |
-| `rewi_allow_aggregate_use` | bool | Validator `rewi_aggregate_default` (client decision 2026-12-14, §15). `public`: forced true. `meta_only` and `private`: **default false (opt-in)**; the checkbox "Add these data to the pooled Evidence Warehouse statistics and models" is shown on the form while either tier is selected. The PRIVATE opt-in lets an organization keep its records hidden and still share its data with REWI, which maintains the platform: pooled PRIVATE data appear only as aggregates under the 5/3 rule (§10.2) and in model outputs (§10.6), never as records, files or the organization's name. It controls whether the dataset contributes row-derived measures to logged-in insights and model training; REWI analysts (`wh_analyst`, §1.4) read every loaded row whatever its setting. The org dashboard nudges owners of `meta_only` datasets towards opting in, because otherwise R25 views may be sparse (accepted trade-off, §15). *Implementation pending:* the code still forces `private` to false, in `rewi_aggregate_default` and in `warehouse/catalog.py`. |
+| `rewi_allow_aggregate_use` | bool | Validator `rewi_aggregate_default` (client decision 2026-12-14, §15). `public`: forced true. `meta_only` and `private`: **default false (opt-in)**; the checkbox "Add these data to the pooled Evidence Warehouse statistics and models" is shown on the form while either tier is selected. The PRIVATE opt-in lets an organization keep its records hidden and still share its data with REWI, which maintains the platform: pooled PRIVATE data appear only as aggregates under the 5/3 rule (§10.2) and in model outputs (§10.6), never as records, files or the organization's name. It controls whether the dataset contributes row-derived measures to logged-in insights and model training; REWI analysts (`wh_analyst`, §1.4) read every loaded row whatever its setting. The org dashboard nudges owners of `meta_only` datasets towards opting in, because otherwise [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") views may be sparse (accepted trade-off, §15). *Implementation pending:* the code still forces `private` to false, in `rewi_aggregate_default` and in `warehouse/catalog.py`. |
 | `rewi_location_precision` | `exact`, `county`, `state`; **default `county`** | `exact` is allowed only for `public`. See §6.6. |
 
 The custom licence list is `ckan/config/licenses.json`, copied into the image and referenced by `licenses_group_url = file:///srv/app/config/licenses.json`. It contains CKAN's default licences plus `rewi-restricted-grant` ("Owner-managed – files shared by owner grant") and `rewi-hidden` ("Hidden – not shared outside the organization"). CKAN's other licences stay because papers (Crossref import) and harvested DCAT records keep their source licence; the tier licences are for datasets uploaded to the portal. Seeded open-access papers use `cc-by`.
 
 Tiers apply through CKAN's permission labels: non-private datasets get `public` and private ones get `member-<org_id>`. As a result:
-- PUBLIC and META-ONLY **metadata** is anonymously discoverable (R2).
-- PRIVATE is visible only to the owning org and sysadmins (R21).
+- PUBLIC and META-ONLY **metadata** is anonymously discoverable ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")).
+- PRIVATE is visible only to the owning org and sysadmins ([R21](requirements.md#r21 "The three sharing terms")).
 
-**R20 vs R21.** A logged-in non-member may download **PUBLIC** data only (R20). The single exception is a time-limited META-ONLY grant explicitly approved by the owner (R21). This exception is written into the data-sharing terms and the docs.
+**[R20](requirements.md#r20 "Non-members download PUBLIC data only") vs [R21](requirements.md#r21 "The three sharing terms").** A logged-in non-member may download **PUBLIC** data only ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). The single exception is a time-limited META-ONLY grant explicitly approved by the owner ([R21](requirements.md#r21 "The three sharing terms")). This exception is written into the data-sharing terms and the docs.
 
-### 6.2 Roles (R22)
+### 6.2 Roles
+
+*Requirements:* [R22](requirements.md#r22 "Organization roles") (organization roles).
 
 | REWI role | CKAN role | Rights |
 |---|---|---|
@@ -576,16 +594,18 @@ Tiers apply through CKAN's permission labels: non-private datasets get `public` 
 
 The labels change through the helper `h.rewi_role_label(role)`, used in the overridden `organization/member_new.html`, `organization/members.html` and `organization/read_base.html`. Msgids are not changed, so "Member" is not renamed across the rest of the site.
 
-### 6.3 Membership (R18, R26, R27, R28)
+### 6.3 Membership
+
+*Requirements:* [R18](requirements.md#r18 "Organizations accept members") (organizations accept members); [R26](requirements.md#r26 "No joining an organization directly") (no joining an organization directly); [R27](requirements.md#r27 "Only admins add members") (only admins add members); [R28](requirements.md#r28 "Flat organizations") (flat organizations).
 
 - **No self-join exists in core.** Every membership action needs the `membership` permission, which is admin only.
-- **Request queue (R18).** `rewi_membership_request` (`id`, `org_id`, `user_id`, `message`, `requested_role`, `status` pending/approved/denied/withdrawn, `created`, `decided_by`, `decided_at`, `decision_note`):
+- **Request queue ([R18](requirements.md#r18 "Organizations accept members")).** `rewi_membership_request` (`id`, `org_id`, `user_id`, `message`, `requested_role`, `status` pending/approved/denied/withdrawn, `created`, `decided_by`, `decided_at`, `decision_note`):
   - A user requests at `/organization/<id>/request-membership`.
   - Org Administrators see the queue at `/organization/<id>/membership-requests`.
-  - Approval calls `organization_member_create` with the role the admin chooses. Its auth requires `membership`, i.e. org admin or sysadmin (R27).
-  - The request itself grants nothing (R26).
+  - Approval calls `organization_member_create` with the role the admin chooses. Its auth requires `membership`, i.e. org admin or sysadmin ([R27](requirements.md#r27 "Only admins add members")).
+  - The request itself grants nothing ([R26](requirements.md#r26 "No joining an organization directly")).
 - **Settings:** `ckan.auth.user_create_organizations = false`, `user_delete_organizations = false`, `allow_dataset_collaborators = false`.
-- **Flat organisations (R28):**
+- **Flat organisations ([R28](requirements.md#r28 "Flat organizations")):**
   - ckanext-hierarchy is not installed.
   - `ckan.auth.roles_that_cascade_to_sub_groups =` is set empty.
   - `chained_action` wrappers on `organization_create` and `organization_update` reject a non-empty `groups`.
@@ -595,15 +615,15 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 
 | # | Point | Hook / key | Rule |
 |---|---|---|---|
-| E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, plus a chained `package_show` / `resource_show` / `package_activity_list` that turn the unauthorized case into `ObjectNotFound` | public and meta_only are anonymous (R2); private is org-only, and indistinguishable from a non-existent dataset to a non-member — these reads answer 404, never a 403 that names the private dataset's id (R21) |
-| E2 | File and redirect download | `IMiddleware.make_middleware` wraps every `app.view_functions[ep]` that `is ckan.views.resource.download`: `resource.download`, `dataset_resource.download`, and `<type>_resource.download` for `project` and `paper`. Confirmed: `make_middleware` runs after `register_package_blueprints`. | `check_access('rewi_resource_download')`. Anonymous users are redirected to `/user/login?came_from=` (R2); others get 403. Writes `rewi_download_event` (`channel = filestore` or `redirect`). |
-| E3 | Auth function `rewi_resource_download` | `IAuthFunctions`, **not** `auth_allow_anonymous_access` | Resolves the real `package_id` from the `Resource` row; never trusts the URL. Sysadmin: allow. Org member, any role: allow. `public`: any logged-in user (R20). `meta_only`: an active grant (`revoked_at IS NULL AND expires_at > now()`, for the whole dataset or this resource). `private`: deny. |
+| E1 | Metadata visibility | Core `DefaultPermissionLabels`, driven by `private`, plus a chained `package_show` / `resource_show` / `package_activity_list` that turn the unauthorized case into `ObjectNotFound` | public and meta_only are anonymous ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")); private is org-only, and indistinguishable from a non-existent dataset to a non-member — these reads answer 404, never a 403 that names the private dataset's id ([R21](requirements.md#r21 "The three sharing terms")) |
+| E2 | File and redirect download | `IMiddleware.make_middleware` wraps every `app.view_functions[ep]` that `is ckan.views.resource.download`: `resource.download`, `dataset_resource.download`, and `<type>_resource.download` for `project` and `paper`. Confirmed: `make_middleware` runs after `register_package_blueprints`. | `check_access('rewi_resource_download')`. Anonymous users are redirected to `/user/login?came_from=` ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")); others get 403. Writes `rewi_download_event` (`channel = filestore` or `redirect`). |
+| E3 | Auth function `rewi_resource_download` | `IAuthFunctions`, **not** `auth_allow_anonymous_access` | Resolves the real `package_id` from the `Resource` row; never trusts the URL. Sysadmin: allow. Org member, any role: allow. `public`: any logged-in user ([R20](requirements.md#r20 "Non-members download PUBLIC data only")). `meta_only`: an active grant (`revoked_at IS NULL AND expires_at > now()`, for the whole dataset or this resource). `private`: deny. |
 | E4 | URL redaction | `IPackageController.after_dataset_show` (mutate in place; skipped when `context['ignore_auth']`) and `after_dataset_search` | Replaces `resource.url` with the gated `/download` URL whenever E3 would deny |
 | E5 | Solr leakage | `before_dataset_index` pops `res_url`; `before_dataset_search` whitelists `fl` and `facet.field` for non-sysadmins | Stops URL harvesting through search |
 | E6 | Datastore | `@toolkit.chained_auth_function` + `@toolkit.auth_allow_anonymous_access` on `datastore_search` and `datastore_search_sql`, ANDed with E3. Denies `resource_id='_table_metadata'` to non-sysadmins. `ckan.datastore.sqlsearch.enabled = false`. Successful searches logged through `action_succeeded` with `channel = datastore`. | Covers the API, `/datastore/dump/<rid>` and DataTables AJAX |
 | E7 | Validation reports (contain cell values) | Chained `resource_validation_show` auth ANDed with E3 | |
-| E8 | Previews | `ckan.views.default_views = datatables_view`; `package/resource_read.html` hides view iframes when `not h.rewi_can_download(res.id)` | Anonymous users never see previews (R2) |
-| E9 | Upload only by org editors and admins (R19) | `ckan.auth.create_unowned_dataset=false`, `create_dataset_if_not_in_organization=false`, `anon_create_dataset=false`, `user_create_organizations=false` | `package_create` needs `create_dataset` on some org |
+| E8 | Previews | `ckan.views.default_views = datatables_view`; `package/resource_read.html` hides view iframes when `not h.rewi_can_download(res.id)` | Anonymous users never see previews ([R2](requirements.md#r2 "Metadata open to all, downloads for signed-in users")) |
+| E9 | Upload only by org editors and admins ([R19](requirements.md#r19 "Only organization members upload")) | `ckan.auth.create_unowned_dataset=false`, `create_dataset_if_not_in_organization=false`, `anon_create_dataset=false`, `user_create_organizations=false` | `package_create` needs `create_dataset` on some org |
 | E10 | Tier desync | Chained `bulk_update_public` and `bulk_update_private` auth return `{'success': False}` | The tier changes only through validators |
 | E11 | Side doors | `allow_dataset_collaborators=false`, `reveal_private_datasets=false`, `public_activity_stream_detail=false`, `public_user_details=false`, `user_create_groups=false` | URL redaction also drops `creator_user_id` (an account id, not dataset metadata, which `public_user_details=false` does not strip from package dicts) for non-members, so it cannot be harvested to forge a session for that account |
 | E12 | CSRF | `ckan.csrf_protection.ignore_extensions = false`; `{{ h.csrf_input() }}` in every rewi form | |
@@ -615,13 +635,15 @@ The labels change through the helper `h.rewi_role_label(role)`, used in the over
 | E18 | Dataset comments follow the tier | `access/comments.py` chains every ckanext-comments auth function: only threads on datasets; read and post need a signed-in user who passes `package_show`; a PRIVATE thread is NotFound to non-members; moderators are sysadmins and the org's Administrators (`ckanext.comments.moderator_checker`). Comments are not activities; approvals and removals go to `rewi_audit`. | |
 | E19 | Hidden organizations and org activities | `access/hidden_orgs.py`: chained `organization_show`/`group_show` auth and `organization_show`, `organization_list` (pre-filtered, since `all_fields` calls organization_show per org) and `organization_autocomplete`; NotFound, never NotAuthorized. `rewi_tier_to_private` forces PRIVATE for records of a hidden org. `access/org_activity.py`: Member Added / Access Granted / Access Denied activities on the organization, dropped by `access/activity.py` for non-members on every list and `activity_show`. Project "Request to Join" (`research/join.py`, `rewi_project_join_request`) adds a person to `project_members` on approval by the lead org's Administrators. | §6.3 |
 
-**Sign-up (R17):**
+**Sign-up ([R17](requirements.md#r17 "Self sign-up")):**
 - `ckan.auth.create_user_via_web = true`
 - `create_user_via_api = false`
 - `ckan.recaptcha.publickey` / `ckan.recaptcha.privatekey`
 - Email verification (`access/verification.py`, `rewi.access.email_verification`, default on): a self-registration (anonymous `user_create`, chained) leaves the account `pending` and mails a one-time activation link (`/account/verify/<token>`, SHA-256 of the token in `user.plugin_extras`, expiry `rewi.access.verification_hours`). CKAN refuses log-in to non-active users. Invitations, sysadmin-created and seeded users are not asked. Without SMTP the link is logged; `ckan rewi-access verify-user` activates by hand. Membership requests show Administrators the requester's email and account age.
 
-### 6.5 META-ONLY request and grant workflow (R21)
+### 6.5 META-ONLY request and grant workflow
+
+*Requirements:* [R21](requirements.md#r21 "The three sharing terms") (the three sharing terms).
 
 **Tables** (CKAN DB; alembic in `ckanext/rewi_schemas/migration/rewi_access/`, which is where CKAN 2.11 looks: `_resolve_alembic_config` trims the plugin class's directory back to the first package below `ckanext/` and appends `migration/<plugin>/`; applied with `ckan db upgrade -p rewi_access`):
 - `rewi_access_request`: `id`, `package_id`, `resource_id` NULL, `org_id`, `requester_id`, `intended_use`, `message`, `requested_days`, `terms_accepted bool`, `status`, `created`, `decided_by`, `decided_at`, `decision_note`.
@@ -694,11 +716,13 @@ Every dataset and project has an optional **study area**, given on the form as a
 
 ---
 
-## 7. Research project as the primary unit (R5); papers
+## 7. Research project as the primary unit; papers
+
+*Requirements:* [R5](requirements.md#r5 "Research projects as the primary unit") (research projects as the primary unit).
 
 ### 7.1 Decision: projects and papers are scheming dataset types
 
-The judges verified that CKAN 2.11's `package_membership_list_save` **silently drops** group links for users who are not members of that group. Keeping projects as CKAN groups would therefore break dataset↔project linking for partner organisations. Groups are also absent from `package_search` (needed for R16) and get no tier, activity stream or DCAT output.
+The judges verified that CKAN 2.11's `package_membership_list_save` **silently drops** group links for users who are not members of that group. Keeping projects as CKAN groups would therefore break dataset↔project linking for partner organisations. Groups are also absent from `package_search` (needed for [R16](requirements.md#r16 "One search for datasets, projects and papers")) and get no tier, activity stream or DCAT output.
 
 Projects and papers are therefore dataset types, which gives them all of the following for free:
 - Solr ranking with the other types;
@@ -772,7 +796,7 @@ Projects and papers are therefore dataset types, which gives them all of the fol
 - **Organization page.** The organization URL redirects to its About tab (a header with the logo and mission, and a stat strip); the Datasets tab is the same URL with `?q=`, so filters and pages still list. A Research Projects tab (`/organization/<id>/projects`) lists the projects it leads or collaborates on, each marked Lead or Collaborator. `IFacets.organization_facets` puts a Type filter (`dataset_type`, values shown as Datasets / Research projects / Papers) first and drops the redundant Organizations filter.
 - **Indexing.** `before_dataset_index` flattens `project_member_ids`, `partner_org_ids`, `paper_doi` and the author names into Solr, and drops a project's `principal_investigator` from the index. A project's `vocab_rewi_taxa` / `vocab_rewi_states` are its own focal taxa plus the roll-up; creating, updating or deleting a dataset reindexes its project. "My projects" (`/dashboard/projects`) uses `fq=project_member_ids:<user_id>`.
 - **Warehouse mirror.** Links are copied to `catalog.project`, `catalog.paper` and the `literature.*` link tables.
-- **Study definition for the 5/3 rule (R25).** A study is the dataset's `research_project` if it has one, otherwise the dataset itself (`catalog.package.study_id`).
+- **Study definition for the 5/3 rule ([R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users")).** A study is the dataset's `research_project` if it has one, otherwise the dataset itself (`catalog.package.study_id`).
 
 ### 7.4 DOI minting (client review, 2026-11): planned, not live
 
@@ -794,7 +818,9 @@ Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, th
 
 ---
 
-## 8. Unified search (R16)
+## 8. Unified search
+
+*Requirements:* [R16](requirements.md#r16 "One search for datasets, projects and papers") (one search for datasets, projects and papers).
 
 - **Route.** `/search` ("Browse") is a `rewi_research` blueprint, the header search target and the **only** page that lists records and organizations. The header's **Browse** link and the home page's Browse row open its tabs. For records it runs **one** `package_search` with:
   - `fq=+dataset_type:(dataset OR project OR paper)`;
@@ -830,7 +856,9 @@ Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, th
 
 ---
 
-## 9. DCAT publishing, harvesting and crosswalk (R14)
+## 9. DCAT publishing, harvesting and crosswalk
+
+*Requirements:* [R14](requirements.md#r14 "DCAT harvesting and crosswalk") (dCAT harvesting and crosswalk).
 
 **Publishing:**
 - `ckanext.dcat.rdf.profiles = dcat_us_3 rewi_dcat`
@@ -864,7 +892,7 @@ Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, th
   - `rewi_harvest_source`;
   - `rewi_states` from `dct:spatial`, and taxa from keywords;
   - defaults for required fields.
-- Harvested resources are link-only and never promoted (R10). The R9 warning shows the harvested variant.
+- Harvested resources are link-only and never promoted ([R10](requirements.md#r10 "Unvalidated data stay as files")). The [R9](requirements.md#r9 "Warn that non-package data are unvalidated") warning shows the harvested variant.
 - **Licence handling.** Harvested `public` records keep the **source licence**: the tier licence rule is enforced only for user-created datasets (`rewi_tier_license` is skipped when `rewi_harvest_source` is set). We republish only metadata, never the source's data.
 - **Phase 2 (not in v1):** a harvest-source `config` key `rewi_package_type` that downloads remote resources into the normal validation pipeline.
 
@@ -875,7 +903,9 @@ Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, th
 
 ---
 
-## 10. Visualisations and apps (R15, R23, R24, R25, R29)
+## 10. Visualisations and apps
+
+*Requirements:* [R15](requirements.md#r15 "US coverage maps") (uS coverage maps); [R23](requirements.md#r23 "Organization dashboard") (organization dashboard); [R24](requirements.md#r24 "Public statistics") (public statistics); [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") (dashboards and a simulation app for signed-in users); [R29](requirements.md#r29 "Room for new visualizations and apps") (room for new visualizations and apps).
 
 ### 10.1 Rendering
 
@@ -888,12 +918,12 @@ Sysadmins mint DataCite DOIs for datasets and papers (`research/datacite.py`, th
 
 | Mart | Tiers included | Audience |
 |---|---|---|
-| `mart.coverage_state` (datasets, projects, facilities, deployments per state by package type and technology) | **Metadata counts** from `public` and `meta_only` (`catalog.package` with generalised geometry). **Measures** (deployment-days, species) from `public` only. | Public R15 |
-| `mart.coverage_hex50k` (`ST_HexagonGrid(50000)` in EPSG:5070, presence only) | `public` and `meta_only` metadata, using `geom_public` and the generalised `spatial` | Public R15 |
-| `mart.public_stats` (datasets by tier, type and validation state; orgs, projects, papers; states covered; species detected and trap-days; GPS fixes) | Species, trap-days and fixes from `public` rows only | Public R24, home page |
-| `mart.state_summary_registered` (state × package type × technology, with the 5/3 rule) | `public` + datasets with `allow_aggregate_use` | Logged in R25 |
-| `mart.species_by_region_registered` (BCR or state × species, with the 5/3 rule) | Same | Logged in R25 |
-| `mart.org_load_status(org_id)`, `mart.org_row_counts(org_id)` (SECURITY DEFINER) | That org | R23; CKAN checks membership first |
+| `mart.coverage_state` (datasets, projects, facilities, deployments per state by package type and technology) | **Metadata counts** from `public` and `meta_only` (`catalog.package` with generalised geometry). **Measures** (deployment-days, species) from `public` only. | Anyone: coverage map ([R15](requirements.md#r15 "US coverage maps")) |
+| `mart.coverage_hex50k` (`ST_HexagonGrid(50000)` in EPSG:5070, presence only) | `public` and `meta_only` metadata, using `geom_public` and the generalised `spatial` | Anyone: coverage map ([R15](requirements.md#r15 "US coverage maps")) |
+| `mart.public_stats` (datasets by tier, type and validation state; orgs, projects, papers; states covered; species detected and trap-days; GPS fixes) | Species, trap-days and fixes from `public` rows only | Anyone: public statistics and the home page ([R24](requirements.md#r24 "Public statistics")) |
+| `mart.state_summary_registered` (state × package type × technology, with the 5/3 rule) | `public` + datasets with `allow_aggregate_use` | Signed-in users: pooled dashboards ([R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users")) |
+| `mart.species_by_region_registered` (BCR or state × species, with the 5/3 rule) | Same | Signed-in users: pooled dashboards ([R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users")) |
+| `mart.org_load_status(org_id)`, `mart.org_row_counts(org_id)` (SECURITY DEFINER) | That org | Its members: org dashboard ([R23](requirements.md#r23 "Organization dashboard")); CKAN checks membership first |
 | `mart.project_effort` | `public` + `allow_aggregate_use` | Project page |
 | `mart.sim_training_set` (deployment × species detections per camera-day, joined to facility characteristics, latest operations and covariates) | `public` + `allow_aggregate_use` | `wh_trainer` |
 
@@ -923,11 +953,11 @@ HAVING count(DISTINCT p.study_id) >= 5        -- rewi.insights.min_studies
 
 | Page | Endpoint | Auth |
 |---|---|---|
-| US coverage map (R15) | `/insights/coverage`, data `/api/3/action/rewi_stats_coverage` | Anonymous |
-| Public statistics (R24) | `/insights` + home-page stat cards, `rewi_stats_public` | Anonymous |
-| Logged-in dashboards (R25) | `/insights/explore`, `rewi_stats_registered` | Logged in |
-| Org dashboard (R23) | `/organization/<id>/dashboard`, `rewi_org_dashboard` | Org member in any role, or sysadmin |
-| Warehouse facility dossier (R3) | `/ckan-admin/warehouse/facility/<code>` | Sysadmin |
+| US coverage map ([R15](requirements.md#r15 "US coverage maps")) | `/insights/coverage`, data `/api/3/action/rewi_stats_coverage` | Anonymous |
+| Public statistics ([R24](requirements.md#r24 "Public statistics")) | `/insights` + home-page stat cards, `rewi_stats_public` | Anonymous |
+| Logged-in dashboards ([R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users")) | `/insights/explore`, `rewi_stats_registered` | Logged in |
+| Org dashboard ([R23](requirements.md#r23 "Organization dashboard")) | `/organization/<id>/dashboard`, `rewi_org_dashboard` | Org member in any role, or sysadmin |
+| Warehouse facility dossier ([R3](requirements.md#r3 "A database for CKAN and a cumulative database")) | `/ckan-admin/warehouse/facility/<code>` | Sysadmin |
 
 **The org dashboard shows:**
 - datasets by tier, type, resource validation and package validation, with links to failing reports;
@@ -940,7 +970,9 @@ HAVING count(DISTINCT p.study_id) >= 5        -- rewi.insights.min_studies
 - a CSV export;
 - an "aggregate use" opt-in nudge for META-ONLY datasets that have not opted in.
 
-### 10.4 App hosting and extensibility (R29)
+### 10.4 App hosting and extensibility
+
+*Requirements:* [R29](requirements.md#r29 "Room for new visualizations and apps") (room for new visualizations and apps).
 
 Apps can be added in three ways:
 
@@ -982,7 +1014,11 @@ Apps can be added in three ways:
 - **Out of scope for v1:** `extract_ridge_valley`, which is a placeholder returning NA.
 - **Palette.** The `ui.R` palette (`#005f73`, `#ee9b00`, `#0a9396`) is replaced with the REWI tokens, keeping `#425563`.
 
-### 10.6 R25 solar camera-trap simulation (`apps/solar-camtrap-sim`)
+### 10.6 Solar camera-trap simulation
+
+*Requirements:* [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") (dashboards and a simulation app for signed-in users).
+
+The app lives in `apps/solar-camtrap-sim`.
 
 **Question:** "If I place a solar facility in region X with building and management Y in landscape Z, what wildlife would camera traps detect?"
 
@@ -1012,7 +1048,9 @@ The app is hosted at `/apps/solar-camtrap-sim/` (`audience: logged_in`). `app-sp
 
 ---
 
-## 11. Styling (R7): `rewi_theme`
+## 11. Styling: `rewi_theme`
+
+*Requirements:* [R7](requirements.md#r7 "rewi.org styling") (rewi.org styling).
 
 **Plugin hooks:**
 - `IConfigurer`: `add_template_directory('theme/templates')`, `add_public_directory('theme/public')`, `add_resource('theme/assets', 'rewi_theme')`.
@@ -1127,7 +1165,9 @@ Host systemd timers handle the transient containers: the nightly `backup`, the n
 
 ---
 
-## 13. Hosting and cost (R30)
+## 13. Hosting and cost
+
+*Requirements:* [R30](requirements.md#r30 "Hosting under $10,000 a year") (hosting under $10,000 a year).
 
 **Shape:** one production VM running Docker Compose, plus a small staging VM, plus object storage for backups.
 
@@ -1170,7 +1210,9 @@ That is about 22 GB at peak. **Use 32 GB.** 16 GB is workable at launch if `app-
 
 ---
 
-## 14. Documentation (R31)
+## 14. Documentation
+
+*Requirements:* [R31](requirements.md#r31 "Documentation for four audiences") (documentation for four audiences).
 
 - **Site.** MkDocs Material in `docs/` (`mkdocs.yml` at the repo root), built in CI and served by Caddy at `/docs/`. User guides are also linked from CKAN through ckanext-pages.
 - **Figures:**
@@ -1197,7 +1239,7 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | 2 | A download channel is missed (a new plugin view, a proxy, an API path) | Central `rewi_resource_download`; the middleware wraps by function identity; an e2e **tier matrix** (anonymous / non-member / grantee / expired grantee / Viewer / Data Manager / Administrator × three tiers × every channel E2–E8, E15) must pass before release. |
 | 3 | Facility identity resolution and commercial sensitivity | Alias → explicit → spatial matching with `facility_match` provenance; a review queue; `location_confidential` + `geom_public`; `rewi_location_precision`. |
 | 4 | Aggregate disclosure (differencing, model leakage) | One mart per audience; totals only from released rows; species released only at 5/3 support; opt-in `allow_aggregate_use` for META-ONLY and PRIVATE; apps have no row access. |
-| 5 | Sparse R25 output because aggregate use is opt-in for META-ONLY and PRIVATE | The org dashboard nudge; the docs explain the benefit; reported coverage counts make sparsity visible; REWI may revisit the default with the client. |
+| 5 | Sparse [R25](requirements.md#r25 "Dashboards and a simulation app for signed-in users") output because aggregate use is opt-in for META-ONLY and PRIVATE | The org dashboard nudge; the docs explain the benefit; reported coverage counts make sparsity visible; REWI may revisit the default with the client. |
 | 6 | Scientific validity of the simulation | Support thresholds, intervals, extrapolation flag, a model card and an "exploratory" label; REWI scientists sign off. |
 | 7 | Live network sources in spatcovext (MRLC, 3DEP, CHELSA, NHDPlus) | Disk cache, precompute, archetypes; fail soft with "covariate unavailable". |
 | 8 | Single VM is a single point of failure | Nightly off-site backups, quarterly restore drill, a Warehouse that can be rebuilt, staging that mirrors production. |
@@ -1237,14 +1279,14 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 | Caddy 2.10 instead of nginx 1.27 (an old mainline release) | ops-cost graft; nginx tag error |
 | Plain `shiny::runApp` instead of Shiny Server OSS | warehouse-first; Shiny Server OSS does not pass request headers |
 | Apps never read fact rows; `wh_trainer` reads a mart; FORCE RLS | Fixes the ckan-native META-ONLY leak and its wh_app contradiction |
-| Public species and trap-day counts from PUBLIC rows only | warehouse-first; fixes the ckan-native R24 leak |
+| Public species and trap-day counts from PUBLIC rows only | warehouse-first; fixes ckan-native's leak of non-public counts into public statistics ([R24](requirements.md#r24 "Public statistics")) |
 | `rewi_allow_aggregate_use`, opt-in for META-ONLY and PRIVATE (2026-12-14) | ops-cost and warehouse-first; trade-off stated in §15 |
-| Default tier `meta_only`; one licence per tier, CC BY-SA 4.0 for public (2026-12-11); harvested records keep their source licence | Judge 3 (public default risk); ops-cost R14 licence gap |
-| Ack skipped for harvested records, which still show the warning | Judge 3 R9 gap |
-| `rewi_membership_request` queue | ops-cost; R18 gap |
-| Synchronous activity relabel plus a nightly reconcile | Judges' R12 window and fragility findings |
+| Default tier `meta_only`; one licence per tier, CC BY-SA 4.0 for public (2026-12-11); harvested records keep their source licence | Judge 3 (public default risk); ops-cost: harvested licences were unhandled ([R14](requirements.md#r14 "DCAT harvesting and crosswalk")) |
+| Ack skipped for harvested records, which still show the warning | Judge 3: harvested records could not pass the unvalidated-data acknowledgement ([R9](requirements.md#r9 "Warn that non-package data are unvalidated")) |
+| `rewi_membership_request` queue | ops-cost: no way for organizations to accept members ([R18](requirements.md#r18 "Organizations accept members")) |
+| Synchronous activity relabel plus a nightly reconcile | Judges: private activity was briefly exposed after a tier change, and relabelling was fragile ([R12](requirements.md#r12 "Track changes for governance")) |
 | Input archive with sha256 and two-load retention | warehouse-first; storage cost capped |
-| Deployment-level facility matching with spatial fallback; fan-out-free dossier | ops-cost R3 SQL error; ckan-native alias-only gap |
+| Deployment-level facility matching with spatial fallback; fan-out-free dossier | ops-cost: an error in the facility query ([R3](requirements.md#r3 "A database for CKAN and a cumulative database")); ckan-native alias-only gap |
 | Failure keeps the last good load (no retract) | ops-cost regression finding |
 | Projects as dataset types with `rewi_can_link_project` | ckan-native; warehouse-first group-link drop verified |
 | `rewi_theme` listed first; `ckanext.dcat.structured_data.profiles` | ops-cost plugin-order and config-key errors |
@@ -1256,41 +1298,6 @@ Each package type's `README.md` is rendered into the docs and at `/package-types
 
 ---
 
-## 18. Traceability R1–R32
+## 18. Traceability
 
-Abbreviation: `ext/` = `ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/`.
-
-| Req | Mechanism | Component (build-plan id) / path |
-|---|---|---|
-| R1 | `rewi_access_tier` (public / meta_only / private) → `private` flag; gating E2–E8 | `access` / `ext/access/validators.py`, `ext/schemas/rewi_dataset.json` |
-| R2 | Permission labels keep metadata anonymous; E3 denies anonymous downloads; previews hidden; chained datastore auth | `access` / `ext/access/auth.py`, `ext/access/middleware.py` |
-| R3 | One PostGIS cluster: `ckan`, `datastore`, `rewi_evidence` with domain schemas; `core.facility_dossier`; `wh_analyst`; sysadmin dossier page | `warehouse` / `ckanext/rewi_schemas/warehouse/alembic/`, `ext/warehouse/`; `infra` / `deploy/postgres/initdb/` |
-| R4 | Named the "REWI Wildlife Evidence Warehouse"; one database with schemas (§1.2) | `warehouse`; `docs` / `docs/maintainer/warehouse.md` |
-| R5 | `project` and `paper` dataset types; `research_project` link; `project_members`; `rewi_can_link_project` | `research` / `ext/research/`, `ext/schemas/rewi_project.json`, `ext/schemas/rewi_paper.json` |
-| R6 | `deploy/compose.yaml`, pinned images, CKAN Dockerfile | `infra` / `deploy/`, `ckan/Dockerfile` |
-| R7 | `rewi_theme` tokens, header, footer, cards, buttons, fonts, contrast fixes | `theme` / `ext/theme/` |
-| R8 | Package-type registry plus the `unvalidated` pseudo-type | `packages` / `ext/registry.py`, `ext/package_types/` |
-| R9 | Ack, warning snippet, badge, facet, API field | `packages` / `ext/templates/rewi/snippets/unvalidated_warning.html` |
-| R10 | `IXloader.can_upload=False`, `can_validate=False`, loader refusal plus `CHECK`; only `lineage.unvalidated_blob` | `packages` + `warehouse` |
-| R11 | ckanext-validation sync/async through mode hooks; package-level `validate_package` on every fingerprint change | `packages` / `ext/packages/` |
-| R12 | `activity` + `rewi_audit` + validation history + `lineage.load_run`; Governance tab; relabel | `access` / `ext/access/audit.py`; `warehouse` lineage |
-| R13 | Drop-in `package_type.yaml` directories, `IRewiPackageType`, `extra_paths`, mapping hooks | `packages`; `warehouse` mappings |
-| R14 | ckanext-dcat 2.4.4 `dcat_us_3` + `rewi_dcat`; harvesters; `crosswalk.yaml`; `external_identifier` | `dcat` / `ext/dcat/` |
-| R15 | `/insights/coverage` from `mart.coverage_state` and `mart.coverage_hex50k` | `insights` / `ext/insights/`, `ext/insights/marts/` |
-| R16 | `/search`: one `package_search` across dataset, project and paper | `research` / `ext/research/search.py` |
-| R17 | `create_user_via_web=true` + reCAPTCHA | `access` / `ckan/config/ckan.ini.d/20-access.ini` |
-| R18 | Admins add members; `rewi_membership_request` queue | `access` / `ext/access/membership.py` |
-| R19 | E9 config keys | `access` / `ckan/config/ckan.ini.d/20-access.ini` |
-| R20 | E3 public branch; grants are the explicit R21 exception | `access` |
-| R21 | Tiers + one licence per tier (PUBLIC CC BY-SA 4.0) + request/grant workflow with `expires_at`; PRIVATE through labels | `access` / `ext/access/` |
-| R22 | admin/editor/member relabelled Administrator / Data Manager / Viewer | `access` / `ext/access/templates/organization/` |
-| R23 | `/organization/<id>/dashboard` with validation, loads, requests, `rewi_download_event`, tracking | `insights` + `access` (`rewi_download_stats`) |
-| R24 | `/insights` + home stat cards from `mart.public_stats` | `insights`; `theme` home |
-| R25 | `/insights/explore` with the 5/3 rule; `apps/solar-camtrap-sim` on `rewicov` | `insights`; `simapp` / `apps/solar-camtrap-sim/`, `apps/spatcovext/` |
-| R26 | No join route in core; a membership request grants nothing | `access` |
-| R27 | `membership` permission is admin-only; collaborators off; approval auth requires `membership` | `access` |
-| R28 | No hierarchy plugin; cascade roles empty; chained `organization_*` and `member_create` guards | `access` / `ext/access/flat_orgs.py` |
-| R29 | `IRewiInsight`, `apps/registry.yaml`, Caddy `forward_auth`, `/apps` gallery, `apps/_template`, `IResourceView` | `apps-platform` / `ext/apps/`, `apps/registry.yaml` |
-| R30 | One VM, about $2.75k/yr infrastructure (Lightsail) or less; all-in under $10k including maintenance | `infra`; `docs` |
-| R31 | MkDocs site for four audiences with Mermaid figures, Playwright screenshots and the ERD | `docs` / `docs/`, `mkdocs.yml` |
-| R32 | No Trapper; uploaders pick `rewi_package_type` and a per-resource role, then Frictionless resource and package validation; datapackage/zip import | `packages` |
+How the design meets each requirement, [R1](requirements.md#r1 "Three ways to share data") to [R32](requirements.md#r32 "Frictionless data packages, not Trapper"), with its build-plan component and main paths, is recorded under that requirement in [Requirements](requirements.md). Later client decisions that changed what a requirement means are listed there too.

@@ -2,10 +2,10 @@
 
 A *package type* is a Frictionless Data Package profile, plus one Table
 Schema per *resource role*, plus an optional mapping into the Warehouse.
-Adding one is how the portal grows to new kinds of wildlife data (R8, R13,
-R32). A type that is only validated needs no code, just a directory. The
+Adding one is how the portal grows to new kinds of wildlife data ([R8](../requirements.md#r8 "New package types, and data that is not a package"), [R13](../requirements.md#r13 "More package types later"),
+[R32](../requirements.md#r32 "Frictionless data packages, not Trapper")). A type that is only validated needs no code, just a directory. The
 design is in the architecture's
-[Data-package-type plugin contract](../architecture.md#4-data-package-type-plugin-contract-r8-r9-r10-r13-r32).
+[Data-package-type plugin contract](../architecture.md#4-data-package-type-plugin-contract).
 This page explains how types are registered, walks through adding one,
 and ends with the manifest reference.
 
@@ -273,7 +273,7 @@ uploaders can find the type.
 | `taxon_field` | No | `{resource, field}` or null | Scientific names, resolved against GBIF and written back to `rewi_taxa`. |
 | `spatial_extent` | No | `{resource, lat, lon}` or null | The points from which the dataset's `spatial` and `rewi_states` are derived. |
 | `temporal_extent` | No | `{resource, start, end}` or null, `end` optional | The fields for `temporal_start` and `temporal_end`. |
-| `stats` | No | `{coverage_points, effort, taxa}`, each a `schema.table` | Lets the type feed the insight marts without code (R13, R29). |
+| `stats` | No | `{coverage_points, effort, taxa}`, each a `schema.table` | Lets the type feed the insight marts without code ([R13](../requirements.md#r13 "More package types later"), [R29](../requirements.md#r29 "Room for new visualizations and apps")). |
 | `sync_validation_max_bytes` | No | Integer or null | Files up to this size validate while the uploader waits. The fallback is `rewi.validation.sync_max_bytes`, 10 MiB by default. |
 
 Every field named in `taxon_field`, `spatial_extent`, `temporal_extent`

@@ -17,7 +17,7 @@ container, as
 cluster, next to `ckan` and `datastore`. Inside it, each domain has its own
 schema. The [Warehouse schema](../developer/warehouse-schema.md) page
 describes the schemas and tables. The architecture's section on the
-[cumulative database](../architecture.md#1-the-cumulative-database-r3-r4)
+[cumulative database](../architecture.md#1-the-cumulative-database)
 explains why the Warehouse is one database with a schema per domain.
 
 Nobody edits data in the Warehouse. CKAN and the archived input files are

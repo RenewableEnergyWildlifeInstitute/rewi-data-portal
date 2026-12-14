@@ -1,8 +1,8 @@
 # Documentation
 
-This site is MkDocs with the Material theme, built to meet R31. The design
+This site is MkDocs with the Material theme, built to meet [R31](../requirements.md#r31 "Documentation for four audiences"). The design
 is in the architecture's
-[Documentation](../architecture.md#14-documentation-r31) section.
+[Documentation](../architecture.md#14-documentation) section.
 `mkdocs.yml` is at the repository root, the pages are in `docs/`, and on
 the server Caddy serves the built site at `/docs/`.
 
@@ -157,10 +157,21 @@ what they need:
 | Maintainers | People with SSH access to the servers | Commands, settings, file paths, failure modes and recovery | Design rationale and source-code detail |
 | Developers | People who change the code | Interfaces, modules, enforcement points, requirement and architecture references | Operational procedures (link to Maintainers) |
 
-Requirement numbers (R1 to R32) and enforcement points (E1 to E19) appear
-only in the developer pages, the configuration reference and the
-verification log. Where a page refers to the architecture, it links to the
-section by name.
+Requirement numbers ([R1](../requirements.md#r1 "Three ways to share data") to [R32](../requirements.md#r32 "Frictionless data packages, not Trapper")) and enforcement points (E1 to E19) appear
+only in the architecture, the developer pages, the configuration reference
+and the verification log. Where a page refers to the architecture, it links
+to the section by name.
+
+Write a requirement number as a link to its entry on the
+[Requirements](../requirements.md) page, with its short title (from the
+index there) as the link title, so it shows on hover:
+`[R21](../requirements.md#r21 "The three sharing terms")`. Where the
+sentence does not already say what the requirement asks, say it in a few
+words too, as in "anonymous metadata discovery ([R2](../requirements.md#r2 "Metadata open to all, downloads for signed-in users"))". Keep
+requirement numbers out of headings: put a *Requirements:* line under the
+heading instead, listing each number with its title. When a client decision
+changes what a requirement means, record it under that requirement on the
+Requirements page, not only on the page that uses it.
 
 ### Page structure
 

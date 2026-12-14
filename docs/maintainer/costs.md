@@ -5,7 +5,7 @@ maintenance hours. The portal meets this with one production VM running
 Docker Compose, a small staging VM, and object storage for backups. This
 page gives the memory budget that sizes the production VM, the yearly cost
 of two hosting options, and what would make costs grow. The architecture's
-section on [hosting and cost](../architecture.md#13-hosting-and-cost-r30)
+section on [hosting and cost](../architecture.md#13-hosting-and-cost)
 explains the design.
 
 ## Memory budget

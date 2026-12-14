@@ -56,7 +56,7 @@ redirect, DataStore, dump, previews, validation reports and DCAT.
 seed, and `matrix_rule.py --check` fails when it is stale. Other tests
 cover membership, the validation flow, unvalidated data, the upload
 policy, app auth, insights, accessibility, and the absence of Trapper
-(R32).
+([R32](../requirements.md#r32 "Frictionless data packages, not Trapper")).
 
 CI runs the suite nightly, on `v*` tags before a release is published, and
 on manual dispatch. The tier matrix must pass before any release, as the

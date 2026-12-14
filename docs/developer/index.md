@@ -28,7 +28,7 @@ Five rules apply to every change:
   `ckan/extensions/ckanext-rewi_schemas`, beside the original
   `rewi_schemas` plugin, so its history and entry points are kept.
 - New package types and apps go in registries and data directories, never
-  in core code (R8, R13, R29).
+  in core code ([R8](../requirements.md#r8 "New package types, and data that is not a package"), [R13](../requirements.md#r13 "More package types later"), [R29](../requirements.md#r29 "Room for new visualizations and apps")).
 - CKAN is the system of record. The Warehouse is derived, and can always
   be rebuilt from CKAN and the input archive.
 - Every download channel goes through one auth function,
