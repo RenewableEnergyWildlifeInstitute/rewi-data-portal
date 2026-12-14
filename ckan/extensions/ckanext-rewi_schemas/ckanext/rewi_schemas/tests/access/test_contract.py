@@ -131,6 +131,18 @@ class TestDatasetSchema(object):
                    if f['field_name'] == 'url')
         assert 'rewi_require_upload_for_restricted' in url['validators']
 
+    def test_contribution_field(self, schema):
+        """Client decision 2026-12-14: one checkbox for every tier, ticked
+        and locked for Public data and facility registers
+        (packages/assets/js/rewi-packages.js reads these attributes)."""
+        field = self._field(schema, 'rewi_allow_aggregate_use')
+        assert field['label'] == 'Contribute to the Evidence Warehouse'
+        attrs = field['form_attrs']
+        assert 'data-rewi-show-for-tier' not in attrs
+        assert 'data-rewi-contribution' in attrs
+        assert attrs['data-rewi-forced-for-tier'] == 'public'
+        assert attrs['data-rewi-forced-for-type'] == 'rewi_facility_v1'
+
     def test_no_visibility_field(self, schema):
         """The tier decides ``private`` (E1); the form must not offer it."""
         names = {f['field_name'] for f in schema['dataset_fields']}
@@ -156,10 +168,17 @@ def test_config_helpers_without_ckan_config():
     assert cfg.public_license_ids() == ['cc-by-sa']
     assert cfg.tier_licenses() == ['cc-by-sa', 'rewi-restricted-grant',
                                    'rewi-hidden']
+    # Client decision 2026-12-14: forced for Public, the owner's choice for
+    # Restricted Access and Private; forced for facility registers.
     assert [cfg.aggregate_use_for(t, True) for t in cfg.TIERS] == [
-        True, True, False]
+        True, True, True]
     assert [cfg.aggregate_use_for(t, False) for t in cfg.TIERS] == [
         True, False, False]
+    assert [cfg.aggregate_use_for(t, 'false', 'rewi_facility_v1')
+            for t in cfg.TIERS] == [True, True, True]
+    assert cfg.aggregate_use_for('private', 'on') is True
+    assert cfg.aggregate_use_forced('public') is True
+    assert cfg.aggregate_use_forced('meta_only', 'camtrap_dp_1_0_2') is False
     assert cfg.allow_activity_purge() is False
     assert cfg.TIERS == ('public', 'meta_only', 'private')
     assert cfg.DEFAULT_TIER == 'meta_only'
@@ -217,3 +236,11 @@ class TestStudyAreaTiles(object):
     ])
     def test_bad_urls_switch_tiles_off(self, monkeypatch, url):
         assert self._tiles(monkeypatch, tiles_url=url) is None
+
+
+def test_contribution_change_is_labelled_on_governance():
+    """The audit key keeps its name; the Governance tab says what it is
+    now called (client decision 2026-12-14)."""
+    from ckanext.rewi_schemas.access import governance
+    assert governance.AUDIT_TITLES['dataset.aggregate_use_change'] == \
+        'Contribution changed'

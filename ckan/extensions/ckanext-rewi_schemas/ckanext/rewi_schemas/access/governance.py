@@ -124,7 +124,7 @@ def package_validation_entries(pkg: model.Package,
 
 AUDIT_TITLES = {
     'dataset.tier_change': 'Access level changed',
-    'dataset.aggregate_use_change': 'Aggregate use changed',
+    'dataset.aggregate_use_change': 'Contribution changed',
     'dataset.package_type_change': 'Package type changed',
     'rewi_access_request_create': 'Access requested',
     'rewi_access_request_decide': 'Access request decided',

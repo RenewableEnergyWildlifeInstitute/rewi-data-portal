@@ -168,11 +168,11 @@ class Dataset:
 
     @property
     def aggregate_ok(self) -> bool:
-        """Contributes to the pooled statistics and the model (client
-        decision 2026-12-11: PUBLIC always, META-ONLY only after opting in,
-        PRIVATE never)."""
-        return self.tier == PUBLIC or (self.tier == META_ONLY
-                                       and self.allow_aggregate_use)
+        """Contributed to the Evidence Warehouse (client decision
+        2026-12-14: Public data and facility registers always, every other
+        tier only after the owner ticks "Contribute")."""
+        return (self.tier == PUBLIC or self.package_type == FACILITY
+                or self.allow_aggregate_use)
 
     @property
     def study_id(self) -> str:
@@ -223,8 +223,7 @@ class Study:
 
     @property
     def aggregate_ok(self) -> bool:
-        return self.tier == PUBLIC or (self.tier == META_ONLY
-                                       and self.allow_aggregate_use)
+        return self.tier == PUBLIC or self.allow_aggregate_use
 
     @property
     def project_name(self) -> str:
@@ -645,7 +644,7 @@ SYNTHETIC_STUDIES: Tuple[Study, ...] = tuple(
                (ALPHA, _PUB, False), (BETA, _PUB, False),
                (BETA, _PUB, False), (BETA, _PUB, False))
     # AZ: 5 studies, 4 owners, but one is META-ONLY without opt-in and one
-    # Private (never pooled), leaving 3 studies -> suppressed.
+    # Private, neither contributed, leaving 3 studies -> suppressed.
     + _studies('AZ', (ALPHA, _PUB, False), (BETA, _PUB, False),
                (GAMMA, _PUB, False), (BETA, META_ONLY, False),
                (LIBRARY, PRIVATE, False))

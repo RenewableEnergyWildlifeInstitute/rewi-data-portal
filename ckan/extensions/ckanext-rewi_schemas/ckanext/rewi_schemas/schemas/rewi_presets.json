@@ -12,19 +12,19 @@
         "choices": [
           {
             "value": "public",
-            "label": "Public, CC BY-SA 4.0: files downloadable by any registered user; always pooled"
+            "label": "Public, CC BY-SA 4.0: files downloadable by any registered user; always contributed to the Evidence Warehouse"
           },
           {
             "value": "meta_only",
-            "label": "Restricted Access, owner-managed: description public; your organization grants file access; pooled only if you opt in"
+            "label": "Restricted Access, owner-managed: description public; your organization grants file access"
           },
           {
             "value": "private",
-            "label": "Private, hidden: visible only to your organization; never pooled"
+            "label": "Private: visible only to your organization (and the portal operators)"
           }
         ],
         "validators": "scheming_required scheming_choices rewi_tier_to_private rewi_tier_license",
-        "help_text": "Who can see this record and download its files, and whether its rows join the pooled Evidence Warehouse statistics. The licence follows from this choice."
+        "help_text": "Who can see this record and download its files. The licence follows from this choice. Contributing to the Evidence Warehouse is a separate choice below."
       }
     },
     {

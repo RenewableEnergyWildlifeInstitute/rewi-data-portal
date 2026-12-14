@@ -8,8 +8,9 @@ their access ends.
 
 Every dataset is shared under one of three tiers, chosen by the organization
 that owns it. The tier decides who can find the dataset, who can download its
-files, its licence, and whether its rows join the pooled Evidence Warehouse
-statistics and models. Each tier has exactly one licence.
+files and its licence. Each tier has exactly one licence. Whether a
+dataset's rows join the pooled Evidence Warehouse statistics and models is
+a separate choice, except for Public data, which always contribute.
 
 In short:
 
@@ -19,9 +20,10 @@ In short:
 - **Restricted Access**, **owner-managed**: everyone can find and read the
   description; the owning organization can download, and so can people it
   grants access to for a limited time. Counts towards the pooled statistics
-  only if the owner opts in.
+  only if the owner contributes it.
 - **Private**, **hidden**: only the owning organization can find, read or
-  download it. Never counts towards the pooled statistics.
+  download it. Counts towards the pooled statistics only if the owner
+  contributes it.
 
 Downloads always need an account: anonymous visitors can search and read
 descriptions, but are asked to log in before any file is served.
@@ -49,8 +51,9 @@ organization may download public data only.
 
 Only members of the owning organization (Administrators, Data Managers and
 Viewers) and portal administrators can see the dataset at all. It does not
-appear in search results, catalog feeds or statistics for anyone else, and
-its rows never join the pooled statistics.
+appear in search results, catalog feeds or statistics for anyone else. Its
+rows join the pooled statistics only if the owner contributes it, and are
+then never shown individually.
 
 Portal administrators are REWI staff who run the portal, and they can reach
 every file. "Hidden" therefore means hidden from other users and
@@ -60,11 +63,11 @@ to run and support the portal.
 ## Pooled statistics and models
 
 Public data always contribute to the pooled Evidence Warehouse statistics
-for logged-in users and to the simulation model. For Restricted Access data
-the owner can **opt in** with "Add these data to the pooled Evidence
-Warehouse statistics and models"; it is off unless the owner ticks it.
-Private data cannot be pooled; to pool them, choose Restricted Access and
-opt in. Even pooled, a statistic is only shown where at least 5 studies from
+for logged-in users and to the simulation model. For Restricted Access and
+Private data the owner chooses with "Contribute to the Evidence
+Warehouse"; it is off unless the owner ticks it, and the owner can change
+it at any time. Contributing does not change who can see or download the
+files. Even pooled, a statistic is only shown where at least 5 studies from
 at least 3 organizations contribute (the portal's default thresholds), so no
 single study can be singled out, and rows are never shown individually.
 

@@ -21,6 +21,13 @@ DEFAULT_TIER = META_ONLY
 TIER_FIELD = 'rewi_access_tier'
 AGGREGATE_FIELD = 'rewi_allow_aggregate_use'
 TYPE_FIELD = 'rewi_package_type'
+#: Facility registers (sysadmin-made reference data) are always contributed
+#: to the Evidence Warehouse (architecture.md 6.7).
+FACILITY_PACKAGE_TYPE = 'rewi_facility_v1'
+#: Context key: the top-level keys a chained ``package_patch`` was sent, so
+#: ``rewi_aggregate_default`` can tell a sent value from one package_patch
+#: copied from the stored dataset (access/actions.py).
+SENT_KEYS_CONTEXT = 'rewi_sent_keys'
 HARVEST_FIELD = 'rewi_harvest_source'
 EXACT_FIELD = 'rewi_spatial_exact'
 PRECISION_FIELD = 'rewi_location_precision'
@@ -161,17 +168,26 @@ def tier_licenses() -> List[str]:
             private_license_id()]
 
 
-def aggregate_use_for(tier: Optional[str], opted_in: Any) -> bool:
-    """Whether a dataset's rows feed the pooled Evidence Warehouse
-    statistics and models (client decision 2026-12-11): PUBLIC (CC BY-SA)
-    always, META-ONLY (owner-managed) only when the owner opts in, PRIVATE
-    (hidden) never."""
-    if tier == PUBLIC:
+def aggregate_use_forced(tier: Optional[str],
+                         package_type: Optional[str] = None) -> bool:
+    """Whether a dataset is contributed to the Evidence Warehouse whatever
+    its owner chose: every Public dataset, and facility registers, which
+    are reference data every contribution is matched against
+    (architecture.md 6.7, client decision 2026-12-14)."""
+    return tier == PUBLIC or package_type == FACILITY_PACKAGE_TYPE
+
+
+def aggregate_use_for(tier: Optional[str], opted_in: Any,
+                      package_type: Optional[str] = None) -> bool:
+    """Whether a dataset is contributed to the Evidence Warehouse
+    (``rewi_allow_aggregate_use``, "Contribute to the Evidence Warehouse";
+    client decision 2026-12-14, architecture.md 6.7): forced for Public
+    data and facility registers (:func:`aggregate_use_forced`), otherwise
+    the owner's choice, for Restricted Access and Private data alike."""
+    if aggregate_use_forced(tier, package_type):
         return True
-    if tier == META_ONLY:
-        return opted_in is True or str(opted_in).lower() in (
-            'true', 't', 'yes', 'y', '1', 'on')
-    return False
+    return opted_in is True or str(opted_in).lower() in (
+        'true', 't', 'yes', 'y', '1', 'on')
 
 
 def search_extra_fields() -> set:

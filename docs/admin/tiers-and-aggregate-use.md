@@ -8,12 +8,12 @@ change does. The tiers themselves are described in
 
 !!! warning "Not yet in the portal"
     The rules on contribution, embargo and research projects on this page
-    were agreed on 2026-12-14 and are still being built. Until they are
-    released, the portal works the earlier way: Private datasets are never
-    pooled, a Restricted Access dataset is pooled only if you tick **Add these
-    data to the pooled Evidence Warehouse statistics and models**, every valid
-    dataset is loaded into the Evidence Warehouse, there is no embargo, and a
-    Private dataset can still be linked to a research project.
+    were agreed on 2026-12-14 and are still being built. The **Contribute
+    to the Evidence Warehouse** box already works as described below, for
+    every tier. Until the rest is released, every valid dataset is still
+    loaded into the Evidence Warehouse, contributed or not, there is no
+    embargo, and a Private dataset can still be linked to a research
+    project.
 
 ## Tier rules
 

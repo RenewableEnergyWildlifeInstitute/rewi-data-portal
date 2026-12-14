@@ -51,7 +51,7 @@ meaning, unit and allowed values. When it is filled in, export each sheet to
 a CSV file as its *Start here* sheet explains, and upload those files.
 [Entering data in Excel](excel-template.md) walks through it.
 
-![The new-dataset form, with the package type (1), research project (2) and Access & license (3) fields outlined; below the access choice, the pooled Evidence Warehouse checkbox that appears for Restricted Access](../assets/screenshots/dataset-new.png){ .screenshot }
+![The new-dataset form, with the package type (1), research project (2) and Access & license (3) fields outlined; below the access choice, the Contribute to the Evidence Warehouse checkbox](../assets/screenshots/dataset-new.png){ .screenshot }
 
 ## Filling in the dataset form
 
@@ -62,7 +62,7 @@ These fields need care:
 | **Research project** | The project the data belongs to. This field is required. See [Linking a dataset to a project](projects-and-papers.md#linking-a-dataset-to-a-project). |
 | **Organization** | The owner. Only organizations where you are a Data Manager or an Administrator are listed. |
 | **Access & license** | The tier, which also sets the licence: CC BY-SA 4.0 for Public, owner-managed for Restricted Access, hidden for Private. There is no separate licence field. The default is Restricted Access. See [Access tiers](tiers.md). |
-| **Add these data to the pooled Evidence Warehouse statistics and models** | Shown only while Restricted Access is selected. Off by default. See [Aggregate use](tiers.md#aggregate-use). |
+| **Contribute to the Evidence Warehouse** | Ticked and locked for Public data. For Restricted Access and Private data it is off unless you tick it. See [Aggregate use](tiers.md#aggregate-use). |
 | **Where were the data collected?** | The study area and the **Location detail shown to others**. Optional, but it lets people find the dataset by location. See [Study area](#study-area). |
 | **Data collected from**, **Data collected to**, **Taxa** and **US states** | Usually nothing. The portal fills them in from your data once it passes validation. See [Fields filled from your data](#fields-filled-from-your-data). |
 | **Facilities** | The codes of the facilities the data comes from, such as `SOL-TX-0042`. Left blank, the portal fills in the facilities your data names, if it knows them. |

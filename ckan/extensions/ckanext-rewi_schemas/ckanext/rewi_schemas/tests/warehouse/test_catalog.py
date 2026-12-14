@@ -94,9 +94,8 @@ def test_public_data_always_counts_for_aggregates(warehouse):
     pkg = _pkg(rewi_access_tier='public', rewi_allow_aggregate_use=False)
     row, _ = _upsert(warehouse['loader'], pkg)
     assert row['allow_aggregate_use'] is True
-    # Client decision 2026-12-11: owner-managed (META-ONLY) data pool when
-    # the owner opts in; hidden (PRIVATE) data never do, even if a record
-    # saved before the rule still says so.
+    # Client decision 2026-12-14: Restricted Access and Private data are
+    # contributed when the owner ticks "Contribute", not otherwise.
     pkg['rewi_access_tier'] = 'meta_only'
     pkg['rewi_allow_aggregate_use'] = 'true'
     row, previous = _upsert(warehouse['loader'], pkg)
@@ -106,10 +105,22 @@ def test_public_data_always_counts_for_aggregates(warehouse):
     pkg['rewi_access_tier'] = 'private'
     row, previous = _upsert(warehouse['loader'], pkg)
     assert previous == ('meta_only', True)
-    assert row['allow_aggregate_use'] is False
+    assert row['allow_aggregate_use'] is True
     assert catalog.aggregates_changed(previous, row)
     row, previous = _upsert(warehouse['loader'], pkg)
     assert not catalog.aggregates_changed(previous, row)
+    pkg['rewi_allow_aggregate_use'] = False
+    row, previous = _upsert(warehouse['loader'], pkg)
+    assert previous == ('private', True)
+    assert row['allow_aggregate_use'] is False
+    assert catalog.aggregates_changed(previous, row)
+
+
+def test_facility_registers_always_count(warehouse):
+    pkg = _pkg(rewi_access_tier='meta_only', rewi_allow_aggregate_use=False,
+               rewi_package_type='rewi_facility_v1')
+    row, _ = _upsert(warehouse['loader'], pkg)
+    assert row['allow_aggregate_use'] is True
 
 
 def test_unvalidated_files_are_registered_as_blobs(warehouse):

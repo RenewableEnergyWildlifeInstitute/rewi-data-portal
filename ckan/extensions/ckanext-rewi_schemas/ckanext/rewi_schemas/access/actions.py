@@ -847,6 +847,26 @@ def _context_user_id(context) -> Optional[str]:
 
 
 @toolkit.chained_action
+def package_patch(original_action, context, data_dict):
+    """Record which top-level keys the caller sent. package_patch hands
+    package_update the stored dataset merged with them, so without this a
+    validator cannot tell a sent value from a stored one
+    (``rewi_aggregate_default``: leaving Public resets the contribution
+    unless the save sent it). The previous value is restored afterwards, so
+    a context reused for another call does not carry the keys over."""
+    key = cfg.SENT_KEYS_CONTEXT
+    previous = context.get(key)
+    context[key] = frozenset(data_dict or ())
+    try:
+        return original_action(context, data_dict)
+    finally:
+        if previous is None:
+            context.pop(key, None)
+        else:
+            context[key] = previous
+
+
+@toolkit.chained_action
 @toolkit.side_effect_free
 def datastore_search(original_action, context, data_dict):
     """E6: core datastore_search skips its auth check entirely for
@@ -898,6 +918,7 @@ def get_actions(loaded_plugins=None) -> Dict[str, Any]:
         'organization_create': organization_create,
         'organization_update': organization_update,
         'member_create': member_create,
+        'package_patch': package_patch,
     }
     actions.update(redaction.get_actions())
     from ckanext.rewi_schemas.access import verification, hidden_orgs

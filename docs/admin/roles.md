@@ -35,7 +35,7 @@ organization.
 | See previews and validation reports of files they can download | yes | yes | yes | yes | – |
 | Request access to Restricted Access files | – | – | – | yes | – |
 | Create, edit and delete datasets, projects and papers | yes | yes | – | – | – |
-| Change a dataset's tier or aggregate use | yes | yes | – | – | – |
+| Change a dataset's tier or its contribution to the Evidence Warehouse | yes | yes | – | – | – |
 | Decide access requests and revoke grants | yes | yes | – | – | – |
 | See the organization dashboard | yes | yes | yes, without requests and grants | – | – |
 | See a dataset's full governance history | yes | yes | yes | titles only | titles only |

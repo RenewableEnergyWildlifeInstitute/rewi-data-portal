@@ -5,11 +5,10 @@ flowchart TD
   q1 -->|no| q2{"May the world know<br/>this dataset exists?<br/>title, description, extent"}
   q2 -->|yes| meta["Restricted Access, owner-managed<br/>metadata public; files on request,<br/>owners grant time-limited downloads"]
   q2 -->|no| priv[Private, hidden<br/>only your organization and sysadmins<br/>see that it exists]
-  meta --> agg{"Add to the pooled<br/>statistics and models?"}
-  agg -->|opt in| yes[Counted in logged-in dashboards<br/>and simulation training]
+  meta & priv --> agg{"Contribute to the<br/>Evidence Warehouse?"}
+  agg -->|tick the box| yes[Counted in logged-in dashboards<br/>and simulation training]
   agg -->|default| no[Not counted]
-  priv --> never[Never counted]
-  pub --> forced[Always counted]
+  pub --> forced[Always contributed and counted]
   pub & meta & priv --> loc{"Location precision"}
   loc --> exact["Exact: Public only"]
   loc --> county["County: the default"]

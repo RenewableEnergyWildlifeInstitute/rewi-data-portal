@@ -116,10 +116,14 @@ def test_licences_follow_the_tier_rule():
             plan.PRIVATE: 'rewi-hidden'}[item.tier]
 
 
-def test_private_data_never_pool():
+def test_contribution_rule():
+    """Client decision 2026-12-14: Public data and facility registers are
+    always contributed; every other dataset, Private included, only when
+    the owner ticks "Contribute to the Evidence Warehouse"."""
     for item in plan.datasets() + tuple(plan.SYNTHETIC_STUDIES):
-        if item.tier == plan.PRIVATE:
-            assert not item.aggregate_ok
+        forced = item.tier == plan.PUBLIC or getattr(
+            item, 'package_type', None) == plan.FACILITY
+        assert item.aggregate_ok == (forced or item.allow_aggregate_use)
 
 
 def test_access_state():

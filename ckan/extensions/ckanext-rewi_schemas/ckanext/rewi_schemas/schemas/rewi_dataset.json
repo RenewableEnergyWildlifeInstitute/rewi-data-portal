@@ -71,13 +71,13 @@
     },
     {
       "field_name": "rewi_allow_aggregate_use",
-      "label": "Add these data to the pooled Evidence Warehouse statistics and models",
+      "label": "Contribute to the Evidence Warehouse",
       "form_snippet": "rewi_checkbox.html",
-      "form_attrs": {"data-rewi-show-for-tier": "meta_only"},
+      "form_attrs": {"data-rewi-contribution": "", "data-rewi-forced-for-tier": "public", "data-rewi-forced-for-type": "rewi_facility_v1"},
       "display_snippet": "rewi_bool.html",
       "validators": "rewi_aggregate_default boolean_validator",
       "output_validators": "boolean_validator",
-      "help_text": "Only for Restricted Access (owner-managed) data, and off unless you tick it: your rows then count only in pooled statistics shown when at least 5 studies from 3 owners contribute, and train the logged-in simulation apps. They are never shown individually. Public data are always pooled; Private data never are."
+      "help_text": "Lets REWI load these data into its Evidence Warehouse, analyse them, use them in pooled statistics (shown only when at least 5 studies from 3 owners contribute) and models, and give approved outside analysts access. Rows are never shown individually. Public data and facility registers are always contributed; Restricted Access and Private data only if you tick this, and you can change your mind at any time. Your tier still decides who can download the files."
     },
     {
       "field_name": "rewi_location_precision",

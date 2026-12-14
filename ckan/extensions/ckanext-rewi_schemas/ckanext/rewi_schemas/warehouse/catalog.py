@@ -19,6 +19,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import sqlalchemy as sa
 
+from ckanext.rewi_schemas.access import config as access_config
+
 UUID_RE = re.compile(
     r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
     r'[0-9a-fA-F]{12}$')
@@ -126,12 +128,13 @@ def package_row(pkg: Dict[str, Any],
         'state': pkg.get('state') or 'active',
         'private': as_bool(pkg.get('private')),
         'access_tier': tier,
-        # Pooling follows the licence (client decision 2026-12-11): PUBLIC
-        # always, META-ONLY when the owner opted in, PRIVATE never, also
-        # for records saved before the rule (rewi_aggregate_default).
-        'allow_aggregate_use': tier == 'public' or (
-            tier == 'meta_only'
-            and as_bool(pkg.get('rewi_allow_aggregate_use'))),
+        # "Contribute to the Evidence Warehouse" (client decision
+        # 2026-12-14): forced for Public data and facility registers, the
+        # owner's choice for every other tier, Private included
+        # (rewi_aggregate_default; the same rule for records saved before).
+        'allow_aggregate_use': access_config.aggregate_use_for(
+            tier, as_bool(pkg.get('rewi_allow_aggregate_use')),
+            pkg.get('rewi_package_type')),
         'location_precision': precision if precision in (
             'exact', 'county', 'state') else None,
         'research_project_id': project_id,

@@ -180,17 +180,35 @@ def rewi_tier_protected_fields(key, data, errors, context):
         'Choose Restricted Access or Private.').format(ptype.title, columns))
 
 
+def _key_sent(key, data, context) -> bool:
+    """Whether this save's caller sent ``key``. A chained package_patch
+    records the keys it was sent (``cfg.SENT_KEYS_CONTEXT``), because it
+    hands package_update the stored dataset merged with them; any other
+    save sends exactly what ``data`` holds."""
+    sent = context.get(cfg.SENT_KEYS_CONTEXT)
+    if sent is not None:
+        return key[-1] in sent
+    return data.get(key, missing) is not missing
+
+
 def rewi_aggregate_default(key, data, errors, context):
-    """Pooling follows the licence (client decision 2026-12-11): PUBLIC
-    (CC BY-SA) data always feed the pooled statistics and models, META-ONLY
-    (owner-managed) data only when the owner opts in, PRIVATE (hidden) data
-    never. ``boolean_validator`` runs next."""
+    """"Contribute to the Evidence Warehouse" (client decision 2026-12-14,
+    architecture.md 6.1, 6.7). Forced true for Public data and facility
+    registers; otherwise the owner's choice, default false, for Restricted
+    Access and Private data alike. Leaving Public resets it to false unless
+    the same save sent it, so a dataset never stays contributed by
+    accident. ``boolean_validator`` runs next."""
     tier = _value(data, TIER_KEY)
-    if tier == cfg.PUBLIC:
+    if cfg.aggregate_use_forced(tier, _value(data, (cfg.TYPE_FIELD,))):
         data[key] = True
-    elif tier == cfg.PRIVATE:
-        data[key] = False
-    elif _blank(data.get(key)):
+        return
+    if not _key_sent(key, data, context):
+        pkg = _existing_package(data, context)
+        if pkg is not None and \
+                (pkg.extras or {}).get(cfg.TIER_FIELD) == cfg.PUBLIC:
+            data[key] = False
+            return
+    if _blank(data.get(key)):
         data[key] = False
 
 

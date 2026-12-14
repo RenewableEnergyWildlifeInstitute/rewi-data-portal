@@ -39,6 +39,13 @@ def _create(user, org, tier, context=None, **kwargs):
                                **dataset_data(org['id'], tier, **kwargs))
 
 
+def _patch(user, package_id, **kwargs):
+    """package_patch, then the stored dataset: ckanext-validation's chained
+    package_patch drops the return value."""
+    helpers.call_action('package_patch', ctx(user), id=package_id, **kwargs)
+    return helpers.call_action('package_show', id=package_id)
+
+
 def _harvest_context():
     """The context dcat.actions gives ckanext-harvest imports. Only such
     a call may set ``rewi_harvest_source`` (dcat/validators.py
@@ -120,18 +127,95 @@ class TestTierValidators(object):
         assert 'rewi_harvest_source' in err.value.error_dict
 
     def test_aggregate_use(self, org_admin, org):
+        """Client decision 2026-12-14: "Contribute to the Evidence
+        Warehouse" is forced for Public data, the owner's choice (default
+        off) for Restricted Access and Private data."""
         public = _create(org_admin, org, 'public',
                          rewi_allow_aggregate_use='false')
         assert public['rewi_allow_aggregate_use'] is True
-        meta = _create(org_admin, org, 'meta_only')
-        assert meta['rewi_allow_aggregate_use'] is False
-        opted_in = _create(org_admin, org, 'meta_only',
-                           rewi_allow_aggregate_use='true')
-        assert opted_in['rewi_allow_aggregate_use'] is True
-        # Client decision 2026-12-11: hidden (PRIVATE) data never pool.
-        private = _create(org_admin, org, 'private',
-                          rewi_allow_aggregate_use='true')
-        assert private['rewi_allow_aggregate_use'] is False
+        for tier in ('meta_only', 'private'):
+            default = _create(org_admin, org, tier)
+            assert default['rewi_allow_aggregate_use'] is False, tier
+            contributed = _create(org_admin, org, tier,
+                                  rewi_allow_aggregate_use='true')
+            assert contributed['rewi_allow_aggregate_use'] is True, tier
+            declined = _create(org_admin, org, tier,
+                               rewi_allow_aggregate_use='false')
+            assert declined['rewi_allow_aggregate_use'] is False, tier
+
+    def test_private_contribution_can_change(self, org_admin, org):
+        dataset = _create(org_admin, org, 'private')
+        patched = _patch(org_admin, dataset['id'],
+                         rewi_allow_aggregate_use='true')
+        assert patched['rewi_allow_aggregate_use'] is True
+        # A patch that does not send the key keeps the choice.
+        patched = _patch(org_admin, dataset['id'], notes='Edited')
+        assert patched['rewi_allow_aggregate_use'] is True
+        # So does a move between the opt-in tiers.
+        patched = _patch(org_admin, dataset['id'],
+                         rewi_access_tier='meta_only')
+        assert patched['rewi_allow_aggregate_use'] is True
+        patched = _patch(org_admin, dataset['id'],
+                         rewi_allow_aggregate_use='false')
+        assert patched['rewi_allow_aggregate_use'] is False
+
+    @pytest.mark.parametrize('tier', ['meta_only', 'private'])
+    def test_leaving_public_patch_resets_unless_sent(self, org_admin, org,
+                                                     tier):
+        """package_patch hands package_update the stored dataset, where
+        the forced true of Public is stored; only a key the caller sent
+        keeps the dataset contributed."""
+        dataset = _create(org_admin, org, 'public')
+        assert dataset['rewi_allow_aggregate_use'] is True
+        left = _patch(org_admin, dataset['id'], rewi_access_tier=tier)
+        assert left['rewi_allow_aggregate_use'] is False
+
+        dataset = _create(org_admin, org, 'public')
+        kept = _patch(org_admin, dataset['id'], rewi_access_tier=tier,
+                      rewi_allow_aggregate_use='true')
+        assert kept['rewi_allow_aggregate_use'] is True
+
+    def test_leaving_public_update_follows_what_was_sent(self, org_admin,
+                                                         org):
+        """package_update (the form, the API) sends the whole dataset: an
+        unticked box sends nothing, so the dataset stops contributing; a
+        ticked one keeps it contributing."""
+        dataset = _create(org_admin, org, 'public')
+        data = dataset_data(org['id'], 'meta_only', id=dataset['id'],
+                            name=dataset['name'])
+        left = helpers.call_action('package_update', ctx(org_admin), **data)
+        assert left['rewi_allow_aggregate_use'] is False
+
+        dataset = _create(org_admin, org, 'public')
+        data = dataset_data(org['id'], 'meta_only', id=dataset['id'],
+                            name=dataset['name'],
+                            rewi_allow_aggregate_use='true')
+        kept = helpers.call_action('package_update', ctx(org_admin), **data)
+        assert kept['rewi_allow_aggregate_use'] is True
+
+    def test_sent_keys_do_not_outlive_the_patch(self, org_admin, org):
+        from ckanext.rewi_schemas.access import config as cfg
+        dataset = _create(org_admin, org, 'meta_only')
+        context = ctx(org_admin)
+        helpers.call_action('package_patch', context, id=dataset['id'],
+                            notes='Edited')
+        assert cfg.SENT_KEYS_CONTEXT not in context
+
+    def test_facility_registers_always_contribute(self):
+        """Facility registers are reference data every contribution is
+        matched against (architecture.md 6.7)."""
+        from ckan.lib.navl.dictization_functions import missing
+        from ckanext.rewi_schemas.access import validators as v
+        data = {('rewi_access_tier',): 'meta_only',
+                ('rewi_package_type',): 'rewi_facility_v1',
+                ('rewi_allow_aggregate_use',): 'false'}
+        key = ('rewi_allow_aggregate_use',)
+        v.rewi_aggregate_default(key, data, {}, {})
+        assert data[key] is True
+        data[('rewi_access_tier',)] = 'private'
+        data[key] = missing
+        v.rewi_aggregate_default(key, data, {}, {})
+        assert data[key] is True
 
     def test_tier_is_required_and_checked(self, org_admin, org):
         with pytest.raises(tk.ValidationError):
@@ -875,7 +959,8 @@ class TestGovernance(object):
         stamps = [entry['ts'] for entry in result['entries']]
         assert stamps == sorted(stamps, reverse=True)
         tier_rows = [e for e in result['entries']
-                     if e['source'] == 'audit']
+                     if e['source'] == 'audit'
+                     and e['detail'].get('action') == 'dataset.tier_change']
         assert tier_rows[0]['detail']['new'] == 'meta_only'
         assert tier_rows[0]['actor'] == org_admin['name']
 

@@ -1,9 +1,10 @@
 # Access tiers
 
 Every dataset has one of three access tiers: Public, Restricted Access or Private.
-The tier decides who can find the dataset, who can download its files, its
-licence, and whether its rows join the pooled Evidence Warehouse statistics
-and models. This page describes the tiers, the two options that go with
+The tier decides who can find the dataset, who can download its files and
+its licence. Whether its rows join the pooled Evidence Warehouse statistics
+and models is a separate choice, except for Public data. This page
+describes the tiers, the two options that go with
 them, and what happens when a tier changes.
 
 ## The three tiers
@@ -23,7 +24,7 @@ follows:
 | Who can download files, previews and API rows | Every logged-in user | The owning organization, and users with an active grant | The owning organization |
 | Licence | CC BY-SA 4.0 | "Owner-managed – files shared by owner grant" | "Private – files kept within the organization (portal operators can access them)" |
 | Counted in the public statistics | Yes | Dataset counts only | No |
-| Counted in the logged-in dashboards and the simulation model | Always | Only if the owner opts in to aggregate use | Never |
+| Counted in the logged-in dashboards and the simulation model | Always | Only if the owner contributes the dataset | Only if the owner contributes the dataset |
 | Exact location published | Allowed, except for sensitive taxa | No, county or state only | No, county or state only |
 
 Sysadmins can see and download every dataset. Each tier has exactly one
@@ -48,20 +49,30 @@ its two options:
 
 ### Aggregate use
 
-The option **Add these data to the pooled Evidence Warehouse statistics and
-models** lets a Restricted Access dataset count towards the logged-in
-dashboards and the training of the [simulation model](simulation.md). The
-form shows it only while Restricted Access is selected. Its rows are never
-shown. They count only towards totals and model fits, and
-only where a number combines at least 5 studies from 3 owners. The
+The option **Contribute to the Evidence Warehouse** lets REWI use a
+dataset's data in its Evidence Warehouse: in the logged-in dashboards and
+the training of the [simulation model](simulation.md). It is a separate
+choice from the tier, and the form shows it for every tier:
+
+- Public datasets are always contributed: the box is ticked and cannot be
+  cleared. Facility registers are always contributed too.
+- Restricted Access and Private datasets are contributed only if you tick
+  the box. It is off unless you turn it on, and you can change your mind
+  at any time. A Private dataset that is contributed stays hidden from
+  other users.
+- When you change a Public dataset to another tier, the box is cleared, so
+  you choose again.
+
+The rows are never shown. They count only towards totals and model fits,
+and only where a number combines at least 5 studies from 3 owners. The
 **Effort** section of a research project's page is the exception: it shows
 the project's survey effort to logged-in users even when fewer datasets
-contribute. The option is off unless you turn it on. Public data always
-counts. Private data never counts and cannot opt in; to pool hidden data,
-choose Restricted Access and opt in.
+contribute.
 
-Without this option, the dashboards and the simulator can use only Public
-data, so turning it on makes them more useful for everyone.
+Without contributions, the dashboards and the simulator can use only
+Public data, so contributing makes them more useful for everyone. The rules
+are described for Administrators and Data Managers in
+[Tiers, contribution and embargo](../admin/tiers-and-aggregate-use.md).
 
 ### Location precision
 
@@ -89,8 +100,9 @@ Restricted Access or Private data only at the centre of its county. See
 Data Managers and Administrators of the owning organization can change the
 tier on the dataset's edit form at any time. The change takes effect at
 once, and the licence changes with the tier. For example, a dataset moved
-to Private disappears from search and stops counting in the pooled
-statistics. The
-dataset's **Governance** tab records every change.
+to Private disappears from search. A dataset moved from Public to another
+tier stops counting in the pooled statistics unless you tick **Contribute
+to the Evidence Warehouse** in the same save. The dataset's
+**Governance** tab records every change.
 [Tiers, contribution and embargo](../admin/tiers-and-aggregate-use.md) gives the
 details that Data Managers and Administrators need.

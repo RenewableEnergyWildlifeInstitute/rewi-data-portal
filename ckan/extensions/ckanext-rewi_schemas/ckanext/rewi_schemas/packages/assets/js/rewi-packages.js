@@ -7,9 +7,11 @@
  *   keeps the form uncluttered.
  *
  * rewi-access-tier    (dataset form, on the "Access & license" select)
- *   Shows the pooled Evidence Warehouse opt-in only while Restricted Access
- *   (owner-managed) is selected: Public data are always pooled and Private
- *   data never are. rewi_aggregate_default stays authoritative.
+ *   "Contribute to the Evidence Warehouse" (client decision 2026-12-14) is
+ *   shown for every tier. It is ticked and locked while Public is selected,
+ *   and for facility registers, which are always contributed. Leaving
+ *   Public unticks it, so the owner chooses again for the new tier.
+ *   rewi_aggregate_default stays authoritative.
  *
  * rewi-template-filter (resource form, on the "Role in the data package" select)
  *   1. Removes roles that belong to another package type than the dataset's
@@ -54,19 +56,31 @@ this.ckan.module('rewi-access-tier', function ($) {
     initialize: function () {
       $.proxyAll(this, /_on/);
       this.form = this.el.closest('form');
+      this.packageType = this.form.find('[name=rewi_package_type]');
+      this.previousTier = null;
       this.el.on('change', this._onChange);
+      this.packageType.on('change', this._onChange);
       this._onChange();
     },
 
     _onChange: function () {
       var tier = this.el.val();
-      this.form.find('[data-rewi-show-for-tier]').each(function () {
+      var type = this.packageType.val();
+      var previous = this.previousTier;
+      this.previousTier = tier;
+      this.form.find('[data-rewi-contribution]').each(function () {
         var wrapper = $(this);
-        var show = wrapper.attr('data-rewi-show-for-tier') === tier;
-        wrapper.toggle(show);
-        if (!show) {
-          wrapper.find('input[type=checkbox]').prop('checked', false);
+        var box = wrapper.find('input[type=checkbox]');
+        var forcedTier = wrapper.attr('data-rewi-forced-for-tier');
+        var forced = forcedTier === tier ||
+          (!!type && wrapper.attr('data-rewi-forced-for-type') === type);
+        if (forced) {
+          box.prop('checked', true);
+        } else if (previous === forcedTier && previous !== tier) {
+          box.prop('checked', false);
         }
+        /* A disabled box is not posted; the server forces the value. */
+        box.prop('disabled', forced);
       });
     }
   };
