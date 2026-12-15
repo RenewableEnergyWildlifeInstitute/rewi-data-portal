@@ -243,6 +243,20 @@ def test_dashboard_tab_only_for_members(app, people):
     assert tab not in app.get(url).get_data(as_text=True)
 
 
+def test_dashboard_tab_comes_before_ckans_tabs(app, people):
+    # Component research then puts About in front, so members read About,
+    # Dashboard, Datasets, ... (checked on the live portal by the e2e run).
+    import re
+    body = app.get('/organization/{}'.format(people['org']['name']),
+                   extra_environ=environ(people['viewer'])).get_data(
+                       as_text=True)
+    nav = re.search(r'<ul class="nav nav-tabs"[^>]*>(.*?)</ul>', body,
+                    re.DOTALL).group(1)
+    hrefs = re.findall(r'href="([^"]+)"', nav)
+    assert hrefs[0] == '/organization/{}/dashboard'.format(
+        people['org']['name'])
+
+
 def test_dashboard_csv(app, people):
     org = people['org']
     make_dataset(org['id'], tier='public', title='=cmd|calc')

@@ -3,7 +3,7 @@
 The organization dashboard shows the state of your organization's data and
 how often it is used. Members of the organization, in any role, and
 sysadmins can open it. Nobody else can. To open it, select the
-**Dashboard** tab on the organization page.
+**Dashboard** tab on the organization page, the second tab after **About**.
 
 ![The organization dashboard, with its Datasets (1), Wildlife Evidence Warehouse (2), Requests and grants (3) and Downloads (4) panels outlined](../assets/screenshots/org-dashboard.png){ .screenshot }
 

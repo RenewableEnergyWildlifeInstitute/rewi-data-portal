@@ -64,6 +64,9 @@ other tabs are:
 - **Research Projects**, which lists the projects it leads and those it
   collaborates on, marked **Lead** or **Collaborator**.
 
+Members of the organization also see its **Dashboard** tab, right after
+**About**; see [Organization dashboard](../admin/org-dashboard.md).
+
 ![A project page, with its datasets (1), papers (2) and facility map (4)](../assets/screenshots/project.png){ .screenshot }
 
 The **My Projects** tab of your **Dashboard** lists every project that

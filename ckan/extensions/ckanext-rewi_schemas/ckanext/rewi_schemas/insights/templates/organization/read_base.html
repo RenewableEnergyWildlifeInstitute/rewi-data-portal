@@ -4,11 +4,15 @@
   Adds the "Dashboard" tab (R23) to organization pages for the people who
   may open it: members in any role and sysadmins (auth.rewi_org_dashboard).
   Chained with ckan_extends, so component access's tabs stay.
+
+  The tab goes in front of CKAN's tabs: component research then puts
+  About in front of everything, so members read About, Dashboard,
+  Datasets, Research Projects, ... (UX review, 2026-12).
 #}
 
 {% block content_primary_nav %}
-  {{ super() }}
   {% if current_user.is_authenticated and h.check_access('rewi_org_dashboard', {'org_id': group_dict.id}) %}
     {{ h.build_nav_icon('rewi_insights.org_dashboard', _('Dashboard'), id=group_dict.name, icon='gauge') }}
   {% endif %}
+  {{ super() }}
 {% endblock %}
