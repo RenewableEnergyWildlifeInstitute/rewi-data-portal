@@ -4,7 +4,8 @@ The REWI Wildlife Data Portal is where researchers, energy companies and
 agencies publish, find and reuse wildlife data from renewable-energy sites.
 It is built on [CKAN](https://ckan.org) 2.11, checks each upload against a
 [Frictionless Data Package](https://datapackage.org) schema, and loads
-validated data into the REWI Wildlife Evidence Warehouse (PostGIS), which
+validated data that their owners contribute into the REWI Wildlife
+Evidence Warehouse (PostGIS), which
 links camera-trap observations, movement tracks, survey effort, facility
 characteristics, operations schedules and papers by facility.
 

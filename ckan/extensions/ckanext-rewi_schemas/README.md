@@ -8,7 +8,7 @@ data-package types and validation (R8–R11, R13, R32).
 | Plugin (`ckan.plugins`) | Package | What it does |
 |---|---|---|
 | `rewi_schemas` | `ckanext.rewi_schemas.plugin` | Data-package type registry, resource and package validation, unvalidated blobs |
-| `rewi_access` | `ckanext.rewi_schemas.access.plugin` | Access tiers, download gating, META-ONLY requests and grants, audit |
+| `rewi_access` | `ckanext.rewi_schemas.access.plugin` | Access tiers, download gating, Restricted Access requests and grants, embargoes, consent to contribute, audit |
 | `rewi_research` | `ckanext.rewi_schemas.research.plugin` | Research projects and papers, unified search |
 | `rewi_warehouse` | `ckanext.rewi_schemas.warehouse.plugin` | Wildlife Evidence Warehouse loader |
 | `rewi_dcat` | `ckanext.rewi_schemas.dcat.plugin` | DCAT publishing and harvesting |
