@@ -2,6 +2,7 @@
 """Embargo (architecture.md 6.7; client decision 2026-12-14): the fields
 and their validator."""
 import datetime
+import os
 
 import pytest
 
@@ -206,6 +207,72 @@ class TestAudit(object):
         for action in (embargo.SET, embargo.EXTEND, embargo.SHORTEN,
                        embargo.LIFT, embargo.ENDED):
             assert action in governance.AUDIT_TITLES
+
+
+class TestAuditKeepsResourceList(object):
+    """The package_update subscriber runs inside resource_create, before
+    CKAN stores the upload under ``context['package'].resources[-1].id``.
+    Expiring the whole package there reloaded ``resources_all`` without an
+    ORDER BY, and uploads landed on other resources' paths (seed of
+    2026-12-15: demo-solar-tortoise lost taxa and survey_covariates)."""
+    pytestmark = ckan_markers()
+
+    def test_subscriber_leaves_the_resource_list_loaded(self, owner, org):
+        import sqlalchemy as sa
+        import ckan.model as model
+        from ckanext.rewi_schemas.access import audit
+        dataset = _create(owner, org)
+        for n in range(3):
+            helpers.call_action('resource_create', ctx(owner),
+                                package_id=dataset['id'], name='r{}'.format(n),
+                                url='https://example.org/r{}.csv'.format(n))
+        pkg = model.Package.get(dataset['id'])
+        before = [r.id for r in pkg.resources]
+        context = {audit.PREVIOUS_KEY: {pkg.id: audit.state_of(pkg)}}
+        audit.on_package_update('package_update', context=context,
+                                data_dict={'id': pkg.id},
+                                result={'id': pkg.id})
+        assert 'resources_all' not in sa.inspect(pkg).unloaded
+        assert [r.id for r in pkg.resources] == before
+
+    def test_each_upload_is_stored_under_its_own_resource(
+            self, owner, org, create_with_upload):
+        import sqlalchemy as sa
+        import ckan.model as model
+        from ckan.lib import signals, uploader
+        dataset = _create(owner, org)
+        created = []
+
+        def move_first_row(sender, **kwargs):
+            # Rewrite the first resource row inside resource_create's own
+            # transaction, after its package_update, and force a heap scan:
+            # an unordered reload then returns that row last. On dev the
+            # physical row order drifted the same way on its own.
+            if created:
+                model.Session.execute(sa.text(
+                    'SET LOCAL enable_indexscan = off; '
+                    'SET LOCAL enable_bitmapscan = off'))
+                model.Session.execute(sa.text(
+                    "UPDATE resource SET description = 'moved' "
+                    "WHERE id = :id"), {'id': created[0][0]})
+
+        signals.action_succeeded.connect(move_first_row,
+                                         sender='package_update')
+        try:
+            for n in range(4):
+                content = 'col\nvalue-{}\n'.format(n)
+                res = create_with_upload(
+                    content, 'r{}.csv'.format(n), package_id=dataset['id'],
+                    name='r{}'.format(n), context=ctx(owner))
+                created.append((res['id'], content))
+        finally:
+            signals.action_succeeded.disconnect(move_first_row,
+                                                sender='package_update')
+        for resource_id, content in created:
+            path = uploader.ResourceUpload({}).get_path(resource_id)
+            assert os.path.exists(path), resource_id
+            with open(path) as stream:
+                assert stream.read() == content, resource_id
 
 
 # -- ckan rewi-access lift-embargoes -----------------------------------------------

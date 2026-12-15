@@ -144,9 +144,13 @@ def on_package_update(sender: str, **kwargs: Any) -> None:
         previous = previous_from_activity(pkg.id, pkg.metadata_modified)
     if previous is None:
         return
-    # Reload: a deleted extra (an embargo lifted) can linger in the
-    # session's copy of the package.
-    model.Session.expire(pkg)
+    # Reload the extras only: a deleted extra (an embargo lifted) lingers
+    # in the session's copy of the package. Never expire the whole object:
+    # this runs inside resource_create (its package_update) before CKAN
+    # stores the upload under ``context['package'].resources[-1].id``, and
+    # a reloaded ``resources_all`` has no ORDER BY, so the file would land
+    # on whichever resource row Postgres returns last.
+    model.Session.expire(pkg, ['_extras'])
     current = state_of(pkg)
     actor = user_id_of(context)
     for field, action in WATCHED_FIELDS:
