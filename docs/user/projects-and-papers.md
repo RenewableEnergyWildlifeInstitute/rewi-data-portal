@@ -90,8 +90,11 @@ Data Managers and Administrators can create projects. To create one:
 1. Select **Browse** in the header, then the **Projects** tab, then
    **Add Project**.
 2. Fill in the form. The **Lead organization** owns the project.
-   **Visibility** decides who can see the project page, and is **Public**
-   by default. Each dataset keeps its own access tier.
+   **Visibility** is **Public** (the default) or **Restricted Access**;
+   both show the project page to everyone, because a project page holds
+   no data. Projects cannot be Private, so an organization that is hidden
+   from other users cannot lead one; its people can still be listed in
+   another organization's project. Each dataset keeps its own access tier.
 3. List the project's **Key questions**, and the organizations that fund
    it in **Funding organizations** (for example the Renewable Energy
    Wildlife Research Fund, REWRF). Funders need not be portal
@@ -122,9 +125,13 @@ the decision you can withdraw the request from the same page.
 
 ## Linking a dataset to a project
 
-Every dataset you upload belongs to the research project you choose in its
-**Research project** field. Only harvested records have no project. You
-can choose a project in any of these cases:
+Every Public or Restricted Access dataset you upload belongs to the
+research project you choose in its **Research project** field. Private
+datasets cannot join a project, so they and harvested records have no
+project. The form refuses a Private dataset with a project, and refuses to
+make a linked dataset Private: remove the project from the dataset first,
+or keep it Public or Restricted Access. You can choose a project in any of
+these cases:
 
 - you are a member of its lead organization or of a collaborating organization
 - it names you in **People**
@@ -158,7 +165,9 @@ Data Managers and Administrators can add papers. To add one:
    title, authors, journal and abstract from Crossref.
 3. Choose the projects the paper reports on in **Research projects**. The
    same rule applies as for datasets. Name the datasets it analyses in
-   **Datasets used**.
+   **Datasets used**. Only Public and Restricted Access datasets can be
+   listed; a Private dataset is refused, and a dataset a paper lists
+   cannot be made Private until it is removed from the paper.
 4. If the article is openly licensed, select **Open access**. Only then
    can you attach its PDF.
 5. Save the form.

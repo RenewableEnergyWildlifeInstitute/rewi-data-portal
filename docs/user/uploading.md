@@ -60,7 +60,7 @@ These fields need care:
 
 | Field | What to enter |
 |---|---|
-| **Research project** | The project the data belongs to. This field is required. See [Linking a dataset to a project](projects-and-papers.md#linking-a-dataset-to-a-project). |
+| **Research project** | The project the data belongs to. This field is required for Public and Restricted Access data; Private data cannot join a project. See [Linking a dataset to a project](projects-and-papers.md#linking-a-dataset-to-a-project). |
 | **Organization** | The owner. Only organizations where you are a Data Manager or an Administrator are listed. |
 | **Access & license** | The tier, which also sets the licence: CC BY-SA 4.0 for Public, owner-managed for Restricted Access, hidden for Private. There is no separate licence field. The default is Restricted Access. See [Access tiers](tiers.md). |
 | **Contribute to the Evidence Warehouse** | Ticked and locked for Public data. For Restricted Access and Private data it is off unless you tick it. See [Aggregate use](tiers.md#aggregate-use). |

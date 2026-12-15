@@ -345,7 +345,7 @@ paper, must be Public or Restricted Access, so that its metadata can be
 discovered; Private datasets cannot join projects, and projects themselves
 can no longer be Private, so hidden organizations cannot lead them. People
 listed as project members can download the project's non-Public datasets
-([R20](#r20)). *Implementation pending.*
+([R20](#r20)).
 
 **Where:** `research`: `ext/research/`, `ext/schemas/rewi_project.json`, `ext/schemas/rewi_paper.json`.
 

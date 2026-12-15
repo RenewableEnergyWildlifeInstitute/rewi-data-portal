@@ -118,6 +118,30 @@ package types only when they start. Releases that rename a type:
   upgrade` on start). The rows, grants and row security are kept; analysts'
   saved queries that name `solar_obs` must be changed.
 
+## Private datasets out of projects and papers
+
+The release of December 2026 that keeps Private datasets out of research
+projects and papers, and stops projects from being Private (client
+decision 2026-12-14), refuses such links on every new save. Links made
+before it stay until you run, once, after deploying:
+
+```bash
+ckan -c $CKAN_INI rewi-research sever-private-links --dry-run   # report only
+ckan -c $CKAN_INI rewi-research sever-private-links
+```
+
+It removes the research project from every Private dataset, removes
+Private datasets from papers' **Datasets used**, and makes every Private
+project of a visible organization Public. Each change writes a
+`rewi_audit` row (`research.project_link_severed`,
+`research.paper_link_severed`, `research.project_made_public`) and the
+Administrators of each organization concerned get one email listing them.
+A Private project led by a hidden organization is not changed: the command
+lists it, and a sysadmin moves it to a visible lead organization or
+deletes it. The command prints counts, exits with status 1 if a record
+could not be changed, and is safe to run again: a second run finds nothing
+to do.
+
 ## Rolling back an upgrade
 
 Images are tagged with the commit they were built from. To go back to the
