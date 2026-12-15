@@ -186,12 +186,12 @@ warehouse:
 # a pattern cannot add the prefix, so there is no `explicit` key), then the
 # dataset's rewi_facilities, then the location point below.
 facility_resolution:
-  spatial: {resource: locations, lat: latitude, lon: longitude}
+  spatial: {resource: sampling_locations, lat: latitude, lon: longitude}
   spatial_match_m: 2000
 # taxa lists every name used anywhere in the package (observations,
 # opportunistic sightings, incidental), so all of them are matched.
 taxon_field: {resource: taxa, field: scientificName}
-spatial_extent: {resource: locations, lat: latitude, lon: longitude}
+spatial_extent: {resource: sampling_locations, lat: latitude, lon: longitude}
 temporal_extent: {resource: surveys, start: eventStart, end: eventEnd}
 # Dataset fields filled from the data (architecture.md 4.7); states, taxa
 # and dates default to the extent keys above. eiaPlantCode is looked up as

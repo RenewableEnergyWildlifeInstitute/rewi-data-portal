@@ -22,6 +22,7 @@ SHIPPED = {
     'rewi_operations_v1': {'schedule'},
     'rewi_observational_1_0_0': {
         'sites', 'site_facilities', 'transmission_lines', 'turbines',
+        'curtailment_regimes', 'turbine_curtailment_regimes',
         'site_references', 'taxa', 'sampling_locations', 'sampling_location_dimensions',
         'sampling_location_groups', 'sampling_location_habitats', 'sampling_location_facilities',
         'sampling_location_solar_arrays', 'sampling_location_turbines',
@@ -29,6 +30,7 @@ SHIPPED = {
         'survey_covariates', 'observations', 'opportunistic_observations'},
     'rewi_passive_acoustic_1_0_0': {
         'sites', 'site_facilities', 'transmission_lines', 'turbines',
+        'curtailment_regimes', 'turbine_curtailment_regimes',
         'site_references', 'taxa', 'sampling_locations', 'sampling_location_groups',
         'sampling_location_habitats', 'sampling_location_facilities', 'sampling_location_solar_arrays',
         'sampling_location_turbines', 'sampling_location_powerlines',
@@ -362,7 +364,7 @@ def test_file_stem(filename, stem):
     ('site-facilities.csv', 'site_facilities'),
     ('sampling_locations (1).csv', 'sampling_locations'),
     ('sites.2025.csv', 'sites'),
-    ('location_groups_v2.csv', 'sampling_location_groups'),
+    ('sampling-location-groups_v2.csv', 'sampling_location_groups'),
     # "observations" only appears inside the longer matching role.
     ('opportunistic_observations_2025.csv', 'opportunistic_observations'),
     ('opportunistic-observations.csv', 'opportunistic_observations'),
