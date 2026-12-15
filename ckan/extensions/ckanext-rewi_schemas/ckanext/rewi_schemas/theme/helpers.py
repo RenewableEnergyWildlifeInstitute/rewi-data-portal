@@ -193,6 +193,44 @@ HOME_BROWSE = (
 )
 
 
+def _browse_counts():
+    """research's ``rewi_browse_counts`` for this request ({} without it or
+    when it fails), worked out once: the Browse row and the note under the
+    stat cards both use it."""
+    from flask import g, has_request_context
+    if has_request_context() and hasattr(g, 'rewi_browse_counts'):
+        return g.rewi_browse_counts
+    counts = {}
+    browse_counts = _optional_helper('rewi_browse_counts')
+    if browse_counts is not None:
+        try:
+            counts = browse_counts() or {}
+        except Exception:  # noqa: BLE001 - a number must not 500 the home page
+            log.exception('rewi_browse_counts() failed; Browse shows no counts')
+    if has_request_context():
+        g.rewi_browse_counts = counts
+    return counts
+
+
+def rewi_home_counts_differ(cards):
+    """True when the viewer's Browse row shows more datasets, projects or
+    papers than the stat ``cards``: the cards count what everyone can find
+    (Public and Restricted Access records), Browse what this viewer can,
+    which for members includes their organizations' Private records. The
+    home page then says so under the cards instead of showing two numbers
+    with no reason (UX review, 2026-12-15)."""
+    counts = _browse_counts()
+    for card in cards or []:
+        seen = counts.get(card.get('key'))
+        try:
+            shown = int(str(card.get('value')).replace(',', ''))
+        except (TypeError, ValueError):
+            continue
+        if isinstance(seen, int) and seen > shown:
+            return True
+    return False
+
+
 def rewi_home_browse():
     """[{key, label, url, count}] for the home page's Browse row: links to
     the tabs of /search, with what the viewer can find under each.
@@ -201,13 +239,7 @@ def rewi_home_browse():
     is loaded; without it, or if it fails, ``count`` is None and the links
     show no number.
     """
-    counts = {}
-    browse_counts = _optional_helper('rewi_browse_counts')
-    if browse_counts is not None:
-        try:
-            counts = browse_counts() or {}
-        except Exception:  # noqa: BLE001 - a number must not 500 the home page
-            log.exception('rewi_browse_counts() failed; Browse shows no counts')
+    counts = _browse_counts()
     return [{
         'key': key,
         'label': _translate(label),
@@ -389,6 +421,7 @@ def get_helpers():
         'rewi_package_badges': rewi_package_badges,
         'rewi_nav_items': rewi_nav_items,
         'rewi_home_browse': rewi_home_browse,
+        'rewi_home_counts_differ': rewi_home_counts_differ,
         'rewi_contribute_url': rewi_contribute_url,
         'rewi_home_stat_cards': rewi_home_stat_cards,
         'rewi_recent_datasets': rewi_recent_datasets,

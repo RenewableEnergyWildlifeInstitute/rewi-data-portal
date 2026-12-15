@@ -2576,6 +2576,15 @@ table.table-chunky,
   margin-bottom: 1.25rem;
 }
 
+.stat-cards__note {
+  box-sizing: content-box;
+  max-width: var(--rewi-container-max);
+  margin: 12px auto 0;
+  padding: 0 var(--rewi-gutter);
+  font-size: .9rem;
+  color: var(--rewi-navy-text);
+}
+
 .home-section__foot {
   display: flex;
   justify-content: flex-start;

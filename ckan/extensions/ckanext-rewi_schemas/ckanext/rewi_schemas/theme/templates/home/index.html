@@ -70,6 +70,9 @@
         </li>
       {% endfor %}
     </ul>
+    {% if h.rewi_home_counts_differ(cards) %}
+    <p class="stat-cards__note" data-testid="home-stats-note">{{ _('These figures count the Public and Restricted Access records everyone can find. The numbers next to Browse also include the Private records you can see.') }}</p>
+    {% endif %}
     <p class="stat-cards__more"><a class="rewi-button rewi-button--white" href="{{ h.url_for('/insights') }}" data-testid="home-stats-more">{{ _('More statistics and maps') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a></p>
   </section>
   {% endif %}

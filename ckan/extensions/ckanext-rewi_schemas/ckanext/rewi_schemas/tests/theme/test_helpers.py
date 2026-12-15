@@ -15,7 +15,8 @@ def test_get_helpers_names():
         'rewi_home_stat_cards',
         'rewi_theme_settings',
         'rewi_recent_datasets', 'rewi_contributing_organizations',
-        'rewi_about', 'rewi_record_header', 'rewi_org_dataset_count'}
+        'rewi_about', 'rewi_record_header', 'rewi_org_dataset_count',
+        'rewi_home_counts_differ'}
 
 
 def test_package_badges_order_and_private_fallback():
@@ -124,3 +125,22 @@ def test_stat_cards_fall_back_to_insights_action(monkeypatch):
     assert helpers.rewi_home_stat_cards() == [
         {'key': 'papers', 'label': 'Papers', 'value': '7'}]
     assert calls == [({}, {})]
+
+
+@pytest.mark.parametrize('browse, expected', [
+    ({'datasets': 41, 'projects': 31, 'papers': 4}, False),
+    ({'datasets': 47, 'projects': 31, 'papers': 4}, True),
+    ({'datasets': 41, 'projects': 32, 'papers': 4}, True),
+    ({'datasets': None, 'projects': None, 'papers': None}, False),
+    ({}, False),
+])
+def test_home_counts_differ(monkeypatch, browse, expected):
+    """The note under the home stat cards appears only when the viewer's
+    Browse row shows more records than the cards (their Private ones)."""
+    monkeypatch.setattr(helpers, '_browse_counts', lambda: browse)
+    cards = [{'key': 'datasets', 'value': '41'},
+             {'key': 'projects', 'value': '31'},
+             {'key': 'papers', 'value': '4'},
+             {'key': 'organizations', 'value': '4'}]
+    assert helpers.rewi_home_counts_differ(cards) is expected
+    assert helpers.rewi_home_counts_differ([]) is False
