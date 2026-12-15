@@ -21,9 +21,9 @@ relevance. A badge on each result shows its kind:
 | **PROJECT** | A research project, which links people, datasets and papers | `/project/<name>` |
 | **PAPER** | A published paper, with its DOI, authors and linked data | `/paper/<name>` |
 
-Each result also shows its [access tier](tiers.md). A dataset that is
-being validated, failed validation or is unvalidated also has a
-validation badge.
+Each result also shows its [access tier](tiers.md). A dataset also has a
+validation badge: a green **VALIDATED** when its files passed the checks,
+or **VALIDATING**, **VALIDATION FAILED** or **UNVALIDATED**.
 
 You see only the records you are allowed to see. A Private dataset appears
 only to members of the owning organization and to sysadmins, and the

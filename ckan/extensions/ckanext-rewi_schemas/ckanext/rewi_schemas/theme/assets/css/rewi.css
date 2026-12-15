@@ -1733,6 +1733,12 @@ body.rewi-home .hero--home-page {
 }
 
 /* Validation */
+.rewi-badge--validation-success {
+  background-color: #2e7d32;  /* the validation green below, 5.13:1 */
+  border-left-color: var(--rewi-navy);
+  color: #ffffff;
+}
+
 .rewi-badge--validation-unvalidated {
   background-color: var(--rewi-orange-text);
   border-left-color: var(--rewi-navy);

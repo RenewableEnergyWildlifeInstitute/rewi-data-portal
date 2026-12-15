@@ -61,9 +61,15 @@ def test_validation_status_badges(status, label):
     assert 'data-testid="badge-validation"' in html
 
 
-def test_success_has_no_validation_badge():
+def test_success_gets_a_green_validated_badge():
     html = badges.type_badge('dataset', 'camera_trap', 'success')
-    assert 'badge-validation' not in html
+    assert 'rewi-badge--validation-success' in html
+    assert '>VALIDATED</span>' in html
+
+
+def test_validated_badge_passes_aa():
+    from ckanext.rewi_schemas.theme import contrast
+    assert contrast.contrast_ratio('#ffffff', '#2e7d32') >= 4.5
 
 
 def test_projects_and_papers_never_get_validation_badges():

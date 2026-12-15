@@ -38,10 +38,11 @@ TYPE_BADGES = {
     'paper': ('PAPER', 'paper'),
 }
 
-#: ``rewi_package_validation_status`` -> (label, modifier). ``success`` is
-#: deliberately absent: a validated dataset is the expected state, and an
-#: extra badge on every card would dilute the ones that need attention.
+#: ``rewi_package_validation_status`` -> (label, modifier). A validated
+#: dataset gets a green VALIDATED badge (user request, 2026-12-15), so a
+#: card says positively that its files passed the checks.
 VALIDATION_BADGES = {
+    'success': ('VALIDATED', 'success'),
     'unvalidated': ('UNVALIDATED', 'unvalidated'),
     'pending': ('VALIDATING', 'pending'),
     'failure': ('VALIDATION FAILED', 'failure'),
