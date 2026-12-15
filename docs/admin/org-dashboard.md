@@ -18,6 +18,7 @@ Each panel opens with a heading band, in this order:
 | **Wildlife Evidence Warehouse** | **Latest load per dataset**, with each load's status ("Loaded", "Load failed", "Not contributed", "Embargoed until" a date, "Withdrawn", ...), rows and warnings, the rows in each Warehouse table, and **Facility keys to review** |
 | **Pending requests** | Pending access and membership requests, linked to their queues |
 | **Grants in force** | The download grants that have not expired, with the dataset or file, who holds them and their end dates. To revoke one, use the [**Access requests**](access-requests.md) tab |
+| **Warehouse access grants** | Outside researchers' Warehouse access that covers your data (every member sees it). See [Warehouse access grants](#warehouse-access-grants) |
 | **Downloads** | The number of distinct people who downloaded, downloads per month by tier and channel, and the most downloaded files |
 | **Page views** | Dataset page views per month, and the most viewed datasets |
 | **Recent activity** | The organization's latest changes |
@@ -64,9 +65,15 @@ pooled results, so it is not offered on the dashboard. See
 
 Viewers see the figures and lists but no buttons or **Edit** links.
 
-!!! warning "Not yet in the portal"
-    The list of outside researchers REWI has given Warehouse access that
-    covers your data is not shown yet.
+## Warehouse access grants
+
+Every member sees the outside researchers REWI has given
+[Warehouse access](warehouse-access.md) that covers your data, while it
+lasts: the analyst's name, institution, the purpose, the scope (data types,
+organizations, states, species, years) and the dates. Your Administrators
+are emailed when such a grant is approved, or when your data first load
+into one. Only contributed datasets that are not under embargo are
+included; your Private datasets appear to the analyst only as "Withheld".
 
 ## CSV export
 

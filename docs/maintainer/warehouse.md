@@ -173,6 +173,60 @@ Sysadmins see the same dossier in the portal at
 
 ![The sysadmin Warehouse page](../assets/screenshots/warehouse-admin.png){ .screenshot }
 
+## Outside analysts
+
+Researchers outside REWI get Warehouse access through the portal
+([admin guide](../admin/warehouse-access.md),
+[their guide](../user/warehouse-access.md)), not with `add-analyst.sh`.
+The portal makes their `wha_` logins itself; the maintainers only handle
+the SSH tunnel accounts.
+
+**Roles.** Their logins are members of `wh_analyst_ext` only, which reads
+the rows of the datasets in the grant's scope (row-security policy
+`analyst_ext_read`, scope rows in `catalog.ext_grant_scope`). The logins are
+created and dropped by four SECURITY DEFINER functions in the `gatekeeper`
+schema, owned by `wh_gatekeeper` (a NOLOGIN role with CREATEROLE) and
+executable only by `wh_provisioner`, whose password is
+`WH_PROVISIONER_PASSWORD` in `deploy/.env`. Its URL,
+`CKAN_REWI_WH_PROVISIONER_URL`, is given only to `ckan-worker-evidence` and
+`ckan-cron`; the web container never has it. The functions accept only
+`wha_` names and SCRAM verifiers, and refuse to drop any role that is not
+solely a member of `wh_analyst_ext`, so staff logins and system roles are
+safe. They are defined in `deploy/postgres/initdb/lib/gatekeeper.psql`,
+which `db-bootstrap.sh` re-applies with the other roles.
+
+**Tunnel accounts.** When a grant with a database login is approved, set
+up an SSH account for the analyst on the host, as for staff above, with
+the public key shown on the review page (sysadmins only), and send the
+analyst the account name and the `db` address. Use a restricted account:
+
+```sh
+sudo adduser --disabled-password --shell /usr/sbin/nologin wha-jdoe
+sudo install -d -m 700 -o wha-jdoe /home/wha-jdoe/.ssh
+echo 'restrict,port-forwarding,permitopen="<db-address>:5432" ssh-ed25519 AAAA...' \
+  | sudo tee /home/wha-jdoe/.ssh/authorized_keys
+```
+
+When a grant is revoked or expires, the sysadmins get an email asking to
+remove the account (`sudo deluser --remove-home wha-jdoe`). The database
+login itself is removed automatically.
+
+**Nightly sync.** `ckan rewi-warehouse analyst-logins sync` (cron 01:40,
+health check `HC_URL_WAREHOUSE_ANALYST_LOGINS`) records expiries, drops
+ended and stray outside logins, retries failed creations and drops,
+catches up organization notices, sends 14-day reminders and deletes stray
+extract files. It exits non-zero if a drop failed or the provisioner URL is
+missing. `ckan rewi-warehouse analyst-logins list` (in `ckan-cron`) lists
+the outside logins with their end dates and open sessions.
+
+**Extracts.** Analysts' downloads are zips built by the evidence worker
+under `rewi.warehouse_access.extract_path` (default
+`<ckan.storage_path>/warehouse_extracts`, mode 700, random file names),
+not CKAN resources. They are served only to the grant's user, at most
+`rewi.warehouse_access.extract_max_mb` (200) MB of CSV each, and deleted
+when the grant ends. They are not backed up on purpose; exclude the folder
+if your backup copies the storage path.
+
 ## Rebuilding the Warehouse
 
 You can rebuild the Warehouse at any time, for example after a mapping

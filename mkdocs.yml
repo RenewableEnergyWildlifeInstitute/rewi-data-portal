@@ -116,12 +116,14 @@ nav:
   - Home: index.md
   - About the portal: about.md
   - Access terms: access-terms/index.md
+  - Warehouse access terms: access-terms/warehouse.md
   - Users:
       - user/index.md
       - Getting started: user/getting-started.md
       - Searching: user/search.md
       - Access tiers: user/tiers.md
       - Requesting access: user/request-access.md
+      - Warehouse access: user/warehouse-access.md
       - Downloading data: user/downloading.md
       - Projects and papers: user/projects-and-papers.md
       - Discussing a dataset: user/discussion.md
@@ -137,6 +139,7 @@ nav:
       - Membership: admin/membership.md
       - Access requests and grants: admin/access-requests.md
       - Organization dashboard: admin/org-dashboard.md
+      - Warehouse access: admin/warehouse-access.md
       - Tiers, contribution and embargo: admin/tiers-and-aggregate-use.md
       - Facility review: admin/facility-review.md
       - Moderating comments: admin/comments.md
