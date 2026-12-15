@@ -321,3 +321,23 @@ def test_staging_overlay_only_adds_config_mount():
 def test_seed_password_never_reaches_production(compose):
     for name, svc in compose['services'].items():
         assert 'REWI_SEED_PASSWORD' not in (svc.get('environment') or {}), name
+
+
+def test_provisioner_credentials_only_in_evidence_worker_and_cron(compose, compose_dev):
+    """wh_provisioner can create and drop analyst logins (architecture.md
+    1.4): only ckan-worker-evidence and ckan-cron get it, never the web
+    process or the shared x-ckan-env."""
+    key = 'CKAN_REWI_WH_PROVISIONER_URL'
+    assert key not in compose['x-ckan-env']
+    holders = {name for name, svc in compose['services'].items()
+               if key in (svc.get('environment') or {})}
+    assert holders == {'ckan-worker-evidence', 'ckan-cron'}
+    for name in holders:
+        url = compose['services'][name]['environment'][key]
+        assert url.startswith('postgresql://wh_provisioner:'), name
+        assert url.endswith('@db:5432/rewi_evidence'), name
+    # The dev overlay passes only the *test* database URL, for rewi-test.
+    for name, svc in compose_dev['services'].items():
+        assert key not in (svc.get('environment') or {}), name
+    assert compose_dev['x-test-env']['CKAN_TEST_REWI_WH_PROVISIONER_URL'].endswith(
+        '/rewi_evidence_test')

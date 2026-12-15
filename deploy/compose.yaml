@@ -176,8 +176,15 @@ services:
 
   ckan-worker-evidence:
     <<: *ckan-service
-    # Package validation, promotion into the Warehouse, catalog mirror, marts.
+    # Package validation, promotion into the Warehouse, catalog mirror, marts,
+    # outside analysts' logins and extracts.
     command: ["/usr/local/lib/rewi/rewi-run.sh", "ckan", "jobs", "worker", "evidence"]
+    environment:
+      <<: *ckan-env
+      # wh_provisioner: EXECUTE on the gatekeeper functions only (architecture.md
+      # 1.4). Only this worker and ckan-cron hold it, never the web process;
+      # read from the environment, not ckan.ini (all containers share one).
+      CKAN_REWI_WH_PROVISIONER_URL: postgresql://wh_provisioner:${WH_PROVISIONER_PASSWORD:?set WH_PROVISIONER_PASSWORD}@db:5432/rewi_evidence
     deploy:
       resources:
         limits:
@@ -190,6 +197,9 @@ services:
     command: ["/usr/local/lib/rewi/rewi-run.sh", "supercronic", "-passthrough-logs", "/srv/app/cron/crontab"]
     environment:
       <<: *ckan-env
+      # The nightly analyst-logins sync drops expired logins (see
+      # ckan-worker-evidence).
+      CKAN_REWI_WH_PROVISIONER_URL: postgresql://wh_provisioner:${WH_PROVISIONER_PASSWORD:?set WH_PROVISIONER_PASSWORD}@db:5432/rewi_evidence
       # Optional healthchecks.io ping URLs, one per job (deploy/.env.example).
       HC_URL_HARVEST_RUN: ${HC_URL_HARVEST_RUN:-}
       HC_URL_ACCESS_LIFT_EMBARGOES: ${HC_URL_ACCESS_LIFT_EMBARGOES:-}
@@ -200,6 +210,7 @@ services:
       HC_URL_INSIGHTS_REFRESH_MARTS: ${HC_URL_INSIGHTS_REFRESH_MARTS:-}
       HC_URL_WAREHOUSE_PRUNE_ARCHIVE: ${HC_URL_WAREHOUSE_PRUNE_ARCHIVE:-}
       HC_URL_WAREHOUSE_SYNC_CATALOG: ${HC_URL_WAREHOUSE_SYNC_CATALOG:-}
+      HC_URL_WAREHOUSE_ANALYST_LOGINS: ${HC_URL_WAREHOUSE_ANALYST_LOGINS:-}
     volumes:
       - ckan_storage:/var/lib/ckan
       - ./cron:/srv/app/cron:ro
@@ -307,6 +318,7 @@ services:
       WH_DOSSIER_PASSWORD: ${WH_DOSSIER_PASSWORD}
       WH_APP_PASSWORD: ${WH_APP_PASSWORD:?set WH_APP_PASSWORD}
       WH_TRAINER_PASSWORD: ${WH_TRAINER_PASSWORD:?set WH_TRAINER_PASSWORD}
+      WH_PROVISIONER_PASSWORD: ${WH_PROVISIONER_PASSWORD:?set WH_PROVISIONER_PASSWORD}
       REWI_CREATE_TEST_DBS: ${REWI_CREATE_TEST_DBS:-false}
     volumes:
       - pg_data:/var/lib/postgresql/data

@@ -226,15 +226,23 @@ UPSERT_PACKAGE = sa.text(
 
 
 def upsert_organization(conn, org: Dict[str, Any]) -> None:
+    """Mirror an organization. ``rewi_hidden`` (bool, set by the caller
+    from access/hidden_orgs.py; package_show's organization dict has no
+    extras) updates ``hidden``, which outside analysts' catalog views
+    withhold; without it the stored value stays."""
     if not org or not uuid_or_none(org.get('id')):
         return
+    hidden = org.get('rewi_hidden')
     conn.execute(sa.text(
-        'INSERT INTO catalog.organization (id, name, title, state) VALUES '
-        '(CAST(:id AS uuid), :name, :title, :state) ON CONFLICT (id) DO '
+        'INSERT INTO catalog.organization AS o (id, name, title, state, '
+        'hidden) VALUES (CAST(:id AS uuid), :name, :title, :state, '
+        'coalesce(CAST(:hidden AS boolean), false)) ON CONFLICT (id) DO '
         'UPDATE SET name = EXCLUDED.name, title = EXCLUDED.title, '
-        'state = EXCLUDED.state, synced_at = now()'), {
+        'state = EXCLUDED.state, hidden = coalesce(CAST(:hidden AS boolean), '
+        'o.hidden), synced_at = now()'), {
             'id': org['id'], 'name': org.get('name') or org['id'],
-            'title': org.get('title'), 'state': org.get('state') or 'active'})
+            'title': org.get('title'), 'state': org.get('state') or 'active',
+            'hidden': None if hidden is None else bool(hidden)})
 
 
 def upsert_package(conn, row: Dict[str, Any]

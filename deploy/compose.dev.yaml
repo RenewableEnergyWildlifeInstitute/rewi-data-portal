@@ -45,6 +45,10 @@ x-test-env: &test-env
   # wh_app to prove it cannot read fact tables or mart.sim_training_set
   # (otherwise they fall back to wh_mart / has_table_privilege).
   CKAN_TEST_REWI_WH_APP_URL: postgresql://wh_app:${WH_APP_PASSWORD}@db:5432/rewi_evidence_test
+  # Test runs only (rewi-test promotes it to CKAN_REWI_WH_PROVISIONER_URL): the
+  # gatekeeper and outside-analyst tests create and drop wha_ logins in
+  # rewi_evidence_test. The dev web process itself never reads it.
+  CKAN_TEST_REWI_WH_PROVISIONER_URL: postgresql://wh_provisioner:${WH_PROVISIONER_PASSWORD}@db:5432/rewi_evidence_test
   # ckan-dev's start script writes these into CKAN core's test-core.ini.
   TEST_CKAN_SQLALCHEMY_URL: postgresql://ckan:${CKAN_DB_PASSWORD}@db:5432/ckan_test
   TEST_CKAN_DATASTORE_WRITE_URL: postgresql://datastore_rw:${DATASTORE_RW_PASSWORD}@db:5432/datastore_test

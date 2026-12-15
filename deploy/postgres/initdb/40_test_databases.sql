@@ -40,13 +40,22 @@ CREATE DATABASE rewi_evidence_test OWNER wh_owner ENCODING 'UTF8' TEMPLATE templ
 REVOKE ALL ON DATABASE rewi_evidence_test FROM PUBLIC;
 GRANT CONNECT, TEMPORARY ON DATABASE rewi_evidence_test TO wh_owner;
 GRANT CONNECT ON DATABASE rewi_evidence_test
-    TO wh_loader, wh_mart, wh_dossier, wh_app, wh_trainer, wh_analyst;
+    TO wh_loader, wh_mart, wh_dossier, wh_app, wh_trainer, wh_analyst,
+       wh_analyst_ext, wh_provisioner;
 GRANT TEMPORARY ON DATABASE rewi_evidence_test TO wh_loader;
+
+-- A stand-in for a REWI staff login (add-analyst.sh), so the tests can prove
+-- the gatekeeper refuses to touch one. No password: it cannot log in.
+SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wha_test_staff') AS rewi_create \gset
+\if :rewi_create
+CREATE ROLE wha_test_staff LOGIN IN ROLE wh_analyst;
+\endif
 
 \connect rewi_evidence_test
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+\ir lib/gatekeeper.psql
 \connect datastore_test
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE USAGE ON SCHEMA public FROM PUBLIC;

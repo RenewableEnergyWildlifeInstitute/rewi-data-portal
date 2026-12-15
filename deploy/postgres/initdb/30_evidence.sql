@@ -16,6 +16,16 @@
 --   wh_trainer  r-batch: mart.sim_training_set, sim.*, covariates.*
 --   wh_analyst  NOLOGIN group for the R3 "superuser query". Named logins
 --               (wha_<name>) are added with deploy/bin/add-analyst.sh.
+--   wh_analyst_ext  NOLOGIN group of outside analysts (Warehouse access
+--               requests, architecture.md 6.7): row security limits it to the
+--               packages of each login's grant (migration wh0007).
+--               wh_analyst is a member, so REWI staff lose nothing.
+--   wh_gatekeeper  NOLOGIN, CREATEROLE, ADMIN on wh_analyst_ext: owns the
+--               SECURITY DEFINER functions of lib/gatekeeper.psql and nothing
+--               else. It cannot use wh_analyst_ext's privileges (INHERIT and
+--               SET false) and holds ADMIN only on the logins it created.
+--   wh_provisioner  ckan-worker-evidence and ckan-cron: EXECUTE on the four
+--               gatekeeper functions, nothing else.
 
 \set ON_ERROR_STOP on
 
@@ -75,6 +85,15 @@ CREATE ROLE wh_trainer LOGIN PASSWORD :'pw';
 \else
 ALTER ROLE wh_trainer WITH LOGIN PASSWORD :'pw';
 \endif
+
+\set env_name WH_PROVISIONER_PASSWORD
+\ir lib/require_password.psql
+SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wh_provisioner') AS rewi_create \gset
+\if :rewi_create
+CREATE ROLE wh_provisioner LOGIN PASSWORD :'pw';
+\else
+ALTER ROLE wh_provisioner WITH LOGIN PASSWORD :'pw';
+\endif
 \unset pw
 
 -- The analyst group never logs in itself; named members do.
@@ -82,6 +101,31 @@ SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wh_analyst') AS rewi_
 \if :rewi_create
 CREATE ROLE wh_analyst NOLOGIN;
 \endif
+
+-- Outside analysts (architecture.md 1.4, 6.7). Their logins are created and
+-- dropped only through the gatekeeper functions (lib/gatekeeper.psql).
+SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wh_analyst_ext') AS rewi_create \gset
+\if :rewi_create
+CREATE ROLE wh_analyst_ext NOLOGIN;
+\endif
+ALTER ROLE wh_analyst_ext NOLOGIN NOINHERIT NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+-- REWI staff keep everything: their own policies (analyst_read) still apply.
+GRANT wh_analyst_ext TO wh_analyst;
+
+SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wh_gatekeeper') AS rewi_create \gset
+\if :rewi_create
+CREATE ROLE wh_gatekeeper NOLOGIN CREATEROLE;
+\endif
+ALTER ROLE wh_gatekeeper NOLOGIN CREATEROLE NOCREATEDB NOBYPASSRLS;
+-- ADMIN to put new logins into wh_analyst_ext, but not its privileges.
+GRANT wh_analyst_ext TO wh_gatekeeper WITH ADMIN OPTION, INHERIT FALSE, SET FALSE;
+-- wha_drop ends the sessions of the login it drops.
+GRANT pg_signal_backend TO wh_gatekeeper;
+
+-- The provisioner can do nothing but call the gatekeeper functions.
+ALTER ROLE wh_provisioner NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+ALTER ROLE wh_provisioner SET search_path = pg_catalog;
+ALTER ROLE wh_provisioner SET statement_timeout = '60s';
 
 -- Session limits that hold even if application code forgets them.
 -- The dossier page promises statement_timeout = 30s (architecture.md 1.5).
@@ -103,7 +147,8 @@ ALTER DATABASE rewi_evidence OWNER TO wh_owner;
 REVOKE ALL ON DATABASE rewi_evidence FROM PUBLIC;
 GRANT CONNECT, TEMPORARY ON DATABASE rewi_evidence TO wh_owner;
 GRANT CONNECT ON DATABASE rewi_evidence
-    TO wh_loader, wh_mart, wh_dossier, wh_app, wh_trainer, wh_analyst;
+    TO wh_loader, wh_mart, wh_dossier, wh_app, wh_trainer, wh_analyst,
+       wh_analyst_ext, wh_provisioner;
 -- Mappings may stage intermediate results in TEMP tables inside the load
 -- transaction (they vanish on rollback, unlike staging.r<load_id>_* tables).
 GRANT TEMPORARY ON DATABASE rewi_evidence TO wh_loader;
@@ -116,4 +161,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 -- the PG16 fallback image behaves the same and nobody but wh_owner creates
 -- objects outside alembic.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+-- The only role-management code that is not superuser work: outside
+-- analysts' logins (schema gatekeeper, owned by wh_gatekeeper).
+\ir lib/gatekeeper.psql
 \connect postgres

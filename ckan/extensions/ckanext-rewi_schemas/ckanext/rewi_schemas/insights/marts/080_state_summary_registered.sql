@@ -94,4 +94,4 @@ CREATE UNIQUE INDEX state_summary_registered_pk
 COMMENT ON MATERIALIZED VIEW mart.state_summary_registered IS
     'Logged-in state summary, contributed datasets with a current load, cells released at {{min_studies}} studies / {{min_owners}} owners; totals from released cells only (component insights, R25).';
 
-GRANT SELECT ON mart.state_summary_registered TO wh_mart, wh_app;
+GRANT SELECT ON mart.state_summary_registered TO wh_mart, wh_app, wh_analyst_ext;

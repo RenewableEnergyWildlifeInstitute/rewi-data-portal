@@ -186,11 +186,43 @@ class TestInitdb:
         for role in ('wh_owner', 'wh_loader', 'wh_mart', 'wh_dossier', 'wh_app', 'wh_trainer'):
             assert f'CREATE ROLE {role} LOGIN' in sql, role
         assert 'CREATE ROLE wh_analyst NOLOGIN' in sql
+        # Outside analysts (architecture.md 1.4, 6.7).
+        assert 'CREATE ROLE wh_provisioner LOGIN' in sql
+        assert 'CREATE ROLE wh_analyst_ext NOLOGIN' in sql
+        assert 'CREATE ROLE wh_gatekeeper NOLOGIN CREATEROLE' in sql
+        assert 'GRANT wh_analyst_ext TO wh_analyst;' in sql
+        assert ('GRANT wh_analyst_ext TO wh_gatekeeper WITH ADMIN OPTION, '
+                'INHERIT FALSE, SET FALSE') in sql
+        assert 'ALTER ROLE wh_provisioner SET search_path = pg_catalog' in sql
+        assert '\\ir lib/gatekeeper.psql' in sql
         assert 'CREATE DATABASE rewi_evidence OWNER wh_owner' in sql
         assert 'CREATE EXTENSION IF NOT EXISTS postgis' in sql
         assert 'CREATE EXTENSION IF NOT EXISTS pg_trgm' in sql
         # Schema DDL and grants belong to the warehouse migrations.
         assert 'CREATE SCHEMA' not in sql.upper().replace('-- ', '')
+
+    def test_gatekeeper_functions(self):
+        sql = (self.INITDB / 'lib' / 'gatekeeper.psql').read_text()
+        functions = re.findall(r'CREATE OR REPLACE FUNCTION gatekeeper\.(\w+)', sql)
+        definers = {'wha_create', 'wha_set_password', 'wha_drop', 'wha_list'}
+        assert definers <= set(functions)
+        for block in sql.split('CREATE OR REPLACE FUNCTION ')[1:]:
+            head = block.split('$fn$', 1)[0]
+            # Every function pins its search_path.
+            assert 'SET search_path = pg_catalog, pg_temp' in head, head
+        assert sql.count('LANGUAGE plpgsql SECURITY DEFINER') + sql.count(
+            'LANGUAGE sql STABLE SECURITY DEFINER') == len(definers)
+        # Names are only ever interpolated as identifiers, verifiers as
+        # literals, after the checks.
+        assert "'^wha_[a-z][a-z0-9_]{0,39}$'" in sql
+        assert 'CONNECTION LIMIT 2' in sql
+        assert 'default_transaction_read_only = on' in sql
+        assert 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA gatekeeper FROM PUBLIC' in sql
+        grant = sql.split('GRANT EXECUTE ON FUNCTION', 1)[1]
+        assert grant.strip().endswith('TO wh_provisioner;')
+        assert 'check_name' not in grant and 'is_ext_login' not in grant
+        # Both the dev/prod and the test database get the functions.
+        assert '\\ir lib/gatekeeper.psql' in (self.INITDB / '40_test_databases.sql').read_text()
 
     def test_ckan_and_datastore(self):
         ckan = (self.INITDB / '10_ckan.sql').read_text()

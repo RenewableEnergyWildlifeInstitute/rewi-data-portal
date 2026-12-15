@@ -35,4 +35,4 @@ COMMENT ON TABLE mart.build_info IS
 
 -- Readable by the web and the apps (default privileges grant it too; stated
 -- here so the marts never depend on them).
-GRANT SELECT ON mart.build_info TO wh_mart, wh_app;
+GRANT SELECT ON mart.build_info TO wh_mart, wh_app, wh_analyst_ext;

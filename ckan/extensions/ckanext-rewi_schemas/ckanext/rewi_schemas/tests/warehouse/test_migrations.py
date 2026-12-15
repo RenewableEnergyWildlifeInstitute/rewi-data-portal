@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from . import helpers
 
 #: The newest built-in Warehouse revision.
-HEAD = 'wh0006_sampling_locations'
+HEAD = 'wh0007_analyst_ext'
 
 FACT_TABLES = (
     'core.facility', 'core.site', 'camtrap.deployment', 'camtrap.media',
@@ -111,7 +111,7 @@ def test_wh0005_renames_solar_obs_and_keeps_the_data(wh_schema, warehouse):
         assert renamed[3] is True and renamed[4] == [
             ('v_all_effort', ['security_invoker=true']),
             ('v_plot_effort', ['security_invoker=true'])]
-        assert renamed[5] == 18  # two policies on each of the nine tables
+        assert renamed[5] == 27  # three policies on each of the nine tables
         assert 'renewable_wildlife_obs.' in helpers.scalar(
             owner, "SELECT pg_get_functiondef('core.facility_dossier(uuid)'"
                    "::regprocedure)")
@@ -119,7 +119,8 @@ def test_wh0005_renames_solar_obs_and_keeps_the_data(wh_schema, warehouse):
         migrate.downgrade('wh0004_contribution', url, include_types=False)
         assert 'renewable_wildlife_obs' not in _schemas(owner)
         back = _schema_state(owner, 'solar_obs', 'plot_locations')
-        assert back[0] == [('SITE-KEEP',)] and back[1:] == renamed[1:]
+        assert back[0] == [('SITE-KEEP',)] and back[1:5] == renamed[1:5]
+        assert back[5] == 18  # wh0007's analyst_ext_read went with it
         assert 'renewable_wildlife_obs' not in helpers.scalar(
             owner, "SELECT pg_get_viewdef('effort.v_all_effort'::regclass)")
 
@@ -279,7 +280,7 @@ def test_load_run_check_refuses_unvalidated(warehouse):
     assert 'load_run_package_type_check' in str(raised.value)
 
 
-def test_exactly_two_policies_on_every_fact_table(warehouse):
+def test_exactly_three_policies_on_every_fact_table(warehouse):
     for table in FACT_TABLES:
         forced = helpers.rows(
             warehouse['owner'], 'SELECT relrowsecurity, relforcerowsecurity '
@@ -289,11 +290,14 @@ def test_exactly_two_policies_on_every_fact_table(warehouse):
             warehouse['owner'], 'SELECT policyname, cmd, roles::text[] FROM '
             'pg_policies WHERE schemaname || \'.\' || tablename = :t '
             'ORDER BY 1', t=table)
-        assert [p[0] for p in policies] == ['analyst_read', 'loader_all'], \
-            table
-        assert policies[0][1] == 'SELECT'
-        assert sorted(policies[0][2]) == ['wh_analyst', 'wh_owner']
-        assert (policies[1][1], policies[1][2]) == ('ALL', ['wh_loader'])
+        assert [p[0] for p in policies] == [
+            'analyst_ext_read', 'analyst_read', 'loader_all'], table
+        # Outside analysts (wh0007): read only, their grant's packages.
+        assert (policies[0][1], policies[0][2]) == ('SELECT',
+                                                    ['wh_analyst_ext'])
+        assert policies[1][1] == 'SELECT'
+        assert sorted(policies[1][2]) == ['wh_analyst', 'wh_owner']
+        assert (policies[2][1], policies[2][2]) == ('ALL', ['wh_loader'])
 
 
 def _load_camtrap(warehouse, registry_types, settings):
@@ -393,7 +397,10 @@ def test_gps_partitions_are_protected_too(warehouse):
             (True, True)]
     assert helpers.scalar(
         warehouse['owner'], "SELECT count(*) FROM pg_policies WHERE "
-        "schemaname = 'movement' AND tablename = 'gps_fix_2031'") == 2
+        "schemaname = 'movement' AND tablename = 'gps_fix_2031'") == 3
+    assert helpers.scalar(
+        warehouse['owner'], "SELECT has_table_privilege('wh_analyst_ext', "
+        "'movement.gps_fix_2031', 'SELECT')")
     with pytest.raises(sa.exc.InternalError):
         with warehouse['loader'].begin() as conn:
             conn.execute(sa.text('SELECT core.ensure_gps_partition(1066)'))

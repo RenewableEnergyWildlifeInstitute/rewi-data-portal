@@ -1,0 +1,202 @@
+-- gatekeeper.psql: the only way outside analysts' Warehouse logins are made
+-- (architecture.md 1.4, 6.7). Included by 30_evidence.sql (rewi_evidence) and
+-- 40_test_databases.sql (rewi_evidence_test) while connected to the database,
+-- and re-applied by deploy/bin/db-bootstrap.sh, so everything is idempotent
+-- (CREATE OR REPLACE).
+--
+-- wh_gatekeeper (NOLOGIN, CREATEROLE, ADMIN on wh_analyst_ext) owns four
+-- SECURITY DEFINER functions; wh_provisioner, the login of ckan-worker-evidence
+-- and ckan-cron, may EXECUTE them and do nothing else. Each function:
+--   * accepts only names matching ^wha_[a-z][a-z0-9_]{0,39}$ and quotes them
+--     with format('%I');
+--   * touches only "outside analyst logins": roles that log in, have no
+--     special attribute, are a direct member of wh_analyst_ext and of nothing
+--     else, and have no members but wh_gatekeeper (PostgreSQL 16+ makes the
+--     creating role a member). REWI staff logins (members of wh_analyst),
+--     system roles and wh_analyst_ext itself are refused; wh_gatekeeper has no
+--     ADMIN on them either, so PostgreSQL would refuse as well;
+--   * takes passwords only as SCRAM-SHA-256 verifiers, never in clear text.
+-- Grant scopes are written to catalog.ext_grant_scope (migration wh0007),
+-- which row security reads through catalog.ext_package_ids().
+
+CREATE SCHEMA IF NOT EXISTS gatekeeper AUTHORIZATION wh_gatekeeper;
+ALTER SCHEMA gatekeeper OWNER TO wh_gatekeeper;
+REVOKE ALL ON SCHEMA gatekeeper FROM PUBLIC;
+GRANT USAGE ON SCHEMA gatekeeper TO wh_provisioner;
+
+-- Raises unless p_name is a well-formed outside-analyst login name.
+CREATE OR REPLACE FUNCTION gatekeeper.check_name(p_name text) RETURNS void
+LANGUAGE plpgsql IMMUTABLE
+SET search_path = pg_catalog, pg_temp
+AS $fn$
+BEGIN
+    IF p_name IS NULL OR p_name !~ '^wha_[a-z][a-z0-9_]{0,39}$' THEN
+        RAISE EXCEPTION 'invalid analyst login name'
+            USING ERRCODE = '22023', HINT = 'wha_ followed by a lower-case letter and up to 39 lower-case letters, digits or _';
+    END IF;
+END
+$fn$;
+
+-- True when p_name is an outside-analyst login (see the header).
+CREATE OR REPLACE FUNCTION gatekeeper.is_ext_login(p_name text) RETURNS boolean
+LANGUAGE sql STABLE
+SET search_path = pg_catalog, pg_temp
+AS $fn$
+SELECT EXISTS (
+    SELECT 1 FROM pg_roles r
+     WHERE r.rolname = p_name
+       AND r.rolcanlogin AND r.rolinherit
+       AND NOT r.rolsuper AND NOT r.rolcreaterole AND NOT r.rolcreatedb
+       AND NOT r.rolreplication AND NOT r.rolbypassrls
+       AND (SELECT array_agg(g.rolname::text ORDER BY g.rolname)
+              FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid
+             WHERE m.member = r.oid) = ARRAY['wh_analyst_ext']
+       AND NOT EXISTS (
+            SELECT 1 FROM pg_auth_members m JOIN pg_roles x ON x.oid = m.member
+             WHERE m.roleid = r.oid AND x.rolname <> 'wh_gatekeeper'))
+$fn$;
+
+-- Raises unless p_verifier is a SCRAM-SHA-256 verifier (never a password).
+CREATE OR REPLACE FUNCTION gatekeeper.check_verifier(p_verifier text) RETURNS void
+LANGUAGE plpgsql IMMUTABLE
+SET search_path = pg_catalog, pg_temp
+AS $fn$
+BEGIN
+    IF p_verifier IS NULL OR length(p_verifier) > 300 OR p_verifier !~
+       '^SCRAM-SHA-256\$[0-9]{4,7}:[A-Za-z0-9+/]{16,64}={0,2}\$[A-Za-z0-9+/]{43}=:[A-Za-z0-9+/]{43}=$' THEN
+        RAISE EXCEPTION 'not a SCRAM-SHA-256 verifier' USING ERRCODE = '22023';
+    END IF;
+END
+$fn$;
+
+CREATE OR REPLACE FUNCTION gatekeeper.check_valid_until(p_valid_until timestamptz) RETURNS void
+LANGUAGE plpgsql STABLE
+SET search_path = pg_catalog, pg_temp
+AS $fn$
+BEGIN
+    -- Grants last at most 12 months (client decision 2026-12-15); a little
+    -- slack for a link used late on the day of approval.
+    IF p_valid_until IS NULL OR p_valid_until <= now()
+       OR p_valid_until > now() + interval '400 days' THEN
+        RAISE EXCEPTION 'valid-until must be in the future and within 400 days'
+            USING ERRCODE = '22023';
+    END IF;
+END
+$fn$;
+
+-- Creates the login p_name in wh_analyst_ext with the password whose SCRAM
+-- verifier is p_verifier, expiring at p_valid_until, and records its scope.
+CREATE OR REPLACE FUNCTION gatekeeper.wha_create(p_name text, p_verifier text,
+        p_valid_until timestamptz, p_scope jsonb, p_grant_id text)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $fn$
+BEGIN
+    PERFORM gatekeeper.check_name(p_name);
+    PERFORM gatekeeper.check_verifier(p_verifier);
+    PERFORM gatekeeper.check_valid_until(p_valid_until);
+    IF p_scope IS NULL OR jsonb_typeof(p_scope) <> 'object' THEN
+        RAISE EXCEPTION 'the scope must be a JSON object' USING ERRCODE = '22023';
+    END IF;
+    IF p_grant_id IS NULL OR length(p_grant_id) > 64 THEN
+        RAISE EXCEPTION 'a grant id is required' USING ERRCODE = '22023';
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = p_name) THEN
+        RAISE EXCEPTION 'role % already exists', p_name USING ERRCODE = '42710';
+    END IF;
+    -- The scope first: a login without a scope row sees nothing.
+    INSERT INTO catalog.ext_grant_scope (role_name, grant_id, scope, expires_at)
+    VALUES (p_name, p_grant_id, p_scope, p_valid_until)
+    ON CONFLICT (role_name) DO UPDATE
+       SET grant_id = EXCLUDED.grant_id, scope = EXCLUDED.scope,
+           expires_at = EXCLUDED.expires_at, updated_at = now();
+    EXECUTE format(
+        'CREATE ROLE %I WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE '
+        'NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 2 VALID UNTIL %L PASSWORD %L '
+        'IN ROLE wh_analyst_ext', p_name, p_valid_until, p_verifier);
+    EXECUTE format('ALTER ROLE %I SET default_transaction_read_only = on', p_name);
+    EXECUTE format('ALTER ROLE %I SET statement_timeout = %L', p_name, '15min');
+    EXECUTE format('ALTER ROLE %I SET idle_in_transaction_session_timeout = %L', p_name, '15min');
+END
+$fn$;
+
+-- A new password (as a verifier) and expiry for an existing analyst login.
+CREATE OR REPLACE FUNCTION gatekeeper.wha_set_password(p_name text, p_verifier text,
+        p_valid_until timestamptz)
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $fn$
+BEGIN
+    PERFORM gatekeeper.check_name(p_name);
+    PERFORM gatekeeper.check_verifier(p_verifier);
+    PERFORM gatekeeper.check_valid_until(p_valid_until);
+    IF NOT gatekeeper.is_ext_login(p_name) THEN
+        RAISE EXCEPTION '% is not an outside analyst login', p_name USING ERRCODE = '42501';
+    END IF;
+    EXECUTE format('ALTER ROLE %I WITH PASSWORD %L VALID UNTIL %L',
+                   p_name, p_verifier, p_valid_until);
+    UPDATE catalog.ext_grant_scope SET expires_at = p_valid_until, updated_at = now()
+     WHERE role_name = p_name;
+END
+$fn$;
+
+-- Ends the login's sessions and drops it; removes its scope. Returns
+-- 'dropped', or 'absent' when there is no such role (idempotent).
+CREATE OR REPLACE FUNCTION gatekeeper.wha_drop(p_name text)
+RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $fn$
+BEGIN
+    PERFORM gatekeeper.check_name(p_name);
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = p_name) THEN
+        IF to_regclass('catalog.ext_grant_scope') IS NOT NULL THEN
+            DELETE FROM catalog.ext_grant_scope WHERE role_name = p_name;
+        END IF;
+        RETURN 'absent';
+    END IF;
+    IF NOT gatekeeper.is_ext_login(p_name) THEN
+        RAISE EXCEPTION '% is not an outside analyst login', p_name USING ERRCODE = '42501';
+    END IF;
+    -- No new sessions, then end the open ones.
+    EXECUTE format('ALTER ROLE %I WITH NOLOGIN', p_name);
+    PERFORM pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = p_name;
+    IF to_regclass('catalog.ext_grant_scope') IS NOT NULL THEN
+        DELETE FROM catalog.ext_grant_scope WHERE role_name = p_name;
+    END IF;
+    EXECUTE format('DROP ROLE %I', p_name);
+    RETURN 'dropped';
+END
+$fn$;
+
+-- Every outside-analyst login, for the nightly sync (expired and stray ones).
+CREATE OR REPLACE FUNCTION gatekeeper.wha_list()
+RETURNS TABLE (role_name text, valid_until timestamptz, connection_limit integer,
+               sessions bigint)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $fn$
+SELECT r.rolname::text, r.rolvaliduntil, r.rolconnlimit,
+       (SELECT count(*) FROM pg_stat_activity a WHERE a.usename = r.rolname)
+  FROM pg_roles r
+ WHERE r.rolname ~ '^wha_[a-z][a-z0-9_]{0,39}$'
+   AND gatekeeper.is_ext_login(r.rolname)
+ ORDER BY 1
+$fn$;
+
+ALTER FUNCTION gatekeeper.check_name(text) OWNER TO wh_gatekeeper;
+ALTER FUNCTION gatekeeper.is_ext_login(text) OWNER TO wh_gatekeeper;
+ALTER FUNCTION gatekeeper.check_verifier(text) OWNER TO wh_gatekeeper;
+ALTER FUNCTION gatekeeper.check_valid_until(timestamptz) OWNER TO wh_gatekeeper;
+ALTER FUNCTION gatekeeper.wha_create(text, text, timestamptz, jsonb, text) OWNER TO wh_gatekeeper;
+ALTER FUNCTION gatekeeper.wha_set_password(text, text, timestamptz) OWNER TO wh_gatekeeper;
+ALTER FUNCTION gatekeeper.wha_drop(text) OWNER TO wh_gatekeeper;
+ALTER FUNCTION gatekeeper.wha_list() OWNER TO wh_gatekeeper;
+
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA gatekeeper FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION gatekeeper.wha_create(text, text, timestamptz, jsonb, text),
+    gatekeeper.wha_set_password(text, text, timestamptz),
+    gatekeeper.wha_drop(text),
+    gatekeeper.wha_list() TO wh_provisioner;

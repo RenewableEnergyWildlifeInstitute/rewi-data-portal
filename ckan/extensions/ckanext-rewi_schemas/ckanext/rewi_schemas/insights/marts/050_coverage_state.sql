@@ -131,4 +131,4 @@ CREATE UNIQUE INDEX coverage_state_pk
 COMMENT ON MATERIALIZED VIEW mart.coverage_state IS
     'Public coverage by state: metadata counts from PUBLIC+META-ONLY, measures from PUBLIC only (component insights, R15).';
 
-GRANT SELECT ON mart.coverage_state TO wh_mart, wh_app;
+GRANT SELECT ON mart.coverage_state TO wh_mart, wh_app, wh_analyst_ext;

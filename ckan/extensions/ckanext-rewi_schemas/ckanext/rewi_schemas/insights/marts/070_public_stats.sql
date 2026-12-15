@@ -61,4 +61,4 @@ CREATE UNIQUE INDEX public_stats_pk ON mart.public_stats (id);
 COMMENT ON MATERIALIZED VIEW mart.public_stats IS
     'Headline statistics; species, trap-days and fixes from PUBLIC rows only (component insights, R24).';
 
-GRANT SELECT ON mart.public_stats TO wh_mart, wh_app;
+GRANT SELECT ON mart.public_stats TO wh_mart, wh_app, wh_analyst_ext;

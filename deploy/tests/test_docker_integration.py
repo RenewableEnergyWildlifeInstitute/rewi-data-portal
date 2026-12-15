@@ -30,7 +30,7 @@ pytestmark = pytest.mark.skipif(
 PASSWORD_VARS = ['POSTGRES_PASSWORD', 'CKAN_DB_PASSWORD', 'DATASTORE_RW_PASSWORD',
                  'DATASTORE_RO_PASSWORD', 'WH_OWNER_PASSWORD', 'WH_LOADER_PASSWORD',
                  'WH_MART_PASSWORD', 'WH_DOSSIER_PASSWORD', 'WH_APP_PASSWORD',
-                 'WH_TRAINER_PASSWORD']
+                 'WH_TRAINER_PASSWORD', 'WH_PROVISIONER_PASSWORD']
 
 
 def _docker(*args, check=True, timeout=600):
@@ -101,9 +101,10 @@ class TestInitdb:
             stack['db'], "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname ~ '^(wh_|ckan$|datastore_)'"
         ).splitlines())
         for role in ('ckan', 'datastore_rw', 'datastore_ro', 'wh_owner', 'wh_loader', 'wh_mart',
-                     'wh_dossier', 'wh_app', 'wh_trainer'):
+                     'wh_dossier', 'wh_app', 'wh_trainer', 'wh_provisioner'):
             assert rows[role] == 't', role
-        assert rows['wh_analyst'] == 'f'
+        for role in ('wh_analyst', 'wh_analyst_ext', 'wh_gatekeeper'):
+            assert rows[role] == 'f', role
 
     def test_postgis_as_wh_owner(self, stack):
         version = _psql(stack['db'], 'select postgis_version()', db='rewi_evidence', user='wh_owner')

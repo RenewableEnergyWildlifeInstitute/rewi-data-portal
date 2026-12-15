@@ -80,4 +80,4 @@ CREATE UNIQUE INDEX species_by_region_registered_pk
 COMMENT ON MATERIALIZED VIEW mart.species_by_region_registered IS
     'Logged-in species by state/BCR, contributed datasets, released at {{min_studies}} studies / {{min_owners}} owners (component insights, R25).';
 
-GRANT SELECT ON mart.species_by_region_registered TO wh_mart, wh_app;
+GRANT SELECT ON mart.species_by_region_registered TO wh_mart, wh_app, wh_analyst_ext;

@@ -108,4 +108,4 @@ CREATE INDEX coverage_hex50k_filter_idx
 COMMENT ON MATERIALIZED VIEW mart.coverage_hex50k IS
     'Public presence of data on a 50 km hexagon grid (EPSG:5070), metadata of PUBLIC+META-ONLY only (component insights, R15).';
 
-GRANT SELECT ON mart.coverage_hex50k TO wh_mart, wh_app;
+GRANT SELECT ON mart.coverage_hex50k TO wh_mart, wh_app, wh_analyst_ext;

@@ -561,7 +561,13 @@ def sync_record(conn, pkg: Dict[str, Any]) -> Dict[str, Any]:
         outcome['refresh_marts'] = True
         return outcome
     if pkg.get('organization'):
-        catalog.upsert_organization(conn, pkg['organization'])
+        org = dict(pkg['organization'])
+        try:
+            from ckanext.rewi_schemas.access import hidden_orgs
+            org['rewi_hidden'] = hidden_orgs.is_hidden(org.get('id'))
+        except ImportError:
+            pass
+        catalog.upsert_organization(conn, org)
     kind = pkg.get('type') or 'dataset'
     if kind in ('project', 'paper'):
         if kind == 'project':
