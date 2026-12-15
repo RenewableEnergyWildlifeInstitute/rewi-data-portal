@@ -84,7 +84,7 @@
       "label": "Consent to contribute",
       "form_snippet": "rewi_contribution_consent.html",
       "display_snippet": null,
-      "validators": "ignore_missing rewi_contribution_consent",
+      "validators": "ignore_missing rewi_contribution_consent_check",
       "help_text": "Asked when you turn on Contribute to the Evidence Warehouse for Restricted Access or Private data. Not stored on the dataset: it is recorded with the change on the Governance tab."
     },
     {

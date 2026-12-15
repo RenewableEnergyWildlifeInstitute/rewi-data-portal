@@ -239,7 +239,7 @@ def _require_consent(key, data, errors, context) -> None:
 CONSENT_KEY = (consent.FIELD,)
 
 
-def rewi_contribution_consent(key, data, errors, context):
+def rewi_contribution_consent_check(key, data, errors, context):
     """The consent checkbox is read by ``rewi_aggregate_default`` and
     never stored on the dataset (it is recorded in the audit trail)."""
     data.pop(key, None)
@@ -612,7 +612,7 @@ def get_validators():
         'rewi_tier_license': rewi_tier_license,
         'rewi_tier_protected_fields': rewi_tier_protected_fields,
         'rewi_aggregate_default': rewi_aggregate_default,
-        'rewi_contribution_consent': rewi_contribution_consent,
+        'rewi_contribution_consent_check': rewi_contribution_consent_check,
         'rewi_generalize_spatial': rewi_generalize_spatial,
         'rewi_precision_default': rewi_precision_default,
         'rewi_require_upload_for_restricted':

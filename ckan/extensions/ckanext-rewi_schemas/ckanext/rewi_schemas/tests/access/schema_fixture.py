@@ -38,7 +38,7 @@ ACCESS_VALIDATORS = frozenset([
     'rewi_require_upload_for_restricted',
     'rewi_embargo_date_check',
     'rewi_embargo_reason_check',
-    'rewi_contribution_consent',
+    'rewi_contribution_consent_check',
 ])
 
 
