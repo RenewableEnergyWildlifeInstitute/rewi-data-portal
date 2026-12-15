@@ -17,6 +17,18 @@ class RewiThemePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.IConfigDeclaration)
     plugins.implements(plugins.ITemplateHelpers)
     plugins.implements(plugins.IBlueprint)
+    plugins.implements(plugins.IPackageController, inherit=True)
+
+    # IPackageController
+
+    def before_dataset_search(self, search_params):
+        # An organization's Datasets tab lists datasets only: research
+        # projects and papers have their own tabs, and the sidebar, the About
+        # tab and the dashboard count datasets only (helpers
+        # .rewi_org_dataset_count). CKAN's organization read view searches
+        # by owner_org alone, so its list said "24 datasets found" beside a
+        # sidebar of 13 (UX review, 2026-12-15).
+        return org_tab_datasets_only(search_params)
 
     # IBlueprint
 
@@ -62,3 +74,18 @@ class RewiThemePlugin(plugins.SingletonPlugin):
 
     def get_helpers(self):
         return helpers.get_helpers()
+
+
+def org_tab_datasets_only(search_params):
+    """Add ``+dataset_type:dataset`` to the search behind an organization's
+    Datasets tab (the ``organization.read`` view: an ``owner_org`` filter
+    and no type filter). Any other search, including ones on that page that
+    already name a type, is left as it is."""
+    from flask import has_request_context, request
+    if not has_request_context() or request.endpoint != 'organization.read':
+        return search_params
+    fq = search_params.get('fq') or ''
+    if 'owner_org:' not in fq or 'type:' in fq:
+        return search_params
+    search_params['fq'] = fq + ' +dataset_type:dataset'
+    return search_params

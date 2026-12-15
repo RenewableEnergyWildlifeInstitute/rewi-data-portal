@@ -180,13 +180,37 @@ class TestOrganizationPage(object):
         assert 'rewi-badge--role-partner' in partner
         assert led['id']
 
-    def test_about_first_and_type_filter(self, app, world):
-        world.make_dataset(world.alpha_editor, world.alpha)
+    def test_about_first_and_datasets_tab(self, app, world):
+        """The Datasets tab lists datasets only, so it has no Type filter;
+        Type values stay readable wherever else they are shown."""
+        dataset = world.make_dataset(world.alpha_editor, world.alpha)
         body = app.get('/organization/{}?q='.format(world.alpha['name'])).body
         assert tab_labels(body)[0] == 'About'
+        assert dataset['title'] in body
+        assert world.project['title'] not in body
+        assert 'Research projects' not in body
         result = helpers.call_action('package_search', fq='owner_org:{}'.format(
             world.alpha['id']), **{'facet.field': ['dataset_type']})
         items = {i['name']: i['display_name']
                  for i in result['search_facets']['dataset_type']['items']}
         assert items['project'] == 'Research projects'
-        assert 'Research projects' in body
+
+    def test_papers_tab(self, app, world):
+        """Papers have their own tab, after Research Projects, listing the
+        papers the organization owns and nothing else."""
+        dataset = world.make_dataset(world.alpha_editor, world.alpha)
+        paper = world.make_paper(world.alpha_editor, world.alpha,
+                                 title='Tab paper')
+        body = app.get('/organization/{}/papers'.format(
+            world.alpha['name'])).body
+        labels = tab_labels(body)
+        assert labels.index('Papers') == labels.index('Research Projects') + 1
+        listed = re.search(r'data-testid="organization-papers".*?</ul>',
+                           body, re.DOTALL).group(0)
+        assert paper['title'] in listed
+        assert dataset['title'] not in listed
+        assert world.project['title'] not in listed
+        papers_li = re.search(r'<li([^>]*)>\s*<a[^>]*href="[^"]*/papers"',
+                              body)
+        assert 'active' in papers_li.group(1)
+        app.get('/organization/no-such-org/papers', status=404)

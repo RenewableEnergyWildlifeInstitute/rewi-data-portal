@@ -450,6 +450,23 @@ class TestThemePages:
         assert soup.select_one('[data-testid=org-sidebar-datasets]'
                                ).get_text(strip=True) == '2'
 
+    def test_org_datasets_tab_lists_datasets_only(self, app):
+        """The Datasets tab lists what the sidebar counts: datasets, not
+        the organization's research projects (they have their own tab)."""
+        org = factories.Organization()
+        factories.Dataset(owner_org=org['id'], title='Tab dataset one')
+        factories.Dataset(owner_org=org['id'], title='Tab dataset two')
+        factories.Dataset(owner_org=org['id'], type='project',
+                          title='Tab project')
+        body = app.get('/organization/{}?q='.format(org['name'])).body
+        soup, _ids, _classes = structure(body)
+        titles = [a.get_text(strip=True)
+                  for a in soup.select('.dataset-heading a')]
+        assert sorted(titles) == ['Tab dataset one', 'Tab dataset two']
+        assert soup.select_one('[data-testid=org-sidebar-datasets]'
+                               ).get_text(strip=True) == '2'
+        assert '2 datasets found' in ' '.join(soup.get_text().split())
+
     def test_home_recent_datasets_and_contributors(self, app):
         public_org = factories.Organization(title='Public Org')
         meta_org = factories.Organization(title='Meta Org')

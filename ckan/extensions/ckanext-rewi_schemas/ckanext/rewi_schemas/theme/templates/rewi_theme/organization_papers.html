@@ -1,0 +1,24 @@
+{% extends "organization/read_base.html" %}
+
+{#
+  An organization's Papers tab: the papers it owns. Datasets and Research
+  Projects have their own tabs (theme/views.py organization_papers).
+#}
+
+{% block subtitle %}{{ _('Papers') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  {% asset 'rewi_research/rewi-research-css' %}
+  <h1 class="page-heading">{{ _('Papers') }}</h1>
+  {% if papers %}
+    <p class="text-muted">{% trans count=count %}{{ count }} paper published by this organization.{% pluralize %}{{ count }} papers published by this organization.{% endtrans %}</p>
+    <ul class="rewi-search-results list-unstyled" data-testid="organization-papers">
+      {% for paper in papers %}
+        {% snippet 'rewi/snippets/search_item_paper.html', package=paper %}
+      {% endfor %}
+    </ul>
+    {{ page.pager() }}
+  {% else %}
+    <p class="empty">{{ _('This organization has no papers you can see.') }}</p>
+  {% endif %}
+{% endblock %}

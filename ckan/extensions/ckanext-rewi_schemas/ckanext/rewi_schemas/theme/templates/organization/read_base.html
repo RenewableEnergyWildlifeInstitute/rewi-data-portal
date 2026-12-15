@@ -1,0 +1,17 @@
+{% ckan_extends %}
+
+{#- Adds the Papers tab (theme/views.py organization_papers) right after
+    Research Projects, when the research plugin (which owns that tab and
+    the paper type) is loaded. The Datasets tab lists datasets only (theme plugin
+    before_dataset_search), so papers need a tab of their own. -#}
+{% block content_primary_nav %}
+  {%- if not h.plugin_loaded('rewi_research') -%}
+  {{ super() }}
+  {%- else -%}
+  {%- set projects_url = h.url_for('rewi_research.organization_projects', id=group_dict.name) -%}
+  {%- set papers_tab = h.build_nav_icon('rewi_theme_org.organization_papers', _('Papers'), id=group_dict.name, icon='file-lines') -%}
+  {%- set tabs = super() -%}
+  {%- set projects_tab = h.build_nav_icon('rewi_research.organization_projects', _('Research Projects'), id=group_dict.name, icon='diagram-project') -%}
+  {{ h.rewi_nav_replace(tabs, projects_url, projects_tab ~ papers_tab) }}
+  {%- endif %}
+{% endblock %}

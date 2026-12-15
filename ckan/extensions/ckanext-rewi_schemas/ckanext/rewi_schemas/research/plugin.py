@@ -281,14 +281,14 @@ class RewiResearchPlugin(plugins.SingletonPlugin):
 
     def organization_facets(self, facets_dict, organization_type,
                             package_type):
-        """An organization's page lists its datasets, projects and papers
-        together; a Type filter (first) picks out its research projects,
-        and an Access filter its public or restricted datasets.
-        The Organizations filter is dropped: it can only name this one;
-        so is Groups, which the portal does not use (projects replace
-        CKAN groups, architecture.md 7.1)."""
-        facets = {'dataset_type': tk._('Type'),
-                  'rewi_access_tier': tk._('Access')}
+        """An organization's Datasets tab lists its datasets only (the
+        theme's before_dataset_search; projects and papers have their own
+        tabs), so it has no Type filter; an Access filter (first) picks out
+        its Public or Restricted Access datasets. The Organizations filter
+        is dropped: it can only name this one; so is Groups, which the
+        portal does not use (projects replace CKAN groups, architecture.md
+        7.1)."""
+        facets = {'rewi_access_tier': tk._('Access')}
         facets.update((k, v) for k, v in facets_dict.items()
                       if k not in ('organization', 'dataset_type',
                                    'rewi_access_tier', 'groups'))

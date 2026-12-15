@@ -58,11 +58,11 @@ An organization's page opens on its **About** tab: its description and
 how many research projects, datasets, species and states it covers. Its
 other tabs are:
 
-- **Datasets**, which lists its datasets, projects and papers. The
-  **Type** filter shows only its research projects, and the **Access**
-  filter only its public or restricted records.
+- **Datasets**, which lists its datasets only. The **Access** filter
+  narrows them to its Public or Restricted Access datasets.
 - **Research Projects**, which lists the projects it leads and those it
   collaborates on, marked **Lead** or **Collaborator**.
+- **Papers**, which lists the papers it publishes.
 
 Members of the organization also see its **Dashboard** tab, right after
 **About**; see [Organization dashboard](../admin/org-dashboard.md).
