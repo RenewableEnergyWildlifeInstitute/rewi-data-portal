@@ -22,7 +22,7 @@ This documentation has one section for each kind of reader:
 - **[Organization Administrators and Data Managers](admin/index.md)**
 
     Manage members and roles, decide access requests, read your
-    organization's dashboard, choose tiers and aggregate use, and resolve
+    organization's dashboard, choose tiers, contribution and embargoes, and resolve
     facility codes.
 
 - **[Maintainers](maintainer/index.md)**
@@ -70,64 +70,53 @@ find the dataset and who can download its files:
 | Tier | Who can find it | Who can download the files |
 |---|---|---|
 | Public | Everyone, without logging in | Every logged-in user, under CC BY-SA 4.0 |
-| Restricted Access (owner-managed) | Everyone, without logging in | The owning organization, and users it grants time-limited access |
+| Restricted Access (owner-managed) | Everyone, without logging in | The owning organization, users it grants time-limited access, and the listed members of the dataset's research project |
 | Private (hidden) | The owning organization and sysadmins | The owning organization |
 
-Each tier has exactly one licence, set from the tier. Public data always
-count towards the pooled statistics and the simulation model, Restricted Access
-data only if their owner opts in, and Private data never.
-Downloading a file always requires logging in. [Access tiers](user/tiers.md)
-describes the tiers in full and helps you choose one.
+Each tier has exactly one licence, set from the tier. Downloading a file
+always requires logging in. [Access tiers](user/tiers.md) describes the
+tiers in full and helps you choose one.
+
+Two more choices go with the tier:
+
+- **Contribute to the Evidence Warehouse.** Public data are always
+  contributed; Restricted Access and Private data only if their owner
+  chooses, at any time, after confirming that they have the permissions
+  and data sharing agreements to do so. Only contributed data are loaded
+  into the Warehouse and count towards the pooled statistics and the
+  simulation model. Contributing does not change who can download the files.
+- **Embargo.** An owner can hold a dataset back until a date: until then
+  its files are not open to everyone its tier would allow, and its data
+  are not loaded into the Warehouse. Project members and people the owner
+  grants access can still download them.
+
+Datasets in research projects, or listed by papers, must be Public or
+Restricted Access, and projects are never Private. Researchers outside REWI
+can apply for time-limited access to contributed Warehouse data; REWI
+decides, and the contributing organizations are notified.
 
 ## Client decisions
 
-The client decided on 2026-12-14 to separate the licence from pooling. These
-changes are still being built; until they are released the portal follows
-the decisions of 2026-12-11 below.
+The rules above follow these client decisions:
 
-- Contributing a dataset to the Evidence Warehouse is a choice separate
-  from its licence, open to every tier. Public data are always contributed;
-  Restricted Access and Private data only if their owner chooses, at any
-  time. Only contributed data are loaded into the Warehouse, so REWI
-  analysts see contributed data only.
-- REWI may give outside researchers access to Warehouse data after they
-  apply and REWI approves; the contributing organizations are notified.
-- Owners can embargo a dataset until a date, holding back both downloads
-  and contribution.
-- Private datasets cannot join research projects, and Private is described
-  as hidden from other users, not from REWI's administrators.
+- 2026-12-08: a "study", in the rule that a number is shown only when it
+  combines at least 5 studies from 3 owners, is a research project. A
+  dataset that belongs to no project is a study of its own.
+- 2026-12-11: each tier has exactly one licence. Public data use
+  CC BY-SA 4.0; CC BY 4.0 and CC0 are no longer offered for datasets.
+  Papers and harvested records keep the licence of their source.
+- 2026-12-14: contributing to the Evidence Warehouse is a choice separate
+  from the licence and open to every tier; owners can embargo a dataset;
+  REWI may give outside researchers Warehouse access; Private datasets
+  cannot join research projects, and Private is described as hidden from
+  other users, not from REWI's administrators.
+- 2026-12-15: turning contribution on needs the consent statement, and an
+  embargo's reason is optional.
 
 The details are in the architecture, under
-[Evidence Warehouse contribution and embargo](architecture.md#67-evidence-warehouse-contribution-and-embargo).
-
-The client decided on 2026-12-11 that each tier has exactly one licence,
-and that pooling follows the licence:
-
-- Public data use CC BY-SA 4.0 and always contribute to the pooled
-  statistics and the simulation model. CC BY 4.0 and CC0 are no longer
-  offered for datasets.
-- Restricted Access (owner-managed) data use the licence "Owner-managed – files
-  shared by owner grant", and contribute only if their owner opts in.
-- Private (hidden) data use the licence "Hidden – not shared outside the
-  organization", and never contribute. To pool them, choose Restricted
-  Access and opt in. *Superseded 2026-12-14: contribution is a separate
-  choice, and the licence is retitled "Private – files kept within the
-  organization (portal operators can access them)".*
-
-Papers and harvested records keep the licence of their source.
-
-The client confirmed three behaviours on 2026-12-08. The first and the
-third were superseded on 2026-12-11:
-
-- Every Public dataset uses CC BY 4.0 or CC0. CC BY 4.0, the licence that
-  the requirements call "CC-A", is the default. *Superseded: Public data
-  use CC BY-SA 4.0.*
-- A "study", in the rule that a number is shown only when it combines at
-  least 5 studies from 3 owners, is a research project. A dataset that
-  belongs to no project is a study of its own.
-- Restricted Access and Private data contribute to aggregate statistics and to the
-  simulation model only if their owner opts in. *Superseded: Restricted Access data
-  only if their owner opts in, Private data never.*
+[Evidence Warehouse contribution and embargo](architecture.md#67-evidence-warehouse-contribution-and-embargo),
+and each requirement on [Requirements](requirements.md) lists the
+decisions that changed it.
 
 One behaviour is still provisional, and may change when the client decides:
 

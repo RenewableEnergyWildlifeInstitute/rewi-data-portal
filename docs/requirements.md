@@ -116,7 +116,7 @@ Restricted Access dataset's owner approves ([R21](#r21)). See
 
 **Decisions:** 2026-12-14: a second owner-chosen exception: people listed
 as members of a research project can download the project's non-Public
-datasets, embargoed or not. *Implementation pending.*
+datasets, embargoed or not.
 
 **Where:** `access`: `ext/access/auth.py` (`rewi_resource_download`).
 
@@ -150,7 +150,9 @@ portal's footer and the request-access form link to. See
   notified. Owners can also **embargo** a dataset until a date, holding back
   both file downloads and contribution; both are released when it ends.
   See [architecture §6.7](architecture.md#67-evidence-warehouse-contribution-and-embargo).
-  *Implementation pending.*
+  2026-12-15: turning contribution on needs the owner to confirm "I confirm
+  that I have the appropriate permissions and data sharing agreements to
+  contribute this data.", and the embargo reason is optional.
 - 2026-12-14: Private stays, described honestly: it is hidden from other
   users, but REWI's platform administrators can reach every file. Private
   datasets cannot join research projects ([R5](#r5)).
@@ -205,16 +207,19 @@ and organizations cannot be placed inside one another.
 
 **How it is met:** one PostgreSQL/PostGIS cluster holds the databases
 `ckan`, `datastore` and `rewi_evidence` (the Evidence Warehouse). Validated
-packages are loaded into its domain tables, linked by facility. REWI
-analysts query it through named `wh_analyst` logins, and sysadmins see a
-facility's counts on its dossier page. See
+packages whose owners contribute them are loaded into its domain tables,
+linked by facility. REWI analysts query it through named `wh_analyst`
+logins, outside analysts whom REWI approves through expiring `wha_` logins
+limited to their grant, and sysadmins see a facility's counts on its
+dossier page. See
 [architecture §1](architecture.md#1-the-cumulative-database).
 
 **Decisions:** 2026-12-08: research effort is built into each data package
 (for example a survey's search time and observers) and derived from it;
 there is no separate effort type. 2026-12-14: only datasets whose owners
 contribute them are loaded, so REWI analysts see contributed data only
-([R21](#r21)). *Implementation pending.*
+([R21](#r21)). 2026-12-15: approved outside analysts get expiring logins
+that read only the contributed data in their grant's scope.
 
 **Where:** `warehouse`: `ext/warehouse/`; `infra`: `deploy/postgres/initdb/`.
 
@@ -384,8 +389,10 @@ and on a 50 km hexagon grid. See [architecture §10](architecture.md#10-visualis
 > The system should provide organizations with a dashboard so that they may see the status of their data contributions and how often they have been accessed.
 
 **How it is met:** `/organization/<id>/dashboard` shows validation and
-Warehouse load status, pending requests and grants, downloads and page
-views. See [architecture §10.3](architecture.md#103-pages-rewi_insights).
+Warehouse load status, which datasets are contributed to the Evidence
+Warehouse (with a Contribute action) and which are under embargo, pending
+requests and grants, outside analysts' Warehouse access covering the
+organization's data, downloads and page views. See [architecture §10.3](architecture.md#103-pages-rewi_insights).
 
 **Where:** `insights` and `access` (`rewi_download_stats`).
 
@@ -393,8 +400,12 @@ views. See [architecture §10.3](architecture.md#103-pages-rewi_insights).
 
 > The system should include high-level summary statistics and dashboards viewable by any users
 
-**How it is met:** `/insights` and the home page's stat cards, built from
-Public data only. See [architecture §10.2](architecture.md#102-marts-and-tier-rules).
+**How it is met:** `/insights` and the home page's stat cards. Dataset
+counts include Restricted Access datasets, whose descriptions are public;
+measures taken from the data, such as species and camera-trap days, come
+from Public data only. The home page's Browse row counts what anyone can
+find (Public and Restricted Access records), so it is the same for every
+visitor. See [architecture §10.2](architecture.md#102-marts-and-tier-rules).
 
 **Where:** `insights`; `theme` (home page).
 
