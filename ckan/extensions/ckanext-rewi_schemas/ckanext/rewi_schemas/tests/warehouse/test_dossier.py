@@ -122,8 +122,8 @@ def test_plot_detail_rows(warehouse, registry_types, settings):
                                       'plot_observations')
         assert {o['observation_id'] for o in observations} == {
             'OBS-0001', 'OBS-0002'}
-        locations = dossier.detail(conn, 'SOL-TX-0042', 'plot_locations')
-        assert [loc['location_id'] for loc in locations] == ['LOC-T01']
+        locations = dossier.detail(conn, 'SOL-TX-0042', 'sampling_locations')
+        assert [loc['sampling_location_id'] for loc in locations] == ['LOC-T01']
         for row in surveys + observations + locations:
             assert 'geom' not in row and 'resource_id' not in row
             assert 'eia_plant_code' not in row

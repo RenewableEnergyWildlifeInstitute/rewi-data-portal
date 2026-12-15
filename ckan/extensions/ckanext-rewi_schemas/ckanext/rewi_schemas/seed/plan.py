@@ -488,8 +488,8 @@ SHOWCASE_DATASETS = (
             # files. Survey effort lives in surveys.csv.
             _example(OBSERVATIONAL, ('sites', 'sites.csv'),
                      ('site_facilities', 'site_facilities.csv'),
-                     ('taxa', 'taxa.csv'), ('locations', 'locations.csv'),
-                     ('location_dimensions', 'location_dimensions.csv'),
+                     ('taxa', 'taxa.csv'), ('sampling_locations', 'sampling_locations.csv'),
+                     ('sampling_location_dimensions', 'sampling_location_dimensions.csv'),
                      ('surveys', 'surveys.csv'),
                      ('survey_covariates', 'survey_covariates.csv'),
                      ('observations', 'observations.csv')),
@@ -543,9 +543,9 @@ EXAMPLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             'data', 'examples')
 EXAMPLE_CAMTRAP_ROLES = ('deployments', 'media', 'observations')
 EXAMPLE_SOLAR_ROLES = (
-    'sites', 'site_facilities', 'taxa', 'locations', 'location_dimensions',
-    'location_facilities', 'location_solar_arrays', 'location_habitats',
-    'location_management', 'location_groups', 'surveys', 'survey_covariates',
+    'sites', 'site_facilities', 'taxa', 'sampling_locations', 'sampling_location_dimensions',
+    'sampling_location_facilities', 'sampling_location_solar_arrays', 'sampling_location_habitats',
+    'sampling_location_management', 'sampling_location_groups', 'surveys', 'survey_covariates',
     'observations', 'opportunistic_observations')
 
 

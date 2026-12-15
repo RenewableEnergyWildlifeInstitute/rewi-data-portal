@@ -221,20 +221,23 @@ FIELDS = {
     'taxa': ('scientificName', 'taxonID', 'taxonRank', 'kingdom', 'phylum',
              'class', 'order', 'family', 'genus', 'vernacularName_eng',
              'incidental'),
-    'locations': ('locationID', 'siteID', 'parentLocationID', 'latitude',
-                  'longitude', 'coordinateUncertainty_m', 'facilityElement',
+    'sampling_locations': ('samplingLocationID', 'siteID', 'parentSamplingLocationID',
+                           'latitude', 'longitude', 'coordinateUncertainty_m', 'facilityElement',
                   'historicalLandUse', 'establishedDate'),
-    'location_dimensions': ('locationID', 'length_m', 'width_m', 'radius_m',
+    'sampling_location_dimensions': ('samplingLocationID', 'length_m', 'width_m', 'radius_m',
                             'truncationDistance_m', 'shape', 'designArea_m2'),
-    'location_facilities': ('locationID', 'plantingContext', 'graded'),
-    'location_solar_arrays': ('locationID', 'trackingType', 'panelDensity'),
-    'location_habitats': ('locationID', 'habitatClass', 'rank',
+    'sampling_location_facilities': ('samplingLocationID', 'plantingContext', 'graded',
+                                     'fenceType', 'fenceHeight_m', 'fenceGaps',
+                                     'fenceGapWidth_m', 'fenceGapHeight_m',
+                                     'fenceGapComments'),
+    'sampling_location_solar_arrays': ('samplingLocationID', 'trackingType', 'panelDensity'),
+    'sampling_location_habitats': ('samplingLocationID', 'habitatClass', 'rank',
                           'percentCover'),
-    'location_management': ('locationID', 'validFrom', 'validTo',
+    'sampling_location_management': ('samplingLocationID', 'validFrom', 'validTo',
                             'managementMethods', 'mowingsPerYear',
                             'seedMixType'),
-    'location_groups': ('locationID', 'groupType', 'groupID'),
-    'surveys': ('surveyID', 'locationID', 'eventStart', 'eventEnd',
+    'sampling_location_groups': ('samplingLocationID', 'groupType', 'groupID'),
+    'surveys': ('surveyID', 'samplingLocationID', 'eventStart', 'eventEnd',
                 'searchDuration_min', 'observerCount', 'surveyStatus',
                 'detectionsRecorded', 'primaryObserverID',
                 'secondaryObserverIDs', 'proportionSearched',
@@ -249,7 +252,7 @@ FIELDS = {
                      'detectionIntervalEnd_s', 'detectedByPrimary',
                      'detectedBySecondary', 'observationComments'),
     'opportunistic_observations': (
-        'opportunisticID', 'siteID', 'locationID', 'eventDate', 'latitude',
+        'opportunisticID', 'siteID', 'samplingLocationID', 'eventDate', 'latitude',
         'longitude', 'coordinateUncertainty_m', 'scientificName',
         'observationType', 'quantity', 'quantityType', 'lifeStage', 'sex',
         'observerID', 'opportunisticComments'),
@@ -308,8 +311,8 @@ def _taxa(names: Sequence[str], incidental: Sequence[str] = ()) -> Rows:
 #: Where the builders' combined rows are split (REWI Observational keeps
 #: plot dimensions in location_dimensions and solar-array fields in
 #: location_solar_arrays): source role -> (detail role, its fields).
-SPLIT = {'locations': 'location_dimensions',
-         'location_facilities': 'location_solar_arrays'}
+SPLIT = {'sampling_locations': 'sampling_location_dimensions',
+         'sampling_location_facilities': 'sampling_location_solar_arrays'}
 
 
 def _split(tables: Dict[str, Rows]) -> Dict[str, Rows]:
@@ -320,12 +323,12 @@ def _split(tables: Dict[str, Rows]) -> Dict[str, Rows]:
     for source, detail in SPLIT.items():
         if source not in tables:
             continue
-        moved = [f for f in FIELDS[detail] if f != 'locationID']
+        moved = [f for f in FIELDS[detail] if f != 'samplingLocationID']
         rows, details = [], []
         for row in tables[source]:
             values = {f: row[f] for f in moved if row.get(f) not in (None, '')}
             if values:
-                details.append(dict(values, locationID=row['locationID']))
+                details.append(dict(values, samplingLocationID=row['samplingLocationID']))
             rows.append({k: v for k, v in row.items() if k not in moved})
         out[source] = rows
         if details:
@@ -394,40 +397,40 @@ def mn_pollinators() -> Files:
     for i in (1, 2):
         inside, ref = 'MN-T{}'.format(i), 'MN-R{}'.format(i)
         locations += [
-            {'locationID': inside, 'siteID': 'MN-SOLAR-1',
+            {'samplingLocationID': inside, 'siteID': 'MN-SOLAR-1',
              'latitude': 44.7012 + i * 0.0011, 'longitude': -93.6721,
              'coordinateUncertainty_m': 5, 'facilityElement': 'pvArray',
              'historicalLandUse': 'rowCrop', 'establishedDate': '2021-05-01',
              'length_m': 100, 'width_m': 4},
-            {'locationID': ref, 'siteID': 'MN-PRAIRIE-REF',
+            {'samplingLocationID': ref, 'siteID': 'MN-PRAIRIE-REF',
              'latitude': 44.6930 + i * 0.0011, 'longitude': -93.6905,
              'coordinateUncertainty_m': 5, 'facilityElement': 'notOnFacility',
              'historicalLandUse': 'rowCrop', 'establishedDate': '2021-05-01',
              'length_m': 100, 'width_m': 4}]
-        loc_fac.append({'locationID': inside,
+        loc_fac.append({'samplingLocationID': inside,
                         'trackingType': 'singleAxisTracking',
                         'panelDensity': 0.38,
                         'plantingContext': 'voluntaryPollinatorPlanting',
                         'graded': 'false'})
         habitats += [
-            {'locationID': inside, 'habitatClass': 'panelRows', 'rank': 2,
+            {'samplingLocationID': inside, 'habitatClass': 'panelRows', 'rank': 2,
              'percentCover': 38},
-            {'locationID': inside, 'habitatClass': 'prairie', 'rank': 1,
+            {'samplingLocationID': inside, 'habitatClass': 'prairie', 'rank': 1,
              'percentCover': 62},
-            {'locationID': ref, 'habitatClass': 'prairie', 'rank': 1,
+            {'samplingLocationID': ref, 'habitatClass': 'prairie', 'rank': 1,
              'percentCover': 100}]
         management += [
-            {'locationID': inside, 'validFrom': '2019-12-20',
+            {'samplingLocationID': inside, 'validFrom': '2019-12-20',
              'validTo': '2021-04-30', 'managementMethods': 'mown',
              'mowingsPerYear': 4, 'seedMixType': 'nonNative'},
-            {'locationID': inside, 'validFrom': '2021-05-01',
+            {'samplingLocationID': inside, 'validFrom': '2021-05-01',
              'managementMethods': 'prescribedFire;mown',
              'mowingsPerYear': 1, 'seedMixType': 'native'},
-            {'locationID': ref, 'validFrom': '2018-05-01',
+            {'samplingLocationID': ref, 'validFrom': '2018-05-01',
              'managementMethods': 'prescribedFire', 'seedMixType': 'native'}]
-        groups += [{'locationID': inside, 'groupType': 'pair',
+        groups += [{'samplingLocationID': inside, 'groupType': 'pair',
                     'groupID': 'PAIR-{}'.format(i)},
-                   {'locationID': ref, 'groupType': 'pair',
+                   {'samplingLocationID': ref, 'groupType': 'pair',
                     'groupID': 'PAIR-{}'.format(i)}]
     surveys, covs, obs = [], [], []
     bugs = [('Danaus plexippus', ('nectaring', 'flying;nectaring',
@@ -440,7 +443,7 @@ def mn_pollinators() -> Files:
             sid = 'MN-S{}{}'.format(d + 1, j + 1)
             start = _when(day, 10 + j // 2, 15 * (j % 2), -5)
             surveys.append({
-                'surveyID': sid, 'locationID': loc, 'eventStart': _iso(start),
+                'surveyID': sid, 'samplingLocationID': loc, 'eventStart': _iso(start),
                 'eventEnd': _iso(start + dt.timedelta(minutes=20)),
                 'searchDuration_min': 15, 'observerCount': 1,
                 'surveyStatus': 'completed', 'detectionsRecorded': 'true',
@@ -459,9 +462,9 @@ def mn_pollinators() -> Files:
                     'behavior': rng.choice(behaviours)})
     return _files(
         sites=sites, site_facilities=facilities,
-        taxa=_taxa([b[0] for b in bugs]), locations=locations,
-        location_facilities=loc_fac, location_habitats=habitats,
-        location_management=management, location_groups=groups,
+        taxa=_taxa([b[0] for b in bugs]), sampling_locations=locations,
+        sampling_location_facilities=loc_fac, sampling_location_habitats=habitats,
+        sampling_location_management=management, sampling_location_groups=groups,
         surveys=surveys, survey_covariates=covs, observations=obs)
 
 
@@ -482,28 +485,28 @@ def ca_lizards() -> Files:
         for where, element in (('U', 'pvArray'), ('B', 'pvArray')):
             loc = 'CA-B{}{}'.format(b, where)
             locations.append({
-                'locationID': loc, 'siteID': 'CA-MOJ-1',
+                'samplingLocationID': loc, 'siteID': 'CA-MOJ-1',
                 'latitude': round(34.8402 + b * 0.002 +
                                   (0.0002 if where == 'B' else 0), 4),
                 'longitude': -116.0905, 'coordinateUncertainty_m': 3,
                 'facilityElement': element, 'historicalLandUse': 'desert',
                 'establishedDate': '2023-02-01', 'length_m': 20,
                 'width_m': 20, 'shape': 'rectangle', 'designArea_m2': 400})
-            loc_fac.append({'locationID': loc, 'trackingType': 'fixedAxis',
+            loc_fac.append({'samplingLocationID': loc, 'trackingType': 'fixedAxis',
                             'panelDensity': 0.45,
                             'plantingContext': 'bareGround', 'graded': 'true'})
             if where == 'U':
-                habitats.append({'locationID': loc, 'habitatClass':
+                habitats.append({'samplingLocationID': loc, 'habitatClass':
                                  'panelRows', 'rank': 1, 'percentCover': 100})
             else:
-                habitats += [{'locationID': loc, 'habitatClass': 'bareGround',
+                habitats += [{'samplingLocationID': loc, 'habitatClass': 'bareGround',
                               'rank': 1, 'percentCover': 80},
-                             {'locationID': loc, 'habitatClass': 'desert',
+                             {'samplingLocationID': loc, 'habitatClass': 'desert',
                               'rank': 2, 'percentCover': 20}]
-            management.append({'locationID': loc, 'validFrom': '2016-03-01',
+            management.append({'samplingLocationID': loc, 'validFrom': '2016-03-01',
                                'managementMethods': 'herbicide',
                                'seedMixType': 'notSeeded'})
-            groups.append({'locationID': loc, 'groupType': 'block',
+            groups.append({'samplingLocationID': loc, 'groupType': 'block',
                            'groupID': 'BLOCK-{}'.format(b)})
     lizards = [('Uta stansburiana', ('basking', 'moving', 'basking;moving')),
                ('Dipsosaurus dorsalis', ('basking', 'basking;burrowing')),
@@ -511,13 +514,13 @@ def ca_lizards() -> Files:
     surveys, covs, obs = [], [], []
     n = 0
     for d, day in enumerate((dt.date(2024, 5, 14), dt.date(2024, 6, 11))):
-        for loc in [l['locationID'] for l in locations]:
+        for loc in [l['samplingLocationID'] for l in locations]:
             n += 1
             sid = 'CA-S{:02d}'.format(n)
             start = _when(day, 8, 5 * (n % 12), -7)
             partial = loc == 'CA-B3B' and d == 1
             surveys.append({
-                'surveyID': sid, 'locationID': loc, 'eventStart': _iso(start),
+                'surveyID': sid, 'samplingLocationID': loc, 'eventStart': _iso(start),
                 'eventEnd': _iso(start + dt.timedelta(minutes=25)),
                 'observerCount': 2, 'surveyStatus':
                 'partial' if partial else 'completed',
@@ -557,9 +560,9 @@ def ca_lizards() -> Files:
         sites=sites, site_facilities=facilities,
         taxa=_taxa([l[0] for l in lizards] + ['Gopherus agassizii'],
                    incidental=['Gopherus agassizii']),
-        locations=locations, location_facilities=loc_fac,
-        location_habitats=habitats, location_management=management,
-        location_groups=groups, surveys=surveys, survey_covariates=covs,
+        sampling_locations=locations, sampling_location_facilities=loc_fac,
+        sampling_location_habitats=habitats, sampling_location_management=management,
+        sampling_location_groups=groups, surveys=surveys, survey_covariates=covs,
         observations=obs, opportunistic_observations=sightings)
 
 
@@ -584,15 +587,15 @@ def il_birds() -> Files:
         for p in (1, 2, 3):
             loc = '{}{}'.format(prefix, p)
             locations.append({
-                'locationID': loc, 'siteID': site,
+                'samplingLocationID': loc, 'siteID': site,
                 'latitude': round(base['latitude'] + p * 0.0025, 4),
                 'longitude': base['longitude'],
                 'coordinateUncertainty_m': 5, 'facilityElement': element,
                 'historicalLandUse': 'rowCrop', 'radius_m': 100,
                 'truncationDistance_m': 100, 'shape': 'circle'})
-            habitats.append({'locationID': loc, 'habitatClass': habitat,
+            habitats.append({'samplingLocationID': loc, 'habitatClass': habitat,
                              'rank': 1, 'percentCover': 100})
-            groups.append({'locationID': loc, 'groupType': 'cluster',
+            groups.append({'samplingLocationID': loc, 'groupType': 'cluster',
                            'groupID': cluster})
     birds = [('Ammodramus savannarum', 'vocalizing'),
              ('Sturnella magna', 'vocalizing'),
@@ -600,11 +603,11 @@ def il_birds() -> Files:
              ('Agelaius phoeniceus', 'flying;vocalizing')]
     surveys, covs, obs = [], [], []
     for d, day in enumerate((dt.date(2024, 6, 4), dt.date(2024, 6, 25))):
-        for i, loc in enumerate(l['locationID'] for l in locations):
+        for i, loc in enumerate(l['samplingLocationID'] for l in locations):
             sid = 'IL-S{}{}'.format(d + 1, loc[-2:])
             start = _when(day, 5, 40 + 8 * i, -5)
             surveys.append({
-                'surveyID': sid, 'locationID': loc, 'eventStart': _iso(start),
+                'surveyID': sid, 'samplingLocationID': loc, 'eventStart': _iso(start),
                 'eventEnd': _iso(start + dt.timedelta(minutes=5)),
                 'searchDuration_min': 5, 'observerCount': 1,
                 'surveyStatus': 'completed', 'detectionsRecorded': 'true',
@@ -627,8 +630,8 @@ def il_birds() -> Files:
                     'detectionIntervalStart_s': t0,
                     'detectionIntervalEnd_s': t0 + 60})
     return _files(sites=sites, taxa=_taxa([b[0] for b in birds]),
-                  locations=locations, location_habitats=habitats,
-                  location_groups=groups, surveys=surveys,
+                  sampling_locations=locations, sampling_location_habitats=habitats,
+                  sampling_location_groups=groups, surveys=surveys,
                   survey_covariates=covs, observations=obs)
 
 
@@ -638,8 +641,8 @@ def solar_invalid_values() -> Files:
     obs = files['observations'][1]
     obs[0]['behavior'] = 'flying; nectaring'      # space after ;
     obs[1]['behavior'] = 'pollinating'            # not a behaviors value
-    files['location_management'][1][1]['managementMethods'] = 'mowed'
-    files['location_habitats'][1][1]['habitatClass'] = 'grassland'
+    files['sampling_location_management'][1][1]['managementMethods'] = 'mowed'
+    files['sampling_location_habitats'][1][1]['habitatClass'] = 'grassland'
     files['surveys'][1][2]['proportionSearched'] = 1.5   # above 1
     files['survey_covariates'][1][0]['unit'] = 'oktas'   # not a unit
     return files
@@ -650,10 +653,10 @@ def solar_invalid_links() -> Files:
     required value."""
     files = ca_lizards()
     surveys = files['surveys'][1]
-    surveys[3]['locationID'] = 'CA-B4U'           # no such location
+    surveys[3]['samplingLocationID'] = 'CA-B4U'           # no such location
     obs = files['observations'][1]
     obs[0]['scientificName'] = 'Sceloporus magister'   # not in taxa
-    files['location_groups'][1][0]['locationID'] = 'CA-B9U'
+    files['sampling_location_groups'][1][0]['samplingLocationID'] = 'CA-B9U'
     surveys[0]['primaryObserverID'] = ''          # required
     return files
 

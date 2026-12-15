@@ -6,7 +6,7 @@
     {
       "name": "siteID",
       "type": "string",
-      "description": "Your code for the study site, e.g. SITE-A. Unique within the package; locations, site_facilities and opportunistic_observations link to the site with this code.",
+      "description": "Your code for the study site, e.g. \"SITE-A\". Unique within the package; sampling locations, site_facilities and opportunistic_observations link to the site with this code.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -16,7 +16,7 @@
     {
       "name": "siteType",
       "type": "string",
-      "description": "What kind of site this is: an infrastructure type (solarFacility, windFacility, transmission) or the land cover or management of a reference or other site. One type per site: a plant with both wind and solar is two sites, one per type, which share eiaPlantCode. solarFacility and windFacility sites need one row in site_facilities (rule D03), transmission sites at least one in transmission_lines (rule D36). A reference site says what it is a reference for in site_references.",
+      "description": "What kind of site this is: an infrastructure type (\"solarFacility\", \"windFacility\", \"transmission\") or the land cover or management of a reference or other site. One type per site: a plant with both wind and solar is two sites, one per type, which share eiaPlantCode. \"solarFacility\" and \"windFacility\" sites need one row in site_facilities (rule D03), \"transmission\" sites at least one in transmission_lines (rule D36). A reference site says what it is a reference for in site_references.",
       "constraints": {
         "required": true,
         "enum": [
@@ -43,7 +43,7 @@
     {
       "name": "countyFIPS",
       "type": "string",
-      "description": "Five-digit FIPS code of the county the site is in (2-digit state code followed by 3-digit county code), e.g. 06071. Keep the leading zero. Leave blank if not known.",
+      "description": "Five-digit FIPS code of the county the site is in (2-digit state code followed by 3-digit county code), e.g. \"06071\". Keep the leading zero. Leave blank if not known.",
       "constraints": {
         "pattern": "^[0-9]{5}$"
       }
@@ -51,7 +51,7 @@
     {
       "name": "ecoregionL2",
       "type": "string",
-      "description": "Level II ecoregion of the site from the Commission for Environmental Cooperation (CEC) map of North America, written as its number, e.g. 10.2 (Warm Deserts).",
+      "description": "Level II ecoregion of the site from the Commission for Environmental Cooperation (CEC) map of North America, written as its number, e.g. \"10.2\" (Warm Deserts).",
       "constraints": {
         "required": true,
         "pattern": "^[0-9]{1,2}[.][0-9]$"
@@ -60,7 +60,7 @@
     {
       "name": "latitude",
       "type": "number",
-      "description": "Latitude of the centre of the site, in decimal degrees (WGS84, EPSG:4326), e.g. 35.0012; positive north of the equator.",
+      "description": "Latitude of the centre of the site, in decimal degrees (WGS84, EPSG:4326), e.g. \"35.0012\"; positive north of the equator.",
       "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,
@@ -72,7 +72,7 @@
     {
       "name": "longitude",
       "type": "number",
-      "description": "Longitude of the centre of the site, in decimal degrees (WGS84, EPSG:4326), e.g. -115.0034; negative west of Greenwich, so negative everywhere in the contiguous US.",
+      "description": "Longitude of the centre of the site, in decimal degrees (WGS84, EPSG:4326), e.g. \"-115.0034\"; negative west of Greenwich, so negative everywhere in the contiguous US.",
       "rewi:unit": "decimal degrees (WGS84)",
       "constraints": {
         "required": true,

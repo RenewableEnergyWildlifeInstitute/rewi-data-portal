@@ -16,7 +16,7 @@
 - A site takes the facility most of its locations resolved to; surveys and
   observations take their location's (an opportunistic sighting without a
   location takes its site's).
-- Each location becomes a ``core.site`` (``site_key`` = ``locationID``).
+- Each location becomes a ``core.site`` (``site_key`` = ``samplingLocationID``).
   Its role: ``inside`` for a location on a facility site's infrastructure,
   ``control`` for one marked ``notOnFacility`` at a facility site, and
   ``reference`` for every location of a non-facility site.
@@ -27,15 +27,15 @@
   match the loader made for ``observations``; names only the opportunistic
   sightings or the taxon list use are linked when ``core.taxon_match``
   already knows them. The verbatim name is always kept.
-- ``location_dimensions`` (plot size and shape) and the facility tables
-  ``location_facilities`` and ``location_solar_arrays`` (tracking type,
-  panel density) are folded into ``renewable_wildlife_obs.location``, one row each per
+- ``sampling_location_dimensions`` (plot size and shape) and the facility tables
+  ``sampling_location_facilities`` and ``sampling_location_solar_arrays`` (tracking type,
+  panel density, planting, grading and fencing) are folded into ``renewable_wildlife_obs.sampling_location``, one row each per
   location.
-- ``location_habitats``, ``location_management`` and ``location_groups``
-  go to their own tables keyed to ``renewable_wildlife_obs.location``.
+- ``sampling_location_habitats``, ``sampling_location_management`` and ``sampling_location_groups``
+  go to their own tables keyed to ``renewable_wildlife_obs.sampling_location``.
 - **Not loaded** (validated and archived only; the Warehouse has no tables
   for them yet): ``site_references``, ``turbines``, ``transmission_lines``,
-  ``location_turbines`` and ``location_transmission_lines``. A load whose
+  ``sampling_location_turbines`` and ``sampling_location_powerlines``. A load whose
   package has rows in them says so in a warning (``NOT_LOADED``).
 - Fields holding several ``;``-separated vocabulary values
   (``"rewi:separator"``: ``behavior``, ``managementMethods``) become
@@ -48,10 +48,10 @@ from ckanext.rewi_schemas.warehouse import taxa
 from ckanext.rewi_schemas.warehouse.mappings.common import (
     count_rows, execute, point)
 
-MAPPING_VERSION = '3'
+MAPPING_VERSION = '4'
 SLICE_TABLES = ['renewable_wildlife_obs.observation', 'renewable_wildlife_obs.survey_covariate', 'renewable_wildlife_obs.survey',
-                'renewable_wildlife_obs.location_group', 'renewable_wildlife_obs.location_management',
-                'renewable_wildlife_obs.location_habitat', 'renewable_wildlife_obs.location', 'renewable_wildlife_obs.taxon',
+                'renewable_wildlife_obs.sampling_location_group', 'renewable_wildlife_obs.sampling_location_management',
+                'renewable_wildlife_obs.sampling_location_habitat', 'renewable_wildlife_obs.sampling_location', 'renewable_wildlife_obs.taxon',
                 'renewable_wildlife_obs.site', 'core.site']
 #: Column the mapping adds to the staged locations: the facility reference
 #: of the location's site.
@@ -60,7 +60,7 @@ REFERENCE_COLUMN = '_rewi_facility_ref'
 FACILITY_SITE_TYPES = ('solarFacility', 'windFacility', 'transmission')
 #: Optional roles of the standard with no Warehouse table yet.
 NOT_LOADED = ('site_references', 'turbines', 'transmission_lines',
-              'location_turbines', 'location_transmission_lines')
+              'sampling_location_turbines', 'sampling_location_powerlines')
 _MATCH_RANK = ("CASE {} WHEN 'explicit' THEN 0 WHEN 'alias' THEN 1 "
                "WHEN 'spatial' THEN 2 ELSE 3 END")
 
@@ -109,24 +109,24 @@ def _taxon_id(taxa_table, name_expr):
 
 def load(conn, staging, ctx):
     sites = staging['sites']
-    locations = staging['locations']
+    locations = staging['sampling_locations']
     surveys = staging['surveys']
     observations = staging['observations']
     site_facilities = _table(conn, ctx, staging, 'site_facilities')
-    dimensions = _table(conn, ctx, staging, 'location_dimensions')
-    location_facilities = _table(conn, ctx, staging, 'location_facilities')
-    solar_arrays = _table(conn, ctx, staging, 'location_solar_arrays')
-    habitats = _table(conn, ctx, staging, 'location_habitats')
-    management = _table(conn, ctx, staging, 'location_management')
-    groups = _table(conn, ctx, staging, 'location_groups')
+    dimensions = _table(conn, ctx, staging, 'sampling_location_dimensions')
+    location_facilities = _table(conn, ctx, staging, 'sampling_location_facilities')
+    solar_arrays = _table(conn, ctx, staging, 'sampling_location_solar_arrays')
+    habitats = _table(conn, ctx, staging, 'sampling_location_habitats')
+    management = _table(conn, ctx, staging, 'sampling_location_management')
+    groups = _table(conn, ctx, staging, 'sampling_location_groups')
     covariates = _table(conn, ctx, staging, 'survey_covariates')
     opportunistic = _table(conn, ctx, staging, 'opportunistic_observations')
     taxa_staged = staging['taxa']
     counts = {}
 
     _add_references(conn, locations, site_facilities)
-    facility = ctx.resolve_facilities(conn, 'locations',
-                                      key_column='locationID',
+    facility = ctx.resolve_facilities(conn, 'sampling_locations',
+                                      key_column='samplingLocationID',
                                       value_column=REFERENCE_COLUMN)
 
     counts['renewable_wildlife_obs.site'] = execute(conn, """
@@ -166,11 +166,11 @@ def load(conn, staging, ctx):
                facility=facility, rank=_MATCH_RANK.format('facility_match')),
         ctx.params('sites'))
 
-    params = ctx.params('locations')
+    params = ctx.params('sampling_locations')
     counts['core.site'] = execute(conn, """
         INSERT INTO core.site (site_key, facility_id, site_role, geom,
                                {lineage})
-        SELECT l."locationID", f.facility_id,
+        SELECT l."samplingLocationID", f.facility_id,
                CASE WHEN ps.site_type IS NULL
                          OR ps.site_type NOT IN ({facility_types})
                          THEN 'reference'
@@ -189,32 +189,36 @@ def load(conn, staging, ctx):
                facility_types=', '.join(
                    "'{}'".format(t) for t in FACILITY_SITE_TYPES)), params)
 
-    counts['renewable_wildlife_obs.location'] = execute(conn, """
-        INSERT INTO renewable_wildlife_obs.location (
-            location_id, site_pk, site_id, parent_location_id, latitude,
+    counts['renewable_wildlife_obs.sampling_location'] = execute(conn, """
+        INSERT INTO renewable_wildlife_obs.sampling_location (
+            sampling_location_id, site_pk, site_id, parent_sampling_location_id, latitude,
             longitude, geom, coordinate_uncertainty_m, facility_element,
             historical_land_use, established_date, length_m, width_m,
             radius_m, truncation_distance_m, shape, design_area_m2,
             tracking_type, panel_density, planting_context, graded,
+            fence_type, fence_height_m, fence_gaps, fence_gap_width_m,
+            fence_gap_height_m, fence_gap_comments,
             core_site_id, facility_id, facility_match, {lineage})
-        SELECT l."locationID", ps.site_pk, l."siteID", l."parentLocationID",
+        SELECT l."samplingLocationID", ps.site_pk, l."siteID", l."parentSamplingLocationID",
                l."latitude", l."longitude", {point},
                l."coordinateUncertainty_m", l."facilityElement",
                l."historicalLandUse", l."establishedDate", d."length_m",
                d."width_m", d."radius_m", d."truncationDistance_m",
                d."shape", d."designArea_m2", arr."trackingType",
                arr."panelDensity", lf."plantingContext", lf."graded",
+               lf."fenceType", lf."fenceHeight_m", lf."fenceGaps",
+               lf."fenceGapWidth_m", lf."fenceGapHeight_m", lf."fenceGapComments",
                cs.site_id, f.facility_id, f.facility_match, {values}
           FROM {locations} l
           JOIN {facility} f ON f.src_row = l._src_row
-          LEFT JOIN {dimensions} d ON d."locationID" = l."locationID"
+          LEFT JOIN {dimensions} d ON d."samplingLocationID" = l."samplingLocationID"
           LEFT JOIN {location_facilities} lf
-            ON lf."locationID" = l."locationID"
-          LEFT JOIN {solar_arrays} arr ON arr."locationID" = l."locationID"
+            ON lf."samplingLocationID" = l."samplingLocationID"
+          LEFT JOIN {solar_arrays} arr ON arr."samplingLocationID" = l."samplingLocationID"
           LEFT JOIN renewable_wildlife_obs.site ps ON ps.package_id = CAST(:package_id AS uuid)
                                 AND ps.site_id = l."siteID"
           LEFT JOIN core.site cs ON cs.package_id = CAST(:package_id AS uuid)
-                                AND cs.site_key = l."locationID"
+                                AND cs.site_key = l."samplingLocationID"
          ORDER BY l._src_row
     """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('l'),
                point=point('l', 'latitude', 'longitude'),
@@ -222,26 +226,26 @@ def load(conn, staging, ctx):
                location_facilities=location_facilities,
                solar_arrays=solar_arrays), params)
 
-    loc_join = ('JOIN renewable_wildlife_obs.location l ON l.package_id = '
-                'CAST(:package_id AS uuid) AND l.location_id = {}."locationID"')
-    counts['renewable_wildlife_obs.location_habitat'] = execute(conn, """
-        INSERT INTO renewable_wildlife_obs.location_habitat (
-            location_pk, location_id, habitat_class, rank, percent_cover,
+    loc_join = ('JOIN renewable_wildlife_obs.sampling_location l ON l.package_id = '
+                'CAST(:package_id AS uuid) AND l.sampling_location_id = {}."samplingLocationID"')
+    counts['renewable_wildlife_obs.sampling_location_habitat'] = execute(conn, """
+        INSERT INTO renewable_wildlife_obs.sampling_location_habitat (
+            sampling_location_pk, sampling_location_id, habitat_class, rank, percent_cover,
             {lineage})
-        SELECT l.location_pk, h."locationID", h."habitatClass", h."rank",
+        SELECT l.sampling_location_pk, h."samplingLocationID", h."habitatClass", h."rank",
                h."percentCover", {values}
           FROM {habitats} h
           {loc_join}
          ORDER BY h._src_row
     """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('h'),
                habitats=habitats, loc_join=loc_join.format('h')),
-        ctx.params('location_habitats'))
+        ctx.params('sampling_location_habitats'))
 
-    counts['renewable_wildlife_obs.location_management'] = execute(conn, """
-        INSERT INTO renewable_wildlife_obs.location_management (
-            location_pk, location_id, valid_from, valid_to,
+    counts['renewable_wildlife_obs.sampling_location_management'] = execute(conn, """
+        INSERT INTO renewable_wildlife_obs.sampling_location_management (
+            sampling_location_pk, sampling_location_id, valid_from, valid_to,
             management_methods, mowings_per_year, seed_mix_type, {lineage})
-        SELECT l.location_pk, m."locationID", m."validFrom", m."validTo",
+        SELECT l.sampling_location_pk, m."samplingLocationID", m."validFrom", m."validTo",
                {methods}, m."mowingsPerYear", m."seedMixType", {values}
           FROM {management} m
           {loc_join}
@@ -249,19 +253,19 @@ def load(conn, staging, ctx):
     """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('m'),
                methods=_list('m."managementMethods"'), management=management,
                loc_join=loc_join.format('m')),
-        ctx.params('location_management'))
+        ctx.params('sampling_location_management'))
 
-    counts['renewable_wildlife_obs.location_group'] = execute(conn, """
-        INSERT INTO renewable_wildlife_obs.location_group (
-            location_pk, location_id, group_type, group_id, {lineage})
-        SELECT l.location_pk, g."locationID", g."groupType", g."groupID",
+    counts['renewable_wildlife_obs.sampling_location_group'] = execute(conn, """
+        INSERT INTO renewable_wildlife_obs.sampling_location_group (
+            sampling_location_pk, sampling_location_id, group_type, group_id, {lineage})
+        SELECT l.sampling_location_pk, g."samplingLocationID", g."groupType", g."groupID",
                {values}
           FROM {groups} g
           {loc_join}
          ORDER BY g._src_row
     """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('g'),
                groups=groups, loc_join=loc_join.format('g')),
-        ctx.params('location_groups'))
+        ctx.params('sampling_location_groups'))
 
     taxa_table = ctx.taxa_table(conn)
     taxon_id, taxon_join = _taxon_id(taxa_table, 'x."scientificName"')
@@ -282,7 +286,7 @@ def load(conn, staging, ctx):
 
     counts['renewable_wildlife_obs.survey'] = execute(conn, """
         INSERT INTO renewable_wildlife_obs.survey (
-            survey_id, location_pk, location_id, event_start, event_end,
+            survey_id, sampling_location_pk, sampling_location_id, event_start, event_end,
             search_duration_min, observer_count, survey_status,
             detections_recorded, primary_observer_id,
             secondary_observer_ids, proportion_searched, searched_area_m2,
@@ -291,7 +295,7 @@ def load(conn, staging, ctx):
             person_minutes, area_searched_m2, area_source,
             length_searched_m, core_site_id, facility_id, facility_match,
             {lineage})
-        SELECT s."surveyID", l.location_pk, s."locationID", s."eventStart",
+        SELECT s."surveyID", l.sampling_location_pk, s."samplingLocationID", s."eventStart",
                s."eventEnd", s."searchDuration_min", s."observerCount",
                s."surveyStatus", s."detectionsRecorded",
                s."primaryObserverID", s."secondaryObserverIDs",
@@ -311,8 +315,8 @@ def load(conn, staging, ctx):
                      2),
                l.core_site_id, l.facility_id, l.facility_match, {values}
           FROM {surveys} s
-          JOIN renewable_wildlife_obs.location l ON l.package_id = CAST(:package_id AS uuid)
-                              AND l.location_id = s."locationID"
+          JOIN renewable_wildlife_obs.sampling_location l ON l.package_id = CAST(:package_id AS uuid)
+                              AND l.sampling_location_id = s."samplingLocationID"
          CROSS JOIN LATERAL (
                SELECT CASE WHEN s."searchDuration_min" IS NOT NULL
                            THEN CAST(s."searchDuration_min" AS numeric)
@@ -352,8 +356,8 @@ def load(conn, staging, ctx):
     taxon_id, taxon_join = _taxon_id(taxa_table, 'o."scientificName"')
     surveyed = execute(conn, """
         INSERT INTO renewable_wildlife_obs.observation (
-            observation_id, opportunistic, survey_pk, survey_id, location_pk,
-            location_id, site_pk, site_id, event_start, scientific_name,
+            observation_id, opportunistic, survey_pk, survey_id, sampling_location_pk,
+            sampling_location_id, site_pk, site_id, event_start, scientific_name,
             taxon_id, observation_type, quantity, quantity_type,
             individual_id, life_stage, sex, behavior, distance_m,
             distance_uncertainty_m, distance_uncertainty_type,
@@ -362,7 +366,7 @@ def load(conn, staging, ctx):
             observation_comments, core_site_id, facility_id, facility_match,
             {lineage})
         SELECT o."observationID", false, v.survey_pk, o."surveyID",
-               l.location_pk, l.location_id, l.site_pk, l.site_id,
+               l.sampling_location_pk, l.sampling_location_id, l.site_pk, l.site_id,
                v.event_start, o."scientificName", {taxon_id},
                o."observationType", o."quantity", o."quantityType",
                o."individualID", o."lifeStage", o."sex", {behavior},
@@ -374,7 +378,7 @@ def load(conn, staging, ctx):
           FROM {observations} o
           JOIN renewable_wildlife_obs.survey v ON v.package_id = CAST(:package_id AS uuid)
                             AND v.survey_id = o."surveyID"
-          LEFT JOIN renewable_wildlife_obs.location l ON l.location_pk = v.location_pk
+          LEFT JOIN renewable_wildlife_obs.sampling_location l ON l.sampling_location_pk = v.sampling_location_pk
           {taxon_join}
          ORDER BY o._src_row
     """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('o'),
@@ -384,28 +388,28 @@ def load(conn, staging, ctx):
 
     sightings = execute(conn, """
         INSERT INTO renewable_wildlife_obs.observation (
-            observation_id, opportunistic, location_pk, location_id, site_pk,
+            observation_id, opportunistic, sampling_location_pk, sampling_location_id, site_pk,
             site_id, event_start, scientific_name, taxon_id,
             observation_type, quantity, quantity_type, life_stage, sex,
             latitude, longitude, geom, coordinate_uncertainty_m,
             observer_id, observation_comments, core_site_id, facility_id,
             facility_match, {lineage})
-        SELECT o."opportunisticID", true, l.location_pk, o."locationID",
+        SELECT o."opportunisticID", true, l.sampling_location_pk, o."samplingLocationID",
                ps.site_pk, o."siteID", o."eventDate", o."scientificName",
                {taxon_id}, o."observationType", o."quantity",
                o."quantityType", o."lifeStage", o."sex", o."latitude",
                o."longitude", {point}, o."coordinateUncertainty_m",
                o."observerID", o."opportunisticComments", l.core_site_id,
-               CASE WHEN l.location_pk IS NOT NULL THEN l.facility_id
+               CASE WHEN l.sampling_location_pk IS NOT NULL THEN l.facility_id
                     ELSE ps.facility_id END,
-               CASE WHEN l.location_pk IS NOT NULL THEN l.facility_match
+               CASE WHEN l.sampling_location_pk IS NOT NULL THEN l.facility_match
                     ELSE coalesce(ps.facility_match, 'none') END, {values}
           FROM {opportunistic} o
           LEFT JOIN renewable_wildlife_obs.site ps ON ps.package_id = CAST(:package_id AS uuid)
                                 AND ps.site_id = o."siteID"
-          LEFT JOIN renewable_wildlife_obs.location l
+          LEFT JOIN renewable_wildlife_obs.sampling_location l
             ON l.package_id = CAST(:package_id AS uuid)
-           AND l.location_id = o."locationID"
+           AND l.sampling_location_id = o."samplingLocationID"
           {taxon_join}
          ORDER BY o._src_row
     """.format(lineage=ctx.lineage_columns(), values=ctx.lineage_values('o'),
@@ -416,10 +420,10 @@ def load(conn, staging, ctx):
     counts['renewable_wildlife_obs.observation'] = surveyed + sightings
 
     for role, table, written in (
-            ('location_habitats', habitats, counts['renewable_wildlife_obs.location_habitat']),
-            ('location_management', management,
-             counts['renewable_wildlife_obs.location_management']),
-            ('location_groups', groups, counts['renewable_wildlife_obs.location_group']),
+            ('sampling_location_habitats', habitats, counts['renewable_wildlife_obs.sampling_location_habitat']),
+            ('sampling_location_management', management,
+             counts['renewable_wildlife_obs.sampling_location_management']),
+            ('sampling_location_groups', groups, counts['renewable_wildlife_obs.sampling_location_group']),
             ('surveys', surveys, counts['renewable_wildlife_obs.survey']),
             ('survey_covariates', covariates,
              counts['renewable_wildlife_obs.survey_covariate']),
@@ -427,7 +431,7 @@ def load(conn, staging, ctx):
         staged = count_rows(conn, table)
         if staged != written:
             ctx.warn('{}: {} of {} rows loaded (rows referring to unknown '
-                     'locations or surveys were skipped)'.format(
+                     'sampling_locations or surveys were skipped)'.format(
                          role, written, staged))
     for role in NOT_LOADED:
         staged = count_rows(conn, staging[role]) if role in staging else 0

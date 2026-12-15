@@ -1,7 +1,7 @@
 # REWI Observational 1.0.0: wildlife field observation surveys at
 # established plots, transects and points (REWI portal standards).
 # Vendored from github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards at commit
-# f464ab331f2a090c79ae0e5adb891f426fc6c565
+# 49dfb52da7c964e3c5e21c853ab4abf37dc5283a
 # by ckan/tools/vendor_rewi_standards.py; every vendored file is checked
 # against SHA256SUMS by the tests. Do not edit the vendored files
 # (the profile, schemas/, vocabularies/, rules/, example/, LICENSE).
@@ -25,7 +25,7 @@ spec: datapackage-v2
 conforms_to: https://standards.rewi.org/profiles/rewi-observational/1.0.0/rewi-observational-profile.json
 profile:
   path: rewi-observational-profile.bundled.json
-  sha256: 3ab8b96f107159da603ededd49d1e68cd0123d91df16bc80b30e3a4839d15a4c
+  sha256: e113431fe7a03e2bc4db4cc460d59da7da2b7c10609b1f5d995d9430d17d4b07
 resources:
   sites:
     schema: schemas/sites-table-schema.json
@@ -51,6 +51,18 @@ resources:
     title: Turbines
     required: false
     formats: [csv]
+  curtailment_regimes:
+    schema: schemas/curtailment_regimes-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/curtailment_regimes-table-schema.json
+    title: Curtailment regimes
+    required: false
+    formats: [csv]
+  turbine_curtailment_regimes:
+    schema: schemas/turbine_curtailment_regimes-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/turbine_curtailment_regimes-table-schema.json
+    title: Turbine curtailment regimes
+    required: false
+    formats: [csv]
   site_references:
     schema: schemas/site_references-table-schema.json
     schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/site_references-table-schema.json
@@ -63,58 +75,58 @@ resources:
     title: Taxa
     required: true
     formats: [csv]
-  locations:
-    schema: schemas/locations-table-schema.json
-    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/locations-table-schema.json
-    title: Locations
+  sampling_locations:
+    schema: schemas/sampling_locations-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_locations-table-schema.json
+    title: Sampling locations
     required: true
     formats: [csv]
-  location_dimensions:
-    schema: schemas/location_dimensions-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/location_dimensions-table-schema.json
-    title: Location dimensions
+  sampling_location_dimensions:
+    schema: schemas/sampling_location_dimensions-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/sampling_location_dimensions-table-schema.json
+    title: Sampling location dimensions
     required: false
     formats: [csv]
-  location_groups:
-    schema: schemas/location_groups-table-schema.json
-    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_groups-table-schema.json
-    title: Location groups
+  sampling_location_groups:
+    schema: schemas/sampling_location_groups-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_groups-table-schema.json
+    title: Sampling location groups
     required: false
     formats: [csv]
-  location_habitats:
-    schema: schemas/location_habitats-table-schema.json
-    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_habitats-table-schema.json
-    title: Location habitats
+  sampling_location_habitats:
+    schema: schemas/sampling_location_habitats-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_habitats-table-schema.json
+    title: Sampling location habitats
     required: false
     formats: [csv]
-  location_facilities:
-    schema: schemas/location_facilities-table-schema.json
-    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_facilities-table-schema.json
-    title: Location facilities
+  sampling_location_facilities:
+    schema: schemas/sampling_location_facilities-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_facilities-table-schema.json
+    title: Sampling location facilities
     required: false
     formats: [csv]
-  location_solar_arrays:
-    schema: schemas/location_solar_arrays-table-schema.json
-    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_solar_arrays-table-schema.json
-    title: Location solar arrays
+  sampling_location_solar_arrays:
+    schema: schemas/sampling_location_solar_arrays-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_solar_arrays-table-schema.json
+    title: Sampling location solar arrays
     required: false
     formats: [csv]
-  location_turbines:
-    schema: schemas/location_turbines-table-schema.json
-    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_turbines-table-schema.json
-    title: Location turbines
+  sampling_location_turbines:
+    schema: schemas/sampling_location_turbines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_turbines-table-schema.json
+    title: Sampling location turbines
     required: false
     formats: [csv]
-  location_transmission_lines:
-    schema: schemas/location_transmission_lines-table-schema.json
-    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_transmission_lines-table-schema.json
-    title: Location transmission lines
+  sampling_location_powerlines:
+    schema: schemas/sampling_location_powerlines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_powerlines-table-schema.json
+    title: Sampling location transmission lines
     required: false
     formats: [csv]
-  location_management:
-    schema: schemas/location_management-table-schema.json
-    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_management-table-schema.json
-    title: Location management
+  sampling_location_management:
+    schema: schemas/sampling_location_management-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_management-table-schema.json
+    title: Sampling location management
     required: false
     formats: [csv]
   surveys:
@@ -141,15 +153,15 @@ resources:
     title: Opportunistic observations
     required: false
     formats: [csv]
-# location_geometries.geojson is part of the standard but has no tabular
+# sampling_location_geometries.geojson is part of the standard but has no tabular
 # schema; upload it as a supplementary file (its checks, rule D30, are not
 # implemented yet).
 supplementary_allowed: true
 package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
 # Loaded into the renewable_wildlife_obs schema (warehouse/mappings/rewi_observational.py).
-# location_dimensions and location_solar_arrays are folded into
-# renewable_wildlife_obs.location. site_references, turbines, transmission_lines,
-# location_turbines, location_transmission_lines and location_geometries are
+# sampling_location_dimensions and sampling_location_solar_arrays are folded into
+# renewable_wildlife_obs.sampling_location. site_references, turbines, transmission_lines,
+# sampling_location_turbines, sampling_location_powerlines and sampling_location_geometries are
 # validated and archived but not loaded: the Warehouse has no tables for them
 # yet (the load warns when a package has rows in them).
 warehouse:
@@ -158,13 +170,13 @@ warehouse:
     sites: renewable_wildlife_obs.site
     site_facilities: renewable_wildlife_obs.site
     taxa: renewable_wildlife_obs.taxon
-    locations: [renewable_wildlife_obs.location, core.site]
-    location_dimensions: renewable_wildlife_obs.location
-    location_facilities: renewable_wildlife_obs.location
-    location_solar_arrays: renewable_wildlife_obs.location
-    location_habitats: renewable_wildlife_obs.location_habitat
-    location_management: renewable_wildlife_obs.location_management
-    location_groups: renewable_wildlife_obs.location_group
+    sampling_locations: [renewable_wildlife_obs.sampling_location, core.site]
+    sampling_location_dimensions: renewable_wildlife_obs.sampling_location
+    sampling_location_facilities: renewable_wildlife_obs.sampling_location
+    sampling_location_solar_arrays: renewable_wildlife_obs.sampling_location
+    sampling_location_habitats: renewable_wildlife_obs.sampling_location_habitat
+    sampling_location_management: renewable_wildlife_obs.sampling_location_management
+    sampling_location_groups: renewable_wildlife_obs.sampling_location_group
     surveys: renewable_wildlife_obs.survey
     survey_covariates: renewable_wildlife_obs.survey_covariate
     observations: renewable_wildlife_obs.observation

@@ -1,12 +1,12 @@
 {
   "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
   "title": "Transmission lines",
-  "description": "The transmission lines on transmission sites: one row per line. A generator tie line that belongs to a solar or wind facility is not listed here; its locations use facilityElement genTie (rule D36).",
+  "description": "The transmission lines on transmission sites: one row per line. A generator tie line that belongs to a solar or wind facility is not listed here; its sampling locations use facilityElement genTie (rule D36).",
   "fields": [
     {
       "name": "transmissionLineID",
       "type": "string",
-      "description": "Your code for the line, e.g. TL-01. Unique within the package; location_transmission_lines links to it.",
+      "description": "Your code for the line, e.g. \"TL-01\". Unique within the package; sampling_location_powerlines links to it.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -29,7 +29,7 @@
     {
       "name": "voltage_kV",
       "type": "number",
-      "description": "Operating voltage of the line, in kilovolts, e.g. 230. Leave blank if not known.",
+      "description": "Operating voltage of the line, in kilovolts, e.g. \"230\". Leave blank if not known.",
       "rewi:unit": "kV",
       "constraints": {
         "minimum": 0
@@ -38,7 +38,7 @@
     {
       "name": "currentType",
       "type": "string",
-      "description": "Whether the line carries alternating (AC) or direct (DC) current. Leave blank if not known.",
+      "description": "Whether the line carries alternating (\"AC\") or direct (\"DC\") current. Leave blank if not known.",
       "rewi:vocabulary": "current-types",
       "constraints": {
         "enum": [
@@ -50,7 +50,7 @@
     {
       "name": "structureType",
       "type": "string",
-      "description": "The kind of structure that carries most of the line within the site, e.g. latticeTower or monopole. Leave blank if not known.",
+      "description": "The kind of structure that carries most of the line within the site, e.g. \"latticeTower\" or \"monopole\". Leave blank if not known.",
       "rewi:vocabulary": "transmission-structure-types",
       "constraints": {
         "enum": [

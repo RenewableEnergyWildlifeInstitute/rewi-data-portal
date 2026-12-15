@@ -1,0 +1,5 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+none,None,No gaps an animal could pass through were found.,active,1.0.0,,
+intentional,Intentional,"Gaps built in on purpose, e.g. a raised bottom or wildlife passages.",active,1.0.0,,
+unintentional,Unintentional,"Gaps not meant to be there, e.g. washouts, dig-unders, damage or gates left open.",active,1.0.0,,
+intentionalAndUnintentional,Intentional and unintentional,Both kinds of gap.,active,1.0.0,,

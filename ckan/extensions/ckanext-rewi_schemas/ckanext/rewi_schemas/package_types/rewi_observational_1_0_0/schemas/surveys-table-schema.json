@@ -1,12 +1,12 @@
 {
   "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
   "title": "Surveys",
-  "description": "One row per survey visit to a location, including visits with no detections.",
+  "description": "One row per survey visit to a sampling location, including visits with no detections.",
   "fields": [
     {
       "name": "surveyID",
       "type": "string",
-      "description": "Your code for this survey visit, e.g. SURV-001. Unique within the package; observations and survey_covariates link to it. Include visits with no detections.",
+      "description": "Your code for this survey visit, e.g. \"SURV-001\". Unique within the package; observations and survey_covariates link to it. Include visits with no detections.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -14,9 +14,9 @@
       }
     },
     {
-      "name": "locationID",
+      "name": "samplingLocationID",
       "type": "string",
-      "description": "The location surveyed; must already be in locations. At most one survey per location and start time.",
+      "description": "The sampling location surveyed; must already be in sampling_locations. At most one survey per sampling location and start time.",
       "constraints": {
         "required": true
       }
@@ -61,7 +61,7 @@
     {
       "name": "surveyStatus",
       "type": "string",
-      "description": "Whether the survey was carried out as designed (completed), only in part (partial), or stopped before it produced usable data (aborted).",
+      "description": "Whether the survey was carried out as designed (\"completed\"), only in part (\"partial\"), or stopped before it produced usable data (\"aborted\").",
       "constraints": {
         "required": true,
         "enum": [
@@ -75,7 +75,7 @@
     {
       "name": "detectionsRecorded",
       "type": "boolean",
-      "description": "true = this survey has at least one row in observations; false = nothing was detected (a confirmed zero-detection survey). Must match the observations table (rule D13).",
+      "description": "\"true\" = this survey has at least one row in observations; \"false\" = nothing was detected (a confirmed zero-detection survey). Must match the observations table (rule D13).",
       "constraints": {
         "required": true
       }
@@ -83,7 +83,7 @@
     {
       "name": "primaryObserverID",
       "type": "string",
-      "description": "Code of the lead observer, e.g. TECH-01, never a name. Use the same code for the same person throughout the package.",
+      "description": "Code of the lead observer, e.g. \"TECH-01\", never a name. Use the same code for the same person throughout the package.",
       "constraints": {
         "required": true,
         "pattern": "^[A-Za-z0-9_.-]+$"
@@ -92,7 +92,7 @@
     {
       "name": "secondaryObserverIDs",
       "type": "string",
-      "description": "Codes of the other observers, separated by ; with no spaces, e.g. TECH-02;TECH-03. Do not repeat the primary observer (rule R13). Exactly one code in double-observer surveys (rule D16). Leave blank if there were none.",
+      "description": "Codes of the other observers, separated by ; with no spaces, e.g. \"TECH-02;TECH-03\". Do not repeat the primary observer (rule R13). Exactly one code in double-observer surveys (rule D16). Leave blank if there were none.",
       "constraints": {
         "pattern": "^[A-Za-z0-9_.-]+(;[A-Za-z0-9_.-]+)*$"
       }
@@ -100,7 +100,7 @@
     {
       "name": "proportionSearched",
       "type": "number",
-      "description": "Share of the designed unit actually searched, from 0 to 1 (not a percent): area for plots, length for transects, the circle for points. 1 = complete. Required unless the area type is variableAreaPlot (rule D14); below 1 needs an areaReductionReason (rule R12).",
+      "description": "Share of the designed unit actually searched, from 0 to 1 (not a percent): area for plots, length for transects, the circle for points. 1 = complete. Required unless the area type is \"variableAreaPlot\" (rule D14); below 1 needs an areaReductionReason (rule R12).",
       "rewi:unit": "proportion 0–1",
       "constraints": {
         "minimum": 0,
@@ -110,7 +110,7 @@
     {
       "name": "searchedArea_m2",
       "type": "number",
-      "description": "Area actually searched, in square metres. Only for variableAreaPlot protocols, whose boundary is set at each visit; leave blank for every other area type (rule D14).",
+      "description": "Area actually searched, in square metres. Only for \"variableAreaPlot\" protocols, whose boundary is set at each visit; leave blank for every other area type (rule D14).",
       "rewi:unit": "m²",
       "constraints": {
         "minimum": 0
@@ -147,19 +147,19 @@
   "foreignKeys": [
     {
       "fields": [
-        "locationID"
+        "samplingLocationID"
       ],
       "reference": {
-        "resource": "locations",
+        "resource": "sampling_locations",
         "fields": [
-          "locationID"
+          "samplingLocationID"
         ]
       }
     }
   ],
   "uniqueKeys": [
     [
-      "locationID",
+      "samplingLocationID",
       "eventStart"
     ]
   ]

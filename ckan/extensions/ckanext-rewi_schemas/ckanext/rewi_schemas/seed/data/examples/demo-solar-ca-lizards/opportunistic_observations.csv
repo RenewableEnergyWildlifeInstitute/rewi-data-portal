@@ -1,2 +1,2 @@
-opportunisticID,siteID,locationID,eventDate,latitude,longitude,coordinateUncertainty_m,scientificName,observationType,quantity,quantityType,lifeStage,sex,observerID,opportunisticComments
+opportunisticID,siteID,samplingLocationID,eventDate,latitude,longitude,coordinateUncertainty_m,scientificName,observationType,quantity,quantityType,lifeStage,sex,observerID,opportunisticComments
 CA-OPP-1,CA-MOJ-1,,2024-05-14T11:40:00-07:00,34.8455,-116.0931,5,Gopherus agassizii,individual,1,individuals,adult,,CA-OBS-2,"Outside the fence, moving west."

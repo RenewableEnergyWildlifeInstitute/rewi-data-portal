@@ -6,7 +6,7 @@
     {
       "name": "referenceSiteID",
       "type": "string",
-      "description": "The reference site: a site in sites whose siteType is not an infrastructure type (not solarFacility, windFacility or transmission) (rule D35).",
+      "description": "The reference site: a site in sites whose siteType is not an infrastructure type (not \"solarFacility\", \"windFacility\" or \"transmission\") (rule D35).",
       "constraints": {
         "required": true
       }
@@ -14,7 +14,7 @@
     {
       "name": "infrastructureSiteID",
       "type": "string",
-      "description": "The infrastructure site it is a reference for: a site in sites whose siteType is solarFacility, windFacility or transmission (rule D34).",
+      "description": "The infrastructure site it is a reference for: a site in sites whose siteType is \"solarFacility\", \"windFacility\" or \"transmission\" (rule D34).",
       "constraints": {
         "required": true
       }
@@ -22,7 +22,7 @@
     {
       "name": "comparisonType",
       "type": "string",
-      "description": "How the reference site is compared with the infrastructure site: pairedControl when it was chosen to match this infrastructure site, unpairedControl when it represents its land cover or management type without being matched to this site.",
+      "description": "How the reference site is compared with the infrastructure site: \"pairedControl\" when it was chosen to match this infrastructure site, \"unpairedControl\" when it represents its land cover or management type without being matched to this site.",
       "rewi:vocabulary": "comparison-types",
       "constraints": {
         "required": true,

@@ -595,7 +595,7 @@ class TestValidatePackage(object):
 # -- REWI Observational (Data Package v2, vendored standards) --------
 
 PLOT = 'rewi_observational_1_0_0'
-PLOT_ROLES = sorted(['sites', 'site_facilities', 'taxa', 'locations',
+PLOT_ROLES = sorted(['sites', 'site_facilities', 'taxa', 'sampling_locations',
                      'surveys', 'survey_covariates', 'observations'])
 
 
@@ -636,8 +636,8 @@ class TestSolarObservational(object):
         dataset = make_dataset(PLOT, rewi_access_tier='meta_only')
         res = create_with_upload(
             b'{"type": "FeatureCollection", "features": []}',
-            'location_geometries.geojson', package_id=dataset['id'],
-            url='location_geometries.geojson', format='GeoJSON',
+            'sampling_location_geometries.geojson', package_id=dataset['id'],
+            url='sampling_location_geometries.geojson', format='GeoJSON',
             validation_template='supplementary')
         assert res['rewi_resource_role'] == 'supplementary'
         assert not res.get('schema')

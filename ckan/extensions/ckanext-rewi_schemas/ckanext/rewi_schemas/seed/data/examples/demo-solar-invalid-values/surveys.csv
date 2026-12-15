@@ -1,4 +1,4 @@
-surveyID,locationID,eventStart,eventEnd,searchDuration_min,observerCount,surveyStatus,detectionsRecorded,primaryObserverID,secondaryObserverIDs,proportionSearched,searchedArea_m2,areaReductionReason,surveyComments
+surveyID,samplingLocationID,eventStart,eventEnd,searchDuration_min,observerCount,surveyStatus,detectionsRecorded,primaryObserverID,secondaryObserverIDs,proportionSearched,searchedArea_m2,areaReductionReason,surveyComments
 MN-S11,MN-T1,2024-07-09T10:00:00-05:00,2024-07-09T10:20:00-05:00,15,1,completed,true,MN-OBS-1,,1,,,
 MN-S12,MN-R1,2024-07-09T10:15:00-05:00,2024-07-09T10:35:00-05:00,15,1,completed,true,MN-OBS-1,,1,,,
 MN-S13,MN-T2,2024-07-09T11:00:00-05:00,2024-07-09T11:20:00-05:00,15,1,completed,true,MN-OBS-1,,1.5,,,

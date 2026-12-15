@@ -23,15 +23,15 @@ Upload one CSV per table and give each the matching resource role.
 | `turbines` | no | wind turbine at a site |
 | `site_references` | no | pairing of a reference site with an infrastructure site |
 | `taxa` | yes | taxon named anywhere in the package, with `incidental` |
-| `locations` | yes | established plot, transect or point |
-| `location_dimensions` | no | location with a size or shape (length, width, radius, truncation distance, design area) |
-| `location_groups` | no | location and grouping (block, pair, cluster) |
-| `location_habitats` | no | location and ranked habitat class |
-| `location_facilities` | no | location on a facility (planting context, grading) |
-| `location_solar_arrays` | no | location in a solar array (tracking type, panel density) |
-| `location_turbines` | no | location tied to a wind turbine |
-| `location_transmission_lines` | no | location tied to a transmission line |
-| `location_management` | no | management period of a location |
+| `sampling_locations` | yes | established plot, transect or point |
+| `sampling_location_dimensions` | no | location with a size or shape (length, width, radius, truncation distance, design area) |
+| `sampling_location_groups` | no | location and grouping (block, pair, cluster) |
+| `sampling_location_habitats` | no | location and ranked habitat class |
+| `sampling_location_facilities` | no | location on a facility (planting context, grading) |
+| `sampling_location_solar_arrays` | no | location in a solar array (tracking type, panel density) |
+| `sampling_location_turbines` | no | location tied to a wind turbine |
+| `sampling_location_powerlines` | no | location tied to a transmission line |
+| `sampling_location_management` | no | management period of a location |
 | `surveys` | yes | survey visit, including visits with no detections |
 | `survey_covariates` | no | weather or other condition of a survey |
 | `observations` | yes | detection during a survey (header only when nothing was seen) |
@@ -39,10 +39,10 @@ Upload one CSV per table and give each the matching resource role.
 
 The shared tables (sites, taxa, locations and the site and location detail
 tables) come from REWI core and are the same in every REWI profile;
-`location_dimensions`, the survey tables and the observation tables belong
+`sampling_location_dimensions`, the survey tables and the observation tables belong
 to this profile.
 
-The optional GeoJSON `location_geometries.geojson` (shapes of plots and
+The optional GeoJSON `sampling_location_geometries.geojson` (shapes of plots and
 transects) goes up as a **supplementary** file for now; it is stored but not
 checked.
 
@@ -69,7 +69,7 @@ Once the package is valid, it is loaded into the Evidence Warehouse's
 solar-array details), habitats, management periods, groups, the taxon list,
 surveys, survey covariates, and observations (survey observations and
 opportunistic sightings together). `site_references`, `turbines`,
-`transmission_lines`, `location_turbines` and `location_transmission_lines`
+`transmission_lines`, `sampling_location_turbines` and `sampling_location_powerlines`
 are checked and kept with the files, but not loaded: the Warehouse has no
 tables for them yet, and the load says so in a warning.
 
@@ -81,8 +81,8 @@ guide describes it, time x people x coverage, and stored with the survey:
 | Search minutes | `searchDuration_min` | `eventEnd` minus `eventStart` |
 | Observers | `observerCount` | 1 plus the `secondaryObserverIDs` codes (separated by `;`) |
 | Person-minutes | minutes x observers | |
-| Area searched | `searchedArea_m2` | `proportionSearched` x the location's `designArea_m2` (else `length_m` x `width_m`, else the circle of `radius_m`), from `location_dimensions` |
-| Length searched | `proportionSearched` x `length_m` (`location_dimensions`) | |
+| Area searched | `searchedArea_m2` | `proportionSearched` x the location's `designArea_m2` (else `length_m` x `width_m`, else the circle of `radius_m`), from `sampling_location_dimensions` |
+| Length searched | `proportionSearched` x `length_m` (`sampling_location_dimensions`) | |
 
 Aborted surveys are kept but carry no effort. Survey effort is part of this
 package: there is no separate effort package type.
@@ -107,5 +107,5 @@ allow aggregate use.
 ## Example
 
 `example/` is a fictional desert tortoise survey: one site, one variable-width
-transect (its length in `location_dimensions`) and one double-observer
+transect (its length in `sampling_location_dimensions`) and one double-observer
 survey, with header-only files for the optional tables it does not use.

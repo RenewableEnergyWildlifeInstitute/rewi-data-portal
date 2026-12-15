@@ -8,16 +8,16 @@ import sqlalchemy as sa
 from . import helpers
 
 #: The newest built-in Warehouse revision.
-HEAD = 'wh0005_renewable_wildlife_obs'
+HEAD = 'wh0006_sampling_locations'
 
 FACT_TABLES = (
     'core.facility', 'core.site', 'camtrap.deployment', 'camtrap.media',
     'camtrap.observation', 'movement.animal', 'movement.tag',
     'movement.tag_deployment', 'movement.gps_fix',
     'facility.characteristics', 'facility.infrastructure_unit',
-    'operations.schedule', 'renewable_wildlife_obs.site', 'renewable_wildlife_obs.location',
-    'renewable_wildlife_obs.location_habitat', 'renewable_wildlife_obs.location_management',
-    'renewable_wildlife_obs.location_group', 'renewable_wildlife_obs.taxon', 'renewable_wildlife_obs.survey',
+    'operations.schedule', 'renewable_wildlife_obs.site', 'renewable_wildlife_obs.sampling_location',
+    'renewable_wildlife_obs.sampling_location_habitat', 'renewable_wildlife_obs.sampling_location_management',
+    'renewable_wildlife_obs.sampling_location_group', 'renewable_wildlife_obs.taxon', 'renewable_wildlife_obs.survey',
     'renewable_wildlife_obs.survey_covariate', 'renewable_wildlife_obs.observation')
 SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility', 'operations',
            'effort', 'literature', 'lineage', 'staging', 'covariates', 'mart',
@@ -80,7 +80,7 @@ def test_upgrade_downgrade_round_trip(wh_schema, wh_engines):
     assert migrate.current_heads(url) == [HEAD]
 
 
-def _schema_state(engine, schema):
+def _schema_state(engine, schema, locations='sampling_locations'):
     """What the rename must carry over: the row, the dossier functions,
     the effort views (with security_invoker) and the row security."""
     return (
@@ -89,7 +89,7 @@ def _schema_state(engine, schema):
                        "'00000000-0000-0000-0000-000000000001') "
                        "WHERE measure = 'plot_surveys'"),
         helpers.scalar(engine, "SELECT count(*) FROM core.facility_dossier_detail("
-                       "'00000000-0000-0000-0000-000000000001', 'plot_locations')"),
+                       "'00000000-0000-0000-0000-000000000001', :d)", d=locations),
         schema + '.survey' in helpers.scalar(
             engine, "SELECT pg_get_viewdef('effort.v_all_effort'::regclass)"),
         helpers.rows(engine, "SELECT relname, reloptions FROM pg_class WHERE relname "
@@ -118,7 +118,7 @@ def test_wh0005_renames_solar_obs_and_keeps_the_data(wh_schema, warehouse):
 
         migrate.downgrade('wh0004_contribution', url, include_types=False)
         assert 'renewable_wildlife_obs' not in _schemas(owner)
-        back = _schema_state(owner, 'solar_obs')
+        back = _schema_state(owner, 'solar_obs', 'plot_locations')
         assert back[0] == [('SITE-KEEP',)] and back[1:] == renamed[1:]
         assert 'renewable_wildlife_obs' not in helpers.scalar(
             owner, "SELECT pg_get_viewdef('effort.v_all_effort'::regclass)")
@@ -133,6 +133,96 @@ def test_wh0005_renames_solar_obs_and_keeps_the_data(wh_schema, warehouse):
                 "DELETE FROM renewable_wildlife_obs.site WHERE site_id = 'SITE-KEEP'"))
 
 
+FENCE_COLUMNS = ['fence_gap_comments', 'fence_gap_height_m', 'fence_gap_width_m',
+                 'fence_gaps', 'fence_height_m', 'fence_type']
+RENAMED = {'location': 'sampling_location', 'location_habitat': 'sampling_location_habitat',
+           'location_management': 'sampling_location_management',
+           'location_group': 'sampling_location_group'}
+
+
+def _obs_names(engine):
+    """Tables, columns, constraints, indexes and sequences of
+    renewable_wildlife_obs whose names mention a location."""
+    return {
+        'tables': [r[0] for r in helpers.rows(
+            engine, "SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = "
+                    "c.relnamespace WHERE nspname = 'renewable_wildlife_obs' AND relkind IN "
+                    "('r', 'i', 'S') AND relname LIKE '%location%' ORDER BY 1")],
+        'columns': [tuple(r) for r in helpers.rows(
+            engine, "SELECT table_name, column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'renewable_wildlife_obs' AND column_name LIKE "
+                    "'%location%' ORDER BY 1, 2")],
+        'constraints': [r[0] for r in helpers.rows(
+            engine, "SELECT conname FROM pg_constraint c JOIN pg_namespace n ON n.oid = "
+                    "c.connamespace WHERE nspname = 'renewable_wildlife_obs' AND conname "
+                    "LIKE '%location%' ORDER BY 1")]}
+
+
+def _fence_columns(engine):
+    return [r[0] for r in helpers.rows(
+        engine, "SELECT column_name FROM information_schema.columns WHERE "
+                "table_schema = 'renewable_wildlife_obs' AND table_name = 'sampling_location' "
+                "AND column_name LIKE 'fence%' ORDER BY 1")]
+
+
+def test_wh0006_renames_to_sampling_locations_and_back(wh_schema, warehouse):
+    """Every name follows the standard's sampling locations, the dossier
+    function too; a sampling location may be in two groups of one type; the
+    downgrade restores every original name."""
+    from ckanext.rewi_schemas.warehouse import migrate
+    url, owner = wh_schema['owner'], warehouse['owner']
+    package = '00000000-0000-0000-0000-0000000000ab'
+    insert = ("INSERT INTO renewable_wildlife_obs.{t} ({c}, group_type, group_id, "
+              "package_id, load_id) VALUES ('LOC-1', 'pair', :g, '{p}', 1)")
+    new = insert.format(t='sampling_location_group', c='sampling_location_id', p=package)
+    try:
+        after = _obs_names(owner)
+        assert _fence_columns(owner) == FENCE_COLUMNS
+        assert not [n for n in after['tables'] + after['constraints']
+                    if 'location' in n and 'sampling_location' not in n]
+        assert not [c for c in after['columns'] if 'sampling_location' not in c[1]]
+        assert 'sampling_location_natural_key' in after['constraints']
+        body = helpers.scalar(owner, "SELECT pg_get_functiondef('core.facility_dossier_detail"
+                                     "(uuid, text, integer)'::regprocedure)")
+        assert 'renewable_wildlife_obs.sampling_location l' in body
+        assert "'sampling_locations'" in body and "'plot_locations'" not in body
+        with warehouse['loader'].begin() as conn:
+            conn.execute(sa.text(new), {'g': 'PAIR-1'})
+            conn.execute(sa.text(new), {'g': 'PAIR-2'})
+        with warehouse['loader'].begin() as conn:
+            conn.execute(sa.text(
+                "DELETE FROM renewable_wildlife_obs.sampling_location_group WHERE "
+                "package_id = '{}'".format(package)))
+
+        migrate.downgrade('wh0005_renewable_wildlife_obs', url, include_types=False)
+        before = _obs_names(owner)
+        assert not [n for n in before['tables'] + before['constraints']
+                    if 'sampling_location' in n]
+        assert set(RENAMED) <= set(before['tables'])
+        assert 'location_group_package_id_location_id_group_type_key' in before['constraints']
+        assert "'plot_locations'" in helpers.scalar(
+            owner, "SELECT pg_get_functiondef('core.facility_dossier_detail"
+                   "(uuid, text, integer)'::regprocedure)")
+        old = insert.format(t='location_group', c='location_id', p=package)
+        with warehouse['loader'].begin() as conn:
+            conn.execute(sa.text(old), {'g': 'PAIR-1'})
+        with pytest.raises(sa.exc.IntegrityError):
+            with warehouse['loader'].begin() as conn:
+                conn.execute(sa.text(old), {'g': 'PAIR-2'})
+        with warehouse['loader'].begin() as conn:
+            conn.execute(sa.text(
+                "DELETE FROM renewable_wildlife_obs.location_group WHERE package_id = "
+                "'{}'".format(package)))
+
+        migrate.upgrade(url, include_types=False)
+        assert _obs_names(owner) == after
+    finally:
+        migrate.upgrade(url, include_types=False)
+        with warehouse['loader'].begin() as conn:
+            conn.execute(sa.text(
+                "DELETE FROM renewable_wildlife_obs.sampling_location_group WHERE "
+                "package_id = '{}'".format(package)))
+
 def test_every_listed_table_and_view_exists(warehouse):
     expected = [
         'catalog.package', 'catalog.organization', 'catalog.project',
@@ -142,9 +232,9 @@ def test_every_listed_table_and_view_exists(warehouse):
         'camtrap.observation', 'movement.animal', 'movement.tag',
         'movement.tag_deployment', 'movement.gps_fix',
         'facility.characteristics', 'facility.infrastructure_unit',
-        'operations.schedule', 'renewable_wildlife_obs.site', 'renewable_wildlife_obs.location',
-        'renewable_wildlife_obs.location_habitat', 'renewable_wildlife_obs.location_management',
-        'renewable_wildlife_obs.location_group', 'renewable_wildlife_obs.taxon', 'renewable_wildlife_obs.survey',
+        'operations.schedule', 'renewable_wildlife_obs.site', 'renewable_wildlife_obs.sampling_location',
+        'renewable_wildlife_obs.sampling_location_habitat', 'renewable_wildlife_obs.sampling_location_management',
+        'renewable_wildlife_obs.sampling_location_group', 'renewable_wildlife_obs.taxon', 'renewable_wildlife_obs.survey',
         'renewable_wildlife_obs.survey_covariate', 'renewable_wildlife_obs.observation',
         'effort.v_camtrap_effort', 'effort.v_movement_effort',
         'effort.v_plot_effort', 'effort.v_all_effort',

@@ -159,15 +159,15 @@ def add_plot_survey(engine, package_id: str, org_id: str,
     key = uuid.uuid4().hex[:8]
     with engine.begin() as conn:
         location = conn.execute(sa.text(
-            'INSERT INTO renewable_wildlife_obs.location (location_id, site_id, latitude, '
+            'INSERT INTO renewable_wildlife_obs.sampling_location (sampling_location_id, site_id, latitude, '
             'longitude, geom, package_id, owner_org_id, load_id) VALUES '
             "(:l, 'SITE', :lat, :lon, ST_SetSRID(ST_MakePoint(:lon, :lat), "
             '4326), CAST(:p AS uuid), CAST(:o AS uuid), 1) '
-            'RETURNING location_pk'),
+            'RETURNING sampling_location_pk'),
             {'l': 'loc-' + key, 'lat': point[1], 'lon': point[0],
              'p': package_id, 'o': org_id}).scalar()
         conn.execute(sa.text(
-            'INSERT INTO renewable_wildlife_obs.survey (survey_id, location_pk, location_id, '
+            'INSERT INTO renewable_wildlife_obs.survey (survey_id, sampling_location_pk, sampling_location_id, '
             "event_start, event_end, survey_status, search_minutes, "
             'observers, person_minutes, package_id, owner_org_id, load_id) '
             "VALUES (:s, :lp, :l, CAST(:t AS timestamptz), CAST(:t AS "

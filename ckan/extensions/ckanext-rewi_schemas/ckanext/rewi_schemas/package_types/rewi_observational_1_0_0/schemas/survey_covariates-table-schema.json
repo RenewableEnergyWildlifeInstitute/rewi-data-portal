@@ -31,7 +31,7 @@
     {
       "name": "statistic",
       "type": "string",
-      "description": "How value summarises the condition during the survey: mean, minimum or maximum over the survey, or instantaneous (a single reading).",
+      "description": "How value summarises the condition during the survey: \"mean\", \"minimum\" or \"maximum\" over the survey, or \"instantaneous\" (a single reading).",
       "constraints": {
         "required": true,
         "enum": [
@@ -46,7 +46,7 @@
     {
       "name": "value",
       "type": "number",
-      "description": "The recorded value, in the unit in the unit column. Ranges: skyCover a whole number 0–8; windSpeed 0–60; airTemperature −40 to 60; globe temperatures −40 to 80; relativeHumidity 0–100 (rule R10).",
+      "description": "The recorded value, in the unit in the unit column. Ranges: \"skyCover\" a whole number 0–8; \"windSpeed\" 0–60; \"airTemperature\" −40 to 60; globe temperatures −40 to 80; \"relativeHumidity\" 0–100 (rule R10).",
       "rewi:unit": "given in the unit column",
       "constraints": {
         "required": true
@@ -55,7 +55,7 @@
     {
       "name": "unit",
       "type": "string",
-      "description": "Unit of value; must be the variable's unit: okta for skyCover, m/s for windSpeed, degC for the temperatures, percent for relativeHumidity (rule R10).",
+      "description": "Unit of value; must be the variable's unit: \"okta\" for \"skyCover\", \"m/s\" for \"windSpeed\", \"degC\" for the temperatures, \"percent\" for \"relativeHumidity\" (rule R10).",
       "constraints": {
         "required": true,
         "enum": [
@@ -70,7 +70,7 @@
     {
       "name": "source",
       "type": "string",
-      "description": "Where the value came from: measured at the location, a weather station on or near the site, or an interpolated, gridded or modelled product.",
+      "description": "Where the value came from: measured at the sampling location, a weather station on or near the site, or an interpolated, gridded or modelled product.",
       "constraints": {
         "required": true,
         "enum": [
@@ -87,7 +87,7 @@
     {
       "name": "instrument",
       "type": "string",
-      "description": "Make and model of the instrument that took the reading, e.g. Kestrel 5400; required for globe temperatures, which differ between meters. Leave blank for values not measured at the location."
+      "description": "Make and model of the instrument that took the reading, e.g. Kestrel 5400; required for globe temperatures, which differ between meters. Leave blank for values not measured at the sampling location."
     }
   ],
   "missingValues": [

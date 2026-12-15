@@ -1,0 +1,145 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Sampling locations",
+  "description": "Fixed places where data are collected: plots, transects, survey points, detector stations. Each profile says which kinds it uses; method-specific properties of a sampling location (e.g. plot dimensions) are in profile tables that link here.",
+  "fields": [
+    {
+      "name": "samplingLocationID",
+      "type": "string",
+      "description": "Your code for the sampling location (plot, transect, point or station), e.g. \"LOC-T01\". Unique within the package; surveys, deployments and the other sampling location tables link to it.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "siteID",
+      "type": "string",
+      "description": "The site the sampling location is on; must already be in sites.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parentSamplingLocationID",
+      "type": "string",
+      "description": "For nested plots: the samplingLocationID of the enclosing sampling location, which must be on the same site (rule D07). Leave blank if the sampling location is not nested."
+    },
+    {
+      "name": "latitude",
+      "type": "number",
+      "description": "Latitude of the sampling location (the plot centre, the survey point or station, or the start point of a transect), in decimal degrees (WGS84, EPSG:4326), e.g. \"35.0021\".",
+      "rewi:unit": "decimal degrees (WGS84)",
+      "constraints": {
+        "required": true,
+        "minimum": -90,
+        "maximum": 90
+      },
+      "rewi:generalize": true
+    },
+    {
+      "name": "longitude",
+      "type": "number",
+      "description": "Longitude of the sampling location (the same point as latitude), in decimal degrees (WGS84, EPSG:4326), e.g. \"-115.0040\"; negative in the western hemisphere.",
+      "rewi:unit": "decimal degrees (WGS84)",
+      "constraints": {
+        "required": true,
+        "minimum": -180,
+        "maximum": 180
+      },
+      "rewi:generalize": true
+    },
+    {
+      "name": "coordinateUncertainty_m",
+      "type": "number",
+      "description": "How far the true sampling location could be from the latitude and longitude given, in metres (for example the GPS accuracy). This is the accuracy of the recorded point only, not the size of a plot or the length of a transect, so it is not Darwin Core coordinateUncertaintyInMeters. Leave blank if not known.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "facilityElement",
+      "type": "string",
+      "description": "The part of the infrastructure the sampling location is in or on, e.g. \"pvArray\", \"turbine\" or \"rightOfWay\" (a sampling location at a \"turbine\" or on a transmission line also has a row in sampling_location_turbines or sampling_location_powerlines). Use \"notOnFacility\" for every sampling location on a reference site, and for a sampling location on an infrastructure site that is outside the infrastructure (e.g. outside the \"fence\"), such as an on-site reference sampling location.",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "pvArray",
+          "genTie",
+          "fence",
+          "road",
+          "building",
+          "otherInfrastructure",
+          "notOnFacility",
+          "turbine",
+          "metTower",
+          "collectionLine",
+          "substation",
+          "transmissionStructure",
+          "rightOfWay"
+        ]
+      },
+      "rewi:vocabulary": "facility-elements"
+    },
+    {
+      "name": "historicalLandUse",
+      "type": "string",
+      "description": "Land use at the sampling location before the current one (before the facility was built, on a facility). Use \"unknown\" if it is not known; leave blank if not recorded.",
+      "rewi:vocabulary": "historical-land-uses",
+      "constraints": {
+        "enum": [
+          "rowCrop",
+          "hayfield",
+          "pasture",
+          "oldField",
+          "prairie",
+          "shrubland",
+          "woodland",
+          "desert",
+          "wetland",
+          "riparian",
+          "openWater",
+          "developed",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "establishedDate",
+      "type": "date",
+      "description": "Date the sampling location was set up, as YYYY-MM-DD. Leave blank if not known."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "samplingLocationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "siteID"
+      ],
+      "reference": {
+        "resource": "sites",
+        "fields": [
+          "siteID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "parentSamplingLocationID"
+      ],
+      "reference": {
+        "resource": "",
+        "fields": [
+          "samplingLocationID"
+        ]
+      }
+    }
+  ]
+}

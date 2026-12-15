@@ -1,6 +1,6 @@
 # Written by ckan/tools/vendor_rewi_standards.py. Do not edit.
 repository: https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
-commit: f464ab331f2a090c79ae0e5adb891f426fc6c565
+commit: 49dfb52da7c964e3c5e21c853ab4abf37dc5283a
 profile:
   id: rewi-passive-acoustic
   version: 1.0.0
@@ -15,24 +15,26 @@ files:
   rules/acoustic-rules.yaml: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml
   rules/core-rules.yaml: core/rules/core-rules.yaml
   schemas/classification_runs-table-schema.json: profiles/rewi-passive-acoustic/table-schemas/classification_runs-table-schema.json
+  schemas/curtailment_regimes-table-schema.json: core/table-schemas/curtailment_regimes-table-schema.json
   schemas/deployment_covariates-table-schema.json: profiles/rewi-passive-acoustic/table-schemas/deployment_covariates-table-schema.json
   schemas/deployments-table-schema.json: profiles/rewi-passive-acoustic/table-schemas/deployments-table-schema.json
   schemas/identifications-table-schema.json: profiles/rewi-passive-acoustic/table-schemas/identifications-table-schema.json
-  schemas/location_facilities-table-schema.json: core/table-schemas/location_facilities-table-schema.json
-  schemas/location_groups-table-schema.json: core/table-schemas/location_groups-table-schema.json
-  schemas/location_habitats-table-schema.json: core/table-schemas/location_habitats-table-schema.json
-  schemas/location_management-table-schema.json: core/table-schemas/location_management-table-schema.json
-  schemas/location_solar_arrays-table-schema.json: core/table-schemas/location_solar_arrays-table-schema.json
-  schemas/location_transmission_lines-table-schema.json: core/table-schemas/location_transmission_lines-table-schema.json
-  schemas/location_turbines-table-schema.json: core/table-schemas/location_turbines-table-schema.json
-  schemas/locations-table-schema.json: core/table-schemas/locations-table-schema.json
   schemas/presence-table-schema.json: profiles/rewi-passive-acoustic/table-schemas/presence-table-schema.json
   schemas/recordings-table-schema.json: profiles/rewi-passive-acoustic/table-schemas/recordings-table-schema.json
+  schemas/sampling_location_facilities-table-schema.json: core/table-schemas/sampling_location_facilities-table-schema.json
+  schemas/sampling_location_groups-table-schema.json: core/table-schemas/sampling_location_groups-table-schema.json
+  schemas/sampling_location_habitats-table-schema.json: core/table-schemas/sampling_location_habitats-table-schema.json
+  schemas/sampling_location_management-table-schema.json: core/table-schemas/sampling_location_management-table-schema.json
+  schemas/sampling_location_powerlines-table-schema.json: core/table-schemas/sampling_location_powerlines-table-schema.json
+  schemas/sampling_location_solar_arrays-table-schema.json: core/table-schemas/sampling_location_solar_arrays-table-schema.json
+  schemas/sampling_location_turbines-table-schema.json: core/table-schemas/sampling_location_turbines-table-schema.json
+  schemas/sampling_locations-table-schema.json: core/table-schemas/sampling_locations-table-schema.json
   schemas/site_facilities-table-schema.json: core/table-schemas/site_facilities-table-schema.json
   schemas/site_references-table-schema.json: core/table-schemas/site_references-table-schema.json
   schemas/sites-table-schema.json: core/table-schemas/sites-table-schema.json
   schemas/taxa-table-schema.json: core/table-schemas/taxa-table-schema.json
   schemas/transmission_lines-table-schema.json: core/table-schemas/transmission_lines-table-schema.json
+  schemas/turbine_curtailment_regimes-table-schema.json: core/table-schemas/turbine_curtailment_regimes-table-schema.json
   schemas/turbines-table-schema.json: core/table-schemas/turbines-table-schema.json
   vocabularies/acoustic-label-types.csv: core/vocabularies/acoustic-label-types.csv
   vocabularies/acoustic-score-types.csv: core/vocabularies/acoustic-score-types.csv
@@ -56,6 +58,8 @@ files:
   vocabularies/distance-uncertainty-types.csv: core/vocabularies/distance-uncertainty-types.csv
   vocabularies/eia-status.csv: core/vocabularies/eia-status.csv
   vocabularies/facility-elements.csv: core/vocabularies/facility-elements.csv
+  vocabularies/fence-gap-types.csv: core/vocabularies/fence-gap-types.csv
+  vocabularies/fence-types.csv: core/vocabularies/fence-types.csv
   vocabularies/group-types.csv: core/vocabularies/group-types.csv
   vocabularies/habitat-classes.csv: core/vocabularies/habitat-classes.csv
   vocabularies/historical-land-uses.csv: core/vocabularies/historical-land-uses.csv
@@ -85,6 +89,7 @@ files:
   vocabularies/species-groups.csv: core/vocabularies/species-groups.csv
   vocabularies/survey-statuses.csv: core/vocabularies/survey-statuses.csv
   vocabularies/taxon-ranks.csv: core/vocabularies/taxon-ranks.csv
+  vocabularies/time-references.csv: core/vocabularies/time-references.csv
   vocabularies/tracking-types.csv: core/vocabularies/tracking-types.csv
   vocabularies/transmission-structure-types.csv: core/vocabularies/transmission-structure-types.csv
   vocabularies/unit-suffixes.csv: core/vocabularies/unit-suffixes.csv

@@ -145,9 +145,9 @@ def test_vendored_schemas_are_the_profiles_tables(ptype):
         owner = 'core/' if '/core/' in spec.schema_url else \
             'profiles/rewi-observational/'
         assert source == owner + 'table-schemas/{}-table-schema.json'.format(role)
-    assert {'location_dimensions', 'location_solar_arrays', 'site_references',
-            'turbines', 'transmission_lines', 'location_turbines',
-            'location_transmission_lines'} <= set(ptype.resources)
+    assert {'sampling_location_dimensions', 'sampling_location_solar_arrays', 'site_references',
+            'turbines', 'transmission_lines', 'sampling_location_turbines',
+            'sampling_location_powerlines'} <= set(ptype.resources)
 
 
 def test_checks_module_is_the_vendored_checks_py_verbatim():
@@ -166,13 +166,13 @@ def test_schema_urls_are_the_profile_consts(ptype):
               for entry in profile['allOf'][2]['properties']['resources']['items']['oneOf']}
     for role, spec in ptype.resources.items():
         assert spec.schema_url == consts[role], role
-    # location_geometries is in the standard but not a tabular role here.
-    assert set(consts) - set(ptype.resources) == {'location_geometries'}
+    # sampling_location_geometries is in the standard but not a tabular role here.
+    assert set(consts) - set(ptype.resources) == {'sampling_location_geometries'}
 
 
 def test_protected_fields_are_the_marked_columns(ptype):
     assert ('site_facilities', 'eiaPlantCode') in ptype.protected_fields
-    for role in ('sites', 'locations'):
+    for role in ('sites', 'sampling_locations'):
         assert (role, 'latitude') in ptype.protected_fields
         assert (role, 'longitude') in ptype.protected_fields
     # The other REWI profile shares the core tables and their markers.
@@ -220,7 +220,7 @@ def test_missing_required_table_fails(ptype, example):
 
 @pytest.mark.parametrize('role, row, field, value', [
     ('observations', 1, 'surveyID', 'SURV-999'),
-    ('locations', 0, 'parentLocationID', 'LOC-X99'),
+    ('sampling_locations', 0, 'parentSamplingLocationID', 'LOC-X99'),
 ])
 def test_orphan_references_fail(ptype, example, role, row, field, value):
     _edit(example, role, row, **{field: value})
@@ -238,7 +238,7 @@ def test_zero_quantity_fails_on_exclusive_minimum(ptype, example):
 
 
 def test_negative_length_fails_once_on_minimum(ptype, example):
-    _edit(example, 'location_dimensions', 0, length_m='-1')
+    _edit(example, 'sampling_location_dimensions', 0, length_m='-1')
     report = validation.validate_files(ptype, _files(ptype, example))
     errors = [e for e in _task_errors(report) if e[2] == 'length_m']
     assert len(errors) == 1
@@ -246,13 +246,13 @@ def test_negative_length_fails_once_on_minimum(ptype, example):
 
 
 def test_duplicate_survey_start_fails_on_unique_keys(ptype, example):
-    _append(example, 'surveys', surveyID='SURV-002', locationID='LOC-T01',
+    _append(example, 'surveys', surveyID='SURV-002', samplingLocationID='LOC-T01',
             eventStart='2023-03-02T07:30:00-08:00',
             eventEnd='2023-03-02T07:45:00-08:00', surveyStatus='completed',
             detectionsRecorded='false', primaryObserverID='TECH-01')
     report = validation.validate_files(ptype, _files(ptype, example))
     assert report['status'] == validation.FAILURE
-    assert ('surveys', 'unique-error', 'locationID') in [
+    assert ('surveys', 'unique-error', 'samplingLocationID') in [
         e[:3] for e in _task_errors(report)]
 
 
@@ -286,7 +286,7 @@ def _standards_invalid_cases():
     checks must fail in the portal too."""
     return [
         ('quantity-zero', 'observations', 0, {'quantity': '0'}, 'constraint-error', 'quantity'),
-        ('length-zero', 'location_dimensions', 0, {'length_m': '0'}, 'constraint-error',
+        ('length-zero', 'sampling_location_dimensions', 0, {'length_m': '0'}, 'constraint-error',
          'length_m'),
         ('searchDuration-zero', 'surveys', 0, {'searchDuration_min': '0'},
          'constraint-error', 'searchDuration_min'),

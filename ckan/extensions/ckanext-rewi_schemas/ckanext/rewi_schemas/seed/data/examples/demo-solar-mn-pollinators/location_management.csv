@@ -1,7 +1,0 @@
-locationID,validFrom,validTo,managementMethods,mowingsPerYear,seedMixType
-MN-T1,2019-12-20,2021-04-30,mown,4,nonNative
-MN-T1,2021-05-01,,prescribedFire;mown,1,native
-MN-R1,2018-05-01,,prescribedFire,,native
-MN-T2,2019-12-20,2021-04-30,mown,4,nonNative
-MN-T2,2021-05-01,,prescribedFire;mown,1,native
-MN-R2,2018-05-01,,prescribedFire,,native

@@ -14,6 +14,8 @@
   message: 'deployments.csv, row {row}: deploymentEnd must be after deploymentStart, and retrievalDate
     not before deploymentEnd.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'deploymentEnd must be after deploymentStart, and retrievalDate, if given, cannot be before the day deploymentEnd falls on.'
+  check: rewi-deployment-times-are-in-order
   status: active
 - id: AC02
   title: Every deployment says why it ended
@@ -25,6 +27,8 @@
     while recording) can be told from missing data.
   message: 'deployments.csv, row {row}: say why recording stopped in deploymentEndReason.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'Every deployment says why recording stopped. This is what tells a true zero (recording, nothing detected) from missing data (the detector had failed).'
+  check: rewi-every-deployment-says-why-it-ended
   status: active
 - id: AC03
   title: A deployment is on its station's site
@@ -32,10 +36,12 @@
   severity: error
   applies_to:
   - deployments
-  - locations
-  description: A deployment's siteID equals the siteID of its station in locations.
-  message: 'deployments.csv, row {row}: siteID {siteID} differs from the site of station {locationID}.'
+  - sampling_locations
+  description: A deployment's siteID equals the siteID of its station in sampling locations.
+  message: 'deployments.csv, row {row}: siteID {siteID} differs from the site of station {samplingLocationID}.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'A deployment''s siteID must be the same site as its sampling location''s siteID.'
+  check: rewi-a-deployment-is-on-its-stations-site
   status: active
 - id: AC04
   title: One detector, one deployment at a time
@@ -47,6 +53,8 @@
   message: 'deployments.csv, row {row}: detector {detectorSerial} is already deployed at that time (row
     {other_row}).'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'One detector (detectorSerial) cannot be in two deployments at the same time. Overlaps usually mean a wrong date or serial number.'
+  check: rewi-one-detector-one-deployment-at-a-time
   status: active
 - id: AC05
   title: Recordings and nights fall within their deployment
@@ -62,6 +70,8 @@
     before deploymentEnd's morning).
   message: '{file}, row {row}: {column} {value} is outside deployment {deploymentID}.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'Each recording must start within its deployment, and each night in deployment_covariates and presence must be a night the deployment was out.'
+  check: rewi-recordings-and-nights-fall-within-their-deployment
   status: active
 - id: AC06
   title: Taxon labels name a taxon
@@ -73,6 +83,8 @@
     noise.
   message: 'identifications.csv, row {row}: for labelType {labelType}, scientificName must be {requirement}.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'scientificName is required when labelType is "taxon", and left blank when labelType is "noID" or "noise".'
+  check: rewi-taxon-labels-name-a-taxon
   status: active
 - id: AC07
   title: Review fields go together
@@ -86,6 +98,8 @@
   message: '{file}, row {row}: fill in {column} only for a review run (one with reviewsRunID), and always
     for one.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'reviewOutcome is filled in only on rows of a manual review run (one with a reviewsRunID), and reviewScope is filled in exactly when reviewsRunID is.'
+  check: rewi-review-fields-go-together
   status: active
 - id: AC08
   title: A review points at the row it judged
@@ -99,6 +113,8 @@
   message: 'identifications.csv, row {row}: reviewOfIdentificationID must name a row of run {reviewsRunID}
     for recording {recordingID} (blank for added).'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'A review row that "confirmed", "changed" or "rejected" a label points to that label in reviewOfIdentificationID: a row of the reviewed run for the same recording. An "added" row points to nothing.'
+  check: rewi-a-review-points-at-the-row-it-judged
   status: active
 - id: AC09
   title: Review outcomes fit the labels
@@ -107,10 +123,13 @@
   applies_to:
   - identifications
   description: A confirmed row has the same label (labelType, scientificName, taxonLabel) as the row it
-    reviews; a changed row a different one; a rejected row has labelType noise or noID.
+    reviews; a changed row a different one (a taxon or group for a noise or noID row is changed, user
+    decision 2026-12-15); a rejected row has labelType noise or noID and reviews a taxon or group row.
   message: 'identifications.csv, row {row}: reviewOutcome {reviewOutcome} does not fit the label of row
     {reviewOfIdentificationID}.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: '"confirmed" means the reviewer gave the same label; "changed" a different one, including naming a species where the software said "noise" or "noID"; "rejected" means the reviewer called the software''s taxon or group "noise" or "noID".'
+  check: rewi-review-outcomes-fit-the-labels
   status: active
 - id: AC10
   title: One primary automated run per recording
@@ -124,6 +143,8 @@
   message: 'recordings.csv, recording {recordingID}: its automated labels must come from exactly one primary
     run.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'Every recording labelled by software has exactly one primary automated run (isPrimary "true"), whose labels count where nobody reviewed. Manual runs are never primary.'
+  check: rewi-one-primary-automated-run-per-recording
   status: active
 - id: AC11
   title: Probabilities only after calibration
@@ -138,6 +159,8 @@
   message: 'identifications.csv, row {row}: classificationProbability needs a calibration (classificationScoreType
     calibratedProbability, named in the run''s settings).'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'Fill in classificationProbability only when classificationScoreType is "calibratedProbability" and the run''s settings name the calibration; raw software scores are not probabilities. Whenever classificationScore is filled in, say which score it is in classificationScoreType.'
+  check: rewi-probabilities-only-after-calibration
   status: active
 - id: AC12
   title: Manual runs name the analyst
@@ -148,6 +171,8 @@
   description: analystID is required when classificationMethod is manual.
   message: 'classification_runs.csv, row {row}: give the analyst''s code in analystID for a manual run.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'A manual run must name the analyst (analystID).'
+  check: rewi-manual-runs-name-the-analyst
   status: active
 - id: AC13
   title: Intervals fit in the file
@@ -161,6 +186,8 @@
   message: 'identifications.csv, row {row}: the interval {intervalStart_s}–{intervalEnd_s} s does not
     fit recording {recordingID}.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'Fill in intervalStart_s and intervalEnd_s together or not at all; the end must be after the start, and both within the recording''s duration_s.'
+  check: rewi-intervals-fit-in-the-file
   status: active
 - id: AC14
   title: The final answer is derived
@@ -175,4 +202,6 @@
     the final row; checks, warehouse and exports derive it the same way (design 4.10).
   message: 'Recording {recordingID}: final answer {labels}, from run {classificationRunID}.'
   source: docs/design/rewi-passive-acoustic.md, section 5
+  explanation: 'Nothing to enter: the final species answer for each recording is worked out from the latest manual review, or else the primary automated run. Do not mark a "final" row yourself.'
+  check: rewi-the-final-answer-is-derived
   status: active

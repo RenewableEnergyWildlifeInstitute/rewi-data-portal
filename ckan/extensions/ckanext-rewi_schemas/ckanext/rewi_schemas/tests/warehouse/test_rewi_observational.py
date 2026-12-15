@@ -64,13 +64,13 @@ def test_example_loads_into_the_plot_schema(warehouse, registry_types,
     request = helpers.make_request(registry_types, PLOT)
     result = _load(warehouse, request, settings)
     assert result.row_counts == {
-        'renewable_wildlife_obs.site': 1, 'core.site': 1, 'renewable_wildlife_obs.location': 1,
-        'renewable_wildlife_obs.location_habitat': 0, 'renewable_wildlife_obs.location_management': 0,
-        'renewable_wildlife_obs.location_group': 0, 'renewable_wildlife_obs.taxon': 1, 'renewable_wildlife_obs.survey': 1, 'renewable_wildlife_obs.survey_covariate': 2,
+        'renewable_wildlife_obs.site': 1, 'core.site': 1, 'renewable_wildlife_obs.sampling_location': 1,
+        'renewable_wildlife_obs.sampling_location_habitat': 0, 'renewable_wildlife_obs.sampling_location_management': 0,
+        'renewable_wildlife_obs.sampling_location_group': 0, 'renewable_wildlife_obs.taxon': 1, 'renewable_wildlife_obs.survey': 1, 'renewable_wildlife_obs.survey_covariate': 2,
         'renewable_wildlife_obs.observation': 2}
     assert result.warnings == []
     # No facility anywhere near: every location goes to the review queue.
-    assert result.facility_matches == {'locations': {
+    assert result.facility_matches == {'sampling_locations': {
         'explicit': 0, 'alias': 0, 'spatial': 0, 'none': 1}}
     assert helpers.rows(
         warehouse['loader'], 'SELECT value, n_rows FROM '
@@ -86,7 +86,7 @@ def test_example_loads_into_the_plot_schema(warehouse, registry_types,
                                           request.package.owner_org_id)]
     site = _row(loader, 'SELECT * FROM core.site')
     assert (site['site_key'], site['site_role']) == ('LOC-T01', 'inside')
-    location = _row(loader, 'SELECT * FROM renewable_wildlife_obs.location')
+    location = _row(loader, 'SELECT * FROM renewable_wildlife_obs.sampling_location')
     assert location['core_site_id'] == site['site_id']
     assert (location['site_id'], location['facility_element'],
             location['length_m']) == ('SITE-A', 'pvArray', 250)
@@ -118,8 +118,8 @@ def test_reloading_replaces_and_retract_removes_the_slice(
                              registry_types.get_type(PLOT))
     assert deleted['renewable_wildlife_obs.observation'] == 1
     assert deleted['renewable_wildlife_obs.survey'] == 1
-    for table in ('renewable_wildlife_obs.site', 'renewable_wildlife_obs.location', 'renewable_wildlife_obs.location_habitat',
-                  'renewable_wildlife_obs.location_management', 'renewable_wildlife_obs.location_group',
+    for table in ('renewable_wildlife_obs.site', 'renewable_wildlife_obs.sampling_location', 'renewable_wildlife_obs.sampling_location_habitat',
+                  'renewable_wildlife_obs.sampling_location_management', 'renewable_wildlife_obs.sampling_location_group',
                   'renewable_wildlife_obs.taxon', 'renewable_wildlife_obs.survey', 'renewable_wildlife_obs.survey_covariate',
                   'renewable_wildlife_obs.observation', 'core.site'):
         assert helpers.scalar(engine, 'SELECT count(*) FROM ' + table) == 0
@@ -144,20 +144,20 @@ def _set(column, value):
 def test_location_detail_lists_and_instruments_load(warehouse, registry_types,
                                                      settings, tmp_path):
     changes = {
-        'location_habitats': _append(
-            {'locationID': 'LOC-T01', 'habitatClass': 'panelRows',
+        'sampling_location_habitats': _append(
+            {'samplingLocationID': 'LOC-T01', 'habitatClass': 'panelRows',
              'rank': '1', 'percentCover': '60'},
-            {'locationID': 'LOC-T01', 'habitatClass': 'desert',
+            {'samplingLocationID': 'LOC-T01', 'habitatClass': 'desert',
              'rank': '2', 'percentCover': '40'}),
-        'location_management': _append(
-            {'locationID': 'LOC-T01', 'validFrom': '2022-01-01',
+        'sampling_location_management': _append(
+            {'samplingLocationID': 'LOC-T01', 'validFrom': '2022-01-01',
              'validTo': '2022-12-31', 'managementMethods': 'none',
              'mowingsPerYear': '', 'seedMixType': 'notSeeded'},
-            {'locationID': 'LOC-T01', 'validFrom': '2023-01-01',
+            {'samplingLocationID': 'LOC-T01', 'validFrom': '2023-01-01',
              'validTo': '', 'managementMethods': 'prescribedFire;mown',
              'mowingsPerYear': '0.5', 'seedMixType': 'native'}),
-        'location_groups': _append(
-            {'locationID': 'LOC-T01', 'groupType': 'block',
+        'sampling_location_groups': _append(
+            {'samplingLocationID': 'LOC-T01', 'groupType': 'block',
              'groupID': 'BLOCK-1'}),
         'survey_covariates': _append(
             {'surveyID': 'SURV-001',
@@ -169,26 +169,26 @@ def test_location_detail_lists_and_instruments_load(warehouse, registry_types,
     result = _load(warehouse, _request(registry_types, tmp_path, changes),
                    settings)
     assert result.warnings == []
-    assert (result.row_counts['renewable_wildlife_obs.location_habitat'],
-            result.row_counts['renewable_wildlife_obs.location_management'],
-            result.row_counts['renewable_wildlife_obs.location_group'],
+    assert (result.row_counts['renewable_wildlife_obs.sampling_location_habitat'],
+            result.row_counts['renewable_wildlife_obs.sampling_location_management'],
+            result.row_counts['renewable_wildlife_obs.sampling_location_group'],
             result.row_counts['renewable_wildlife_obs.survey_covariate']) == (2, 2, 1, 3)
     engine = warehouse['loader']
-    location_pk = helpers.scalar(engine, 'SELECT location_pk FROM '
-                                 'renewable_wildlife_obs.location')
+    sampling_location_pk = helpers.scalar(engine, 'SELECT sampling_location_pk FROM '
+                                 'renewable_wildlife_obs.sampling_location')
     assert helpers.rows(
-        engine, 'SELECT habitat_class, rank, percent_cover, location_pk '
-        'FROM renewable_wildlife_obs.location_habitat ORDER BY rank') == [
-            ('panelRows', 1, 60, location_pk), ('desert', 2, 40, location_pk)]
+        engine, 'SELECT habitat_class, rank, percent_cover, sampling_location_pk '
+        'FROM renewable_wildlife_obs.sampling_location_habitat ORDER BY rank') == [
+            ('panelRows', 1, 60, sampling_location_pk), ('desert', 2, 40, sampling_location_pk)]
     assert helpers.rows(
         engine, "SELECT to_char(valid_from, 'YYYY-MM-DD'), "
         "to_char(valid_to, 'YYYY-MM-DD'), management_methods, "
-        'mowings_per_year, seed_mix_type FROM renewable_wildlife_obs.location_management '
+        'mowings_per_year, seed_mix_type FROM renewable_wildlife_obs.sampling_location_management '
         'ORDER BY valid_from') == [
             ('2022-01-01', '2022-12-31', ['none'], None, 'notSeeded'),
             ('2023-01-01', None, ['prescribedFire', 'mown'], 0.5, 'native')]
     assert helpers.rows(engine, 'SELECT group_type, group_id FROM '
-                        'renewable_wildlife_obs.location_group') == [('block', 'BLOCK-1')]
+                        'renewable_wildlife_obs.sampling_location_group') == [('block', 'BLOCK-1')]
     assert helpers.rows(
         engine, 'SELECT variable, value, instrument FROM '
         "renewable_wildlife_obs.survey_covariate WHERE variable LIKE 'globe%'") == [
@@ -261,26 +261,26 @@ def test_search_effort_is_derived_per_survey(warehouse, registry_types,
 def test_design_area_drives_the_area_searched(warehouse, registry_types,
                                               settings, tmp_path):
     """designArea_m2 wins; else length x width; else the circle (all from
-    location_dimensions)."""
+    sampling_location_dimensions)."""
     def locations(rows):
-        rows.append(dict(rows[0], locationID='LOC-P01'))
-        rows.append(dict(rows[0], locationID='LOC-C01'))
+        rows.append(dict(rows[0], samplingLocationID='LOC-P01'))
+        rows.append(dict(rows[0], samplingLocationID='LOC-C01'))
         return rows
 
     def dimensions(rows):
         base = rows[0]
         rows[0] = dict(base, designArea_m2='5000')
-        rows.append(dict(base, locationID='LOC-P01', length_m='40',
+        rows.append(dict(base, samplingLocationID='LOC-P01', length_m='40',
                          width_m='25', truncationDistance_m='',
                          designArea_m2=''))
-        rows.append(dict(base, locationID='LOC-C01', length_m='',
+        rows.append(dict(base, samplingLocationID='LOC-C01', length_m='',
                          radius_m='10', truncationDistance_m='',
                          designArea_m2=''))
         return rows
 
     def surveys(rows):
         base = dict(rows[0], proportionSearched='0.5')
-        return [dict(base, surveyID='S-' + loc, locationID=loc)
+        return [dict(base, surveyID='S-' + loc, samplingLocationID=loc)
                 for loc in ('LOC-T01', 'LOC-P01', 'LOC-C01')]
 
     def observations(rows):
@@ -290,12 +290,12 @@ def test_design_area_drives_the_area_searched(warehouse, registry_types,
         return [dict(row, surveyID='S-LOC-T01') for row in rows]
 
     request = _request(registry_types, tmp_path, {
-        'locations': locations, 'location_dimensions': dimensions,
+        'sampling_locations': locations, 'sampling_location_dimensions': dimensions,
         'surveys': surveys, 'observations': observations,
         'survey_covariates': covariates})
     _load(warehouse, request, settings)
     areas = dict(helpers.rows(
-        warehouse['loader'], 'SELECT location_id, area_searched_m2 FROM '
+        warehouse['loader'], 'SELECT sampling_location_id, area_searched_m2 FROM '
         'renewable_wildlife_obs.survey'))
     assert float(areas['LOC-T01']) == 2500.0
     assert float(areas['LOC-P01']) == 500.0
@@ -304,27 +304,27 @@ def test_design_area_drives_the_area_searched(warehouse, registry_types,
 
 def test_location_facility_tables_fold_into_the_location(
         warehouse, registry_types, settings, tmp_path):
-    """location_facilities and location_solar_arrays add to the location's
+    """sampling_location_facilities and sampling_location_solar_arrays add to the location's
     row; a location without dimensions keeps blank ones."""
     def locations(rows):
-        rows.append(dict(rows[0], locationID='LOC-P02'))
+        rows.append(dict(rows[0], samplingLocationID='LOC-P02'))
         return rows
 
     changes = {
-        'locations': locations,
-        'location_facilities': _append(
-            {'locationID': 'LOC-T01', 'plantingContext': 'restorationArea',
+        'sampling_locations': locations,
+        'sampling_location_facilities': _append(
+            {'samplingLocationID': 'LOC-T01', 'plantingContext': 'restorationArea',
              'graded': 'true'}),
-        'location_solar_arrays': _append(
-            {'locationID': 'LOC-T01', 'trackingType': 'singleAxisTracking',
+        'sampling_location_solar_arrays': _append(
+            {'samplingLocationID': 'LOC-T01', 'trackingType': 'singleAxisTracking',
              'panelDensity': '0.4'}),
     }
     result = _load(warehouse, _request(registry_types, tmp_path, changes),
                    settings)
     assert result.warnings == []
     assert helpers.rows(
-        warehouse['loader'], 'SELECT location_id, length_m, planting_context, '
-        'graded, tracking_type, panel_density FROM renewable_wildlife_obs.location '
+        warehouse['loader'], 'SELECT sampling_location_id, length_m, planting_context, '
+        'graded, tracking_type, panel_density FROM renewable_wildlife_obs.sampling_location '
         'ORDER BY 1') == [
             ('LOC-P02', None, None, None, None, None),
             ('LOC-T01', 250, 'restorationArea', True, 'singleAxisTracking', 0.4)]
@@ -336,14 +336,14 @@ def test_tables_without_a_warehouse_table_are_reported_not_loaded(
         'turbines': _append(
             {'turbineID': 'T-1', 'siteID': 'SITE-A', 'latitude': '35.0',
              'longitude': '-115.0'}),
-        'location_turbines': _append(
-            {'locationID': 'LOC-T01', 'turbineID': 'T-1',
+        'sampling_location_turbines': _append(
+            {'samplingLocationID': 'LOC-T01', 'turbineID': 'T-1',
              'distanceToTurbine_m': '40'}),
     }
     result = _load(warehouse, _request(registry_types, tmp_path, changes),
                    settings)
     assert sorted(w.split(':')[0] for w in result.warnings) == [
-        'location_turbines', 'turbines']
+        'sampling_location_turbines', 'turbines']
     assert all('not loaded' in w for w in result.warnings)
 
 
@@ -359,7 +359,7 @@ def test_site_eia_plant_code_links_every_location_by_alias(
     request = _request(registry_types, tmp_path,
                        {'site_facilities': _eia(65511)})
     result = _load(warehouse, request, settings)
-    assert result.facility_matches['locations']['alias'] == 1
+    assert result.facility_matches['sampling_locations']['alias'] == 1
     engine = warehouse['loader']
     assert _matches(engine, request.package.id) == {
         'site': {'alias'}, 'location': {'alias'}, 'survey': {'alias'},
@@ -388,11 +388,11 @@ def test_unknown_eia_code_falls_back_to_the_location_point(
     request = _request(registry_types, tmp_path,
                        {'site_facilities': _eia(99999)})
     result = _load(warehouse, request, settings)
-    assert result.facility_matches['locations']['spatial'] == 1
+    assert result.facility_matches['sampling_locations']['spatial'] == 1
     assert _matches(warehouse['loader'], request.package.id)['survey'] == {
         'spatial'}
     assert helpers.scalar(warehouse['loader'], 'SELECT facility_id::text '
-                          'FROM renewable_wildlife_obs.location') == near
+                          'FROM renewable_wildlife_obs.sampling_location') == near
 
 
 def test_unknown_eia_code_is_queued_for_review(warehouse, registry_types,
@@ -402,7 +402,7 @@ def test_unknown_eia_code_is_queued_for_review(warehouse, registry_types,
     _load(warehouse, request, settings)
     assert helpers.rows(warehouse['loader'], 'SELECT role, value, n_rows FROM'
                         ' lineage.unresolved_facility') == [
-        ('locations', 'EIA-99999', 1)]
+        ('sampling_locations', 'EIA-99999', 1)]
     assert _matches(warehouse['loader'], request.package.id)['site'] == {
         'none'}
 
@@ -433,10 +433,10 @@ def test_site_roles_and_opportunistic_sightings(warehouse, registry_types,
         return rows
 
     def locations(rows):
-        rows.append(dict(rows[0], locationID='LOC-C02',
+        rows.append(dict(rows[0], samplingLocationID='LOC-C02',
                          facilityElement='notOnFacility',
                          latitude='35.0031', longitude='-115.0050'))
-        rows.append(dict(rows[0], locationID='LOC-R01', siteID='SITE-R',
+        rows.append(dict(rows[0], samplingLocationID='LOC-R01', siteID='SITE-R',
                          latitude='35.5', longitude='-115.5'))
         return rows
 
@@ -448,16 +448,16 @@ def test_site_roles_and_opportunistic_sightings(warehouse, registry_types,
                   'coordinateUncertainty_m': '', 'opportunisticComments': ''}
         return [
             dict(common, opportunisticID='OPP-1', siteID='SITE-A',
-                 locationID='LOC-R01', latitude='', longitude='',
+                 samplingLocationID='LOC-R01', latitude='', longitude='',
                  observerID='TECH-01'),
             dict(common, opportunisticID='OPP-2', siteID='SITE-A',
-                 locationID='', latitude='35.0100', longitude='-115.0100',
+                 samplingLocationID='', latitude='35.0100', longitude='-115.0100',
                  observerID=''),
             dict(common, opportunisticID='OPP-3', siteID='SITE-R',
-                 locationID='', latitude='', longitude='', observerID='')]
+                 samplingLocationID='', latitude='', longitude='', observerID='')]
 
     request = _request(registry_types, tmp_path, {
-        'sites': sites, 'locations': locations,
+        'sites': sites, 'sampling_locations': locations,
         'opportunistic_observations': sightings})
     result = _load(warehouse, request, settings)
     assert result.row_counts['renewable_wildlife_obs.observation'] == 5
@@ -515,7 +515,7 @@ def test_taxa_link_to_the_gbif_backbone(warehouse, registry_types, settings,
 
     def sightings(rows):
         return [{'opportunisticID': 'OPP-1', 'siteID': 'SITE-A',
-                 'locationID': 'LOC-T01',
+                 'samplingLocationID': 'LOC-T01',
                  'eventDate': '2023-03-02T09:00:00-08:00', 'latitude': '',
                  'longitude': '', 'coordinateUncertainty_m': '',
                  'scientificName': 'Corvus  corax',
@@ -555,8 +555,8 @@ def test_web_and_app_roles_cannot_read_plot_rows(warehouse, registry_types,
     _load(warehouse, request, settings)
     roles = [r for r in ('mart', 'dossier', 'app') if r in warehouse]
     for role in roles:
-        for table in ('renewable_wildlife_obs.site', 'renewable_wildlife_obs.location', 'renewable_wildlife_obs.location_habitat',
-                      'renewable_wildlife_obs.location_management', 'renewable_wildlife_obs.location_group',
+        for table in ('renewable_wildlife_obs.site', 'renewable_wildlife_obs.sampling_location', 'renewable_wildlife_obs.sampling_location_habitat',
+                      'renewable_wildlife_obs.sampling_location_management', 'renewable_wildlife_obs.sampling_location_group',
                       'renewable_wildlife_obs.survey', 'renewable_wildlife_obs.observation',
                       'effort.v_plot_effort',
                       'effort.v_all_effort', 'core.site'):
@@ -576,7 +576,7 @@ def test_web_and_app_roles_cannot_read_plot_rows(warehouse, registry_types,
         with pytest.raises(ValueError):
             dossier.detail(conn, 'SOL-CA-E65511', 'plot_sites')
         for domain in ('plot_surveys', 'plot_observations',
-                       'plot_locations'):
+                       'sampling_locations'):
             for row in dossier.detail(conn, 'SOL-CA-E65511', domain):
                 assert not {'geom', 'eia_plant_code', 'resource_id'} & set(
                     row), domain

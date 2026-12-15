@@ -158,7 +158,7 @@ def rewi_facility_dossier(context, data_dict):
         ``tag_deployments``, ``characteristic_versions``,
         ``infrastructure_units``, ``operations_events``,
         ``plot_surveys``, ``plot_person_hours``, ``plot_observations``,
-        ``plot_locations``, ``papers``, ``unvalidated_blobs``)
+        ``sampling_locations``, ``papers``, ``unvalidated_blobs``)
     :param limit: rows of the domain (default rewi.warehouse.
         dossier_detail_limit)
     :returns: ``{facility, counts: [{measure, label, value}], rows?}``

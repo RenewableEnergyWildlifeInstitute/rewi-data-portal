@@ -6,7 +6,7 @@
     {
       "name": "identificationID",
       "type": "string",
-      "description": "Your code for this label, e.g. ID-000001. Unique within the package.",
+      "description": "Your code for this label, e.g. \"ID-000001\". Unique within the package.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -32,7 +32,7 @@
     {
       "name": "labelType",
       "type": "string",
-      "description": "What kind of label it is: a taxon, a species group or frequency group, no ID, or noise.",
+      "description": "What kind of label it is: \"taxon\", \"speciesGroup\" (a species group, e.g. a couplet), \"frequencyGroup\", \"noID\" (a call that could not be identified) or \"noise\".",
       "rewi:vocabulary": "acoustic-label-types",
       "constraints": {
         "required": true,
@@ -48,7 +48,7 @@
     {
       "name": "scientificName",
       "type": "string",
-      "description": "The taxon, spelled exactly as in taxa.scientificName. Required when labelType is taxon, blank for noID and noise (rule AC06)."
+      "description": "The taxon, spelled exactly as in taxa.scientificName. Required when labelType is \"taxon\", blank for \"noID\" and \"noise\" (rule AC06)."
     },
     {
       "name": "taxonLabel",
@@ -100,13 +100,13 @@
     {
       "name": "classificationScore",
       "type": "number",
-      "description": "The software's score, unchanged. Never a probability unless classificationScoreType says calibratedProbability.",
+      "description": "The software's score, unchanged. Never a probability unless classificationScoreType says \"calibratedProbability\".",
       "rewi:unit": "set by classificationScoreType"
     },
     {
       "name": "classificationScoreType",
       "type": "string",
-      "description": "Which score classificationScore is, e.g. kaleidoscopeMargin or birdnetConfidence. Required with classificationScore.",
+      "description": "Which score classificationScore is, e.g. \"kaleidoscopeMargin\" or \"birdnetConfidence\". Required with classificationScore.",
       "rewi:vocabulary": "acoustic-score-types",
       "constraints": {
         "enum": [
@@ -163,7 +163,7 @@
     {
       "name": "reviewOutcome",
       "type": "string",
-      "description": "On a row of a review run only: confirmed, changed, rejected or added (rules AC07, AC09).",
+      "description": "On a row of a review run only: \"confirmed\", \"changed\", \"rejected\" or \"added\" (rules AC07, AC09).",
       "rewi:vocabulary": "review-outcomes",
       "constraints": {
         "enum": [
@@ -177,7 +177,7 @@
     {
       "name": "isVoucher",
       "type": "boolean",
-      "description": "true if the file is kept as the voucher for this taxon, detector and night."
+      "description": "\"true\" if the file is kept as the voucher for this taxon, detector and night."
     },
     {
       "name": "identificationComments",

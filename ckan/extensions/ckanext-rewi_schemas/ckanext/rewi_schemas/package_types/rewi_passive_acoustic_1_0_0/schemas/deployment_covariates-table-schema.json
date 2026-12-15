@@ -39,7 +39,7 @@
     {
       "name": "statistic",
       "type": "string",
-      "description": "How value summarises the condition over the night: mean, minimum or maximum, or instantaneous (a single reading).",
+      "description": "How value summarises the condition over the night: \"mean\", \"minimum\" or \"maximum\", or \"instantaneous\" (a single reading).",
       "rewi:vocabulary": "covariate-statistics",
       "constraints": {
         "required": true,

@@ -6,7 +6,7 @@
     {
       "name": "observationID",
       "type": "string",
-      "description": "Your code for this detection record, e.g. OBS-0001. Unique within the package.",
+      "description": "Your code for this detection record, e.g. \"OBS-0001\". Unique within the package.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -32,7 +32,7 @@
     {
       "name": "observationType",
       "type": "string",
-      "description": "What was detected: the animal itself (individual), a call, or a sign it left (tracks, scat, feather spot, other sign, or a habitat feature such as a burrow).",
+      "description": "What was detected: the animal itself (\"individual\"), a \"call\", or a \"sign\" it left (\"tracks\", \"scat\", feather spot, other \"sign\", or a habitat feature such as a burrow).",
       "constraints": {
         "required": true,
         "enum": [
@@ -50,7 +50,7 @@
     {
       "name": "quantity",
       "type": "number",
-      "description": "How much was detected, in the unit that quantityType sets: a whole-number count for individuals, featureCount and interceptHits; percent of the unit (above 0, at most 100) for percentCover; exactly 1 for presence (rule R01). Never 0: a survey with nothing detected has no observation rows.",
+      "description": "How much was detected, in the unit that quantityType sets: a whole-number count for \"individuals\", \"featureCount\" and \"interceptHits\"; percent of the unit (above 0, at most 100) for \"percentCover\"; exactly 1 for \"presence\" (rule R01). Never 0: a survey with nothing detected has no observation rows.",
       "rewi:unit": "set by quantityType",
       "constraints": {
         "required": true,
@@ -61,7 +61,7 @@
     {
       "name": "quantityType",
       "type": "string",
-      "description": "What quantity measures (see the quantity-types list). Use featureCount, not individuals, for tracks, scat, sign and featherSpot (rule R09).",
+      "description": "What quantity measures (see the quantity-types list). Use \"featureCount\", not \"individuals\", for tracks, scat, sign and \"featherSpot\" (rule R09).",
       "constraints": {
         "required": true,
         "enum": [
@@ -77,7 +77,7 @@
     {
       "name": "individualID",
       "type": "string",
-      "description": "Your code for an individual animal that can be recognised again (for example by a mark or tag), e.g. IND-001. Keep one species and one sex per code across the package (rule D25). Leave blank if individuals are not identified.",
+      "description": "Your code for an individual animal that can be recognised again (for example by a mark or tag), e.g. \"IND-001\". Keep one species and one sex per code across the package (rule D25). Leave blank if individuals are not identified.",
       "constraints": {
         "pattern": "^[A-Za-z0-9_.-]+$"
       }
@@ -112,7 +112,7 @@
     {
       "name": "behavior",
       "type": "string",
-      "description": "What the animal was doing during the detection: one or more values from the list, separated by ; with no spaces, in the order seen, e.g. flying;nectaring. Leave blank if not recorded.",
+      "description": "What the animal was doing during the detection: one or more values from the list, separated by ; with no spaces, in the order seen, e.g. \"flying;nectaring\". Leave blank if not recorded.",
       "rewi:vocabulary": "behaviors",
       "rewi:separator": ";",
       "constraints": {
@@ -131,7 +131,7 @@
     {
       "name": "distanceUncertainty_m",
       "type": "number",
-      "description": "Uncertainty of distance_m, in metres: the half-width of the bin (interval) or the measurement error (measurementError). Fill in together with distanceUncertaintyType (rule R08).",
+      "description": "Uncertainty of distance_m, in metres: the half-width of the bin (interval) or the measurement error (\"measurementError\"). Fill in together with distanceUncertaintyType (rule R08).",
       "rewi:unit": "m",
       "constraints": {
         "minimum": 0
@@ -140,7 +140,7 @@
     {
       "name": "distanceUncertaintyType",
       "type": "string",
-      "description": "What distanceUncertainty_m means: interval for binned distances, measurementError for a measured distance. Fill in together with distanceUncertainty_m (rule R08).",
+      "description": "What distanceUncertainty_m means: \"interval\" for binned distances, \"measurementError\" for a measured distance. Fill in together with distanceUncertainty_m (rule R08).",
       "rewi:vocabulary": "distance-uncertainty-types",
       "constraints": {
         "enum": [
@@ -170,12 +170,12 @@
     {
       "name": "detectedByPrimary",
       "type": "boolean",
-      "description": "Double-observer surveys only: true = the primary observer detected it; false = they did not. Leave blank in other surveys (rule D29)."
+      "description": "Double-observer surveys only: \"true\" = the primary observer detected it; \"false\" = they did not. Leave blank in other surveys (rule D29)."
     },
     {
       "name": "detectedBySecondary",
       "type": "boolean",
-      "description": "Double-observer surveys only: true = the secondary observer detected it; false = they did not. Leave blank in other surveys (rule D29)."
+      "description": "Double-observer surveys only: \"true\" = the secondary observer detected it; \"false\" = they did not. Leave blank in other surveys (rule D29)."
     },
     {
       "name": "observationComments",

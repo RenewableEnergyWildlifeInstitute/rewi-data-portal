@@ -1,0 +1,10 @@
+samplingLocationID,habitatClass,rank,percentCover
+CA-B1U,panelRows,1,100
+CA-B1B,bareGround,1,80
+CA-B1B,desert,2,20
+CA-B2U,panelRows,1,100
+CA-B2B,bareGround,1,80
+CA-B2B,desert,2,20
+CA-B3U,panelRows,1,100
+CA-B3B,bareGround,1,80
+CA-B3B,desert,2,20

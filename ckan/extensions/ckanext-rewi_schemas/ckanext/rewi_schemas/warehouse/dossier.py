@@ -26,7 +26,7 @@ MEASURES = (
 #: Domains facility_dossier_detail accepts (each measure, plus these).
 DOMAINS = tuple(m for m, _ in MEASURES) + (
     'facility', 'camtrap_deployments', 'tag_deployments',
-    'infrastructure_units', 'plot_locations')
+    'infrastructure_units', 'sampling_locations')
 
 
 def counts(conn, facility_code: str) -> Optional[List[Dict[str, Any]]]:

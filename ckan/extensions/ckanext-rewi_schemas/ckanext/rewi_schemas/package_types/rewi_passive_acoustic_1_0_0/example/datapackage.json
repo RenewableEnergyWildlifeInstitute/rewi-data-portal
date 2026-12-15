@@ -52,7 +52,7 @@
     {"name": "sites", "path": "sites.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sites-table-schema.json"},
     {"name": "site_facilities", "path": "site_facilities.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/site_facilities-table-schema.json"},
     {"name": "taxa", "path": "taxa.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json"},
-    {"name": "locations", "path": "locations.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/locations-table-schema.json"},
+    {"name": "sampling_locations", "path": "sampling_locations.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_locations-table-schema.json"},
     {"name": "deployments", "path": "deployments.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/deployments-table-schema.json"},
     {"name": "deployment_covariates", "path": "deployment_covariates.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/deployment_covariates-table-schema.json"},
     {"name": "recordings", "path": "recordings.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/recordings-table-schema.json"},

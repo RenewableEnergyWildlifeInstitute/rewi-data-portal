@@ -20,7 +20,7 @@
     {
       "name": "taxonRank",
       "type": "string",
-      "description": "Taxonomic rank of scientificName, e.g. species or genus.",
+      "description": "Taxonomic rank of scientificName, e.g. \"species\" or \"genus\".",
       "constraints": {
         "required": true,
         "enum": [
@@ -74,7 +74,7 @@
     {
       "name": "incidental",
       "type": "boolean",
-      "description": "Describes the taxon, not the sighting. true = the taxon is outside the protocol's target list; false = it is a target taxon. Fill in for every taxon: there is no default.",
+      "description": "Describes the taxon, not the sighting. \"true\" = the taxon is outside the protocol's target list; \"false\" = it is a target taxon. Fill in for every taxon: there is no default.",
       "constraints": {
         "required": true
       }

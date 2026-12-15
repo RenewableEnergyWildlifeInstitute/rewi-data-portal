@@ -66,8 +66,8 @@
     {"name": "sites", "path": "sites.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sites-table-schema.json"},
     {"name": "site_facilities", "path": "site_facilities.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/site_facilities-table-schema.json"},
     {"name": "taxa", "path": "taxa.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json"},
-    {"name": "locations", "path": "locations.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/locations-table-schema.json"},
-    {"name": "location_dimensions", "path": "location_dimensions.csv", "schema": "https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/location_dimensions-table-schema.json"},
+    {"name": "sampling_locations", "path": "sampling_locations.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_locations-table-schema.json"},
+    {"name": "sampling_location_dimensions", "path": "sampling_location_dimensions.csv", "schema": "https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/sampling_location_dimensions-table-schema.json"},
     {"name": "surveys", "path": "surveys.csv", "schema": "https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/surveys-table-schema.json"},
     {"name": "survey_covariates", "path": "survey_covariates.csv", "schema": "https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/survey_covariates-table-schema.json"},
     {"name": "observations", "path": "observations.csv", "schema": "https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/observations-table-schema.json"}

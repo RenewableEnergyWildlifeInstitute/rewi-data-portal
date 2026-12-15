@@ -1,0 +1,7 @@
+samplingLocationID,siteID,parentSamplingLocationID,latitude,longitude,coordinateUncertainty_m,facilityElement,historicalLandUse,establishedDate
+IL-P1,IL-SOLAR-7,,40.4147,-88.801,5,pvArray,rowCrop,
+IL-P2,IL-SOLAR-7,,40.4172,-88.801,5,pvArray,rowCrop,
+IL-P3,IL-SOLAR-7,,40.4197,-88.801,5,pvArray,rowCrop,
+IL-H1,IL-HAY-REF,,40.4015,-88.8204,5,notOnFacility,rowCrop,
+IL-H2,IL-HAY-REF,,40.404,-88.8204,5,notOnFacility,rowCrop,
+IL-H3,IL-HAY-REF,,40.4065,-88.8204,5,notOnFacility,rowCrop,

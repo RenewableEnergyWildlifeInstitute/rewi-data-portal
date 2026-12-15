@@ -6,7 +6,7 @@
     {
       "name": "deploymentID",
       "type": "string",
-      "description": "Your code for this deployment, e.g. DEP-0001. Unique within the package; recordings, covariates and presence rows link to it.",
+      "description": "Your code for this deployment, e.g. \"DEP-0001\". Unique within the package; recordings, covariates and presence rows link to it.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -16,15 +16,15 @@
     {
       "name": "siteID",
       "type": "string",
-      "description": "The site the detector was on; must already be in sites and equal the station's siteID in locations (rule AC03).",
+      "description": "The site the detector was on; must already be in sites and equal the station's siteID in sampling locations (rule AC03).",
       "constraints": {
         "required": true
       }
     },
     {
-      "name": "locationID",
+      "name": "samplingLocationID",
       "type": "string",
-      "description": "The station (fixed detector position) the detector was at; must already be in locations. One station can have many deployments.",
+      "description": "The station (fixed detector position) the detector was at; must already be in sampling_locations. One station can have many deployments.",
       "constraints": {
         "required": true
       }
@@ -50,7 +50,7 @@
     {
       "name": "deploymentEndReason",
       "type": "string",
-      "description": "Why recording stopped, e.g. endOfStudy, or batteryFailure when the detector failed. Tells a true zero (no detections while recording) from missing data (time after a failure).",
+      "description": "Why recording stopped, e.g. \"endOfStudy\", or \"batteryFailure\" when the detector failed. Tells a true zero (no detections while recording) from missing data (time after a failure).",
       "rewi:vocabulary": "deployment-end-reasons",
       "constraints": {
         "required": true,
@@ -78,12 +78,12 @@
     {
       "name": "recordingSchedule",
       "type": "string",
-      "description": "When the detector was set to record each day, in words, e.g. 30 min before sunset to 30 min after sunrise."
+      "description": "When the detector was set to record each day, in words, e.g. \"30 min before sunset to 30 min after sunrise\"."
     },
     {
       "name": "targetGroup",
       "type": "string",
-      "description": "The animals the deployment was set up to record, e.g. bats; allSounds when it was not set up for one group.",
+      "description": "The animals the deployment was set up to record, e.g. \"bats\"; \"allSounds\" when it was not set up for one group.",
       "rewi:vocabulary": "acoustic-target-groups",
       "constraints": {
         "required": true,
@@ -139,7 +139,7 @@
     {
       "name": "microphoneOrientation",
       "type": "string",
-      "description": "Direction the microphone faced: a compass direction, up, or omnidirectional.",
+      "description": "Direction the microphone faced: a compass direction, \"up\", or \"omnidirectional\".",
       "rewi:vocabulary": "microphone-orientations",
       "constraints": {
         "enum": [
@@ -159,7 +159,7 @@
     {
       "name": "microphoneMount",
       "type": "string",
-      "description": "What the microphone was mounted on, e.g. pole or panelRow.",
+      "description": "What the microphone was mounted on, e.g. \"pole\" or \"panelRow\".",
       "rewi:vocabulary": "microphone-mounts",
       "constraints": {
         "enum": [
@@ -182,7 +182,7 @@
     {
       "name": "recordingMode",
       "type": "string",
-      "description": "Whether the detector recorded full-spectrum audio, zero-crossing data, or both.",
+      "description": "Whether the detector recorded full-spectrum audio, zero-crossing data, or \"both\".",
       "rewi:vocabulary": "recording-modes",
       "constraints": {
         "enum": [
@@ -195,7 +195,7 @@
     {
       "name": "samplingFrequency_Hz",
       "type": "integer",
-      "description": "Sample rate of the recordings, in hertz, e.g. 256000 (GUANO Samplerate).",
+      "description": "Sample rate of the recordings, in hertz, e.g. \"256000\" (GUANO Samplerate).",
       "rewi:unit": "Hz",
       "constraints": {
         "minimum": 1
@@ -339,12 +339,12 @@
     },
     {
       "fields": [
-        "locationID"
+        "samplingLocationID"
       ],
       "reference": {
-        "resource": "locations",
+        "resource": "sampling_locations",
         "fields": [
-          "locationID"
+          "samplingLocationID"
         ]
       }
     }

@@ -1,5 +1,5 @@
 value,label,definition,status,addedInVersion,replacedBy,uri
 confirmed,Confirmed,The reviewer gave the same label as the row reviewed.,active,1.0.0,,
-changed,Changed,The reviewer gave a different taxon or group.,active,1.0.0,,
-rejected,Rejected,Not an animal call of that kind: the reviewer labelled it noise or no ID.,active,1.0.0,,
-added,Added,A call the software missed.,active,1.0.0,,
+changed,Changed,"The reviewer gave a different taxon or group, including a taxon or group for a row the software labelled noise or no ID.",active,1.0.0,,
+rejected,Rejected,"Not an animal call of that kind: the reviewer labelled a taxon or group row noise or no ID.",active,1.0.0,,
+added,Added,"A call the software did not label at all, e.g. a second species in a file, or a call outside any window the software reported.",active,1.0.0,,

@@ -1,0 +1,9 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+chainLink,Chain link,"Woven steel-wire diamond mesh, the usual security fence; may have barbed wire along the top.",active,1.0.0,,
+wovenWire,Woven wire,"Square or rectangular woven-wire mesh (field, stock or deer fence) on posts.",active,1.0.0,,
+barbedWire,Barbed wire,"Strands of barbed wire only, with no mesh.",active,1.0.0,,
+smoothWire,Smooth wire,"Strands of smooth or high-tensile wire only, with no mesh.",active,1.0.0,,
+electric,Electric,"An electrified fence, alone or as strands added to another fence.",active,1.0.0,,
+wildlifeExclusion,Wildlife exclusion,"A fence built to keep a particular animal out, e.g. fine mesh buried below ground for desert tortoise.",active,1.0.0,,
+other,Other,Any other kind of fence; describe it in fenceGapComments or the location comments.,active,1.0.0,,
+noFence,No fence,The infrastructure at the sampling location is not fenced.,active,1.0.0,,

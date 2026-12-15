@@ -1,0 +1,113 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Curtailment regimes",
+  "description": "Wind-turbine curtailment regimes: when turbines are held below operating speed, and how. One row per regime; turbine_curtailment_regimes says which turbines follow it (rule D39).",
+  "fields": [
+    {
+      "name": "curtailmentRegimeID",
+      "type": "string",
+      "description": "Your code for the regime, e.g. \"CURT-1\". Unique within the package; turbine_curtailment_regimes links to it.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "startDate",
+      "type": "date",
+      "description": "First day the regime applies, as YYYY-MM-DD.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "endDate",
+      "type": "date",
+      "description": "Last day the regime applies (inclusive), as YYYY-MM-DD; on or after startDate (rule D39).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dailyStartReference",
+      "type": "string",
+      "description": "The point each day that the start time is counted from, e.g. \"sunset\". Use \"localMidnight\" for a clock time.",
+      "rewi:vocabulary": "time-references",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "sunset",
+          "sunrise",
+          "civilDusk",
+          "civilDawn",
+          "localMidnight"
+        ]
+      }
+    },
+    {
+      "name": "dailyStartOffset_min",
+      "type": "number",
+      "description": "Minutes from dailyStartReference to the daily start of curtailment: negative before it, positive after, e.g. \"-30\" for 30 minutes before sunset. For \"localMidnight\", minutes after midnight (e.g. \"1200\" for 20:00).",
+      "rewi:unit": "minutes",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "dailyEndReference",
+      "type": "string",
+      "description": "The point each day that the end time is counted from, e.g. \"sunrise\".",
+      "rewi:vocabulary": "time-references",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "sunset",
+          "sunrise",
+          "civilDusk",
+          "civilDawn",
+          "localMidnight"
+        ]
+      }
+    },
+    {
+      "name": "dailyEndOffset_min",
+      "type": "number",
+      "description": "Minutes from dailyEndReference to the daily end of curtailment: negative before it, positive after.",
+      "rewi:unit": "minutes",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "cutInSpeed_mps",
+      "type": "number",
+      "description": "Wind speed below which the turbines do not generate during the regime, in metres per second, e.g. \"5.0\". Greater than 0.",
+      "rewi:unit": "m/s",
+      "constraints": {
+        "required": true,
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "featheredBelowCutIn",
+      "type": "boolean",
+      "description": "\"true\" = blades are feathered (turned edge-on, so the rotor barely turns) below the cut-in speed; \"false\" = the rotor may freewheel.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "regimeComments",
+      "type": "string",
+      "description": "Other conditions of the regime (e.g. only above a temperature), or anything else. Leave blank if none."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "curtailmentRegimeID"
+  ]
+}

@@ -24,14 +24,14 @@ Upload one CSV per table and give each the matching resource role.
 | `turbines` | no | wind turbine at a site |
 | `site_references` | no | pairing of a reference site with an infrastructure site |
 | `taxa` | yes | taxon named anywhere in the package |
-| `locations` | yes | detector station |
-| `location_groups` | no | station and grouping (block, pair, cluster) |
-| `location_habitats` | no | station and ranked habitat class |
-| `location_facilities` | no | station on a facility (planting context, grading) |
-| `location_solar_arrays` | no | station in a solar array (tracking type, panel density) |
-| `location_turbines` | no | station tied to a wind turbine |
-| `location_transmission_lines` | no | station tied to a transmission line |
-| `location_management` | no | management period of a station |
+| `sampling_locations` | yes | detector station |
+| `sampling_location_groups` | no | station and grouping (block, pair, cluster) |
+| `sampling_location_habitats` | no | station and ranked habitat class |
+| `sampling_location_facilities` | no | station on a facility (planting context, grading) |
+| `sampling_location_solar_arrays` | no | station in a solar array (tracking type, panel density) |
+| `sampling_location_turbines` | no | station tied to a wind turbine |
+| `sampling_location_powerlines` | no | station tied to a transmission line |
+| `sampling_location_management` | no | management period of a station |
 | `deployments` | yes | period a detector recorded at a station, with why it ended |
 | `deployment_covariates` | no | nightly weather or other condition of a deployment |
 | `recordings` | yes | sound file (and channel) |

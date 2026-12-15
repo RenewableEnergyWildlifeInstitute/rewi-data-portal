@@ -11,3 +11,4 @@ suffix,_Hz,Hz,Hz,Hertz.,active,1.0.0
 suffix,_dB,dB,,"Decibels, relative to the reference the field description names (for example the detector's own scale).",active,1.0.0
 suffix,_dBVPa,dBV/Pa,,Decibels relative to 1 volt per pascal (microphone sensitivity).,active,1.0.0
 suffix,_kV,kV,kV,Kilovolts.,active,1.0.0
+suffix,_mps,m/s,m/s,Metres per second.,active,1.0.0

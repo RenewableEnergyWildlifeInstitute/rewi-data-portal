@@ -6,7 +6,7 @@
     {
       "name": "recordingID",
       "type": "string",
-      "description": "Your code for this recording, e.g. REC-000001. Unique within the package; identifications link to it.",
+      "description": "Your code for this recording, e.g. \"REC-000001\". Unique within the package; identifications link to it.",
       "constraints": {
         "required": true,
         "unique": true,

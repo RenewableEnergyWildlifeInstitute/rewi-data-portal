@@ -1,4 +1,4 @@
-surveyID,locationID,eventStart,eventEnd,searchDuration_min,observerCount,surveyStatus,detectionsRecorded,primaryObserverID,secondaryObserverIDs,proportionSearched,searchedArea_m2,areaReductionReason,surveyComments
+surveyID,samplingLocationID,eventStart,eventEnd,searchDuration_min,observerCount,surveyStatus,detectionsRecorded,primaryObserverID,secondaryObserverIDs,proportionSearched,searchedArea_m2,areaReductionReason,surveyComments
 CA-S01,CA-B1U,2024-05-14T08:05:00-07:00,2024-05-14T08:30:00-07:00,,2,completed,true,,CA-OBS-2,1,,,
 CA-S02,CA-B1B,2024-05-14T08:10:00-07:00,2024-05-14T08:35:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,
 CA-S03,CA-B2U,2024-05-14T08:15:00-07:00,2024-05-14T08:40:00-07:00,,2,completed,true,CA-OBS-1,CA-OBS-2,1,,,

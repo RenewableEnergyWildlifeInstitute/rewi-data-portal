@@ -38,7 +38,7 @@
     {
       "name": "presenceMethod",
       "type": "string",
-      "description": "How the statistic was computed, e.g. kaleidoscopeMle.",
+      "description": "How the statistic was computed, e.g. \"kaleidoscopeMle\".",
       "rewi:vocabulary": "presence-methods",
       "constraints": {
         "required": true,

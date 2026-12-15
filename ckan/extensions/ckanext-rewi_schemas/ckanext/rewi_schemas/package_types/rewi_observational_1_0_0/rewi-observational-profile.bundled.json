@@ -107,6 +107,44 @@
                 ],
                 "properties": {
                   "name": {
+                    "const": "curtailment_regimes"
+                  },
+                  "path": {
+                    "const": "curtailment_regimes.csv"
+                  },
+                  "schema": {
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/curtailment_regimes-table-schema.json"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "name",
+                  "path",
+                  "schema"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "turbine_curtailment_regimes"
+                  },
+                  "path": {
+                    "const": "turbine_curtailment_regimes.csv"
+                  },
+                  "schema": {
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/turbine_curtailment_regimes-table-schema.json"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "name",
+                  "path",
+                  "schema"
+                ],
+                "properties": {
+                  "name": {
                     "const": "site_references"
                   },
                   "path": {
@@ -145,13 +183,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "locations"
+                    "const": "sampling_locations"
                   },
                   "path": {
-                    "const": "locations.csv"
+                    "const": "sampling_locations.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/locations-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_locations-table-schema.json"
                   }
                 }
               },
@@ -164,13 +202,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_dimensions"
+                    "const": "sampling_location_dimensions"
                   },
                   "path": {
-                    "const": "location_dimensions.csv"
+                    "const": "sampling_location_dimensions.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/location_dimensions-table-schema.json"
+                    "const": "https://standards.rewi.org/profiles/rewi-observational/1.0.0/table-schemas/sampling_location_dimensions-table-schema.json"
                   }
                 }
               },
@@ -183,13 +221,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_groups"
+                    "const": "sampling_location_groups"
                   },
                   "path": {
-                    "const": "location_groups.csv"
+                    "const": "sampling_location_groups.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/location_groups-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_groups-table-schema.json"
                   }
                 }
               },
@@ -202,13 +240,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_habitats"
+                    "const": "sampling_location_habitats"
                   },
                   "path": {
-                    "const": "location_habitats.csv"
+                    "const": "sampling_location_habitats.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/location_habitats-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_habitats-table-schema.json"
                   }
                 }
               },
@@ -221,13 +259,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_facilities"
+                    "const": "sampling_location_facilities"
                   },
                   "path": {
-                    "const": "location_facilities.csv"
+                    "const": "sampling_location_facilities.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/location_facilities-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_facilities-table-schema.json"
                   }
                 }
               },
@@ -240,13 +278,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_solar_arrays"
+                    "const": "sampling_location_solar_arrays"
                   },
                   "path": {
-                    "const": "location_solar_arrays.csv"
+                    "const": "sampling_location_solar_arrays.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/location_solar_arrays-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_solar_arrays-table-schema.json"
                   }
                 }
               },
@@ -259,13 +297,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_turbines"
+                    "const": "sampling_location_turbines"
                   },
                   "path": {
-                    "const": "location_turbines.csv"
+                    "const": "sampling_location_turbines.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/location_turbines-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_turbines-table-schema.json"
                   }
                 }
               },
@@ -278,13 +316,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_transmission_lines"
+                    "const": "sampling_location_powerlines"
                   },
                   "path": {
-                    "const": "location_transmission_lines.csv"
+                    "const": "sampling_location_powerlines.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/location_transmission_lines-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_powerlines-table-schema.json"
                   }
                 }
               },
@@ -297,13 +335,13 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_management"
+                    "const": "sampling_location_management"
                   },
                   "path": {
-                    "const": "location_management.csv"
+                    "const": "sampling_location_management.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/location_management-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_management-table-schema.json"
                   }
                 }
               },
@@ -392,10 +430,10 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "location_geometries"
+                    "const": "sampling_location_geometries"
                   },
                   "path": {
-                    "const": "location_geometries.geojson"
+                    "const": "sampling_location_geometries.geojson"
                   },
                   "format": {
                     "const": "geojson"
@@ -439,7 +477,7 @@
                 ],
                 "properties": {
                   "name": {
-                    "const": "locations"
+                    "const": "sampling_locations"
                   }
                 }
               }

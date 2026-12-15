@@ -101,9 +101,9 @@ def test_validate_only_and_protected(ptype):
     assert not ptype.is_warehoused
     assert ptype.warehouse in (None, {})
     assert set(ptype.required_roles) == {
-        'sites', 'taxa', 'locations', 'deployments', 'recordings',
+        'sites', 'taxa', 'sampling_locations', 'deployments', 'recordings',
         'classification_runs', 'identifications'}
-    for role in ('sites', 'locations', 'turbines'):
+    for role in ('sites', 'sampling_locations', 'turbines'):
         assert (role, 'latitude') in ptype.protected_fields
     assert ('site_facilities', 'eiaPlantCode') in ptype.protected_fields
 

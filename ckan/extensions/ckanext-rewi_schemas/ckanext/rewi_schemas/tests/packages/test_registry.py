@@ -22,17 +22,17 @@ SHIPPED = {
     'rewi_operations_v1': {'schedule'},
     'rewi_observational_1_0_0': {
         'sites', 'site_facilities', 'transmission_lines', 'turbines',
-        'site_references', 'taxa', 'locations', 'location_dimensions',
-        'location_groups', 'location_habitats', 'location_facilities',
-        'location_solar_arrays', 'location_turbines',
-        'location_transmission_lines', 'location_management', 'surveys',
+        'site_references', 'taxa', 'sampling_locations', 'sampling_location_dimensions',
+        'sampling_location_groups', 'sampling_location_habitats', 'sampling_location_facilities',
+        'sampling_location_solar_arrays', 'sampling_location_turbines',
+        'sampling_location_powerlines', 'sampling_location_management', 'surveys',
         'survey_covariates', 'observations', 'opportunistic_observations'},
     'rewi_passive_acoustic_1_0_0': {
         'sites', 'site_facilities', 'transmission_lines', 'turbines',
-        'site_references', 'taxa', 'locations', 'location_groups',
-        'location_habitats', 'location_facilities', 'location_solar_arrays',
-        'location_turbines', 'location_transmission_lines',
-        'location_management', 'deployments', 'deployment_covariates',
+        'site_references', 'taxa', 'sampling_locations', 'sampling_location_groups',
+        'sampling_location_habitats', 'sampling_location_facilities', 'sampling_location_solar_arrays',
+        'sampling_location_turbines', 'sampling_location_powerlines',
+        'sampling_location_management', 'deployments', 'deployment_covariates',
         'recordings', 'classification_runs', 'identifications', 'presence'},
 }
 
@@ -360,9 +360,9 @@ def test_file_stem(filename, stem):
     ('plot A surveys.csv', 'surveys'),
     ('Site Facilities.csv', 'site_facilities'),
     ('site-facilities.csv', 'site_facilities'),
-    ('locations (1).csv', 'locations'),
+    ('sampling_locations (1).csv', 'sampling_locations'),
     ('sites.2025.csv', 'sites'),
-    ('location_groups_v2.csv', 'location_groups'),
+    ('location_groups_v2.csv', 'sampling_location_groups'),
     # "observations" only appears inside the longer matching role.
     ('opportunistic_observations_2025.csv', 'opportunistic_observations'),
     ('opportunistic-observations.csv', 'opportunistic_observations'),
