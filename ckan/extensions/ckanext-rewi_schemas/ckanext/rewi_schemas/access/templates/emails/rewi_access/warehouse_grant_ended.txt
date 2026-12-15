@@ -1,0 +1,14 @@
+{% if how == 'revoked' -%}
+Your access to the REWI Wildlife Evidence Warehouse has been revoked.
+{%- else -%}
+Your access to the REWI Wildlife Evidence Warehouse ended on {{ grant.expires_at.strftime('%Y-%m-%d') }}.
+{%- endif %}
+{% if reason %}
+
+Reason:
+{{ reason }}
+{% endif %}
+
+{% if grant.login_name %}The login {{ grant.login_name }} has been removed. {% endif %}Any download prepared for you was deleted. As the terms require, delete the Warehouse data you hold, except what the terms let you keep.
+
+To ask again, send a new request: {{ site_url }}/warehouse-access/request

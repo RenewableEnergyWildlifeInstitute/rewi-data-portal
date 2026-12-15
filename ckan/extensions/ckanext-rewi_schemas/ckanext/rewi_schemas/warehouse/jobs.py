@@ -70,11 +70,24 @@ def internal_context() -> Dict[str, Any]:
 
 
 def show_package(package_id: str) -> Optional[Dict[str, Any]]:
+    """package_show as the site, with ``organization.rewi_hidden`` added
+    (access/hidden_orgs.py; package_show's organization has no extras) for
+    the catalog mirror. Read here, inside CKAN's transaction: the mirror
+    itself runs after the commit, when CKAN's session must not be used."""
     try:
-        return toolkit.get_action('package_show')(internal_context(),
-                                                  {'id': package_id})
+        pkg = toolkit.get_action('package_show')(internal_context(),
+                                                 {'id': package_id})
     except toolkit.ObjectNotFound:
         return None
+    org = pkg.get('organization')
+    if isinstance(org, dict) and org.get('id'):
+        try:
+            from ckanext.rewi_schemas.access import hidden_orgs
+            pkg['organization'] = dict(
+                org, rewi_hidden=hidden_orgs.is_hidden(org['id']))
+        except Exception:  # noqa: BLE001 - rewi_access not loaded
+            pass
+    return pkg
 
 
 def resolve_package_id(ref: str) -> Optional[str]:
@@ -366,6 +379,11 @@ def _run(pkg: Dict[str, Any], request: loader.LoadRequest
         write_back(pkg, result, request.ptype)
         audit(AUDIT_LOAD, pkg, pkg['id'], detail)
         enqueue_mart_refresh()
+        # Outside analysts' grants (decision 5, 2026-12-15): an
+        # organization whose data first load into an active grant's scope
+        # is told at once. Never raises; the nightly sync catches up.
+        from ckanext.rewi_schemas.warehouse.analysts import notify
+        notify.after_load(pkg['id'], pkg.get('owner_org'))
     elif result.status == 'refused':
         # Switched off (or put under embargo) while loading: the
         # withdrawal that change enqueued is audited instead.
@@ -561,13 +579,7 @@ def sync_record(conn, pkg: Dict[str, Any]) -> Dict[str, Any]:
         outcome['refresh_marts'] = True
         return outcome
     if pkg.get('organization'):
-        org = dict(pkg['organization'])
-        try:
-            from ckanext.rewi_schemas.access import hidden_orgs
-            org['rewi_hidden'] = hidden_orgs.is_hidden(org.get('id'))
-        except ImportError:
-            pass
-        catalog.upsert_organization(conn, org)
+        catalog.upsert_organization(conn, pkg['organization'])
     kind = pkg.get('type') or 'dataset'
     if kind in ('project', 'paper'):
         if kind == 'project':

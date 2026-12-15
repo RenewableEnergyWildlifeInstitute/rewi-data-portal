@@ -103,10 +103,37 @@ def send_reminders(at: datetime.datetime) -> int:
     return sent
 
 
+def expire_warehouse_requests(at: datetime.datetime) -> int:
+    """Undecided Warehouse access requests expire after
+    ``rewi.warehouse_access.request_expiry_days`` (60). Grants end in
+    ``ckan rewi-warehouse analyst-logins sync``, which also drops logins."""
+    from ckanext.rewi_schemas.warehouse.analysts import config as wha
+    days = wha.request_expiry_days()
+    cutoff = at - datetime.timedelta(days=days)
+    rows = (model.Session.query(am.WarehouseAccessRequest)
+            .filter(am.WarehouseAccessRequest.status == am.PENDING,
+                    am.WarehouseAccessRequest.created <= cutoff)
+            .all())
+    for req in rows:
+        req.status = 'expired'
+        req.decided_at = at
+        audit.write_audit(None, 'warehouse_access.request_expire',
+                          'warehouse_access_request', req.id, None,
+                          {'days': days, 'user_id': req.requester_id},
+                          commit=False)
+    model.Session.commit()
+    for req in rows:
+        mail.send(model.User.get(req.requester_id),
+                  toolkit._('Your Warehouse access request expired'),
+                  'warehouse_request_expired.txt', {'days': days})
+    return len(rows)
+
+
 def expire(at: Optional[datetime.datetime] = None) -> Dict[str, int]:
     at = at or am.now()
     return {
         'grants_expired': expire_grants(at),
         'requests_expired': expire_requests(at),
         'reminders_sent': send_reminders(at),
+        'warehouse_requests_expired': expire_warehouse_requests(at),
     }

@@ -1,0 +1,4 @@
+The Warehouse access of {{ request.full_name if request else username }} ({{ username }}) has been {{ how }}.
+
+The login {{ grant.login_name }} has been dropped (or will be at the next sync). Remove the SSH tunnel account set up for it on the bastion host, as described in the maintainer guide:
+{{ site_url }}/docs/maintainer/warehouse/#outside-analysts

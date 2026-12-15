@@ -177,6 +177,34 @@
     </section>
   {% endif %}
 
+  {# -- outside analysts' Warehouse access (every member) -------------------- #}
+  {% if board.warehouse_grants is not none %}
+    <section class="rewi-panel" data-testid="panel-warehouse-grants">
+      <h2 class="rewi-section-heading">{{ _('Warehouse access grants') }} <span class="rewi-badge-count" data-testid="warehouse-grant-count">{{ board.warehouse_grants|length }}</span></h2>
+      <p class="rewi-section-note">{{ _('Outside analysts REWI has given access to Evidence Warehouse data that includes datasets you contributed. Private datasets appear to them only as "Withheld".') }}</p>
+      {% if board.warehouse_grants %}
+        <div class="rewi-table-wrap" tabindex="0" role="region" aria-label="{{ _('Warehouse access grants') }}">
+        <table class="table table-sm" data-testid="warehouse-grants">
+          <thead><tr><th scope="col">{{ _('Analyst') }}</th><th scope="col">{{ _('Institution') }}</th><th scope="col">{{ _('Purpose') }}</th><th scope="col">{{ _('Scope') }}</th><th scope="col">{{ _('From') }}</th><th scope="col">{{ _('Until') }}</th></tr></thead>
+          <tbody>
+            {% for w_ in board.warehouse_grants %}
+              <tr>
+                <td>{{ w_.analyst }}</td><td>{{ w_.institution }}</td>
+                <td>{{ w_.purpose|truncate(200) }}</td>
+                <td>{% for line in w_.scope_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% if w_.download_only %}<br><small>{{ _('downloads only') }}</small>{% endif %}</td>
+                <td>{{ (w_.granted_at or '')[:10] }}</td><td>{{ (w_.expires_at or '')[:10] }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% else %}
+        <p class="empty">{{ _('No outside analyst has access to your data now.') }}</p>
+      {% endif %}
+      <p><a href="/docs/admin/warehouse-access/">{{ _('How Warehouse access works') }}</a></p>
+    </section>
+  {% endif %}
+
   {# -- downloads ------------------------------------------------------------ #}
   {% set dl = board.downloads %}
   {% if dl is not none %}

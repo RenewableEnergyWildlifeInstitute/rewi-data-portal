@@ -1,0 +1,29 @@
+{% if grant -%}
+Your request for access to the REWI Wildlife Evidence Warehouse has been approved.
+
+Access ends: {{ expires }} (UTC). To continue after that, send a new request.
+{% if grant.download_only -%}
+Your access is through downloads: prepare one on your Warehouse access page.
+{%- else -%}
+Database login: {{ grant.login_name }}
+
+Set its password with this one-time link (it works once, for {{ link_days }} days):
+{{ link }}
+
+You will need the SSH tunnel account too: the REWI maintainers will be in touch about it.
+{%- endif %}
+
+What your access covers:
+{% for line in scope_lines %}  {{ line }}
+{% endfor %}
+{%- else -%}
+Your request for access to the REWI Wildlife Evidence Warehouse has been declined.
+{%- endif %}
+{% if request.decision_note %}
+
+Note from REWI:
+{{ request.decision_note }}
+{% endif %}
+
+Your Warehouse access page: {{ site_url }}/user/{{ recipient.name }}/warehouse-access
+Terms: {{ site_url }}/docs/access-terms/warehouse/

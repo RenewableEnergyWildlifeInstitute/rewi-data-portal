@@ -1,0 +1,94 @@
+{% extends "user/read_base.html" %}
+
+{# A user's Warehouse access requests and grants: the login, a new password
+   link, and the download (analysts/views.py). #}
+
+{% block subtitle %}{{ _('Warehouse access') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="page-heading">{{ _('Warehouse access') }}</h1>
+
+  {% set active = grants|selectattr('active')|list %}
+  {% if not active and is_myself and not (requests|selectattr('status', 'equalto', 'pending')|list) %}
+    <p><a class="btn btn-primary" href="{{ h.url_for('rewi_warehouse_access.request_form') }}">{{ _('Ask for access to the Evidence Warehouse') }}</a></p>
+  {% endif %}
+
+  {% for grant in grants %}
+    <section class="rewi-panel mb-4" data-testid="warehouse-grant">
+      <h2 class="h4">
+        {% if grant.active %}{{ _('Access until {date}').format(date=h.rewi_date(grant.expires_at)) }}
+        {% elif grant.revoked_at %}{{ _('Revoked on {date}').format(date=h.rewi_date(grant.revoked_at)) }}
+        {% else %}{{ _('Ended on {date}').format(date=h.rewi_date(grant.expires_at)) }}{% endif %}
+      </h2>
+      <dl class="row">
+        <dt class="col-sm-3">{{ _('Covers') }}</dt>
+        <dd class="col-sm-9">{% for line in grant.scope_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>
+        {% if grant.download_only %}
+          <dt class="col-sm-3">{{ _('Database login') }}</dt><dd class="col-sm-9">{{ _('None: this access is through downloads only.') }}</dd>
+        {% else %}
+          <dt class="col-sm-3">{{ _('Database login') }}</dt>
+          <dd class="col-sm-9" data-testid="login-status"><code>{{ grant.login_name }}</code> &middot; {{ _('database') }} <code>{{ database }}</code> &middot;
+            {% if grant.provision_status == 'active' %}{{ _('ready') }}
+            {% elif grant.provision_status == 'awaiting_password' %}{{ _('waiting for you to set the password (see the email we sent)') }}
+            {% elif grant.provision_status == 'queued' %}{{ _('being set up') }}
+            {% elif grant.provision_status == 'failed' %}{{ _('could not be set up yet; REWI has been told and it will be retried') }}
+            {% else %}{{ _('removed') }}{% endif %}
+          </dd>
+        {% endif %}
+        {% if grant.note %}<dt class="col-sm-3">{{ _('Note from REWI') }}</dt><dd class="col-sm-9">{{ grant.note }}</dd>{% endif %}
+        {% if grant.revoke_reason %}<dt class="col-sm-3">{{ _('Reason') }}</dt><dd class="col-sm-9">{{ grant.revoke_reason }}</dd>{% endif %}
+      </dl>
+      {% if grant.active and is_myself %}
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+          {% if not grant.download_only %}
+            <form method="post" action="{{ h.url_for('rewi_warehouse_access.password_link', id=grant.id) }}">
+              {{ h.csrf_input() }}
+              <button class="btn btn-default" type="submit">{{ _('Email me a new password link') }}</button>
+            </form>
+          {% endif %}
+          <form method="post" action="{{ h.url_for('rewi_warehouse_access.prepare_extract', id=grant.id) }}" data-testid="prepare-download">
+            {{ h.csrf_input() }}
+            <button class="btn btn-default" type="submit" {% if grant.extract_status in ('queued', 'building') %}disabled{% endif %}>{{ _('Prepare download') if grant.extract_status != 'ready' else _('Prepare a fresh download') }}</button>
+          </form>
+        </div>
+        <div class="mt-2" data-testid="download-status">
+          {% if grant.extract_status in ('queued', 'building') %}
+            <p>{{ _('Your download is being prepared; we will email you when it is ready.') }}</p>
+          {% elif grant.extract_status == 'ready' %}
+            <p><a class="btn btn-primary" href="{{ h.url_for('rewi_warehouse_access.download', id=grant.id) }}" data-testid="download-link"><i class="fa fa-download"></i> {{ _('Download ({size} MB, prepared {date})').format(size=((grant.extract_size or 0) / 1048576)|round(1), date=h.rewi_date(grant.extract_built_at)) }}</a></p>
+            <p class="text-muted small">{{ _('A zip of one CSV per table, a datasets.csv to cite from, and an Excel workbook when the data fit. It is deleted when your access ends.') }}</p>
+          {% elif grant.extract_status == 'failed' %}
+            <p class="text-danger">{{ grant.extract_error or _('The download could not be prepared.') }}</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  {% endfor %}
+
+  <h2 class="h4 mt-4">{{ _('Requests') }}</h2>
+  {% if requests %}
+    <table class="table table-bordered" data-testid="warehouse-requests">
+      <thead><tr><th>{{ _('Sent') }}</th><th>{{ _('Purpose') }}</th><th>{{ _('Status') }}</th><th></th></tr></thead>
+      <tbody>
+        {% for req in requests %}
+          <tr>
+            <td>{{ h.rewi_date(req.created) }}</td>
+            <td>{{ req.purpose|truncate(160) }}{% if req.has_ssh_key %}<br><small class="text-muted">{{ _('SSH key provided') }}</small>{% endif %}</td>
+            <td>{{ _(req.status|capitalize) }}{% if req.decision_note %}: {{ req.decision_note }}{% endif %}</td>
+            <td>
+              {% if req.status == 'pending' and is_myself %}
+                <form method="post" action="{{ h.url_for('rewi_warehouse_access.withdraw', id=req.id) }}">
+                  {{ h.csrf_input() }}
+                  <button type="submit" class="btn btn-default btn-sm">{{ _('Withdraw') }}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">{{ _('No requests.') }}</p>
+  {% endif %}
+  <p><a href="/docs/user/warehouse-access/">{{ _('How Warehouse access works: connecting through the tunnel, what you see, downloads') }}</a></p>
+{% endblock %}

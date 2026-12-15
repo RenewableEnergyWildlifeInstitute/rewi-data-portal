@@ -1,0 +1,143 @@
+{% extends "admin/base.html" %}
+
+{# The sysadmins' Warehouse access queue (analysts/views.py): approve with a
+   scope, deny with a reason, revoke. #}
+
+{% block subtitle %}{{ _('Warehouse access') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="h2">{{ _('Warehouse access') }}</h1>
+  <p>{{ _('Outside analysts ask for read access to the Evidence Warehouse. Approving creates a scoped, expiring access: the analyst sets the database password with a one-time link, and the Administrators of every organization with data in the scope are emailed.') }}
+    <a href="/docs/admin/warehouse-access/">{{ _('Guide') }}</a></p>
+
+  <h2 class="h3 mt-4">{{ _('Waiting for a decision') }} <span class="badge bg-secondary" data-testid="pending-count">{{ pending|length }}</span></h2>
+  {% if not pending %}<p class="empty">{{ _('No pending requests.') }}</p>{% endif %}
+  {% for req in pending %}
+    <section class="rewi-panel mb-4" data-testid="warehouse-request">
+      <h3 class="h4">{{ req.full_name }} <small class="text-muted">({{ (req.requester or {}).name }}) &middot; {{ req.institution }}{% if req.position %}, {{ req.position }}{% endif %}</small></h3>
+      <p class="text-muted small">{{ _('Sent {sent}; wants access until {until}; accepted terms version {v}.').format(sent=h.rewi_date(req.created), until=h.rewi_date(req.wanted_until), v=req.terms_version) }}</p>
+      <h4 class="h6">{{ _('Purpose') }}</h4><p style="white-space: pre-wrap">{{ req.purpose }}</p>
+      {% if req.data_wanted %}<h4 class="h6">{{ _('Data wanted') }}</h4><p style="white-space: pre-wrap">{{ req.data_wanted }}</p>{% endif %}
+      {% if req.ssh_public_key %}<h4 class="h6">{{ _('SSH public key (for the tunnel account)') }}</h4><pre class="small" style="white-space: pre-wrap; word-break: break-all" data-testid="ssh-key">{{ req.ssh_public_key }}</pre>{% endif %}
+
+      <details class="mt-2" data-testid="approve-form">
+        <summary class="btn btn-primary btn-sm">{{ _('Approve…') }}</summary>
+        <form method="post" action="{{ h.url_for('rewi_warehouse_access.decide', id=req.id) }}" class="mt-3">
+          {{ h.csrf_input() }}
+          <input type="hidden" name="decision" value="approve">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label" for="exp-{{ req.id }}">{{ _('Access until') }}</label>
+              <input class="form-control" id="exp-{{ req.id }}" type="date" name="expires_at" value="{{ (req.wanted_until or '')[:10] }}" max="{{ (req.wanted_until or '')[:10] }}">
+              <div class="form-text">{{ _('You can shorten it, not extend it.') }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="login-{{ req.id }}">{{ _('Database login name') }}</label>
+              <input class="form-control" id="login-{{ req.id }}" name="login_name" value="{{ login_names[req.id] }}" pattern="wha_[a-z][a-z0-9_]{0,39}">
+            </div>
+            <div class="col-md-4 pt-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="dl-{{ req.id }}" name="download_only" value="true">
+                <label class="form-check-label" for="dl-{{ req.id }}">{{ _('Downloads only (no database login)') }}</label>
+              </div>
+            </div>
+          </div>
+          <h4 class="h6 mt-3">{{ _('Scope (leave a field empty for "all")') }}</h4>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="types-{{ req.id }}">{{ _('Data types') }}</label>
+              <select class="form-select" id="types-{{ req.id }}" name="package_types" multiple size="4">
+                {% for t in type_options %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="orgs-{{ req.id }}">{{ _('Organizations') }}</label>
+              <select class="form-select" id="orgs-{{ req.id }}" name="org_ids" multiple size="4">
+                {% for o in org_options %}<option value="{{ o.value }}">{{ o.text }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="states-{{ req.id }}">{{ _('States') }}</label>
+              <select class="form-select" id="states-{{ req.id }}" name="state_fips" multiple size="4">
+                {% for fips, name in state_options %}<option value="{{ fips }}">{{ name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="taxa-{{ req.id }}">{{ _('Species (one per line; matched against each dataset\'s species list)') }}</label>
+              <textarea class="form-control" id="taxa-{{ req.id }}" name="taxa" rows="3"></textarea>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="yf-{{ req.id }}">{{ _('From year') }}</label>
+              <input class="form-control" id="yf-{{ req.id }}" type="number" name="year_from" min="1900" max="2200">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="yt-{{ req.id }}">{{ _('To year') }}</label>
+              <input class="form-control" id="yt-{{ req.id }}" type="number" name="year_to" min="1900" max="2200">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="note-{{ req.id }}">{{ _('Note to the analyst (optional)') }}</label>
+              <textarea class="form-control" id="note-{{ req.id }}" name="note" rows="2"></textarea>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-3" type="submit">{{ _('Approve') }}</button>
+        </form>
+      </details>
+      <details class="mt-2" data-testid="deny-form">
+        <summary class="btn btn-default btn-sm">{{ _('Deny…') }}</summary>
+        <form method="post" action="{{ h.url_for('rewi_warehouse_access.decide', id=req.id) }}" class="mt-3">
+          {{ h.csrf_input() }}
+          <input type="hidden" name="decision" value="deny">
+          <label class="form-label" for="reason-{{ req.id }}">{{ _('Reason (emailed to the requester)') }}</label>
+          <textarea class="form-control" id="reason-{{ req.id }}" name="note" rows="2" required></textarea>
+          <button class="btn btn-danger mt-2" type="submit">{{ _('Deny') }}</button>
+        </form>
+      </details>
+    </section>
+  {% endfor %}
+
+  <h2 class="h3 mt-4">{{ _('Grants') }}</h2>
+  {% if grants %}
+    <div class="rewi-table-scroll" tabindex="0" role="region" aria-label="{{ _('Grants') }}">
+    <table class="table table-sm" data-testid="warehouse-grants-admin">
+      <thead><tr><th>{{ _('Analyst') }}</th><th>{{ _('Login') }}</th><th>{{ _('Scope') }}</th><th>{{ _('Until') }}</th><th>{{ _('Status') }}</th><th></th></tr></thead>
+      <tbody>
+        {% for g_ in grants %}
+          <tr>
+            <td>{{ g_.analyst }}<br><small class="text-muted">{{ g_.institution }}</small></td>
+            <td>{% if g_.download_only %}{{ _('downloads only') }}{% else %}<code>{{ g_.login_name }}</code><br><small>{{ g_.provision_status }}{% if g_.last_error %}: {{ g_.last_error }}{% endif %}</small>{% endif %}</td>
+            <td>{% for line in g_.scope_lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+            <td>{{ h.rewi_date(g_.expires_at) }}</td>
+            <td>{% if g_.active %}{{ _('Active') }}{% elif g_.revoked_at %}{{ _('Revoked') }}{% else %}{{ _('Expired') }}{% endif %}</td>
+            <td>
+              {% if g_.active %}
+                <details>
+                  <summary class="btn btn-default btn-sm">{{ _('Revoke…') }}</summary>
+                  <form method="post" action="{{ h.url_for('rewi_warehouse_access.revoke', id=g_.id) }}" class="mt-2">
+                    {{ h.csrf_input() }}
+                    <textarea class="form-control" name="reason" rows="2" placeholder="{{ _('Reason (emailed to the analyst)') }}"></textarea>
+                    <button class="btn btn-danger btn-sm mt-1" type="submit">{{ _('Revoke now') }}</button>
+                  </form>
+                </details>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% else %}
+    <p class="empty">{{ _('No grants yet.') }}</p>
+  {% endif %}
+
+  {% if decided %}
+    <h2 class="h3 mt-4">{{ _('Recent decisions') }}</h2>
+    <table class="table table-sm">
+      <thead><tr><th>{{ _('Requester') }}</th><th>{{ _('Sent') }}</th><th>{{ _('Status') }}</th></tr></thead>
+      <tbody>
+        {% for req in decided %}
+          <tr><td>{{ req.full_name }} ({{ (req.requester or {}).name }})</td><td>{{ h.rewi_date(req.created) }}</td><td>{{ _(req.status|capitalize) }}{% if req.decision_note %}: {{ req.decision_note }}{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+{% endblock %}

@@ -633,6 +633,11 @@ def build(context: Dict[str, Any], org: Dict[str, Any],
         'org_id': org_id, 'months': settings.dashboard_months})
     activity = _optional_action('organization_activity_list', context, {
         'id': org_id, 'limit': RECENT_ACTIVITY})
+    # Outside analysts' Warehouse access covering this organization's data
+    # (every member sees it: analyst, institution, purpose, scope, dates).
+    warehouse_grants = _optional_action('rewi_warehouse_grant_list', context,
+                                        {'org_id': org_id,
+                                         'active_only': True})
     views = page_views(ids, settings.dashboard_months)
     for item in views.get('top', []):
         item['name'] = names.get(item['package_id'])
@@ -652,6 +657,7 @@ def build(context: Dict[str, Any], org: Dict[str, Any],
             if pending_membership is not None else None,
         },
         'grants': grants,
+        'warehouse_grants': warehouse_grants,
         'downloads': downloads,
         'page_views': views,
         'activity': activity,

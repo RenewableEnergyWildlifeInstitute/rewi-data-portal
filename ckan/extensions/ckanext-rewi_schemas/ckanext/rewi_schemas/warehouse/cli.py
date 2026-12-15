@@ -227,5 +227,31 @@ def promote(package_id):
         sys.exit(1)
 
 
+@rewi_warehouse.group(name='analyst-logins')
+def analyst_logins():
+    """Outside analysts' Warehouse logins (architecture.md 6.7)."""
+
+
+@analyst_logins.command(name='sync')
+def analyst_logins_sync():
+    """Nightly: expire grants, drop ended and stray logins, retry failed
+    steps, notify organizations, warn analysts, clean extracts."""
+    from ckanext.rewi_schemas.warehouse.analysts import sync
+    result = sync.sync()
+    for key in sorted(result):
+        click.echo('{}: {}'.format(key, result[key]))
+    if result.get('drop_failures') or result.get('gatekeeper') != 'ok':
+        sys.exit(1)
+
+
+@analyst_logins.command(name='list')
+def analyst_logins_list():
+    """The wha_ logins in the database (needs the provisioner URL)."""
+    from ckanext.rewi_schemas.warehouse.analysts import gatekeeper
+    for row in gatekeeper.list_logins(gatekeeper.engine()):
+        click.echo('{role_name}\tvalid until {valid_until}\t'
+                   '{sessions} session(s)'.format(**row))
+
+
 def get_commands():
     return [rewi_warehouse]

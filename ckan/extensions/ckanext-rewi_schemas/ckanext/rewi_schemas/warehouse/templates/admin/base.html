@@ -1,7 +1,9 @@
 {% ckan_extends %}
 
-{# Adds the Warehouse tab to the sysadmin pages (rewi_warehouse). #}
+{# Adds the Warehouse and Warehouse access tabs to the sysadmin pages
+   (rewi_warehouse). #}
 {% block content_primary_nav %}
   {{ super() }}
   {{ h.build_nav_icon('rewi_warehouse.admin', _('Warehouse'), icon='database') }}
+  {{ h.build_nav_icon('rewi_warehouse_access.review', _('Warehouse access'), icon='user-lock') }}
 {% endblock %}

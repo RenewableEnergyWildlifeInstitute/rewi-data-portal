@@ -191,6 +191,33 @@ class RewiWarehousePlugin(plugins.SingletonPlugin):
             defaults[prefix + 'confidential_tiers']).set_description(
             'Access tiers whose facility packages register confidential '
             'facilities (public location: county centroid).')
+        from ckanext.rewi_schemas.warehouse.analysts import config as wha
+        access = key.rewi.warehouse_access
+        for name, purpose in (
+                ('max_days', 'Longest Warehouse access grant, in days '
+                             '(renewal is a new request).'),
+                ('request_expiry_days', 'Undecided Warehouse access requests '
+                                        'expire after this many days.'),
+                ('link_days', 'Days a one-time password link works.'),
+                ('reminder_days', 'Analysts are warned this many days '
+                                  'before their access ends.'),
+                ('extract_max_mb', 'Largest Warehouse extract (MB of '
+                                   'CSV).')):
+            declaration.declare_int(getattr(access, name),
+                                    wha.DEFAULTS[wha.PREFIX + name]
+                                    ).set_description(purpose)
+        declaration.declare(access.extract_path, '').set_description(
+            'Where Warehouse extracts are kept (private, not a CKAN '
+            'resource); default <ckan.storage_path>/warehouse_extracts.')
+        declaration.declare(access.terms_version,
+                            wha.DEFAULTS[wha.PREFIX + 'terms_version']
+                            ).set_description(
+            'The version of the Warehouse access terms a requester '
+            'accepts.')
+        declaration.declare(access.database_name,
+                            wha.DEFAULTS[wha.PREFIX + 'database_name']
+                            ).set_description(
+            'Database name shown to analysts.')
 
     # IRewiPackageValidation
 
@@ -264,15 +291,19 @@ class RewiWarehousePlugin(plugins.SingletonPlugin):
     # IActions / IAuthFunctions
 
     def get_actions(self):
-        return dict(actions.get_actions(), dataset_purge=dataset_purge)
+        from ckanext.rewi_schemas.warehouse.analysts import actions as wha
+        return dict(actions.get_actions(), dataset_purge=dataset_purge,
+                    **wha.get_actions())
 
     def get_auth_functions(self):
-        return actions.get_auth_functions()
+        from ckanext.rewi_schemas.warehouse.analysts import actions as wha
+        return dict(actions.get_auth_functions(), **wha.get_auth_functions())
 
     # IBlueprint
 
     def get_blueprint(self):
-        return views.get_blueprints()
+        from ckanext.rewi_schemas.warehouse.analysts import views as wha
+        return views.get_blueprints() + wha.get_blueprints()
 
     # IClick
 

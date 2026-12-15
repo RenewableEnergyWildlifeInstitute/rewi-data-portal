@@ -1,0 +1,14 @@
+{% if changed -%}
+The new password of your Warehouse login {{ grant.login_name }} is set.
+{%- else -%}
+Your Warehouse login {{ grant.login_name }} is ready.
+{%- endif %}
+
+Database: {{ database }}
+Login: {{ grant.login_name }}
+Valid until: {{ expires }} (UTC)
+
+Connect through your SSH tunnel; the steps are in the user guide:
+{{ site_url }}/docs/user/warehouse-access/
+
+The login is read-only, allows two sessions at a time, and ends queries that run longer than 15 minutes.

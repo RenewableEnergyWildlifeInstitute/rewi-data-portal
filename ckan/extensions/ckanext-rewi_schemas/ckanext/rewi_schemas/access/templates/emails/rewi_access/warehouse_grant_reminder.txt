@@ -1,0 +1,3 @@
+Your access to the REWI Wildlife Evidence Warehouse ends on {{ expires }} (UTC){% if grant.login_name %}; the login {{ grant.login_name }} stops working then{% endif %}.
+
+To continue after that, send a new request: {{ site_url }}/warehouse-access/request

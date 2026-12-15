@@ -1,0 +1,70 @@
+{% extends "page.html" %}
+
+{#
+  Ask for access to the Wildlife Evidence Warehouse (architecture.md 6.7).
+  rewi_warehouse_access_request_create enforces the rules (account, one
+  pending request, end date, SSH key format, terms); this page explains and
+  collects.
+#}
+
+{% import 'macros/form.html' as form %}
+
+{% block subtitle %}{{ _('Warehouse access') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active"><a href="{{ h.url_for('rewi_warehouse_access.request_form') }}">{{ _('Warehouse access') }}</a></li>
+{% endblock %}
+
+{% block primary_content %}
+<article class="module">
+<div class="module-content">
+  <h1 class="page-heading">{{ _('Ask for access to the Evidence Warehouse') }}</h1>
+  <p>{{ _('The Wildlife Evidence Warehouse holds the observations organizations contribute, harmonised into one database. REWI can give researchers outside those organizations read access for an analysis: a read-only database login (through an SSH tunnel) and downloads, limited to the data the reviewer chooses, for up to {n} days.').format(n=max_days) }}</p>
+  <p>{{ _('Only datasets their owners contributed to the Warehouse, and that are not under embargo, are included. Private datasets show only as "Withheld" in the catalog. The organizations whose data you can see are told who you are and why.') }}
+    <a href="/docs/user/warehouse-access/" target="_blank" rel="noopener">{{ _('How it works') }}</a></p>
+
+  {% if is_sysadmin %}
+    <div class="alert alert-info">{{ _('You are a sysadmin: you already have full access, and you review requests on the Warehouse access admin page.') }}</div>
+  {% elif pending %}
+    <div class="alert alert-info" data-testid="warehouse-pending">
+      {{ _('You asked on {date}. REWI has not decided yet.').format(date=h.rewi_date(pending.created)) }}
+      <a href="{{ h.url_for('rewi_warehouse_access.user_page', name=current_user.name) }}">{{ _('Your Warehouse access page') }}</a>
+    </div>
+  {% else %}
+    {% if active_grant %}
+      <div class="alert alert-success">{{ _('You have access until {date}. Send a new request only to continue after that.').format(date=h.rewi_date(active_grant.expires_at)) }}</div>
+    {% endif %}
+    {% if errors %}
+      <div class="alert alert-danger" data-testid="form-errors">
+        <ul>{% for field, messages in errors.items() %}<li>{{ messages|join(' ') }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <form method="post" class="dataset-form" data-testid="warehouse-request-form">
+      {{ h.csrf_input() }}
+      {{ form.input('full_name', label=_('Your name'), value=data.full_name, error=errors.full_name, attrs={'required': 'required', 'class': 'form-control', 'maxlength': 200}) }}
+      {{ form.input('institution', label=_('Institution'), value=data.institution, error=errors.institution, attrs={'required': 'required', 'class': 'form-control', 'maxlength': 300}) }}
+      {{ form.input('position', label=_('Position (optional)'), value=data.position, error=errors.position, attrs={'class': 'form-control', 'maxlength': 300}) }}
+      {{ form.textarea('purpose', label=_('Purpose of the analysis'), value=data.purpose, error=errors.purpose, attrs={'required': 'required', 'class': 'form-control', 'rows': 5}) }}
+      {{ form.textarea('data_wanted', label=_('What data do you need? (optional: species, states, years, technologies, data types)'), value=data.data_wanted, error=errors.data_wanted, attrs={'class': 'form-control', 'rows': 3}) }}
+      {{ form.input('wanted_until', type='date', label=_('Access until'), value=data.wanted_until, error=errors.wanted_until, attrs={'required': 'required', 'class': 'form-control', 'min': min_date, 'max': max_date}) }}
+      <p class="form-text text-muted">{{ _('At most {n} days from today. The reviewer may choose an earlier date.').format(n=max_days) }}</p>
+      {{ form.textarea('ssh_public_key', label=_('SSH public key for the tunnel (optional)'), value=data.ssh_public_key, error=errors.ssh_public_key, placeholder='ssh-ed25519 AAAA... you@laptop', attrs={'class': 'form-control', 'rows': 3}) }}
+      <p class="form-text text-muted">{{ _('The database is reached through an SSH tunnel. Paste the public key (the .pub file) the maintainers should set up; never a private key. Only REWI sysadmins see it. You can also send it later.') }}</p>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="field-terms" name="terms_accepted" value="true" required {% if data.terms_accepted %}checked{% endif %}>
+        <label class="form-check-label" for="field-terms">
+          {{ _('I accept the Warehouse access terms (version {v}): I will use the data only for the purpose stated, keep the login and downloads to myself, cite the datasets I use, and delete the data when my access ends.').format(v=terms_version) }}
+          <a href="/docs/access-terms/warehouse/" target="_blank" rel="noopener">{{ _('Read the terms') }}</a>
+        </label>
+        {% if errors.terms_accepted %}<div class="error-block">{{ errors.terms_accepted|join(' ') }}</div>{% endif %}
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" name="save">{{ _('Send request') }}</button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+</article>
+{% endblock %}
+
+{% block secondary %}{% endblock %}

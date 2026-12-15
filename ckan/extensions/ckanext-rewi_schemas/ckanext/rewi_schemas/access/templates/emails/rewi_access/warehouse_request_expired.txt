@@ -1,0 +1,3 @@
+Your request for access to the REWI Wildlife Evidence Warehouse was not answered within {{ days }} days and has expired.
+
+You can send a new request: {{ site_url }}/warehouse-access/request

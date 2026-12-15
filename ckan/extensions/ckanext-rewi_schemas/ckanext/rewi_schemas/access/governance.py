@@ -152,6 +152,24 @@ AUDIT_TITLES = {
     'doi.publish': 'DOI published',
     'doi.withdraw': 'DOI withdrawn',
     'doi.delete_draft': 'Draft DOI deleted',
+    # Written by warehouse/analysts/ (outside analysts' Warehouse access).
+    'warehouse_access.request_create': 'Warehouse access requested',
+    'warehouse_access.decide': 'Warehouse access request decided',
+    'warehouse_access.withdraw': 'Warehouse access request withdrawn',
+    'warehouse_access.request_expire': 'Warehouse access request expired',
+    'warehouse_access.password_link': 'Warehouse password link sent',
+    'warehouse_access.password_set': 'Warehouse password set',
+    'warehouse_access.login_created': 'Warehouse login created',
+    'warehouse_access.password_changed': 'Warehouse login password changed',
+    'warehouse_access.login_failed': 'Warehouse login could not be created',
+    'warehouse_access.revoke': 'Warehouse access revoked',
+    'warehouse_access.expire': 'Warehouse access expired',
+    'warehouse_access.login_dropped': 'Warehouse login removed',
+    'warehouse_access.org_notified': 'Organization told of Warehouse access',
+    'warehouse_access.extract_request': 'Warehouse download requested',
+    'warehouse_access.extract_built': 'Warehouse download prepared',
+    'warehouse_access.extract_failed': 'Warehouse download failed',
+    'warehouse_access.download': 'Warehouse download fetched',
 }
 
 

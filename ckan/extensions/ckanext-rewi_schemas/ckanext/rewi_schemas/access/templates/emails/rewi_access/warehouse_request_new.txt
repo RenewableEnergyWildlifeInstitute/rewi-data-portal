@@ -1,0 +1,14 @@
+{{ request.full_name }} ({{ requester.name }}) asked for access to the Wildlife Evidence Warehouse.
+
+Institution: {{ request.institution }}
+{% if request.position %}Position: {{ request.position }}
+{% endif %}Wanted until: {{ request.wanted_until.strftime('%Y-%m-%d') }}
+
+Purpose:
+{{ request.purpose }}
+{% if request.data_wanted %}
+Data wanted:
+{{ request.data_wanted }}
+{% endif %}
+Review it (approve with a scope, or deny with a reason):
+{{ site_url }}/ckan-admin/warehouse-access

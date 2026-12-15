@@ -294,6 +294,186 @@ class ProjectJoinRequest(toolkit.BaseModel):
         }
 
 
+
+WAREHOUSE_REQUEST_STATUSES = REQUEST_STATUSES
+#: provision_status of a Warehouse grant's login (architecture.md 6.7):
+#: none (download only), awaiting_password (link sent), queued (verifier
+#: stored, job queued), active (login exists), failed (the job will be
+#: retried), dropping (revoked or ended, drop queued), dropped.
+PROVISION_STATUSES = ('none', 'awaiting_password', 'queued', 'active',
+                      'failed', 'dropping', 'dropped')
+#: extract_status: none, queued, building, ready, failed, deleted.
+EXTRACT_STATUSES = ('none', 'queued', 'building', 'ready', 'failed',
+                    'deleted')
+
+
+class WarehouseAccessRequest(toolkit.BaseModel):
+    """Someone outside REWI asking for access to the Evidence Warehouse
+    (architecture.md 6.7; client decisions 2026-12-15). REWI sysadmins
+    decide; the request itself grants nothing."""
+    __tablename__ = 'rewi_warehouse_access_request'
+    __table_args__ = (
+        Index('rewi_warehouse_access_request_one_pending_idx',
+              'requester_id', unique=True,
+              postgresql_where=text("status = 'pending'")),
+        Index('rewi_warehouse_access_request_status_idx', 'status',
+              'created'),
+        CheckConstraint(_in('status', WAREHOUSE_REQUEST_STATUSES),
+                        name='rewi_warehouse_access_request_status_check'),
+    )
+
+    id = Column(UnicodeText, primary_key=True, default=_uuid)
+    requester_id = Column(UnicodeText, nullable=False)
+    full_name = Column(UnicodeText, nullable=False)
+    institution = Column(UnicodeText, nullable=False)
+    position = Column(UnicodeText)
+    purpose = Column(UnicodeText, nullable=False)
+    data_wanted = Column(UnicodeText)
+    wanted_until = Column(DateTime(timezone=True), nullable=False)
+    ssh_public_key = Column(UnicodeText)
+    terms_version = Column(UnicodeText, nullable=False)
+    terms_accepted = Column(Boolean, nullable=False, default=False)
+    status = Column(UnicodeText, nullable=False, default=PENDING)
+    created = Column(DateTime(timezone=True), nullable=False, default=now)
+    decided_by = Column(UnicodeText)
+    decided_at = Column(DateTime(timezone=True))
+    decision_note = Column(UnicodeText)
+
+    def as_dict(self, with_key: bool = False) -> Dict[str, Any]:
+        """``with_key``: include the SSH public key (sysadmins only)."""
+        result = {
+            'id': self.id,
+            'requester_id': self.requester_id,
+            'full_name': self.full_name,
+            'institution': self.institution,
+            'position': self.position,
+            'purpose': self.purpose,
+            'data_wanted': self.data_wanted,
+            'wanted_until': _iso(self.wanted_until),
+            'has_ssh_key': bool(self.ssh_public_key),
+            'terms_version': self.terms_version,
+            'terms_accepted': bool(self.terms_accepted),
+            'status': self.status,
+            'created': _iso(self.created),
+            'decided_by': self.decided_by,
+            'decided_at': _iso(self.decided_at),
+            'decision_note': self.decision_note,
+        }
+        if with_key:
+            result['ssh_public_key'] = self.ssh_public_key
+        return result
+
+
+class WarehouseGrant(toolkit.BaseModel):
+    """An approved Warehouse access request: a scoped, expiring right to
+    read the Warehouse, through a ``wha_`` login (unless ``download_only``)
+    and through downloadable extracts.
+
+    Active while ``revoked_at IS NULL AND expires_at > now()``. The login's
+    own VALID UNTIL enforces the end in PostgreSQL; the nightly
+    ``ckan rewi-warehouse analyst-logins sync`` drops it. Neither the
+    password nor the link token is ever stored: ``password_token_hash`` is
+    the SHA-256 of the one-time link, and ``pending_verifier`` the SCRAM
+    verifier, kept only until the evidence worker has set it on the login.
+    """
+    __tablename__ = 'rewi_warehouse_grant'
+    __table_args__ = (
+        Index('rewi_warehouse_grant_login_idx', 'login_name', unique=True),
+        Index('rewi_warehouse_grant_user_idx', 'user_id'),
+        Index('rewi_warehouse_grant_expires_idx', 'expires_at'),
+        Index('rewi_warehouse_grant_token_idx', 'password_token_hash'),
+        CheckConstraint(_in('provision_status', PROVISION_STATUSES),
+                        name='rewi_warehouse_grant_provision_check'),
+        CheckConstraint(_in('extract_status', EXTRACT_STATUSES),
+                        name='rewi_warehouse_grant_extract_check'),
+    )
+
+    id = Column(UnicodeText, primary_key=True, default=_uuid)
+    request_id = Column(UnicodeText)
+    user_id = Column(UnicodeText, nullable=False)
+    login_name = Column(UnicodeText)
+    download_only = Column(Boolean, nullable=False, default=False)
+    scope = Column(JSONB, nullable=False, default=dict)
+    granted_by = Column(UnicodeText)
+    granted_at = Column(DateTime(timezone=True), nullable=False, default=now)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    note = Column(UnicodeText)
+    revoked_at = Column(DateTime(timezone=True))
+    revoked_by = Column(UnicodeText)
+    revoke_reason = Column(UnicodeText)
+    expired_at = Column(DateTime(timezone=True))
+    reminder_sent_at = Column(DateTime(timezone=True))
+    tunnel_notice_sent_at = Column(DateTime(timezone=True))
+    provision_status = Column(UnicodeText, nullable=False,
+                              default='awaiting_password')
+    last_error = Column(UnicodeText)
+    password_token_hash = Column(UnicodeText)
+    password_token_expires_at = Column(DateTime(timezone=True))
+    pending_verifier = Column(UnicodeText)
+    password_set_at = Column(DateTime(timezone=True))
+    login_created_at = Column(DateTime(timezone=True))
+    login_dropped_at = Column(DateTime(timezone=True))
+    extract_status = Column(UnicodeText, nullable=False, default='none')
+    extract_file = Column(UnicodeText)
+    extract_size = Column(BigInteger)
+    extract_tables = Column(JSONB)
+    extract_requested_at = Column(DateTime(timezone=True))
+    extract_built_at = Column(DateTime(timezone=True))
+    extract_error = Column(UnicodeText)
+
+    def is_active(self, at: Optional[datetime.datetime] = None) -> bool:
+        at = at or now()
+        return self.revoked_at is None and self.expires_at > at
+
+    def as_dict(self) -> Dict[str, Any]:
+        # Never the token hash or the verifier.
+        return {
+            'id': self.id,
+            'request_id': self.request_id,
+            'user_id': self.user_id,
+            'login_name': self.login_name,
+            'download_only': bool(self.download_only),
+            'scope': self.scope or {},
+            'granted_by': self.granted_by,
+            'granted_at': _iso(self.granted_at),
+            'expires_at': _iso(self.expires_at),
+            'note': self.note,
+            'revoked_at': _iso(self.revoked_at),
+            'revoked_by': self.revoked_by,
+            'revoke_reason': self.revoke_reason,
+            'expired_at': _iso(self.expired_at),
+            'provision_status': self.provision_status,
+            'last_error': self.last_error,
+            'password_set_at': _iso(self.password_set_at),
+            'login_created_at': _iso(self.login_created_at),
+            'login_dropped_at': _iso(self.login_dropped_at),
+            'link_expires_at': _iso(self.password_token_expires_at)
+            if self.password_token_hash else None,
+            'extract_status': self.extract_status,
+            'extract_size': self.extract_size,
+            'extract_tables': self.extract_tables or {},
+            'extract_requested_at': _iso(self.extract_requested_at),
+            'extract_built_at': _iso(self.extract_built_at),
+            'extract_error': self.extract_error,
+            'active': self.is_active(),
+        }
+
+
+class WarehouseGrantOrg(toolkit.BaseModel):
+    """An organization whose data a Warehouse grant covers, and when its
+    Administrators were told (once per grant and organization)."""
+    __tablename__ = 'rewi_warehouse_grant_org'
+    __table_args__ = (
+        Index('rewi_warehouse_grant_org_org_idx', 'org_id'),
+    )
+
+    grant_id = Column(UnicodeText, primary_key=True)
+    org_id = Column(UnicodeText, primary_key=True)
+    first_seen_at = Column(DateTime(timezone=True), nullable=False,
+                           default=now)
+    notified_at = Column(DateTime(timezone=True))
+
+
 # -- queries -----------------------------------------------------------------
 
 def active_grants(user_id: str, package_id: str,

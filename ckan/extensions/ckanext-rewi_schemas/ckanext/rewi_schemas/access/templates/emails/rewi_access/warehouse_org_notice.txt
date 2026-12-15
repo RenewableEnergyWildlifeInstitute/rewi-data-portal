@@ -1,0 +1,21 @@
+{% if first_load -%}
+Data of {{ org.title or org.name }} has just loaded into the Wildlife Evidence Warehouse and falls within an outside analyst's current access.
+{%- else -%}
+REWI has given an outside analyst access to Wildlife Evidence Warehouse data that includes data of {{ org.title or org.name }}.
+{%- endif %}
+
+Analyst: {{ request.full_name if request else '' }}
+Institution: {{ request.institution if request else '' }}
+Access ends: {{ expires }} (UTC)
+{% if not first_load %}Datasets of yours in scope now: {{ datasets }}
+{% endif %}
+Purpose:
+{{ request.purpose if request else '' }}
+
+The access covers:
+{% for line in scope_lines %}  {{ line }}
+{% endfor %}
+Only datasets you contributed to the Warehouse are included; embargoed datasets are not. Private datasets are included only as "Withheld" in the catalog views (no title or name).
+
+All grants covering your data are on your organization's dashboard:
+{{ site_url }}/organization/{{ org.name }}/dashboard

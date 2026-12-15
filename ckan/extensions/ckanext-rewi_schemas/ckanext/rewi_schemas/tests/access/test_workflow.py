@@ -465,7 +465,8 @@ class TestExpire(object):
         # idempotent
         assert lifecycle.expire() == {'grants_expired': 0,
                                       'requests_expired': 0,
-                                      'reminders_sent': 0}
+                                      'reminders_sent': 0,
+                                      'warehouse_requests_expired': 0}
 
     def test_expiry_does_not_depend_on_cron(self, world):
         """E3 reads expires_at on every check."""

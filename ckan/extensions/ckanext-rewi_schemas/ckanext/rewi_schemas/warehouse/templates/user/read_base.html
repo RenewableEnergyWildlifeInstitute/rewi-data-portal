@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{# "Warehouse access" tab: the user's own Warehouse access requests and grants
+   (rewi_warehouse, analysts/views.py). #}
+
+{% block content_primary_nav %}
+  {{ super() }}
+  {% if current_user.is_authenticated and (current_user.name == user.name or current_user.sysadmin) %}
+    {{ h.build_nav_icon('rewi_warehouse_access.user_page', _('Warehouse access'), name=user.name, icon='database') }}
+  {% endif %}
+{% endblock %}

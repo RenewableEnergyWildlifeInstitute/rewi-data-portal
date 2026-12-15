@@ -1,0 +1,4 @@
+Your Warehouse download ({{ size_mb }} MB) is ready. Fetch it from your Warehouse access page while your access lasts:
+{{ site_url }}/user/{{ recipient.name }}/warehouse-access
+
+It is deleted when your access ends.
