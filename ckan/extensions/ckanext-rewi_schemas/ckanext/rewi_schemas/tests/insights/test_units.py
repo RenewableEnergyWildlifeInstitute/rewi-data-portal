@@ -266,8 +266,7 @@ def test_summarise_datasets(dashboard):
     assert summary['by_resource_validation'] == {'success': 1, 'failure': 1}
     assert [f['id'] for f in summary['failing']] == ['b']
     assert summary['failing'][0]['failing_resources'][0]['id'] == 'r2'
-    assert summary['nudge']['count'] == 1
-    assert summary['nudge']['datasets'][0]['id'] == 'b'
+    assert 'nudge' not in summary
     items = {i['id']: i for i in summary['items']}
     assert items['a']['allow_aggregate_use'] is True
     assert items['b']['allow_aggregate_use'] is False
@@ -276,7 +275,7 @@ def test_summarise_datasets(dashboard):
 
 def test_csv_export_joins_panels_and_is_injection_safe(dashboard):
     summary = dashboard.summarise_datasets(_search_result())
-    summary.pop('nudge')
+    summary['items'][0]['warehouse_state'] = 'loaded'
     board = {'datasets': summary,
              'warehouse': {'available': True,
                            'loads': [{'package_id': 'a',
@@ -294,11 +293,168 @@ def test_csv_export_joins_panels_and_is_injection_safe(dashboard):
     assert rows[0]['unresolved_facility_keys'] == 2
     assert rows[0]['page_views_total'] == 9
     assert rows[1]['warehouse_status'] == 'not_loaded'
+    assert (rows[0]['contributed'], rows[0]['warehouse_state']) == (
+        'true', 'loaded')
+    assert (rows[1]['contributed'], rows[1]['embargo_until']) == ('false', '')
     text = dashboard.to_csv(rows)
     lines = text.splitlines()
     assert lines[0].split(',') == list(dashboard.CSV_COLUMNS)
     assert len(lines) == 4
     assert '\'=HYPERLINK' in text and ',=HYPERLINK' not in text
+
+
+TODAY = datetime.date(2026, 12, 15)
+
+
+def _pkg(tier='meta_only', contributed=False, embargo=None,
+         status='success', package_type='camtrap_dp_1_0_2', harvested=False):
+    pkg = {'id': 'p', 'name': 'p', 'type': 'dataset', 'state': 'active',
+           'rewi_access_tier': tier, 'rewi_package_type': package_type,
+           'rewi_allow_aggregate_use': contributed,
+           'rewi_package_validation_status': status}
+    if embargo:
+        pkg['rewi_embargo_until'] = embargo
+    if harvested:
+        pkg['rewi_harvest_source'] = 'https://example.org/dcat'
+    return pkg
+
+
+@pytest.mark.parametrize('pkg,load,expected', [
+    # tier x contribution: Public is always contributed.
+    (_pkg('public'), {'current_load_id': 7}, ('loaded', None)),
+    (_pkg('public', status='failure'), {'current_load_id': 7},
+     ('loaded', None)),  # a failed re-validation keeps the last good load
+    (_pkg('meta_only'), None, ('not_contributed_valid', None)),
+    (_pkg('private'), None, ('not_contributed_valid', None)),
+    (_pkg('meta_only', status='failure'), None,
+     ('not_contributed_other', None)),
+    (_pkg('private', status='pending'), None,
+     ('not_contributed_other', None)),
+    (_pkg('meta_only', True), {'current_load_id': 3}, ('loaded', None)),
+    (_pkg('private', True), {'current_load_id': 3}, ('loaded', None)),
+    # facility registers are always contributed
+    (_pkg('meta_only', package_type='rewi_facility_v1'), None,
+     ('waiting', 'queued')),
+    # embargo: today < until is embargoed; the day itself is released
+    (_pkg('meta_only', True, embargo='2026-12-16'), None,
+     ('waiting', 'embargoed')),
+    (_pkg('public', embargo='2031-12-31'), {'current_load_id': 1},
+     ('waiting', 'embargoed')),
+    (_pkg('meta_only', True, embargo='2026-12-15'), None,
+     ('waiting', 'queued')),
+    (_pkg('meta_only', True, embargo='2026-12-14'), {'current_load_id': 2},
+     ('loaded', None)),
+    (_pkg('meta_only', embargo='2031-12-31'), None,
+     ('not_contributed_valid', None)),
+    # validation
+    (_pkg('meta_only', True, status='failure'), None,
+     ('waiting', 'validation_failed')),
+    (_pkg('meta_only', True, status='error'), None,
+     ('waiting', 'validation_failed')),
+    (_pkg('meta_only', True, status='running'), None,
+     ('waiting', 'validation_pending')),
+    (_pkg('meta_only', True, status=None), None,
+     ('waiting', 'validation_pending')),
+    # the load itself
+    (_pkg('meta_only', True), {'status': 'running'}, ('waiting', 'loading')),
+    (_pkg('meta_only', True), {'status': 'failed'},
+     ('waiting', 'load_failed')),
+    (_pkg('meta_only', True), {'status': 'refused'},
+     ('waiting', 'load_failed')),
+    (_pkg('meta_only', True), {'status': 'withdrawn'},
+     ('waiting', 'queued')),
+    # harvested records and unvalidated files are never loaded
+    (_pkg('public', harvested=True, package_type='unvalidated'), None,
+     ('not_warehoused', None)),
+    (_pkg('public', package_type='unvalidated'), None,
+     ('not_warehoused', None)),
+    (_pkg('meta_only', harvested=True), None, ('not_warehoused', None)),
+])
+def test_contribution_state(dashboard, pkg, load, expected):
+    state = dashboard.contribution_state(pkg, load, TODAY)
+    assert (state['state'], state['reason']) == expected
+
+
+def test_warehouse_state_for_the_csv(dashboard):
+    assert dashboard.warehouse_state(
+        {'state': 'waiting', 'reason': 'embargoed'}) == 'embargoed'
+    assert dashboard.warehouse_state(
+        {'state': 'not_contributed_valid', 'reason': None}) == \
+        'not_contributed'
+    assert dashboard.warehouse_state(
+        {'state': 'loaded', 'reason': None}) == 'loaded'
+
+
+@pytest.mark.parametrize('row,expected', [
+    ({'status': 'succeeded', 'current_load_id': 1, 'in_warehouse': True,
+      'contributed': True}, 'succeeded'),
+    ({'status': None, 'contributed': False, 'in_warehouse': False},
+     'not_contributed'),
+    ({'status': 'withdrawn', 'contributed': False, 'in_warehouse': False},
+     'withdrawn'),
+    ({'status': 'withdrawn', 'contributed': True, 'in_warehouse': False,
+      'embargo_until': '2031-12-31'}, 'embargoed'),
+    ({'status': None, 'contributed': True, 'in_warehouse': False,
+      'embargo_until': '2026-12-15'}, 'not_loaded'),
+    ({'status': None, 'contributed': True, 'package_type': 'unvalidated'},
+     'unvalidated'),
+    # a row cached before the new columns existed
+    ({'status': 'succeeded', 'current_load_id': 1}, 'succeeded'),
+])
+def test_load_display(dashboard, row, expected):
+    assert dashboard.load_display(row, TODAY) == expected
+
+
+def test_contribution_panel(dashboard, monkeypatch):
+    from ckanext.rewi_schemas.access import config as access_cfg
+    monkeypatch.setattr(access_cfg, 'embargo_reminder_days', lambda: 14)
+    results = [
+        dict(_pkg('public'), id='loaded', name='loaded'),
+        dict(_pkg('meta_only'), id='nc', name='nc',
+             rewi_package_validated_at='2026-12-01T10:00:00'),
+        dict(_pkg('meta_only', True, embargo='2026-12-20'), id='soon',
+             name='soon', rewi_embargo_reason='Paper under review'),
+        dict(_pkg('meta_only', embargo='2031-12-31'), id='late',
+             name='late'),
+        dict(_pkg('meta_only', True, status='failure'), id='bad',
+             name='bad'),
+    ]
+    search = {'count': len(results), 'results': results}
+    datasets = dashboard.summarise_datasets(search)
+    warehouse = {'available': True, 'loads': [
+        {'package_id': 'loaded', 'status': 'succeeded', 'current_load_id': 1,
+         'in_warehouse': True}]}
+    panel = dashboard.contribution_panel({}, 'org', search, datasets,
+                                         warehouse, 'member', TODAY)
+    # "late" is under embargo but valid: it may be contributed now and
+    # loads when the embargo ends.
+    assert panel['counts'] == {'loaded': 1, 'not_contributed_valid': 2,
+                               'waiting': 2, 'embargoed': 2}
+    assert panel['exact'] and not panel['can_contribute']
+    assert [d['id'] for d in panel['not_contributed']] == ['nc', 'late']
+    assert panel['not_contributed'][0]['validated_at'] == '2026-12-01'
+    assert {(d['id'], d['reason']) for d in panel['waiting']} == {
+        ('soon', 'embargoed'), ('bad', 'validation_failed')}
+    soon, late = panel['embargoes']
+    assert (soon['id'], soon['days_left'], soon['ending_soon'],
+            soon['will_load'], soon['reason']) == (
+                'soon', 5, True, True, 'Paper under review')
+    assert (late['id'], late['ending_soon'], late['will_load'],
+            late['reason']) == ('late', False, False, None)
+    states = {i['id']: i['warehouse_state'] for i in datasets['items']}
+    assert states == {'loaded': 'loaded', 'nc': 'not_contributed',
+                      'soon': 'embargoed', 'late': 'not_contributed',
+                      'bad': 'validation_failed'}
+    for role in ('admin', 'editor', 'sysadmin'):
+        assert dashboard.contribution_panel(
+            {}, 'org', search, datasets, warehouse, role,
+            TODAY)['can_contribute']
+    # Without the Warehouse, loaded and waiting are unknown.
+    blind = dashboard.contribution_panel({}, 'org', search, datasets,
+                                         {'available': False}, 'admin',
+                                         TODAY)
+    assert blind['counts']['loaded'] is None
+    assert blind['counts']['waiting'] is None
 
 
 def test_first_of_month(dashboard):

@@ -9,6 +9,10 @@ page                                  data                       who
 /insights/explore                     rewi_stats_registered      logged in
 /organization/<id>/dashboard          rewi_org_dashboard         members,
 /organization/<id>/dashboard.csv                                 sysadmins
+/organization/<id>/dashboard/         package_patch as the user  Admins,
+contribute (POST)                                                Data
+                                                                 Managers,
+                                                                 sysadmins
 ====================================  =========================  ==========
 
 The pages are server-rendered; the maps and charts fetch the same JSON
@@ -22,6 +26,7 @@ import logging
 from flask import Blueprint, make_response, request
 
 from ckan.common import current_user
+from ckan.lib import helpers as h
 from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas.insights import dashboard
@@ -121,12 +126,100 @@ def org_dashboard_csv(id):
     return response
 
 
+CONSENT_VALUE = 'yes'
+
+
+def _contribute_messages(results):
+    """One flash message per outcome, naming the datasets."""
+    groups = {}
+    for row in results:
+        groups.setdefault(row['outcome'], []).append(row)
+
+    def titles(rows):
+        return ', '.join('"{}"'.format(r['title']) for r in rows)
+
+    texts = {
+        'contributed': (h.flash_success, toolkit._(
+            'Contributed to the Evidence Warehouse: {}. Loading follows '
+            'automatically.')),
+        'already': (h.flash_notice, toolkit._(
+            'Already contributed: {}.')),
+        'other_org': (h.flash_error, toolkit._(
+            'Not a dataset of this organization: {}.')),
+        'not_found': (h.flash_error, toolkit._(
+            'Not found: {}.')),
+        'not_authorized': (h.flash_error, toolkit._(
+            'You may not change: {}.')),
+        'failed': (h.flash_error, toolkit._(
+            'Could not contribute: {}.')),
+    }
+    for outcome, (flash, text) in texts.items():
+        if groups.get(outcome):
+            flash(text.format(titles(groups[outcome])))
+    for row in groups.get('invalid', []):
+        h.flash_error(toolkit._(
+            'Could not contribute "{title}": {message} Edit the dataset to '
+            'fix it.').format(title=row['title'], message=row['message']))
+
+
+def org_dashboard_contribute(id):
+    """POST: contribute datasets to the Evidence Warehouse (the Contribute
+    buttons of the dashboard; Administrators, Data Managers, sysadmins).
+
+    Form: ``package_id`` (repeatable, at most ``dashboard.CONTRIBUTE_CAP``)
+    or ``only`` (one row's button), ``consent=yes`` (the consent dialog, or
+    the checkbox without JavaScript) and the CSRF token. Each dataset is
+    saved as the user (``dashboard.contribute``); the outcome is flashed per
+    dataset and the browser goes back to the panel (POST-redirect-GET).
+    """
+    if not current_user.is_authenticated:
+        return _login()
+    context = _context()
+    try:
+        org = toolkit.get_action('organization_show')(
+            dict(context), {'id': id, 'include_datasets': False,
+                            'include_users': False})
+    except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+        return toolkit.abort(404, toolkit._('Organization not found'))
+    if dashboard.role_of(context, org['id']) not in \
+            dashboard.CONTRIBUTOR_ROLES:
+        return toolkit.abort(403, toolkit._(
+            'Only Administrators and Data Managers can contribute this '
+            'organization\'s datasets.'))
+    back = toolkit.url_for('rewi_insights.org_dashboard',
+                           id=org['name']) + '#panel-contribution'
+    only = (request.form.get('only') or '').strip()
+    ids = [only] if only else [
+        i.strip() for i in request.form.getlist('package_id') if i.strip()]
+    ids = list(dict.fromkeys(ids))
+    if not ids:
+        h.flash_error(toolkit._('Choose at least one dataset.'))
+        return toolkit.redirect_to(back)
+    if len(ids) > dashboard.CONTRIBUTE_CAP:
+        h.flash_error(toolkit._(
+            'Choose at most {} datasets at a time.').format(
+                dashboard.CONTRIBUTE_CAP))
+        return toolkit.redirect_to(back)
+    if request.form.get('consent') != CONSENT_VALUE:
+        from ckanext.rewi_schemas.access import consent
+        h.flash_error(toolkit._(
+            'Nothing was contributed: confirm "{}"').format(
+                toolkit._(consent.STATEMENT)))
+        return toolkit.redirect_to(back)
+    results = dashboard.contribute(context, org['id'], ids)
+    dashboard.forget_warehouse(org['id'])
+    _contribute_messages(results)
+    return toolkit.redirect_to(back)
+
+
 insights.add_url_rule('/insights', view_func=index, strict_slashes=False)
 insights.add_url_rule('/insights/coverage', view_func=coverage)
 insights.add_url_rule('/insights/explore', view_func=explore)
 insights.add_url_rule('/organization/<id>/dashboard', view_func=org_dashboard)
 insights.add_url_rule('/organization/<id>/dashboard.csv',
                       view_func=org_dashboard_csv)
+insights.add_url_rule('/organization/<id>/dashboard/contribute',
+                      view_func=org_dashboard_contribute, methods=['POST'])
 
 
 def get_blueprints():

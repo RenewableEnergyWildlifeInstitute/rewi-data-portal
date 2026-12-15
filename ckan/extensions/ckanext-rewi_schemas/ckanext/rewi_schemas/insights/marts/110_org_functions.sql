@@ -7,7 +7,10 @@
 -- sysadmin) before it calls them (auth.rewi_org_dashboard); the functions
 -- themselves return that organization's rows only.
 --
---   mart.org_load_status(org)        latest Warehouse load per dataset
+--   mart.org_load_status(org)        latest Warehouse load per dataset,
+--                                    with its contribution and embargo
+--                                    (catalog.is_embargoed / catalog.loadable,
+--                                    migration wh0004)
 --   mart.org_row_counts(org)         rows of the current load per dataset
 --                                    and table, plus unvalidated files
 --   mart.org_unresolved_facility(org) open facility keys to review
@@ -38,7 +41,12 @@ RETURNS TABLE (
     n_warnings integer,
     triggered_by text,
     current_load_id bigint,
-    current_loaded_at timestamptz
+    current_loaded_at timestamptz,
+    embargo_until date,
+    contributed boolean,
+    embargoed boolean,
+    loadable boolean,
+    in_warehouse boolean
 )
 LANGUAGE sql
 STABLE
@@ -51,7 +59,15 @@ SELECT p.id, p.name, p.title, p.package_type, p.access_tier, p.allow_aggregate_u
        CASE WHEN jsonb_typeof(lr.warnings) = 'array'
             THEN jsonb_array_length(lr.warnings) ELSE 0 END,
        lr.triggered_by,
-       cur.load_id, cur.finished_at
+       cur.load_id, cur.finished_at,
+       p.embargo_until,
+       coalesce(p.allow_aggregate_use, false),
+       catalog.is_embargoed(p.embargo_until),
+       catalog.loadable(p.allow_aggregate_use, p.embargo_until, p.validation_status),
+       -- What the marts count (catalog.v_warehouse_package): a current
+       -- load of a contributed dataset that is not under embargo.
+       cur.load_id IS NOT NULL AND coalesce(p.allow_aggregate_use, false)
+           AND NOT catalog.is_embargoed(p.embargo_until)
   FROM catalog.package p
   LEFT JOIN LATERAL (
        SELECT r.* FROM lineage.load_run r

@@ -1,0 +1,160 @@
+{#
+  "Evidence Warehouse contribution" on the organization dashboard (phase 5;
+  architecture.md 6.7, 10.3). Variables: group_dict, c (board.contribution,
+  see insights/dashboard.py contribution_panel).
+
+  Everyone who sees the dashboard sees the figures and lists; the
+  Contribute buttons are for Administrators, Data Managers and sysadmins
+  (c.can_contribute). Contributing first asks for consent
+  (access/consent.py): with JavaScript in a native <dialog>
+  (rewi-dashboard.js), without it through the required checkbox above the
+  buttons. The server refuses a POST without consent=yes either way.
+#}
+{%- set consent = h.rewi_contribution_consent() -%}
+{%- set counts = c.counts -%}
+<section class="rewi-panel" data-testid="panel-contribution" id="panel-contribution">
+  <h2 class="rewi-section-heading">{{ _('Evidence Warehouse contribution') }}</h2>
+  <p class="rewi-section-note">{{ _('Contributed datasets are loaded into the Evidence Warehouse once they pass validation and any embargo has ended. Public data and facility registers are always contributed.') }} <a href="{{ consent.docs_url }}">{{ _('What contributing means') }}</a></p>
+  {% if not c.exact %}
+    <p class="rewi-muted small" data-testid="contrib-incomplete">{{ _('These figures cover the most recently changed datasets only and may be incomplete.') }}</p>
+  {% elif c.lists_truncated %}
+    <p class="rewi-muted small">{{ _('The lists below cover the most recently changed datasets only.') }}</p>
+  {% endif %}
+  <ul class="rewi-stat-grid rewi-contrib-figures">
+    {% for key, label, testid in [
+        ('loaded', _('In the Warehouse'), 'contrib-loaded'),
+        ('not_contributed_valid', _('Valid, not contributed'), 'contrib-not-contributed'),
+        ('waiting', _('Contributed, waiting'), 'contrib-waiting'),
+        ('embargoed', _('Under embargo'), 'contrib-embargoed')] %}
+      <li class="rewi-stat">
+        <span class="rewi-stat__value" data-testid="{{ testid }}">{{ '–' if counts[key] is none else h.rewi_insights_number(counts[key]) }}</span>
+        <span class="rewi-stat__label">{{ label }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if not c.warehouse_available %}
+    <p class="rewi-muted small">{{ _('The Warehouse load status is not available right now, so what is loaded or still waiting cannot be shown.') }}</p>
+  {% endif %}
+
+  {# -- valid, not contributed ------------------------------------------------ #}
+  <h3 class="h4" id="contrib-not-contributed-heading">{{ _('Valid, not contributed') }}</h3>
+  {% if c.not_contributed %}
+    <p class="rewi-muted small">{{ _('These datasets passed validation but are not contributed. Contributing shares summary numbers and model results, never your rows or files; your access level still decides who can download them. Stop contributing in the dataset\'s edit form.') }}</p>
+    {% set table %}
+      <div class="rewi-table-wrap" tabindex="0" role="region" aria-labelledby="contrib-not-contributed-heading">
+      <table class="table table-sm" data-testid="not-contributed-list">
+        <thead><tr>
+          {% if c.can_contribute %}<th scope="col"><span class="visually-hidden">{{ _('Select') }}</span></th>{% endif %}
+          <th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Access level') }}</th><th scope="col">{{ _('Validated') }}</th>
+          {% if c.can_contribute %}<th scope="col"><span class="visually-hidden">{{ _('Action') }}</span></th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for d in c.not_contributed %}
+            <tr>
+              {% if c.can_contribute %}
+                <td><input type="checkbox" name="package_id" value="{{ d.id }}" id="contrib-select-{{ loop.index }}" aria-label="{{ _('Select {title}').format(title=d.title) }}"></td>
+              {% endif %}
+              <th scope="row"><a href="{{ h.url_for('dataset.read', id=d.name) }}">{{ d.title }}</a></th>
+              <td>{{ h.rewi_insights_label(d.access_tier) }}</td>
+              <td>{{ d.validated_at or '' }}</td>
+              {% if c.can_contribute %}
+                <td><button type="submit" class="btn btn-primary btn-sm" name="only" value="{{ d.id }}" data-title="{{ d.title }}" data-testid="contribute-button" aria-label="{{ _('Contribute {title}').format(title=d.title) }}">{{ _('Contribute') }}</button></td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% endset %}
+    {% if c.can_contribute %}
+      <form method="post" action="{{ h.url_for('rewi_insights.org_dashboard_contribute', id=group_dict.name) }}" data-rewi-contribute-form data-testid="contribute-form"
+            data-msg-none="{{ _('Choose at least one dataset.') }}"
+            data-msg-cap="{{ _('Choose at most {n} datasets at a time.').format(n=c.cap) }}"
+            data-msg-one="{{ _('Dataset:') }}"
+            data-msg-many="{{ _('Datasets selected:') }}"
+            data-cap="{{ c.cap }}">
+        {{ h.csrf_input() }}
+        {{ table }}
+        <div class="rewi-consent-inline" data-rewi-consent-inline>
+          <label class="rewi-consent-inline__label">
+            <input type="checkbox" name="consent" value="yes" required data-testid="contribute-consent">
+            {{ consent.statement }}
+          </label>
+          <p class="rewi-muted small mb-1">{{ consent.explanation }} <a href="{{ consent.docs_url }}" target="_blank" rel="noopener">{{ _('What contributing means') }}</a></p>
+        </div>
+        <p class="rewi-contrib-actions">
+          <button type="submit" class="btn btn-default" name="bulk" value="1" data-testid="contribute-selected">{{ _('Contribute selected') }}</button>
+          <span class="rewi-muted small">{{ _('Up to {n} at a time.').format(n=c.cap) }}</span>
+          <span class="rewi-contrib-status" role="status" aria-live="polite" data-rewi-contribute-status></span>
+        </p>
+        <dialog class="rewi-consent-dialog" aria-labelledby="contrib-dialog-title" aria-describedby="contrib-dialog-statement" data-rewi-consent-dialog data-testid="consent-dialog">
+          <h2 class="h4" id="contrib-dialog-title">{{ _('Contribute to the Evidence Warehouse?') }}</h2>
+          <p class="rewi-consent-dialog__what" data-rewi-consent-what></p>
+          <p class="rewi-consent-dialog__statement" id="contrib-dialog-statement"><strong>{{ consent.statement }}</strong></p>
+          <p class="rewi-muted">{{ consent.explanation }} <a href="{{ consent.docs_url }}" target="_blank" rel="noopener">{{ _('What contributing means') }}</a></p>
+          <div class="rewi-consent-dialog__actions">
+            <button type="button" class="btn btn-default" data-rewi-consent-cancel>{{ _('Cancel') }}</button>
+            <button type="button" class="btn btn-primary" data-rewi-consent-confirm data-testid="consent-confirm">{{ _('I confirm, contribute') }}</button>
+          </div>
+        </dialog>
+      </form>
+    {% else %}
+      {{ table }}
+    {% endif %}
+  {% else %}
+    <p class="empty" data-testid="not-contributed-empty">{{ _('Every valid dataset is contributed.') }}</p>
+  {% endif %}
+
+  {# -- contributed, waiting --------------------------------------------------- #}
+  <h3 class="h4">{{ _('Contributed, not yet in the Warehouse') }}</h3>
+  {% if c.waiting %}
+    <ul data-testid="contrib-waiting-list">
+      {% for d in c.waiting %}
+        <li data-reason="{{ d.reason }}">
+          <a href="{{ h.url_for('dataset.read', id=d.name) }}">{{ d.title }}</a> &mdash;
+          {{ h.rewi_insights_label(d.reason) }}
+          {% if d.reason == 'embargoed' %}
+            (<a href="{{ h.url_for('dataset.edit', id=d.name) }}">{{ _('edit the embargo') }}</a>)
+          {% elif d.reason == 'validation_failed' %}
+            (<a href="{{ h.url_for('/dataset/' ~ d.name ~ '/package-validation') }}">{{ _('see what to fix') }}</a>)
+          {% elif d.reason == 'validation_pending' %}
+            (<a href="{{ h.url_for('/dataset/' ~ d.name ~ '/package-validation') }}">{{ _('validation status') }}</a>)
+          {% elif d.reason in ('load_failed', 'loading', 'queued') %}
+            (<a href="{{ h.url_for('/dataset/' ~ d.name ~ '/governance') }}">{{ _('load history') }}</a>)
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ _('Nothing is waiting.') }}</p>
+  {% endif %}
+
+  {# -- embargoes ---------------------------------------------------------- #}
+  <h3 class="h4" id="contrib-embargo-heading">{{ _('Embargoes') }}</h3>
+  {% if c.embargoes %}
+    <div class="rewi-table-wrap" tabindex="0" role="region" aria-labelledby="contrib-embargo-heading">
+    <table class="table table-sm" data-testid="embargo-list">
+      <thead><tr>
+        <th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Until') }}</th><th scope="col" class="rewi-num">{{ _('Days left') }}</th>
+        <th scope="col">{{ _('When it ends') }}</th><th scope="col">{{ _('Reason') }}</th>
+        {% if c.can_contribute %}<th scope="col"><span class="visually-hidden">{{ _('Action') }}</span></th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for e in c.embargoes %}
+          <tr>
+            <th scope="row"><a href="{{ h.url_for('dataset.read', id=e.name) }}">{{ e.title }}</a></th>
+            <td>{{ e.until }}{% if e.ending_soon %} <span class="badge rewi-badge-soon" data-testid="embargo-ending-soon">{{ _('Ending soon') }}</span>{% endif %}</td>
+            <td class="rewi-num">{{ e.days_left }}</td>
+            <td>{{ _('Will load into the Warehouse') if e.will_load else _('Will not load (not contributed or not valid)') }}</td>
+            <td>{{ e.reason or '' }}</td>
+            {% if c.can_contribute %}<td><a href="{{ h.url_for('dataset.edit', id=e.name) }}" aria-label="{{ _('Edit the embargo of {title}').format(title=e.title) }}">{{ _('Edit') }}</a></td>{% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="rewi-muted small">{{ _('Embargoes end at 00:00 UTC on the date. "Ending soon": within {n} days; the organization\'s Administrators and Data Managers are reminded by email.').format(n=c.reminder_days) }}</p>
+  {% else %}
+    <p class="empty">{{ _('No dataset is under embargo.') }}</p>
+  {% endif %}
+</section>

@@ -167,8 +167,13 @@ def test_org_dashboard_by_role(people):
     assert viewer['role'] == 'member'
     assert viewer['datasets']['count'] == 2
     assert viewer['datasets']['by_tier'] == {'public': 1, 'meta_only': 1}
-    assert viewer['nudge']['count'] == 1
+    assert 'nudge' not in viewer
     assert viewer['warehouse'] == {'available': False}
+    # Everyone sees the contribution panel; only Administrators, Data
+    # Managers and sysadmins may contribute from it.
+    assert viewer['contribution']['can_contribute'] is False
+    assert viewer['contribution']['counts']['embargoed'] == 0
+    assert viewer['contribution']['counts']['loaded'] is None
     # Viewers do not see the request queues or who holds grants...
     assert viewer['requests']['access_pending'] is None
     assert viewer['requests']['membership_pending'] is None
@@ -177,6 +182,7 @@ def test_org_dashboard_by_role(people):
     assert set(viewer['downloads']) == {'by_month', 'top_resources',
                                         'distinct_users'}
     editor = call('rewi_org_dashboard', user=people['editor'], org_id=org)
+    assert editor['contribution']['can_contribute'] is True
     assert editor['requests']['access_pending'] == []
     assert editor['requests']['membership_pending'] is None
     admin = call('rewi_org_dashboard', user=people['admin'],
@@ -184,6 +190,7 @@ def test_org_dashboard_by_role(people):
     assert admin['requests']['membership_pending_count'] == 0
     sysadmin = call('rewi_org_dashboard', user=people['sysadmin'], org_id=org)
     assert sysadmin['role'] == 'sysadmin'
+    assert sysadmin['contribution']['can_contribute'] is True
 
 
 # -- pages ------------------------------------------------------------------------
@@ -305,3 +312,175 @@ def test_insight_pages_are_in_the_apps_gallery(app, people):
 def test_site_context_is_reused():
     # The Warehouse tests' helpers are shared; keep the import honest.
     assert callable(site_context)
+
+
+# -- Evidence Warehouse contribution (phase 5) ---------------------------------------
+
+def _valid(dataset):
+    """Mark a dataset as validated, as the validation job does."""
+    from ckan.tests import helpers as ckan_helpers
+    context = dict(site_context(), rewi_internal=True)
+    ckan_helpers.call_action('package_patch', context, id=dataset['id'],
+                             rewi_package_validation_status='success',
+                             rewi_package_validated_at='2026-12-01T10:00:00')
+    return dataset
+
+
+def _browser(app, user):
+    from ckanext.rewi_schemas.tests.access.test_views import Browser
+    return Browser(app, user)
+
+
+def _token_from_meta(browser, url):
+    """Pages without a form still carry the session's CSRF token in a
+    meta tag (CKAN's base template)."""
+    import time
+    page = browser.get(url).get_data(as_text=True)
+    if browser.token is None:
+        browser.token = re.search(
+            r'<meta name="_csrf_token" content="([^"]+)"', page).group(1)
+        browser.token_at = time.monotonic()
+
+
+def _contributed(package_id):
+    from ckan.tests import helpers as ckan_helpers
+    return ckan_helpers.call_action('package_show', id=package_id)[
+        'rewi_allow_aggregate_use']
+
+
+def _audit(package_id):
+    import ckan.model as model
+    from ckanext.rewi_schemas.access import model as am
+    model.Session.expire_all()
+    return [row.detail for row in model.Session.query(am.Audit).filter(
+        am.Audit.object_id == package_id,
+        am.Audit.action == 'dataset.aggregate_use_change')]
+
+
+def test_contribution_panel_by_role(app, people):
+    import datetime
+    org = people['org']
+    restricted = _valid(make_dataset(org['id'], tier='meta_only',
+                                     title='Restricted, valid'))
+    later = (datetime.date.today() + datetime.timedelta(days=5)).isoformat()
+    make_dataset(org['id'], tier='meta_only', title='Embargoed one',
+                 rewi_embargo_until=later)
+    url = '/organization/{}/dashboard'.format(org['name'])
+    body = app.get(url, extra_environ=environ(people['viewer'])
+                   ).get_data(as_text=True)
+    # Right after the Datasets panel, with the same heading band.
+    assert body.index('data-testid="panel-datasets"') < body.index(
+        'data-testid="panel-contribution"') < body.index(
+        'data-testid="panel-warehouse"')
+    assert re.search(r'data-testid="panel-contribution"[^>]*>\s*<h2 class='
+                     r'"rewi-section-heading">Evidence Warehouse contribution',
+                     body)
+    assert 'data-testid="aggregate-nudge"' not in body
+    assert 'Restricted, valid' in body
+    assert re.search(r'data-testid="contrib-not-contributed">1<', body)
+    assert re.search(r'data-testid="contrib-embargoed">1<', body)
+    assert 'data-testid="embargo-ending-soon"' in body
+    # Viewers: read-only.
+    assert 'data-testid="contribute-button"' not in body
+    assert 'data-testid="contribute-form"' not in body
+    for role in ('editor', 'admin', 'sysadmin'):
+        page = _browser(app, people[role]).get(url)
+        text = page.get_data(as_text=True)
+        assert 'data-testid="contribute-button"' in text, role
+        form = re.search(r'<form[^>]*data-testid="contribute-form"[^>]*>'
+                         r'(.*?)</form>', text, re.DOTALL).group(1)
+        assert 'name="_csrf_token"' in form
+        assert 'name="consent"' in form and 'required' in form
+        assert 'value="{}"'.format(restricted['id']) in form
+        assert '<dialog' in form and 'I confirm that I have the appropriate' \
+            ' permissions and data sharing agreements to contribute this ' \
+            'data.' in form
+
+
+def test_contribute_from_the_dashboard(app, people):
+    org = people['org']
+    first = _valid(make_dataset(org['id'], tier='meta_only', title='First'))
+    second = _valid(make_dataset(org['id'], tier='private', title='Second'))
+    from ckan.tests import factories
+    elsewhere = _valid(make_dataset(factories.Organization()['id'],
+                                    tier='meta_only', title='Elsewhere'))
+    url = '/organization/{}/dashboard'.format(org['name'])
+    post = url + '/contribute'
+    admin = _browser(app, people['admin'])
+    admin.get(url)
+
+    # No CSRF token: refused before the view runs.
+    refused = admin.post(post, {'only': first['id'], 'consent': 'yes'},
+                         token=False)
+    assert refused.status_code in (400, 403)
+    assert _contributed(first['id']) is False
+
+    # No consent: nothing changes.
+    response = admin.post(post, {'only': first['id']})
+    assert response.status_code == 302
+    assert response.headers['Location'].endswith('#panel-contribution')
+    assert _contributed(first['id']) is False
+    assert 'Nothing was contributed' in admin.get(url).get_data(
+        as_text=True)
+
+    # One row's button, with consent: saved as the user, audited.
+    response = admin.post(post, {'only': first['id'], 'consent': 'yes',
+                                 'package_id': second['id']})
+    assert response.status_code == 302
+    assert _contributed(first['id']) is True
+    assert _contributed(second['id']) is False  # only the row's dataset
+    detail, = _audit(first['id'])
+    assert detail['consent'] is True and detail['via'] == 'org_dashboard'
+    assert 'Contributed to the Evidence Warehouse: &#34;First&#34;' in \
+        admin.get(url).get_data(as_text=True).replace('&quot;', '&#34;')
+    governance = admin.get('/dataset/{}/governance'.format(first['name']))
+    assert 'data-testid="audit-via-dashboard"' in governance.get_data(
+        as_text=True)
+
+    # Contribute selected: the already-contributed one is skipped, another
+    # organization's dataset refused.
+    response = admin.post(post, {'package_id': [first['id'], second['id'],
+                                                elsewhere['id']],
+                                 'consent': 'yes'})
+    assert response.status_code == 302
+    assert _contributed(second['id']) is True
+    assert _contributed(elsewhere['id']) is False
+    assert len(_audit(first['id'])) == 1
+    text = admin.get(url).get_data(as_text=True).replace('&quot;', '&#34;')
+    assert 'Already contributed: &#34;First&#34;' in text
+    assert 'Not a dataset of this organization' in text
+
+    # More than the cap at once is refused.
+    many = {'package_id': ['x{}'.format(i) for i in range(26)],
+            'consent': 'yes'}
+    admin.post(post, many)
+    assert 'Choose at most 25' in admin.get(url).get_data(as_text=True)
+
+
+def test_contribute_needs_a_contributor_role(app, people):
+    org = people['org']
+    dataset = _valid(make_dataset(org['id'], tier='meta_only'))
+    url = '/organization/{}/dashboard'.format(org['name'])
+    for role in ('viewer', 'outsider'):
+        browser = _browser(app, people[role])
+        _token_from_meta(browser, '/organization/{}'.format(org['name']))
+        response = browser.post(url + '/contribute',
+                                {'only': dataset['id'], 'consent': 'yes'})
+        assert response.status_code == 403, role
+    assert _contributed(dataset['id']) is False
+    editor = _browser(app, people['editor'])
+    editor.get(url)
+    editor.post(url + '/contribute', {'only': dataset['id'],
+                                      'consent': 'yes'})
+    assert _contributed(dataset['id']) is True
+
+
+def test_dashboard_csv_has_the_contribution_columns(app, people):
+    org = people['org']
+    _valid(make_dataset(org['id'], tier='meta_only'))
+    response = app.get('/organization/{}/dashboard.csv'.format(org['name']),
+                       extra_environ=environ(people['viewer']))
+    rows = list(csv.DictReader(io.StringIO(response.get_data(as_text=True))))
+    assert rows[0]['contributed'] == 'false'
+    assert rows[0]['embargo_until'] == ''
+    assert rows[0]['warehouse_state'] == 'not_contributed'

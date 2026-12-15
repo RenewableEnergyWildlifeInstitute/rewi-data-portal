@@ -4,7 +4,9 @@
   /organization/<id>/dashboard (R23; members in any role and sysadmins).
   Variables: group_dict, group_type, board (rewi_org_dashboard; see
   insights/dashboard.py for its keys). Panels a role may not see (request
-  queues and grants for Viewers) are None and not shown. Each panel opens
+  queues and grants for Viewers) are None and not shown; the contribution
+  panel (snippets/contribution_panel.html) shows its buttons only to
+  Administrators, Data Managers and sysadmins. Each panel opens
   with an .rewi-section-heading band (rewi.css section 20).
 #}
 
@@ -26,18 +28,6 @@
     <a class="btn btn-default btn-sm" href="{{ h.url_for('rewi_insights.org_dashboard_csv', id=group_dict.name) }}" data-testid="dashboard-csv"><i class="fa fa-download"></i> {{ _('Download as CSV') }}</a>
     <span class="rewi-muted small">{{ _('Generated') }} {{ board.generated_at[:16]|replace('T', ' ') }} UTC</span>
   </p>
-
-  {% if board.nudge and board.nudge.count %}
-    <div class="rewi-nudge" role="note" data-testid="aggregate-nudge">
-      <strong>{% trans count=board.nudge.count %}{{ count }} owner-managed dataset does not contribute to the portal's aggregate dashboards and simulation.{% pluralize %}{{ count }} owner-managed datasets do not contribute to the portal's aggregate dashboards and simulation.{% endtrans %}</strong>
-      {{ _('Allowing aggregate use shares only summary numbers (shown when at least 5 studies from 3 owners contribute) and model results, never your rows or files. You can turn it on in each dataset\'s settings:') }}
-      <ul class="mb-0">
-        {% for d in board.nudge.datasets %}
-          <li><a href="{{ h.url_for('dataset.edit', id=d.name) }}">{{ d.title }}</a> <span class="rewi-muted">({{ h.rewi_insights_label(d.access_tier) }})</span></li>
-        {% endfor %}
-      </ul>
-    </div>
-  {% endif %}
 
   {# -- datasets ------------------------------------------------------------ #}
   <section class="rewi-panel" data-testid="panel-datasets">
@@ -72,6 +62,9 @@
     {% endif %}
   </section>
 
+  {# -- Evidence Warehouse contribution (all members; buttons for Admins and Data Managers) -- #}
+  {% snippet 'rewi_insights/snippets/contribution_panel.html', group_dict=group_dict, c=board.contribution %}
+
   {# -- Warehouse ----------------------------------------------------------- #}
   <section class="rewi-panel" data-testid="panel-warehouse">
     <h2 class="rewi-section-heading">{{ _('Wildlife Evidence Warehouse') }}</h2>
@@ -96,7 +89,8 @@
               {% set rows = wh.rows_by_package.get(load.package_id, {}) %}
               <tr>
                 <th scope="row"><a href="{{ h.url_for('dataset.read', id=load.package_name) }}">{{ load.title or load.package_name }}</a></th>
-                <td class="rewi-status--{{ load.status or 'not_loaded' }}">{{ h.rewi_insights_label(load.status or ('unvalidated' if load.package_type == 'unvalidated' else 'not_loaded')) }}</td>
+                {% set shown = load.display_status or load.status or 'not_loaded' %}
+                <td class="rewi-status--{{ shown }}" data-status="{{ shown }}">{% if shown == 'embargoed' %}{{ _('Embargoed until {date}').format(date=(load.embargo_until or '')[:10]) }}{% else %}{{ h.rewi_insights_label(shown) }}{% endif %}</td>
                 <td>{{ (load.current_loaded_at or '')[:16]|replace('T', ' ') }}</td>
                 <td class="rewi-num">{{ h.rewi_insights_number(rows.values()|sum - rows.get('unvalidated_files', 0)) if rows else '' }}</td>
                 <td class="rewi-num">{{ load.n_warnings or '' }}</td>
@@ -252,4 +246,5 @@
 {% block scripts %}
   {{ super() }}
   {% asset 'rewi_insights/charts-js' %}
+  {% asset 'rewi_insights/dashboard-js' %}
 {% endblock %}

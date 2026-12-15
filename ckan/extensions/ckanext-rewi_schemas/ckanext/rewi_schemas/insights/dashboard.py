@@ -6,8 +6,12 @@ used, assembled from:
 
 - **CKAN search** (as the caller, so component access's redaction applies):
   datasets by tier, package type, package validation and resource
-  validation, the failing ones with links to their reports, and the
-  "aggregate use" nudge;
+  validation, the failing ones with links to their reports;
+- **Evidence Warehouse contribution** (:func:`contribution_panel`, the
+  search above joined to the Warehouse's load status): what is in the
+  Warehouse, valid datasets not contributed (with a Contribute button for
+  Administrators, Data Managers and sysadmins, :func:`contribute`),
+  contributed datasets still waiting and why, and embargoes;
 - **the Warehouse** (as wh_mart, through the SECURITY DEFINER functions
   ``mart.org_load_status``, ``mart.org_row_counts`` and
   ``mart.org_unresolved_facility``): load status, rows loaded and facility
@@ -37,6 +41,7 @@ from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas.insights import cache, queries
 from ckanext.rewi_schemas.insights import config as cfg
+from ckanext.rewi_schemas.warehouse import eligibility
 
 log = logging.getLogger(__name__)
 
@@ -44,12 +49,11 @@ TIER_FIELD = 'rewi_access_tier'
 TYPE_FIELD = 'rewi_package_type'
 PACKAGE_STATUS_FIELD = 'rewi_package_validation_status'
 AGGREGATE_FIELD = 'rewi_allow_aggregate_use'
+EMBARGO_FIELD = 'rewi_embargo_until'
+EMBARGO_REASON_FIELD = 'rewi_embargo_reason'
+HARVEST_FIELD = 'rewi_harvest_source'
+VALIDATED_AT_FIELD = 'rewi_package_validated_at'
 FACETS = (TIER_FIELD, TYPE_FIELD, PACKAGE_STATUS_FIELD)
-#: Tiers whose datasets feed the logged-in insights and the R25 model only
-#: when the owner opts in (client question 3, decided 2026-12-08: opt-in, false).
-#: Tiers whose owner may opt in to pooling (PRIVATE never pools, client
-#: decision 2026-12-11).
-OPT_IN_TIERS = ('meta_only',)
 RECENT_ACTIVITY = 10
 TOP_PAGES = 10
 UNRESOLVED_SHOWN = 100
@@ -58,16 +62,16 @@ UNRESOLVED_SHOWN = 100
 CSV_COLUMNS = (
     'name', 'title', 'url', 'access_tier', 'package_type',
     'package_validation_status', 'resources', 'resources_failed',
-    'allow_aggregate_use', 'warehouse_status', 'warehouse_loaded_at',
+    'allow_aggregate_use', 'contributed', 'embargo_until',
+    'warehouse_state', 'warehouse_status', 'warehouse_loaded_at',
     'warehouse_rows', 'unresolved_facility_keys', 'page_views_total',
     'page_views_30d', 'metadata_modified',
 )
 
 
-def _truthy(value: Any) -> bool:
-    if isinstance(value, bool):
-        return value
-    return str(value).strip().lower() in ('true', '1', 'yes', 'on')
+def _iso(value: Any) -> Optional[str]:
+    day = eligibility.as_date(value)
+    return day.isoformat() if day else None
 
 
 def _optional_action(name: str, context: Dict[str, Any],
@@ -147,7 +151,6 @@ def summarise_datasets(result: Dict[str, Any]) -> Dict[str, Any]:
                        for d in datasets)
     resource_status: Counter = Counter()
     failing = []
-    opt_in_missing = []
     for pkg in datasets:
         failed = []
         for res in pkg.get('resources') or []:
@@ -163,13 +166,6 @@ def summarise_datasets(result: Dict[str, Any]) -> Dict[str, Any]:
                             'title': pkg.get('title') or pkg.get('name'),
                             'package_validation_status': package_status,
                             'failing_resources': failed})
-        if pkg.get(TIER_FIELD) in OPT_IN_TIERS and \
-                not _truthy(pkg.get(AGGREGATE_FIELD)):
-            opt_in_missing.append({'id': pkg.get('id'),
-                                   'name': pkg.get('name'),
-                                   'title': pkg.get('title')
-                                   or pkg.get('name'),
-                                   'access_tier': pkg.get(TIER_FIELD)})
     return {
         'count': count,
         'truncated': count > len(datasets),
@@ -179,16 +175,15 @@ def summarise_datasets(result: Dict[str, Any]) -> Dict[str, Any]:
         or dict(statuses),
         'by_resource_validation': dict(resource_status),
         'failing': failing,
-        'nudge': {'count': len(opt_in_missing),
-                  'datasets': opt_in_missing[:20]},
         'items': [{'id': d.get('id'), 'name': d.get('name'),
                    'title': d.get('title') or d.get('name'),
                    'access_tier': d.get(TIER_FIELD),
                    'package_type': d.get(TYPE_FIELD),
                    'package_validation_status': d.get(PACKAGE_STATUS_FIELD),
-                   'allow_aggregate_use': d.get(TIER_FIELD) == 'public'
-                   or (d.get(TIER_FIELD) == 'meta_only'
-                       and _truthy(d.get(AGGREGATE_FIELD))),
+                   # The effective contribution, the forced rule included
+                   # (warehouse/eligibility.py).
+                   'allow_aggregate_use': eligibility.contributed(d),
+                   'embargo_until': _iso(d.get(EMBARGO_FIELD)),
                    'resources': len(d.get('resources') or []),
                    'resources_failed': sum(
                        1 for r in d.get('resources') or []
@@ -235,6 +230,323 @@ def warehouse_panel(org_id: str) -> Dict[str, Any]:
     return cache.cached('rewi_org_dashboard.warehouse', {'org_id': org_id},
                         lambda: _warehouse(org_id),
                         cacheable=lambda v: bool(v.get('available')))
+
+
+# -- Evidence Warehouse contribution ----------------------------------------------
+
+#: Roles that may contribute from the dashboard (Administrators, Data
+#: Managers, sysadmins). Viewers see the panel read-only.
+CONTRIBUTOR_ROLES = ('admin', 'editor', 'sysadmin')
+#: Most datasets one "Contribute selected" may change.
+CONTRIBUTE_CAP = 25
+#: Where a contribution change came from, in its audit detail (shown as
+#: "from the dashboard" on the Governance tab).
+AUDIT_VIA = 'org_dashboard'
+
+#: States of :func:`contribution_state`.
+LOADED = 'loaded'
+NOT_CONTRIBUTED_VALID = 'not_contributed_valid'
+NOT_CONTRIBUTED_OTHER = 'not_contributed_other'
+WAITING = 'waiting'
+#: Unvalidated files and harvested records: never loaded, whatever the
+#: contribution says.
+NOT_WAREHOUSED = 'not_warehoused'
+#: Why a contributed dataset is not in the Warehouse yet, in the order
+#: they are checked.
+WAIT_EMBARGOED = 'embargoed'
+WAIT_VALIDATION_FAILED = 'validation_failed'
+WAIT_VALIDATION_PENDING = 'validation_pending'
+WAIT_LOADING = 'loading'
+WAIT_LOAD_FAILED = 'load_failed'
+WAIT_QUEUED = 'queued'
+FAILED_VALIDATION = ('failure', 'error')
+
+
+def contribution_state(pkg: Dict[str, Any],
+                       load_row: Optional[Dict[str, Any]] = None,
+                       today: Optional[datetime.date] = None
+                       ) -> Dict[str, Optional[str]]:
+    """Where a dataset stands with the Evidence Warehouse:
+    ``{'state': ..., 'reason': ...}``.
+
+    :param pkg: a ``package_search`` / ``package_show`` dict
+    :param load_row: its ``mart.org_load_status`` row, if any
+    :param today: the UTC date (the embargo ends at 00:00 UTC on its date,
+        so ``today == embargo_until`` is no longer embargoed)
+
+    States: ``loaded`` (a current load the dataset may keep),
+    ``not_contributed_valid`` (validated, not harvested, not contributed:
+    the Contribute button), ``not_contributed_other``, ``not_warehoused``
+    (unvalidated files and harvested records) and ``waiting`` with a reason:
+    embargoed, validation_failed, validation_pending, loading, load_failed
+    or queued.
+    """
+    load_row = load_row or {}
+    harvested = bool(pkg.get(HARVEST_FIELD))
+    if harvested or pkg.get(TYPE_FIELD) == 'unvalidated':
+        return {'state': NOT_WAREHOUSED, 'reason': None}
+    found = eligibility.for_package(pkg, today=today)
+    if not found.contributed:
+        return {'state': NOT_CONTRIBUTED_VALID if found.valid
+                else NOT_CONTRIBUTED_OTHER, 'reason': None}
+    if load_row.get('current_load_id') and found.keeps_load:
+        return {'state': LOADED, 'reason': None}
+    if found.embargoed:
+        reason = WAIT_EMBARGOED
+    elif pkg.get(PACKAGE_STATUS_FIELD) in FAILED_VALIDATION:
+        reason = WAIT_VALIDATION_FAILED
+    elif not found.valid:
+        reason = WAIT_VALIDATION_PENDING
+    elif load_row.get('status') == 'running':
+        reason = WAIT_LOADING
+    elif load_row.get('status') in ('failed', 'refused'):
+        reason = WAIT_LOAD_FAILED
+    else:
+        reason = WAIT_QUEUED
+    return {'state': WAITING, 'reason': reason}
+
+
+def warehouse_state(state: Dict[str, Optional[str]]) -> str:
+    """One word for the CSV: the waiting reason, else the state
+    (``not_contributed`` for both kinds)."""
+    if state['state'] == WAITING:
+        return state['reason'] or WAITING
+    if state['state'] in (NOT_CONTRIBUTED_VALID, NOT_CONTRIBUTED_OTHER):
+        return 'not_contributed'
+    return state['state']
+
+
+def _row(pkg: Dict[str, Any]) -> Dict[str, Any]:
+    return {'id': pkg.get('id'), 'name': pkg.get('name'),
+            'title': pkg.get('title') or pkg.get('name'),
+            'access_tier': pkg.get(TIER_FIELD)}
+
+
+def _today(today: Optional[datetime.date]) -> datetime.date:
+    return today or eligibility.today_utc()
+
+
+def _exact_counts(context: Dict[str, Any], org_id: str,
+                  today: datetime.date) -> Optional[Dict[str, int]]:
+    """Exact counts by search, for an organization with more datasets than
+    the dashboard lists (CKAN's package_search has no ``facet.query``, so
+    one ``rows=0`` search each). Only run when the list is truncated."""
+    contributed = ('(rewi_allow_aggregate_use:true OR rewi_access_tier:public'
+                   ' OR rewi_package_type:rewi_facility_v1)')
+    warehoused = ('-rewi_package_type:unvalidated '
+                  '-rewi_harvest_source:[* TO *]')
+    queries_ = {
+        NOT_CONTRIBUTED_VALID: '-{} +rewi_package_validation_status:success '
+                               '{}'.format(contributed, warehoused),
+        'contributed': '+{} {}'.format(contributed, warehoused),
+        'embargoed': '+rewi_embargo_until:{{"{}" TO *]'.format(
+            today.isoformat()),
+    }
+    out = {}
+    try:
+        for key, fq in queries_.items():
+            out[key] = int(toolkit.get_action('package_search')(
+                _fresh(context), {
+                    'fq': '+owner_org:"{}" +dataset_type:dataset {}'.format(
+                        org_id, fq),
+                    'include_private': True, 'include_drafts': False,
+                    'rows': 0})['count'])
+    except Exception:  # noqa: BLE001 - fall back to the listed datasets
+        log.warning('Dashboard contribution counts failed', exc_info=True)
+        return None
+    return out
+
+
+def contribution_panel(context: Dict[str, Any], org_id: str,
+                       search: Dict[str, Any], datasets: Dict[str, Any],
+                       warehouse: Dict[str, Any], role: Optional[str],
+                       today: Optional[datetime.date] = None
+                       ) -> Dict[str, Any]:
+    """The "Evidence Warehouse contribution" panel, from the dashboard's
+    search (the datasets the caller sees) and the cached Warehouse load
+    status. Also sets ``warehouse_state`` on ``datasets['items']``.
+
+    The lists cover the datasets the dashboard lists; the four counts are
+    exact (from the same search, or :func:`_exact_counts` when the list is
+    truncated; ``exact`` is False if those failed).
+    """
+    today = _today(today)
+    from ckanext.rewi_schemas.access import config as access_cfg
+    reminder_days = access_cfg.embargo_reminder_days()
+    available = bool(warehouse.get('available'))
+    loads = {str(r.get('package_id')): r for r in warehouse.get('loads', [])}
+    states = {}
+    not_contributed: List[Dict[str, Any]] = []
+    waiting: List[Dict[str, Any]] = []
+    embargoes: List[Dict[str, Any]] = []
+    for pkg in search.get('results') or []:
+        state = contribution_state(pkg, loads.get(str(pkg.get('id'))), today)
+        states[pkg.get('id')] = state
+        if state['state'] == NOT_CONTRIBUTED_VALID:
+            not_contributed.append(dict(
+                _row(pkg), validated_at=_iso(pkg.get(VALIDATED_AT_FIELD))))
+        elif state['state'] == WAITING:
+            waiting.append(dict(_row(pkg), reason=state['reason']))
+        if eligibility.is_embargoed(pkg.get(EMBARGO_FIELD), today):
+            until = eligibility.as_date(pkg.get(EMBARGO_FIELD))
+            days_left = (until - today).days
+            found = eligibility.for_package(pkg, today=until)
+            embargoes.append(dict(
+                _row(pkg), until=until.isoformat(), days_left=days_left,
+                ending_soon=days_left <= reminder_days,
+                reason=(pkg.get(EMBARGO_REASON_FIELD) or '').strip() or None,
+                # Loaded when the embargo ends, if nothing else changes.
+                will_load=state['state'] != NOT_WAREHOUSED
+                and found.loadable))
+    for item in datasets.get('items', []):
+        state = states.get(item['id'])
+        if state is not None:
+            item['warehouse_state'] = warehouse_state(state)
+    embargoes.sort(key=lambda e: e['until'])
+    truncated = bool(datasets.get('truncated'))
+    loaded_rows = [r for r in warehouse.get('loads', [])
+                   if r.get('in_warehouse', bool(r.get('current_load_id')))]
+    if truncated:
+        # Every member sees all the organization's datasets.
+        loaded = len(loaded_rows) if available else None
+    else:
+        loaded = sum(1 for st in states.values()
+                     if st['state'] == LOADED) if available else None
+    counts = {'loaded': loaded,
+              'not_contributed_valid': len(not_contributed),
+              'waiting': len(waiting) if available else None,
+              'embargoed': len(embargoes)}
+    exact = True
+    if truncated:
+        extra = _exact_counts(context, org_id, today)
+        if extra is None:
+            exact = False
+        else:
+            counts['not_contributed_valid'] = extra[NOT_CONTRIBUTED_VALID]
+            counts['embargoed'] = extra['embargoed']
+            if loaded is not None:
+                counts['waiting'] = max(extra['contributed'] - loaded, 0)
+    if not available:
+        # Without the load status, "waiting" cannot be told from "loaded".
+        waiting = [w for w in waiting if w['reason'] in (
+            WAIT_EMBARGOED, WAIT_VALIDATION_FAILED, WAIT_VALIDATION_PENDING)]
+    return {
+        'counts': counts,
+        'exact': exact,
+        'lists_truncated': truncated,
+        'warehouse_available': available,
+        'not_contributed': not_contributed,
+        'waiting': waiting,
+        'embargoes': embargoes,
+        'can_contribute': role in CONTRIBUTOR_ROLES,
+        'cap': CONTRIBUTE_CAP,
+        'reminder_days': reminder_days,
+        'today': today.isoformat(),
+    }
+
+
+def contribute(context: Dict[str, Any], org_id: str,
+               package_ids: Iterable[str]) -> List[Dict[str, Any]]:
+    """Contribute datasets of ``org_id`` to the Evidence Warehouse, as the
+    caller (the dashboard's Contribute buttons, after the consent dialog).
+
+    Each dataset is changed with ``package_patch`` as the user, so the
+    normal permission check and validation run; the consent goes with it
+    (access/consent.py) and the audit row says ``via: org_dashboard``.
+    Loading follows through the save hook (warehouse/plugin.py).
+
+    :returns: one ``{id, name, title, outcome, message}`` per id, outcome
+        one of ``contributed``, ``already``, ``other_org``, ``not_found``,
+        ``invalid``, ``not_authorized``, ``failed``
+    """
+    from ckanext.rewi_schemas.access import consent
+    results = []
+    for package_id in package_ids:
+        out = {'id': package_id, 'name': package_id, 'title': package_id,
+               'outcome': None, 'message': None}
+        results.append(out)
+        try:
+            pkg = toolkit.get_action('package_show')(
+                _fresh(context), {'id': package_id})
+        except (toolkit.ObjectNotFound, toolkit.NotAuthorized):
+            out['outcome'] = 'not_found'
+            continue
+        out.update(_row(pkg))
+        if pkg.get('owner_org') != org_id or \
+                (pkg.get('type') or 'dataset') != 'dataset':
+            out['outcome'] = 'other_org'
+            continue
+        if eligibility.contributed(pkg):
+            out['outcome'] = 'already'
+            continue
+        patch_context = _fresh(context)
+        patch_context[consent.VIA_KEY] = AUDIT_VIA
+        try:
+            # The validation fork's chained package_patch returns None:
+            # the dataset is read back below.
+            toolkit.get_action('package_patch')(patch_context, {
+                'id': pkg['id'], AGGREGATE_FIELD: True,
+                consent.FIELD: True})
+        except toolkit.NotAuthorized:
+            out['outcome'] = 'not_authorized'
+            continue
+        except toolkit.ValidationError as exc:
+            out['outcome'] = 'invalid'
+            out['message'] = _error_summary(exc)
+            continue
+        shown = toolkit.get_action('package_show')(
+            _fresh(context), {'id': pkg['id']})
+        out['outcome'] = 'contributed' if eligibility.contributed(shown) \
+            else 'failed'
+    return results
+
+
+def _error_summary(exc: Any) -> str:
+    errors = getattr(exc, 'error_dict', None) or {}
+    parts = []
+    for field, messages in errors.items():
+        if isinstance(messages, list):
+            messages = '; '.join(str(m) for m in messages)
+        parts.append('{}: {}'.format(field.replace('_', ' '), messages))
+    return ' '.join(parts) or str(exc)
+
+
+def load_display(row: Dict[str, Any],
+                 today: Optional[datetime.date] = None) -> str:
+    """The status a ``mart.org_load_status`` row shows on the dashboard:
+    ``embargoed`` (with its date), ``withdrawn``, ``not_contributed``, the
+    latest load's status, ``unvalidated`` or ``not_loaded``. Rows cached
+    before the contribution columns existed fall back to the load status."""
+    in_warehouse = row.get('in_warehouse', bool(row.get('current_load_id')))
+    status = row.get('status')
+    if not in_warehouse and eligibility.is_embargoed(
+            row.get('embargo_until'), today):
+        return 'embargoed'
+    if status == 'withdrawn':
+        return 'withdrawn'
+    if row.get('contributed') is False and not in_warehouse:
+        return 'not_contributed'
+    if status:
+        return status
+    if row.get('package_type') == 'unvalidated':
+        return 'unvalidated'
+    return 'not_loaded'
+
+
+def _label_loads(warehouse: Dict[str, Any],
+                 today: Optional[datetime.date]) -> None:
+    if not warehouse.get('available'):
+        return
+    for row in warehouse.get('loads', []):
+        row['display_status'] = load_display(row, today)
+    warehouse['by_status'] = dict(Counter(
+        row['display_status'] for row in warehouse.get('loads', [])))
+
+
+def forget_warehouse(org_id: str) -> None:
+    """Drop the organization's cached Warehouse panel, so a contribution
+    shows at once (other changes show within the cache's lifetime)."""
+    cache.forget('rewi_org_dashboard.warehouse', {'org_id': org_id})
 
 
 # -- page views (tracking_summary) ------------------------------------------------
@@ -295,13 +607,19 @@ def page_views(package_ids: Iterable[str], months: int) -> Dict[str, Any]:
 
 # -- the whole dashboard ----------------------------------------------------------
 
-def build(context: Dict[str, Any], org: Dict[str, Any]) -> Dict[str, Any]:
+def build(context: Dict[str, Any], org: Dict[str, Any],
+          today: Optional[datetime.date] = None) -> Dict[str, Any]:
     """The dashboard of ``org`` (an ``organization_show`` dict) for the
     caller in ``context``, whose membership the action has checked."""
     settings = cfg.settings()
     org_id = org['id']
+    role = role_of(context, org_id)
     search = search_datasets(context, org_id, settings.dashboard_max_datasets)
     datasets = summarise_datasets(search)
+    warehouse = warehouse_panel(org_id)
+    _label_loads(warehouse, today)
+    contribution = contribution_panel(context, org_id, search, datasets,
+                                      warehouse, role, today)
     ids = [d['id'] for d in datasets['items']]
     names = {d['id']: d['name'] for d in datasets['items']}
     pending_access = _optional_action('rewi_access_request_list', context, {
@@ -321,10 +639,10 @@ def build(context: Dict[str, Any], org: Dict[str, Any]) -> Dict[str, Any]:
     return {
         'organization': {'id': org_id, 'name': org.get('name'),
                          'title': org.get('title') or org.get('name')},
-        'role': role_of(context, org_id),
+        'role': role,
         'datasets': datasets,
-        'nudge': datasets.pop('nudge'),
-        'warehouse': warehouse_panel(org_id),
+        'contribution': contribution,
+        'warehouse': warehouse,
         'requests': {
             'access_pending': pending_access,
             'access_pending_count': len(pending_access)
@@ -368,6 +686,10 @@ def csv_rows(board: Dict[str, Any], dataset_url) -> List[Dict[str, Any]]:
             'resources_failed': item['resources_failed'],
             'allow_aggregate_use': 'true' if item['allow_aggregate_use']
             else 'false',
+            'contributed': 'true' if item['allow_aggregate_use']
+            else 'false',
+            'embargo_until': item.get('embargo_until') or '',
+            'warehouse_state': item.get('warehouse_state') or '',
             'warehouse_status': load.get('status') or (
                 'not_loaded' if warehouse.get('available') else ''),
             'warehouse_loaded_at': load.get('current_loaded_at') or '',

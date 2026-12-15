@@ -125,3 +125,16 @@ def invalidate() -> bool:
     except Exception:  # noqa: BLE001
         log.warning('Could not invalidate the insights cache', exc_info=True)
         return False
+
+
+def forget(action: str, params: Dict[str, Any]) -> bool:
+    """Drop one cached result (of the current generation), e.g. an
+    organization's Warehouse panel after a contribution from its
+    dashboard."""
+    try:
+        conn = _redis()
+        conn.delete(cache_key(action, params, _generation(conn)))
+        return True
+    except Exception:  # noqa: BLE001
+        log.debug('Could not forget %s', action, exc_info=True)
+        return False

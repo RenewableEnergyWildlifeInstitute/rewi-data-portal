@@ -114,14 +114,33 @@
   background: var(--rewi-panel-light, #e7eaeb);
   text-align: center;
 }
-.rewi-nudge {
-  border-left: var(--rewi-accent-border, 5px) solid var(--rewi-orange, #dd7527);
-  background: var(--rewi-off-white, #f7f8f8);
-  padding: .75rem 1rem;
-}
 .rewi-status-icon { margin-right: .3rem; }
 .rewi-status--failure, .rewi-status--failed, .rewi-status--error { color: #b3261e; }
 .rewi-status--success, .rewi-status--succeeded { color: #0a7d0a; }
+
+/* Evidence Warehouse contribution panel */
+.rewi-contrib-figures { margin: 1rem 0; }
+.rewi-consent-inline {
+  border-left: var(--rewi-accent-border, 5px) solid var(--rewi-orange, #dd7527);
+  background: var(--rewi-off-white, #f7f8f8);
+  padding: .6rem 1rem;
+  margin: .5rem 0;
+}
+.rewi-consent-inline__label { display: flex; gap: .5rem; align-items: flex-start; font-weight: var(--rewi-weight-bold, 700); }
+.rewi-consent-inline__label input { margin-top: .3rem; }
+.rewi-contrib-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.rewi-contrib-status { color: #b3261e; }
+.rewi-badge-soon { background: var(--rewi-orange, #dd7527); color: #1d2129; }
+.rewi-consent-dialog {
+  max-width: 34rem;
+  border: 0;
+  border-top: var(--rewi-accent-border, 5px) solid var(--rewi-orange, #dd7527);
+  box-shadow: var(--rewi-shadow-card, 0 2px 7px 3px rgba(92, 111, 124, .15));
+  padding: 1.25rem 1.5rem;
+}
+.rewi-consent-dialog::backdrop { background: rgba(29, 33, 41, .55); }
+.rewi-consent-dialog h2 { margin-top: 0; }
+.rewi-consent-dialog__actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1rem; }
 
 /* Numbers line up under their headings (the theme left-aligns every th). */
 .rewi-insights table th.rewi-num,

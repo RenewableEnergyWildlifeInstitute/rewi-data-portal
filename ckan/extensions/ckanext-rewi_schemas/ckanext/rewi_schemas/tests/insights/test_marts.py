@@ -645,3 +645,36 @@ def test_org_functions_return_only_that_organization(marts, wh_urls):
     finally:
         if engine is not marts.engines['owner']:
             engine.dispose()
+
+
+def test_org_load_status_says_contribution_and_embargo(marts, wh_urls):
+    """Phase 5: the dashboard tells "Not contributed" and "Embargoed until"
+    from "Not loaded" (catalog.is_embargoed / catalog.loadable, wh0004)."""
+    import datetime
+    loader = marts.engines['loader']
+    mine, = orgs(1)
+    later = (datetime.date.today() + datetime.timedelta(days=400)).isoformat()
+    loaded = helpers.add_package(loader, mine, tier='public')
+    restricted = helpers.add_package(loader, mine, tier='meta_only')
+    embargoed = helpers.add_package(loader, mine, tier='meta_only',
+                                    aggregate=True, embargo_until=later)
+    engine = sa.create_engine(wh_urls['mart']) if wh_urls.get('mart') \
+        else marts.engines['owner']
+    try:
+        rows = {r['package_id']: r for r in helpers.rows(
+            engine, 'SELECT package_id::text AS package_id, embargo_until, '
+            'contributed, embargoed, loadable, in_warehouse FROM '
+            'mart.org_load_status(CAST(:o AS uuid))', o=mine)}
+    finally:
+        if engine is not marts.engines['owner']:
+            engine.dispose()
+    assert rows[loaded]['contributed'] and rows[loaded]['in_warehouse']
+    assert rows[loaded]['loadable'] and not rows[loaded]['embargoed']
+    assert rows[restricted]['contributed'] is False
+    assert rows[restricted]['loadable'] is False
+    assert rows[restricted]['in_warehouse'] is False
+    assert rows[embargoed]['contributed'] is True
+    assert rows[embargoed]['embargoed'] is True
+    assert rows[embargoed]['loadable'] is False
+    assert rows[embargoed]['in_warehouse'] is False
+    assert rows[embargoed]['embargo_until'].isoformat() == later

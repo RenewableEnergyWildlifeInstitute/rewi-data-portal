@@ -396,8 +396,8 @@ def rewi_org_dashboard(context, data_dict):
 
     :param org_id: organization id or name (``id`` is accepted too)
     :returns: see ``dashboard.build``: ``{organization, role, datasets,
-        warehouse, requests, grants, downloads, page_views, activity,
-        nudge, generated_at}``. Parts the caller's role may not see (the
+        contribution, warehouse, requests, grants, downloads, page_views,
+        activity, generated_at}``. Parts the caller's role may not see (the
         request queues for Viewers) are ``null``.
     """
     toolkit.check_access('rewi_org_dashboard', context, data_dict)

@@ -10,6 +10,7 @@
 # coverage-js: /insights/coverage (state choropleth + hexagon layer).
 # explore-js: /insights/explore (released / suppressed states, tables).
 # charts-js: the Vega-Lite charts of /insights and the org dashboard.
+# dashboard-js: the org dashboard's consent dialog before contributing.
 
 leaflet-css:
   output: rewi_insights/%(version)s_leaflet.css
@@ -62,3 +63,9 @@ charts-js:
   contents:
     - js/rewi-insights-common.js
     - js/rewi-charts.js
+
+dashboard-js:
+  filters: rjsmin
+  output: rewi_insights/%(version)s_rewi-dashboard.js
+  contents:
+    - js/rewi-dashboard.js
