@@ -275,7 +275,7 @@ class TestAfterPublishing(object):
               reason='Data retracted by the owner.')
         assert fake_datacite.dois[published] == 'registered'
         _call('package_patch', world.alpha_editor, id=dataset['id'],
-              rewi_access_tier='private', private=True,
+              rewi_access_tier='private', private=True, research_project='',
               title='New private title')
         _call('package_delete', world.alpha_editor, id=dataset['id'])
         resp = app.get('/doi/' + published.upper(), status=410)
@@ -287,7 +287,7 @@ class TestAfterPublishing(object):
     def test_landing_for_a_record_gone_private(self, app, world, dataset,
                                                published):
         _call('package_patch', world.sysadmin, id=dataset['id'],
-              rewi_access_tier='private', private=True)
+              rewi_access_tier='private', private=True, research_project='')
         app.get('/doi/' + published, status=410)
 
     def test_paper_doi_cannot_be_claimed_or_replaced(self, world,

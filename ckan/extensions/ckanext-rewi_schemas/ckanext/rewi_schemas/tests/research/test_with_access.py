@@ -130,7 +130,7 @@ def test_real_dataset_schema_requires_and_checks_the_project(world):
 def test_restricted_count_with_real_tiers(world):
     world.make_dataset(world.beta_editor, world.beta,
                        title='Beta private telemetry',
-                       rewi_access_tier='private')
+                       rewi_access_tier='private', legacy_link=True)
     summary = world.call('rewi_project_summary', None,
                          id=world.project['id'])
     assert summary['datasets'] == 0

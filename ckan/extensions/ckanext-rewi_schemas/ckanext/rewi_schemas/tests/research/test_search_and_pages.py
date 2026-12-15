@@ -496,10 +496,12 @@ class TestOldLinksPointAtBrowse(object):
 
 @pytest.fixture
 def hidden_dataset(world):
-    """A private dataset of partner beta, linked to alpha's project."""
+    """A private dataset of partner beta, linked to alpha's project before
+    Private datasets were kept out of projects (a legacy link)."""
     return world.make_dataset(world.beta_editor, world.beta,
                               title='Beta private telemetry',
-                              rewi_access_tier='private', private=True)
+                              rewi_access_tier='private', private=True,
+                              legacy_link=True)
 
 
 class TestProjectSummary(object):
@@ -573,7 +575,8 @@ class TestProjectSummary(object):
     def test_paper_page_counts_hidden_datasets(self, app, world,
                                                hidden_dataset):
         paper = world.make_paper(world.beta_editor, world.beta,
-                                 related_datasets=[hidden_dataset['id']])
+                                 related_datasets=[hidden_dataset['id']],
+                                 legacy_link=True)
         resp = app.get('/paper/{}'.format(paper['name']))
         assert hidden_dataset['title'] not in resp.body
         assert '1 restricted record' in resp.body

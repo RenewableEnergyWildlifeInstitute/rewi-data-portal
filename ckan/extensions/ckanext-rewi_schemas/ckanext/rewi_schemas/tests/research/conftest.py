@@ -99,13 +99,23 @@ class World(object):
         data.update(kwargs)
         return self.call('package_create', user, type='project', **data)
 
-    def make_dataset(self, user, org, **kwargs):
+    def make_dataset(self, user, org, legacy_link=False, **kwargs):
+        """A dataset of ``org``, linked to the world's project unless it is
+        Private (Private datasets cannot join projects). ``legacy_link``
+        saves as the pipeline does (``rewi_internal``), which the link
+        rules let through: how a Private dataset linked before the rule
+        looks."""
         data = {'name': unique('dataset'), 'title': 'A dataset',
                 'owner_org': org['id'], 'rewi_package_type': 'unvalidated',
                 'rewi_unvalidated_ack': 'true', 'rewi_access_tier': 'public',
-                'rewi_location_precision': 'county',
-                'research_project': self.project['id']}
+                'rewi_location_precision': 'county'}
+        if kwargs.get('rewi_access_tier') != 'private' or legacy_link:
+            data['research_project'] = self.project['id']
         data.update(kwargs)
+        if legacy_link:
+            from ckan.tests import helpers
+            context = dict(context_for(user), rewi_internal=True)
+            return helpers.call_action('package_create', context, **data)
         return self.call('package_create', user, **data)
 
     def make_legacy_private_project(self, user, org, **kwargs):
@@ -122,10 +132,18 @@ class World(object):
         search.rebuild(pkg.id)
         return dict(project, rewi_access_tier='private', private=True)
 
-    def make_paper(self, user, org, **kwargs):
+    def make_paper(self, user, org, legacy_link=False, **kwargs):
+        """A paper of ``org``. ``legacy_link`` saves as the pipeline does,
+        so it may list a Private dataset, as papers saved before the rule
+        could."""
         data = {'name': unique('paper'), 'title': 'A paper',
                 'owner_org': org['id']}
         data.update(kwargs)
+        if legacy_link:
+            from ckan.tests import helpers
+            context = dict(context_for(user), rewi_internal=True)
+            return helpers.call_action('package_create', context,
+                                       type='paper', **data)
         return self.call('package_create', user, type='paper', **data)
 
 

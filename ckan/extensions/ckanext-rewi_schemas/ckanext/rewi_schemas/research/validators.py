@@ -103,8 +103,8 @@ def rewi_research_project_required(key, data, errors, context):
     if not _blank(data.get(key)):
         return
     if _is_harvested(data) or _internal(context) \
-            or _dataset_tier(data, context) == PRIVATE_TIER:
-        # Private datasets cannot join projects (architecture.md 7.2).
+            or _dataset_tier(data, context) == links.PRIVATE_TIER:
+        # Private datasets cannot join projects (rewi_private_unlinked).
         data[key] = missing
         return
     _error(errors, key, toolkit._(
@@ -122,8 +122,56 @@ def _dataset_tier(data, context) -> Optional[str]:
     pkg = _existing_package(data, context)
     if pkg is None:
         return None
-    return (pkg.extras or {}).get(cfg.TIER_FIELD) or (
-        PRIVATE_TIER if pkg.private else None)
+    return links.PRIVATE_TIER if links.is_private_dataset(pkg) else \
+        (pkg.extras or {}).get(cfg.TIER_FIELD)
+
+
+def rewi_private_unlinked(key, data, errors, context):
+    """A Private dataset cannot join a research project or be listed on a
+    paper (client decision 2026-12-14, architecture.md 7.2): a dataset that
+    joins a project or a paper must at least have discoverable metadata.
+
+    Runs on the dataset's ``rewi_access_tier``, after ``research_project``
+    has been validated (navl is alphabetical). Saving a Private dataset
+    with a project, or making a linked dataset Private, is refused with a
+    message on the research project; making a dataset that papers list
+    Private, with a message on the tier. Pipeline writes
+    (``rewi_internal``, e.g. ``ckan rewi-research sever-private-links``)
+    and harvested records are exempt.
+    """
+    if data.get(key) != links.PRIVATE_TIER or _is_harvested(data) \
+            or _internal(context):
+        return
+    project_key = (cfg.DATASET_PROJECT_FIELD,)
+    project = data.get(project_key)
+    pkg = _existing_package(data, context)
+    if not _blank(project):
+        stored = (pkg.extras or {}).get(cfg.DATASET_PROJECT_FIELD) \
+            if pkg is not None else None
+        if stored and stored == project:
+            message = toolkit._(
+                'This dataset belongs to a research project, and Private '
+                'datasets cannot join projects. To make it Private, remove '
+                'the research project first (leave the field empty); '
+                'otherwise choose Public or Restricted Access.')
+        else:
+            message = toolkit._(
+                'Private datasets cannot join a research project. Choose '
+                'Public or Restricted Access, or leave the research project '
+                'empty.')
+        _error(errors, project_key, message)
+    if pkg is None:
+        return
+    papers = links.papers_listing(pkg.id)
+    if papers:
+        titles = '; '.join(p.title or p.name for p in papers[:3])
+        if len(papers) > 3:
+            titles += '; ...'
+        _error(errors, key, toolkit._(
+            'This dataset is listed on {n} paper(s) ({titles}), and Private '
+            'datasets cannot be listed on papers. Ask the papers\' editors '
+            'to remove it first, or choose Public or Restricted Access.'
+        ).format(n=len(papers), titles=titles))
 
 
 def _check_links(key, data, errors, context, refs: List[str],
@@ -369,7 +417,8 @@ def rewi_dataset_refs(key, data, errors, context):
 
     A dataset the editor cannot see is reported as unknown, so the form
     cannot be used to probe for private datasets. Links already stored are
-    kept without the check.
+    kept without that check. Private datasets are refused (architecture.md
+    7.2), stored ones included, except for pipeline writes.
     """
     value = data.get(key)
     if _blank(value):
@@ -382,6 +431,14 @@ def rewi_dataset_refs(key, data, errors, context):
         if dataset is None or (dataset.id not in previously
                                and not _can_see(context, dataset.id)):
             _error(errors, key, toolkit._('Unknown dataset: {}').format(ref))
+            continue
+        if links.is_private_dataset(dataset) and not _internal(context):
+            # Client decision 2026-12-14: only Public and Restricted
+            # Access datasets can be listed on a paper.
+            _error(errors, key, toolkit._(
+                '{} is Private, and Private datasets cannot be listed on a '
+                'paper. Remove it, or ask its owner to choose Public or '
+                'Restricted Access.').format(ref))
             continue
         if dataset.id not in ids:
             ids.append(dataset.id)
@@ -486,6 +543,7 @@ def get_validators():
         'rewi_orcid': rewi_orcid,
         'rewi_year': rewi_year,
         'rewi_dataset_refs': rewi_dataset_refs,
+        'rewi_private_unlinked': rewi_private_unlinked,
         'rewi_paper_citation': rewi_paper_citation,
         'rewi_paper_resources_open_access':
             rewi_paper_resources_open_access,

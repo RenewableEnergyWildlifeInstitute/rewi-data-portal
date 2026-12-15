@@ -61,7 +61,7 @@
       "preset": "rewi_tier",
       "default": "meta_only",
       "form_attrs": {"data-module": "rewi-access-tier"},
-      "validators": "scheming_required scheming_choices rewi_doi_tier_guard rewi_tier_to_private rewi_tier_license rewi_tier_protected_fields"
+      "validators": "scheming_required scheming_choices rewi_doi_tier_guard rewi_private_unlinked rewi_tier_to_private rewi_tier_license rewi_tier_protected_fields"
     },
     {
       "field_name": "license_id",

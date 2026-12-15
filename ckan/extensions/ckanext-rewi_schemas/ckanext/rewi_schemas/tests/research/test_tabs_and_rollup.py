@@ -36,7 +36,7 @@ class TestRollup(object):
         world.make_dataset(world.alpha_editor, world.alpha,
                            rewi_taxa=['Secretus privatus'],
                            rewi_states=['WY'], rewi_access_tier='private',
-                           private=True)
+                           private=True, legacy_link=True)
         result = rollup.project_rollup(world.project['id'],
                                        ['Antilocapra americana'])
         assert result['taxa'] == ['Antilocapra americana', 'Canis latrans',

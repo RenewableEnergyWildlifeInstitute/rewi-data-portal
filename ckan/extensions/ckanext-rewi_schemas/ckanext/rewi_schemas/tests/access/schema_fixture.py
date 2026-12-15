@@ -23,6 +23,7 @@ FOREIGN_VALIDATORS = frozenset([
     'rewi_can_link_project',
     'rewi_research_project_required',
     'rewi_doi_tier_guard',
+    'rewi_private_unlinked',
 ])
 FOREIGN_HELPERS = frozenset(['rewi_project_choices'])
 #: Display snippets of component research (the dataset's project link).

@@ -12,8 +12,9 @@ under embargo and a Public one whose embargo has ended (6.7). Then a
 logged-in non-member, a sysadmin, three people holding a grant on every
 dataset (one active, one expired and one revoked) and a person listed in
 ``project_members`` of the research project every dataset is linked to
-(7.3; the Private dataset too, which phase 4 of the access redesign will
-refuse, so the rule is shown not to open it). ``expected_download(user,
+(7.3; the Private dataset too: rewi_research's ``rewi_private_unlinked``,
+not loaded here, refuses that link now, but one left from before the
+upgrade must still not open the files). ``expected_download(user,
 case)`` is the rule the tests check every channel against.
 """
 import datetime

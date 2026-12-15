@@ -196,3 +196,37 @@ def ids_fq(field: str, ids: Iterable[str]) -> str:
     """``+field:("a" OR "b")`` for a non-empty list of ids."""
     return '+{}:({})'.format(
         field, ' OR '.join(quote_value(value) for value in ids))
+
+
+# -- Private datasets stay out of projects and papers ------------------------
+# (client decision 2026-12-14, architecture.md 7.2)
+
+PRIVATE_TIER = 'private'
+
+
+def is_private_dataset(pkg: Optional[model.Package]) -> bool:
+    """Whether ``pkg`` is a Private dataset (its tier, or CKAN's flag for a
+    record without one)."""
+    if pkg is None:
+        return False
+    tier = (pkg.extras or {}).get(cfg.TIER_FIELD)
+    if tier:
+        return tier == PRIVATE_TIER
+    return bool(pkg.private)
+
+
+def papers_listing(dataset_id: str) -> List[model.Package]:
+    """Papers (not deleted) whose ``related_datasets`` hold ``dataset_id``,
+    read from the database."""
+    if not dataset_id:
+        return []
+    rows = model.Session.query(model.Package).join(
+        model.PackageExtra,
+        model.PackageExtra.package_id == model.Package.id).filter(
+        model.PackageExtra.key == cfg.RELATED_DATASETS_FIELD,
+        model.PackageExtra.value.contains(dataset_id),
+        model.Package.type == cfg.PAPER,
+        model.Package.state != 'deleted',
+    ).order_by(model.Package.title)
+    return [pkg for pkg in rows if dataset_id in as_list(
+        (pkg.extras or {}).get(cfg.RELATED_DATASETS_FIELD))]
