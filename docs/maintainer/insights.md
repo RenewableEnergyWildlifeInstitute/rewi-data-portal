@@ -13,22 +13,24 @@ data that can be dropped and rebuilt at any time.
 
 ## Marts
 
-In this table, *aggregate-use datasets* are datasets whose owner allowed
-their use in aggregate statistics.
+In this table, *contributed datasets* are the datasets in the Warehouse:
+Public datasets and those whose owners contribute them to the Evidence
+Warehouse, when they are not under embargo. Only these are loaded, so
+every measure taken from the data comes from them.
 
 | Mart | Feeds | Data included |
 |---|---|---|
 | `mart.coverage_state`, `mart.coverage_hex50k` | The coverage map | Metadata counts from Public and Restricted Access datasets. Measures from Public datasets only. |
 | `mart.public_stats` | `/insights` and the home page | Species, trap-days and GPS fixes from Public datasets only |
-| `mart.state_summary_registered`, `mart.species_by_region_registered` | `/insights/explore`, with the 5/3 rule | Public and aggregate-use datasets |
+| `mart.state_summary_registered`, `mart.species_by_region_registered` | `/insights/explore`, with the 5/3 rule | Contributed datasets of every tier |
 | `mart.org_load_status(org_id)`, `mart.org_row_counts(org_id)` | The organization dashboard | The organization's own data. CKAN checks membership first. |
-| `mart.project_effort` | Project pages | Public datasets for anonymous visitors. Public and aggregate-use datasets for logged-in users. |
-| `mart.sim_training_set` | The simulator's model fit, through `wh_trainer` only | Public and aggregate-use datasets |
+| `mart.project_effort` | Project pages | Public datasets for anonymous visitors. Contributed datasets of every tier for logged-in users. |
+| `mart.sim_training_set` | The simulator's model fit, through `wh_trainer` only | Contributed datasets of every tier |
 
 ## Refreshes
 
 `ckan-cron` refreshes every mart at 03:00 UTC each night. In addition,
-every successful Warehouse load, retraction, tier change or aggregate-use
+every successful Warehouse load, retraction, tier, contribution or embargo
 change queues a refresh. This job, `rewi-marts` on the `evidence` queue,
 is debounced, so the dashboards catch up within minutes.
 

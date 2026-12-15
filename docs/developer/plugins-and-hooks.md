@@ -108,7 +108,7 @@ the architecture's
 | E11 | Side doors | `allow_dataset_collaborators`, `reveal_private_datasets`, `public_activity_stream_detail`, `public_user_details`, `user_create_groups` = false. Activity redaction in `access/activity.py`. | See [Activity snapshots](#activity-snapshots). |
 | E12 | CSRF | `ckan.csrf_protection.ignore_extensions = false`. `{{ h.csrf_input() }}` in every REWI form. | REWI forms are protected like core forms. |
 | E13 | Uploads in gated tiers | Validator `rewi_require_upload_for_restricted` | Restricted Access and Private resources must have `url_type == 'upload'`. A sysadmin may set `context['rewi_allow_links']`. |
-| E14 | The Warehouse | Roles and `FORCE ROW LEVEL SECURITY`. Marts filter by tier and aggregate use. | Apps read aggregates only. |
+| E14 | The Warehouse | Roles and `FORCE ROW LEVEL SECURITY`. Only contributed data that are not under embargo are loaded, and marts filter by tier. | Apps read aggregates only. |
 | E15 | DCAT | The `rewi_dcat` profile, which inherits E4 and E5 | Restricted Access distributions get `dcat:accessURL` set to the request page, and no `downloadURL`. Private datasets are never emitted. |
 | E16 | Apps | Caddy's `forward_auth` asks `/rewi/app-auth/<slug>`, which enforces the registry `audience`. Client `X-Rewi-*` headers are stripped. | See [Apps](apps.md#how-a-request-is-authenticated). |
 | E17 | Study areas | Validator `rewi_generalize_spatial` (`geo.clean`, `geo.generalize_with_places`); `redact_package` strips `rewi_spatial_exact` unless `PackageAccess.sees_exact`; `access/activity.py` drops old snapshots' `spatial` for outsiders; `access/study_area.py` builds page maps from redacted dicts only. | Members, sysadmins and active grantees see the exact shape; everyone else a box per state. See [architecture 6.6](../architecture.md#66-location-privacy). |
@@ -171,7 +171,7 @@ package is promoted into the Warehouse:
 | Validate the package | `validate_package(package_id, fingerprint)`, queue `evidence` | `ext/packages/jobs.py`, `ext/packages/validation.py` |
 | Promote | `IRewiPackageValidation.after_package_validation` enqueues `promote_package` | `ext/warehouse/plugin.py`, `ext/warehouse/jobs.py`, `ext/warehouse/loader.py` |
 | Retract | `after_dataset_delete` enqueues `retract_package` | `ext/warehouse/plugin.py` |
-| Mirror every dataset into `catalog`, synchronously when the tier or aggregate use changes | `after_dataset_create`, `after_dataset_update` | `ext/warehouse/catalog.py` |
+| Mirror every dataset into `catalog`, synchronously when the tier, contribution or embargo changes | `after_dataset_create`, `after_dataset_update` | `ext/warehouse/catalog.py` |
 
 ## Actions
 
@@ -191,9 +191,11 @@ All actions are at `/api/3/action/<name>`.
 | Group | Commands |
 |---|---|
 | `ckan rewi-types` | `list`, `reload`, `validate-examples [KEY ...]` |
-| `ckan rewi-access` | `expire`, `reconcile-activity` |
+| `ckan rewi-access` | `expire`, `lift-embargoes`, `reconcile-activity`, `reclean-spatial [--dry-run]`, `verify-user NAME` |
+| `ckan rewi-research` | `reindex-projects`, `sever-private-links [--dry-run]` |
+| `ckan rewi-doi` | `sync`, `status` |
 | `ckan rewi-papers` | `import --csv FILE --org ORG [--dry-run] [--skip-invalid]` |
-| `ckan rewi-warehouse` | `upgrade`, `downgrade`, `status`, `load-boundaries`, `seed-facilities`, `rebuild`, `sync-catalog`, `prune-archive`, `promote` |
+| `ckan rewi-warehouse` | `upgrade`, `downgrade`, `status`, `load-boundaries`, `seed-facilities`, `rebuild`, `sync-catalog`, `prune-archive`, `promote`, `analyst-logins sync`, `analyst-logins list` |
 | `ckan rewi-dcat` | `crosswalk-doc OUTPUT [--check]`, `add-source URL TITLE [--type] [--frequency] [--rdf-format]` |
 | `ckan rewi-insights` | `refresh-marts [--recreate \| --if-stale]`, `status`, `render-sql` |
 | `ckan rewi-seed` | `demo [--reset] [--no-warehouse] [--no-boundaries]`, `tokens [--output] [--name]`, `plan` |

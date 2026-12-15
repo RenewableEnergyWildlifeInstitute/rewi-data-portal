@@ -74,7 +74,10 @@ Administrator of the lead organization gets an email. To decide:
    **Approve** or **Deny**.
 
 Approving adds the person to the project's **People**. It does not make
-them a member of your organization and gives them no access to data.
+them a member of your organization, but it lets them download the files
+of the project's Restricted Access datasets and of its datasets under
+embargo (see
+[Research project members](tiers-and-aggregate-use.md#research-project-members)).
 
 ## Hidden organizations
 
@@ -83,7 +86,10 @@ form. Only its members and sysadmins can then see it: it is left out of
 the organization list, search and the project **Collaborators** list,
 and its pages answer "not found" to everyone else. Everything it owns
 must be Private, so it can only be hidden while it owns nothing public,
-and its papers (always public) cannot be added. Its members take part in
+and its papers (always public) cannot be added. It cannot lead research
+projects, because projects are never Private, and its datasets cannot join
+projects. It can still contribute its datasets to the Evidence Warehouse.
+Its members take part in
 other organizations' projects with **Request to join**, which never names
 their organization. Unticking the box makes the organization visible
 again.

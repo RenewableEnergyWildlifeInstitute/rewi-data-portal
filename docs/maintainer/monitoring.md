@@ -17,7 +17,7 @@ Set up these checks for production:
 | Disk | A host alert on the data volume | Use is above 80% |
 | Errors | Optionally, the Sentry free tier | A new issue appears |
 
-Each scheduled job pings its own check. The first eight jobs run in
+Each scheduled job pings its own check. The first ten jobs run in
 `ckan-cron`, and the others are host timers. Set each check's period to
 the job's schedule, with a grace period:
 
@@ -27,7 +27,9 @@ the job's schedule, with a grace period:
 | `HC_URL_ACCESS_LIFT_EMBARGOES` | `ckan rewi-access lift-embargoes` | Daily |
 | `HC_URL_TRACKING_UPDATE` | `ckan tracking update` | Daily |
 | `HC_URL_ACCESS_EXPIRE` | `ckan rewi-access expire` | Daily |
+| `HC_URL_WAREHOUSE_ANALYST_LOGINS` | `ckan rewi-warehouse analyst-logins sync` | Daily |
 | `HC_URL_ACCESS_RECONCILE_ACTIVITY` | `ckan rewi-access reconcile-activity` | Daily |
+| `HC_URL_DOI_SYNC` | `ckan rewi-doi sync` | Daily |
 | `HC_URL_INSIGHTS_REFRESH_MARTS` | `ckan rewi-insights refresh-marts` | Daily |
 | `HC_URL_WAREHOUSE_PRUNE_ARCHIVE` | `ckan rewi-warehouse prune-archive` | Daily |
 | `HC_URL_WAREHOUSE_SYNC_CATALOG` | `ckan rewi-warehouse sync-catalog --full` | Daily |

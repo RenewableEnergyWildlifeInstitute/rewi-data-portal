@@ -44,6 +44,11 @@ tier has one licence:
   give you access for a limited time if you ask.
 - **Private**: hidden. Only the owning organization can see it.
 
+Separately, the owner chooses whether to contribute a dataset to REWI's
+Evidence Warehouse, where it counts towards the pooled statistics and
+models; Public data are always contributed. An owner can also embargo a
+dataset until a date.
+
 Exact locations are shown only for Public data, and only if the owner
 allows it. See the [Access terms](/docs/access-terms/).
 
@@ -69,10 +74,10 @@ the decision. See
 
 Data Managers and Administrators of an organization can publish its data.
 Select **Contribute data** in the header to create a research project or
-add a dataset. Data in one of the portal's own formats, such as Camtrap DP
-for camera traps, is checked when you upload it and counts towards the
-statistics and maps. Other files, such as reports or your own
-spreadsheets, are welcome too and are stored as **unvalidated** files. See
+add a dataset. Data in one of the portal's own formats, such as REWI
+Camera Trap for camera traps, is checked when you upload it, and you choose
+whether to contribute it to the Evidence Warehouse. Other files, such as
+reports or your own spreadsheets, are welcome too and are stored as **unvalidated** files. See
 [Uploading data](/docs/user/uploading/) and the
 [data package types](/package-types).
 

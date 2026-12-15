@@ -47,21 +47,27 @@ its two options:
 --8<-- "docs/diagrams/tier-decision.mmd"
 ```
 
-### Aggregate use
+### Contributing to the Evidence Warehouse
 
-The option **Contribute to the Evidence Warehouse** lets REWI use a
-dataset's data in its Evidence Warehouse: in the logged-in dashboards and
-the training of the [simulation model](simulation.md). It is a separate
-choice from the tier, and the form shows it for every tier:
+The option **Contribute to the Evidence Warehouse** lets REWI load a
+dataset's data into its Evidence Warehouse and use them in the logged-in
+dashboards, the training of the [simulation model](simulation.md), and
+the Warehouse access it gives approved outside researchers
+([Warehouse access](warehouse-access.md)). It is a separate choice from
+the tier, and the form shows it for every tier:
 
 - Public datasets are always contributed: the box is ticked and cannot be
   cleared. Facility registers are always contributed too.
 - Restricted Access and Private datasets are contributed only if you tick
   the box. It is off unless you turn it on, and you can change your mind
-  at any time. A Private dataset that is contributed stays hidden from
-  other users.
+  at any time. When you turn it on, you also confirm "I confirm that I
+  have the appropriate permissions and data sharing agreements to
+  contribute this data."; the form is not saved without it. A Private
+  dataset that is contributed stays hidden from other users.
 - When you change a Public dataset to another tier, the box is cleared, so
   you choose again.
+- Contributing does not change who can download the files: the tier
+  decides that.
 
 The rows are never shown. They count only towards totals and model fits,
 and only where a number combines at least 5 studies from 3 owners. The
@@ -114,15 +120,18 @@ The people listed as members of a research project can download the files
 of the project's Restricted Access datasets, and of its datasets under
 embargo, without a request. Members of a collaborating organization get
 this only if they are listed themselves. Linking a dataset to a project
-therefore shares its files with the project team. Private datasets are
-never shared this way.
+therefore shares its files with the project team. Private datasets cannot
+be linked to a project or listed by a paper, so they are never shared
+this way.
 
 ## Changing a tier
 
 Data Managers and Administrators of the owning organization can change the
 tier on the dataset's edit form at any time. The change takes effect at
 once, and the licence changes with the tier. For example, a dataset moved
-to Private disappears from search. A dataset moved from Public to another
+to Private disappears from search; a dataset that is linked to a research
+project or listed by a paper cannot be made Private until the link is
+removed. A dataset moved from Public to another
 tier stops counting in the pooled statistics unless you tick **Contribute
 to the Evidence Warehouse** in the same save. The dataset's
 **Governance** tab records every change.

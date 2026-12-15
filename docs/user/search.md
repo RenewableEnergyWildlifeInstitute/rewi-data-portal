@@ -11,6 +11,10 @@ searches everything in the portal. The search box on the home page and the
 search field in the header open the same page with your search. On a phone
 the header's field and Browse are in the menu. The home page also has a
 **Browse** row with links to each kind of record and how many there are.
+Its counts are what anyone can find, Public and Restricted Access records,
+so they are the same for every visitor and match the portal statistics.
+Members of an organization may see more on Browse itself, because it also
+lists their organization's Private datasets.
 
 Browse searches datasets, projects and papers together and ranks them by
 relevance. A badge on each result shows its kind:

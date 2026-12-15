@@ -66,11 +66,13 @@ each through `run-job.sh`:
 | Every 15 minutes | `ckan harvester run` | Starts the harvest jobs that are due |
 | 00:10 | `ckan rewi-access lift-embargoes` | Records the embargoes that ended at midnight, queues their data for the Warehouse, and reminds owners 14 days before an embargo ends |
 | 01:00 | `ckan tracking update` | Updates the page-view counts |
-| 01:30 | `ckan rewi-access expire` | Expires grants and access requests, and sends reminders |
+| 01:30 | `ckan rewi-access expire` | Expires grants and access requests, including Warehouse access requests, and sends reminders |
+| 01:40 | `ckan rewi-warehouse analyst-logins sync` | Ends outside analysts' expired Warehouse grants and drops their logins, retries failed steps and sends reminders ([Warehouse](warehouse.md#outside-analysts)) |
 | 01:45 | `ckan rewi-access reconcile-activity` | Restricts the activity of Private datasets to their organization |
+| 02:15 | `ckan rewi-doi sync` | Syncs DOIs with DataCite; does nothing while DOI minting is off |
 | 03:00 | `ckan rewi-insights refresh-marts` | Refreshes the [insights marts](insights.md) |
 | 03:30 | `ckan rewi-warehouse prune-archive` | Deletes old loads from the Warehouse input archive |
-| 04:00 | `ckan rewi-warehouse sync-catalog --full` | Copies the CKAN metadata into the Warehouse |
+| 04:00 | `ckan rewi-warehouse sync-catalog --full` | Copies the CKAN metadata into the Warehouse, withdraws data no longer contributed or under embargo, and queues contributed data not yet loaded |
 
 The host runs these jobs through systemd timers. The units are in
 `deploy/systemd/`, and `make install-systemd` installs them:

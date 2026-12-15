@@ -18,8 +18,8 @@ assessment.
 
 ## The model
 
-The portal fits the model once a week, from Public data and data whose
-owners allow [aggregate use](tiers.md#aggregate-use). On a new portal, the
+The portal fits the model once a week, from the data
+[contributed to the Evidence Warehouse](tiers.md#contributing-to-the-evidence-warehouse). On a new portal, the
 app says that no fitted model is available until the first fit has run.
 
 The app shows a species only when at least 5 studies from 3 owners

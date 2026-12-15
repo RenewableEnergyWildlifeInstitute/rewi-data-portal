@@ -29,11 +29,11 @@ A project page, at `/project/<name>`, has two tabs:
 |---|---|
 | **Description** | What the project studies, and why |
 | **Key questions** | The research questions the project sets out to answer, when the project lists them |
-| **Focal taxa**, **States**, **Methods** | The project's own focal taxa and methods, plus the taxa, states and data types of its datasets. Private datasets are left out, so nothing about them shows here |
+| **Focal taxa**, **States**, **Methods** | The project's own focal taxa and methods, plus the taxa, states and data types of its datasets |
 | **Collaborators** | The lead organization, the collaborating organizations and the funding organizations |
 | **Papers** | The linked papers |
 | **Facilities** | A map and a table of the facilities studied, with each confidential facility at the centre of its county |
-| **Effort** | Survey effort from the project's data: Public data only if you are not logged in, and also data whose owners allow aggregate use if you are |
+| **Effort** | Survey effort from the project's data: Public data only if you are not logged in, and also data whose owners contribute them to the Evidence Warehouse if you are. Data under embargo are left out |
 | **Details** | Status, dates and the other recorded fields |
 
 People are not shown on project pages, and you cannot search for
@@ -56,23 +56,28 @@ it.
 
 An organization's page opens on its **About** tab: its description and
 how many research projects, datasets, species and states it covers. Its
-other tabs are:
+other tabs, in order, are:
 
-- **Datasets**, which lists its datasets only. The **Access** filter
-  narrows them to its Public or Restricted Access datasets.
+- **Dashboard**, for members of the organization and sysadmins only; see
+  [Organization dashboard](../admin/org-dashboard.md).
+- **Datasets**, which lists its datasets only, not its projects or papers.
+  The **Access** filter narrows them by tier; members also see its
+  Private datasets.
 - **Research Projects**, which lists the projects it leads and those it
   collaborates on, marked **Lead** or **Collaborator**.
 - **Papers**, which lists the papers it publishes.
-
-Members of the organization also see its **Dashboard** tab, right after
-**About**; see [Organization dashboard](../admin/org-dashboard.md).
+- **Members**, which lists its members and their roles.
+- **Activity Stream**, its latest changes.
+- **Access requests** and **Membership requests**, for the people who
+  decide them; see [Access requests](../admin/access-requests.md) and
+  [Membership](../admin/membership.md).
 
 ![A project page, with its datasets (1), papers (2) and facility map (4)](../assets/screenshots/project.png){ .screenshot }
 
 The **My Projects** tab of your **Dashboard** lists every project that
-names you in **People**. Being named gives you no access to the project's
-data. Access comes only from your role in the owning organization, or from
-a grant.
+names you in **People**. Being named lets you download the files of the
+project's Restricted Access datasets and of its datasets under embargo
+(see [Project members](#project-members)); it gives no other rights.
 
 ## Papers
 

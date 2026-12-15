@@ -63,8 +63,9 @@ These fields need care:
 |---|---|
 | **Research project** | The project the data belongs to. This field is required for Public and Restricted Access data; Private data cannot join a project. See [Linking a dataset to a project](projects-and-papers.md#linking-a-dataset-to-a-project). |
 | **Organization** | The owner. Only organizations where you are a Data Manager or an Administrator are listed. |
-| **Access & license** | The tier, which also sets the licence: CC BY-SA 4.0 for Public, owner-managed for Restricted Access, hidden for Private. There is no separate licence field. The default is Restricted Access. See [Access tiers](tiers.md). |
-| **Contribute to the Evidence Warehouse** | Ticked and locked for Public data. For Restricted Access and Private data it is off unless you tick it; when you tick it, also tick "I confirm that I have the appropriate permissions and data sharing agreements to contribute this data." The form is not saved without it. See [Aggregate use](tiers.md#aggregate-use). |
+| **Access & license** | The tier, which also sets the licence: CC BY-SA 4.0 for Public, owner-managed for Restricted Access, "Private – files kept within the organization" for Private. There is no separate licence field. The default is Restricted Access. See [Access tiers](tiers.md). |
+| **Contribute to the Evidence Warehouse** | Ticked and locked for Public data. For Restricted Access and Private data it is off unless you tick it; when you tick it, also tick "I confirm that I have the appropriate permissions and data sharing agreements to contribute this data." The form is not saved without it. See [Contributing to the Evidence Warehouse](tiers.md#contributing-to-the-evidence-warehouse). |
+| **Embargo until** and **Reason for the embargo** | Optional. A date holds back the files and the Warehouse loading until 00:00 UTC on that date; your organization, people you grant access and the listed members of the dataset's research project can still download. The reason is an optional note for colleagues. See [Embargo](tiers.md#embargo). |
 | **Where were the data collected?** | The study area and the **Location detail shown to others**. Optional, but it lets people find the dataset by location. See [Study area](#study-area). |
 | **Data collected from**, **Data collected to**, **Taxa** and **US states** | Usually nothing. The portal fills them in from your data once it passes validation. See [Fields filled from your data](#fields-filled-from-your-data). |
 | **Facilities** | The codes of the facilities the data comes from, such as `SOL-TX-0042`. Left blank, the portal fills in the facilities your data names, if it knows them. |
@@ -221,6 +222,11 @@ must exist in `deployments`. The **Data package** box on the dataset page
 shows the result, such as **Valid data package** or **Failed package
 validation**. Its **Validation report** lists each problem with its file,
 row and field. If there are many problems, it lists only the first ones.
+
+A dataset whose package passed gets a green **VALIDATED** badge on its
+page and in search results; others show **VALIDATING**, **VALIDATION
+FAILED** or **UNVALIDATED**. Only a valid dataset that is contributed and
+not under embargo is loaded into the Evidence Warehouse.
 
 ![A package validation report, with the failing rows and fields](../assets/screenshots/validation-report.png){ .screenshot }
 

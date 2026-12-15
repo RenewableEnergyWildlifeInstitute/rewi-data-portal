@@ -14,9 +14,10 @@ belongs to exactly one organization.
 | [Roles and permissions](roles.md) | The three roles, and what each role and each kind of outside user may do |
 | [Membership](membership.md) | Deciding requests to join, and adding, changing and removing members |
 | [Access requests and grants](access-requests.md) | Deciding requests for Restricted Access files, and revoking grants |
-| [Organization dashboard](org-dashboard.md) | Validation, Warehouse loads, requests, downloads and page views |
+| [Organization dashboard](org-dashboard.md) | Validation, Evidence Warehouse contribution and embargoes, Warehouse loads, requests, grants, outside analysts' Warehouse access, downloads and page views |
 | [Tiers, contribution and embargo](tiers-and-aggregate-use.md) | Setting and changing a dataset's tier, contributing it to the Evidence Warehouse, and embargoes |
 | [Facility review](facility-review.md) | Fixing facility codes that the Warehouse could not match |
+| [Warehouse access for outside analysts](warehouse-access.md) | For REWI sysadmins: deciding outside researchers' requests for Evidence Warehouse access, and revoking it |
 
 Publishing data is described in [Uploading data](../user/uploading.md), in
 the Users section.
@@ -25,7 +26,7 @@ the Users section.
 
 The diagram follows a dataset from upload to the Warehouse. The portal
 validates each file and then the whole package, and loads a dataset that
-passes into the Warehouse. If either step fails, the previous successful
+passes into the Warehouse if it is contributed and not under embargo. If either step fails, the previous successful
 load stays in place.
 
 ```mermaid

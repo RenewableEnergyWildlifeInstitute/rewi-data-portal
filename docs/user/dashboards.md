@@ -48,8 +48,10 @@ The **Explore by state and species** page is for logged-in users. A map
 and a table show the studies, owners, datasets, deployments and
 camera-trap days of each state. The **Species by region** table shows
 species detections per state or per Bird Conservation Region. These
-numbers come from Public data and from data whose owners allow
-[aggregate use](tiers.md#aggregate-use).
+numbers come from the data
+[contributed to the Evidence Warehouse](tiers.md#contributing-to-the-evidence-warehouse):
+all Public data and the Restricted Access and Private data whose owners
+contribute them, except data under embargo.
 
 ### The 5 studies from 3 owners rule
 

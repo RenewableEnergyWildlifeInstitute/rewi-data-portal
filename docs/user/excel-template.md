@@ -2,8 +2,9 @@
 
 Wildlife field observation surveys (REWI Observational 1.0.0) can
 be entered in an Excel workbook instead of written as CSV files by hand.
-Acoustic detector surveys (REWI Passive Acoustic 1.0.0) have a workbook
-too, offered on their type's page in the same way; this page uses the
+Acoustic detector surveys (REWI Passive Acoustic 1.0.0) and camera-trap
+surveys (REWI Camera Trap 1.0.0) have workbooks too, offered on their
+type's page in the same way; this page uses the
 observation surveys as its example.
 This page covers the portal's part: where to get the workbook, how to turn
 it into files the portal accepts, and how to upload them. It also

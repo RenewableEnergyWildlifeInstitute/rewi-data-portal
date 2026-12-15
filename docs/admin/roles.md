@@ -29,11 +29,11 @@ organization.
 |---|:-:|:-:|:-:|:-:|:-:|
 | Find and read Public and Restricted Access metadata | yes | yes | yes | yes | yes |
 | Find and read Private metadata | yes | yes | yes | – | – |
-| Download Public files | yes | yes | yes | yes | – |
-| Download Restricted Access files | yes | yes | yes | with an active grant | – |
+| Download Public files (not under embargo) | yes | yes | yes | yes | – |
+| Download Restricted Access files, and Public files under embargo | yes | yes | yes | with an active grant, or as a listed member of the dataset's research project | – |
 | Download Private files | yes | yes | yes | – | – |
 | See previews and validation reports of files they can download | yes | yes | yes | yes | – |
-| Request access to Restricted Access files | – | – | – | yes | – |
+| Request access to Restricted Access files, and to Public files under embargo | – | – | – | yes | – |
 | Create, edit and delete datasets, projects and papers | yes | yes | – | – | – |
 | Change a dataset's tier or its contribution to the Evidence Warehouse | yes | yes | – | – | – |
 | Decide access requests and revoke grants | yes | yes | – | – | – |
@@ -47,11 +47,14 @@ organization.
 
 The portal applies these rules:
 
-- Access comes only from organization roles and Restricted Access grants, so the
-  matrix is complete. CKAN's dataset collaborators are switched off.
-- Being listed among a project's people grants nothing. The list is for
-  display and discovery only. See
-  [Projects and papers](../user/projects-and-papers.md).
+- Access to files outside the owning organization comes only from a grant
+  or from being listed in the **People** of the dataset's research project,
+  so the matrix is complete. CKAN's dataset collaborators are switched off.
+- Being listed among a project's people lets you download the project's
+  Restricted Access datasets and its datasets under embargo, and nothing
+  more: it gives no right to edit, and Private datasets cannot join
+  projects. See
+  [Projects and papers](../user/projects-and-papers.md#project-members).
 - Nobody joins an organization without an Administrator's approval. See
   [Membership](membership.md).
 - Only sysadmins create organizations, and no organization can be placed

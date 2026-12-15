@@ -1,11 +1,14 @@
 # Access requests and grants
 
 People outside your organization can ask for the files of its Restricted Access
-datasets, and its Data Managers and Administrators decide. An approved
+datasets, and of its Public datasets under embargo, and its Data Managers
+and Administrators decide. An approved
 request becomes a *grant*: the right for one person to download one file,
-or the whole dataset, until a date you set. A grant is the only way for a
-non-member to download data that is not Public. Private datasets do not
-accept requests.
+or the whole dataset, until a date you set. Apart from a grant, a
+non-member can download data that are not Public only if they are listed
+in the **People** of the dataset's research project
+([Tiers, contribution and embargo](tiers-and-aggregate-use.md#research-project-members)).
+Private datasets do not accept requests.
 
 The requester's side is described in
 [Requesting access](../user/request-access.md). The diagram shows the states

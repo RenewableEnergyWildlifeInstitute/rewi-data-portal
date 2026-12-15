@@ -15,8 +15,15 @@ relation to the organization that owns it:
 | Logged in, with no relation to the owner | Download | [Request access](request-access.md) | Not visible |
 | Holder of an active grant | Download | Download until the grant ends | Not visible |
 | Holder of an expired or revoked grant | Download | Request again | Not visible |
+| Listed in the **People** of the dataset's research project | Download | Download | Not possible: Private datasets cannot join projects |
 | Viewer, Data Manager or Administrator of the owning organization | Download | Download | Download |
 | Sysadmin | Download | Download | Download |
+
+A dataset marked "Embargoed until" a date is shared like a Restricted
+Access one until then, even if it is Public: you can
+[request access](request-access.md), and the owning organization, people
+it grants access and the listed members of its research project can
+download it.
 
 The same rules apply to every way of reaching the data:
 
