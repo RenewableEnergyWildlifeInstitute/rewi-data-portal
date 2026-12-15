@@ -456,6 +456,10 @@ class TestThemePages:
             'href'])
         assert (more.path, parse_qs(more.query)) == (
             '/search', {'tab': ['datasets'], 'sort': ['metadata_created desc']})
+        # The button sits below the list, not beside the section title.
+        button = soup.find(attrs={'data-testid': 'home-recent-more'})
+        assert button.find_parent(class_='home-section__foot') is not None
+        assert recent.select('.dataset-heading a')[-1] in button.find_all_previous('a')
         assert soup.find(attrs={'data-testid': 'home-contributors-all'})[
             'href'] == '/search?tab=organizations'
 

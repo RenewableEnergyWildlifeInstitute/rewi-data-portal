@@ -12,7 +12,7 @@
   outside it, so the list holds only the statistics.
 
   Below them, side by side: the most recently published datasets the
-  visitor can see, and About the portal, a short introduction followed by
+  visitor can see (with the All datasets button below them), and About the portal, a short introduction followed by
   the frequently asked questions (theme/content/about.md, which the
   documentation includes too). Then a scrolling
   strip of the organizations with at least one public dataset, right above
@@ -85,9 +85,11 @@
   <section class="home-section" aria-labelledby="home-recent-title" data-testid="home-recent">
     <div class="home-section__head">
       <h2 class="home-section__title" id="home-recent-title">{{ _('Recently published datasets') }}</h2>
-      <a class="rewi-button rewi-button--white" href="{{ h.url_for('/search', tab='datasets', sort='metadata_created desc') }}" data-testid="home-recent-more">{{ _('All datasets') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a>
     </div>
     {% snippet 'snippets/package_list.html', packages=datasets %}
+    <div class="home-section__foot">
+      <a class="rewi-button rewi-button--white" href="{{ h.url_for('/search', tab='datasets', sort='metadata_created desc') }}" data-testid="home-recent-more">{{ _('All datasets') }} <span class="rewi-button__arrow" aria-hidden="true">&rarr;</span></a>
+    </div>
   </section>
   {% endif %}
   {% endblock %}
