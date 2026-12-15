@@ -1,6 +1,6 @@
 # Wildlife field observation surveys (REWI Observational 1.0.0)
 
-**Key:** `rewi_observational_1_0_0` · **Warehouse:** `renewable_wildlife_obs.*` (and `effort.v_plot_effort`)
+**Key:** `rewi_observational_1_0_0` · **Warehouse:** `renewable_wildlife_obs.*`, the shared `core.rewi_site`, `core.sampling_location*` and `core.package_taxon` (and `effort.v_plot_effort`)
 
 Use this type for field surveys of wildlife at established plots, transects
 and points, at solar, wind and transmission sites and their reference sites:
@@ -64,11 +64,13 @@ when `proportionSearched` is below 1) are not checked yet.
 
 ## In the Warehouse
 
-Once the package is valid, it is loaded into the Evidence Warehouse's
-`renewable_wildlife_obs` schema: sites, locations (with their dimensions, facility and
-solar-array details), habitats, management periods, groups, the taxon list,
-surveys, survey covariates, and observations (survey observations and
-opportunistic sightings together). `site_references`, `turbines`,
+Once the package is valid, it is loaded into the Evidence Warehouse. Sites,
+sampling locations (with their dimensions, facility and solar-array details),
+habitats, management periods, groups and the taxon list go to the `core`
+tables every REWI type shares (`core.rewi_site`, `core.sampling_location*`,
+`core.package_taxon`); surveys, survey covariates, and observations (survey
+observations and opportunistic sightings together) go to the
+`renewable_wildlife_obs` schema. `site_references`, `turbines`,
 `transmission_lines`, `sampling_location_turbines` and `sampling_location_powerlines`
 are checked and kept with the files, but not loaded: the Warehouse has no
 tables for them yet, and the load says so in a warning.

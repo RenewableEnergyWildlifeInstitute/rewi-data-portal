@@ -1,5 +1,6 @@
 # encoding: utf-8
-"""REWI Observational packages in the Warehouse (renewable_wildlife_obs.*): search
+"""REWI Observational packages in the Warehouse (core.rewi_site,
+core.sampling_location*, core.package_taxon, renewable_wildlife_obs.*): search
 effort, EIA facility links, taxa and access (architecture.md 1.3-1.6),
 against a real PostGIS database but without CKAN."""
 import pytest
@@ -51,10 +52,13 @@ def _row(engine, sql, **params):
 
 def _matches(engine, package_id):
     """facility_match of every plot table's rows, by table."""
-    return {table: {r[0] for r in helpers.rows(
-        engine, 'SELECT facility_match FROM renewable_wildlife_obs.{} WHERE package_id = '
+    return {name: {r[0] for r in helpers.rows(
+        engine, 'SELECT facility_match FROM {} WHERE package_id = '
         'CAST(:p AS uuid)'.format(table), p=package_id)}
-        for table in ('site', 'sampling_location', 'survey', 'observation')}
+        for name, table in (('site', 'core.rewi_site'),
+                            ('sampling_location', 'core.sampling_location'),
+                            ('survey', 'renewable_wildlife_obs.survey'),
+                            ('observation', 'renewable_wildlife_obs.observation'))}
 
 
 # -- the example ---------------------------------------------------------------
@@ -64,9 +68,9 @@ def test_example_loads_into_the_plot_schema(warehouse, registry_types,
     request = helpers.make_request(registry_types, PLOT)
     result = _load(warehouse, request, settings)
     assert result.row_counts == {
-        'renewable_wildlife_obs.site': 1, 'core.site': 1, 'renewable_wildlife_obs.sampling_location': 1,
-        'renewable_wildlife_obs.sampling_location_habitat': 0, 'renewable_wildlife_obs.sampling_location_management': 0,
-        'renewable_wildlife_obs.sampling_location_group': 0, 'renewable_wildlife_obs.taxon': 1, 'renewable_wildlife_obs.survey': 1, 'renewable_wildlife_obs.survey_covariate': 2,
+        'core.rewi_site': 1, 'core.site': 1, 'core.sampling_location': 1,
+        'core.sampling_location_habitat': 0, 'core.sampling_location_management': 0,
+        'core.sampling_location_group': 0, 'core.package_taxon': 1, 'renewable_wildlife_obs.survey': 1, 'renewable_wildlife_obs.survey_covariate': 2,
         'renewable_wildlife_obs.observation': 2}
     assert result.warnings == []
     # No facility anywhere near: every location goes to the review queue.
@@ -78,15 +82,15 @@ def test_example_loads_into_the_plot_schema(warehouse, registry_types,
                                             1)]
     # Lineage on every row; the location became the cross-domain site.
     loader = warehouse['loader']
-    for table in ('site', 'sampling_location', 'taxon', 'survey', 'survey_covariate',
-                  'observation'):
+    for table in ('core.rewi_site', 'core.sampling_location', 'core.package_taxon',
+                  'renewable_wildlife_obs.survey', 'renewable_wildlife_obs.survey_covariate',
+                  'renewable_wildlife_obs.observation'):
         assert helpers.rows(
-            loader, 'SELECT DISTINCT load_id, owner_org_id::text FROM '
-            'renewable_wildlife_obs.{}'.format(table)) == [(result.load_id,
+            loader, 'SELECT DISTINCT load_id, owner_org_id::text FROM ' + table) == [(result.load_id,
                                           request.package.owner_org_id)]
     site = _row(loader, 'SELECT * FROM core.site')
     assert (site['site_key'], site['site_role']) == ('LOC-T01', 'inside')
-    location = _row(loader, 'SELECT * FROM renewable_wildlife_obs.sampling_location')
+    location = _row(loader, 'SELECT * FROM core.sampling_location')
     assert location['core_site_id'] == site['site_id']
     assert (location['site_id'], location['facility_element'],
             location['length_m']) == ('SITE-A', 'pvArray', 250)
@@ -118,9 +122,9 @@ def test_reloading_replaces_and_retract_removes_the_slice(
                              registry_types.get_type(PLOT))
     assert deleted['renewable_wildlife_obs.observation'] == 1
     assert deleted['renewable_wildlife_obs.survey'] == 1
-    for table in ('renewable_wildlife_obs.site', 'renewable_wildlife_obs.sampling_location', 'renewable_wildlife_obs.sampling_location_habitat',
-                  'renewable_wildlife_obs.sampling_location_management', 'renewable_wildlife_obs.sampling_location_group',
-                  'renewable_wildlife_obs.taxon', 'renewable_wildlife_obs.survey', 'renewable_wildlife_obs.survey_covariate',
+    for table in ('core.rewi_site', 'core.sampling_location', 'core.sampling_location_habitat',
+                  'core.sampling_location_management', 'core.sampling_location_group',
+                  'core.package_taxon', 'renewable_wildlife_obs.survey', 'renewable_wildlife_obs.survey_covariate',
                   'renewable_wildlife_obs.observation', 'core.site'):
         assert helpers.scalar(engine, 'SELECT count(*) FROM ' + table) == 0
 
@@ -169,26 +173,26 @@ def test_location_detail_lists_and_instruments_load(warehouse, registry_types,
     result = _load(warehouse, _request(registry_types, tmp_path, changes),
                    settings)
     assert result.warnings == []
-    assert (result.row_counts['renewable_wildlife_obs.sampling_location_habitat'],
-            result.row_counts['renewable_wildlife_obs.sampling_location_management'],
-            result.row_counts['renewable_wildlife_obs.sampling_location_group'],
+    assert (result.row_counts['core.sampling_location_habitat'],
+            result.row_counts['core.sampling_location_management'],
+            result.row_counts['core.sampling_location_group'],
             result.row_counts['renewable_wildlife_obs.survey_covariate']) == (2, 2, 1, 3)
     engine = warehouse['loader']
     sampling_location_pk = helpers.scalar(engine, 'SELECT sampling_location_pk FROM '
-                                 'renewable_wildlife_obs.sampling_location')
+                                 'core.sampling_location')
     assert helpers.rows(
         engine, 'SELECT habitat_class, rank, percent_cover, sampling_location_pk '
-        'FROM renewable_wildlife_obs.sampling_location_habitat ORDER BY rank') == [
+        'FROM core.sampling_location_habitat ORDER BY rank') == [
             ('panelRows', 1, 60, sampling_location_pk), ('desert', 2, 40, sampling_location_pk)]
     assert helpers.rows(
         engine, "SELECT to_char(valid_from, 'YYYY-MM-DD'), "
         "to_char(valid_to, 'YYYY-MM-DD'), management_methods, "
-        'mowings_per_year, seed_mix_type FROM renewable_wildlife_obs.sampling_location_management '
+        'mowings_per_year, seed_mix_type FROM core.sampling_location_management '
         'ORDER BY valid_from') == [
             ('2022-01-01', '2022-12-31', ['none'], None, 'notSeeded'),
             ('2023-01-01', None, ['prescribedFire', 'mown'], 0.5, 'native')]
     assert helpers.rows(engine, 'SELECT group_type, group_id FROM '
-                        'renewable_wildlife_obs.sampling_location_group') == [('block', 'BLOCK-1')]
+                        'core.sampling_location_group') == [('block', 'BLOCK-1')]
     assert helpers.rows(
         engine, 'SELECT variable, value, instrument FROM '
         "renewable_wildlife_obs.survey_covariate WHERE variable LIKE 'globe%'") == [
@@ -324,7 +328,7 @@ def test_location_facility_tables_fold_into_the_location(
     assert result.warnings == []
     assert helpers.rows(
         warehouse['loader'], 'SELECT sampling_location_id, length_m, planting_context, '
-        'graded, tracking_type, panel_density FROM renewable_wildlife_obs.sampling_location '
+        'graded, tracking_type, panel_density FROM core.sampling_location '
         'ORDER BY 1') == [
             ('LOC-P02', None, None, None, None, None),
             ('LOC-T01', 250, 'restorationArea', True, 'singleAxisTracking', 0.4)]
@@ -366,7 +370,7 @@ def test_site_eia_plant_code_links_every_location_by_alias(
         'observation': {'alias'}}
     assert helpers.rows(engine, 'SELECT DISTINCT facility_id::text FROM '
                         'renewable_wildlife_obs.survey') == [(fid,)]
-    assert helpers.scalar(engine, 'SELECT eia_plant_code FROM renewable_wildlife_obs.site'
+    assert helpers.scalar(engine, 'SELECT eia_plant_code FROM core.rewi_site'
                           ) == 65511
     assert helpers.scalar(engine, 'SELECT facility_id::text FROM core.site'
                           ) == fid
@@ -392,7 +396,7 @@ def test_unknown_eia_code_falls_back_to_the_location_point(
     assert _matches(warehouse['loader'], request.package.id)['survey'] == {
         'spatial'}
     assert helpers.scalar(warehouse['loader'], 'SELECT facility_id::text '
-                          'FROM renewable_wildlife_obs.sampling_location') == near
+                          'FROM core.sampling_location') == near
 
 
 def test_unknown_eia_code_is_queued_for_review(warehouse, registry_types,
@@ -475,7 +479,7 @@ def test_site_roles_and_opportunistic_sightings(warehouse, registry_types,
     assert rows['OPP-3'] == (True, True, None, 'none', False)
     assert rows['OBS-0001'][:2] == (False, False)
     assert dict(helpers.rows(engine, 'SELECT site_id, facility_match FROM '
-                             'renewable_wildlife_obs.site')) == {'SITE-A': 'spatial',
+                             'core.rewi_site')) == {'SITE-A': 'spatial',
                                                'SITE-R': 'none'}
 
 
@@ -533,9 +537,9 @@ def test_taxa_link_to_the_gbif_backbone(warehouse, registry_types, settings,
                              'renewable_wildlife_obs.observation')) == {
         'OBS-0001': tortoise, 'OBS-0002': tortoise, 'OPP-1': raven}
     assert dict(helpers.rows(engine, 'SELECT scientific_name, taxon_id FROM '
-                             'renewable_wildlife_obs.taxon')) == {
+                             'core.package_taxon')) == {
         'Gopherus agassizii': tortoise, 'Corvus corax': raven}
-    assert helpers.scalar(engine, "SELECT incidental FROM renewable_wildlife_obs.taxon WHERE "
+    assert helpers.scalar(engine, "SELECT incidental FROM core.package_taxon WHERE "
                           "scientific_name = 'Corvus corax'") is True
 
 
@@ -543,9 +547,10 @@ def test_taxa_link_to_the_gbif_backbone(warehouse, registry_types, settings,
 
 def test_web_and_app_roles_cannot_read_plot_rows(warehouse, registry_types,
                                                  settings, tmp_path):
-    """Exact REWI Observational coordinates and EIA plant codes stay in renewable_wildlife_obs.*, which
+    """Exact REWI Observational coordinates and EIA plant codes stay in
+    core.rewi_site, core.sampling_location* and renewable_wildlife_obs.*, which
     only the loader and analysts read (architecture.md 1.4); the dossier
-    leaves renewable_wildlife_obs.site out."""
+    leaves core.rewi_site out."""
     fid = helpers.add_facility(warehouse['loader'], 'SOL-CA-E65511',
                                -117.648, 35.051)
     _add_alias(warehouse['loader'], fid, 'EIA-65511')
@@ -555,8 +560,8 @@ def test_web_and_app_roles_cannot_read_plot_rows(warehouse, registry_types,
     _load(warehouse, request, settings)
     roles = [r for r in ('mart', 'dossier', 'app') if r in warehouse]
     for role in roles:
-        for table in ('renewable_wildlife_obs.site', 'renewable_wildlife_obs.sampling_location', 'renewable_wildlife_obs.sampling_location_habitat',
-                      'renewable_wildlife_obs.sampling_location_management', 'renewable_wildlife_obs.sampling_location_group',
+        for table in ('core.rewi_site', 'core.sampling_location', 'core.sampling_location_habitat',
+                      'core.sampling_location_management', 'core.sampling_location_group',
                       'renewable_wildlife_obs.survey', 'renewable_wildlife_obs.observation',
                       'effort.v_plot_effort',
                       'effort.v_all_effort', 'core.site'):

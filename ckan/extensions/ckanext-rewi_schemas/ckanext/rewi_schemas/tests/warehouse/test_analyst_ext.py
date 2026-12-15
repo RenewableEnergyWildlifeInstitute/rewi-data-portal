@@ -544,6 +544,78 @@ def test_staff_and_policies_unchanged(world):
         world['ids'][k] for k in ('A', 'B', 'C', 'D')}
 
 
+#: The REWI tables wh0008 moved to core (shared by the REWI types).
+SHARED_REWI_TABLES = ('core.rewi_site', 'core.sampling_location',
+                      'core.sampling_location_habitat',
+                      'core.sampling_location_management',
+                      'core.sampling_location_group', 'core.package_taxon')
+
+
+def _add_shared_rewi_rows(engine, package_id):
+    """One row in each shared REWI table for ``package_id``."""
+    p = {'p': package_id}
+    with engine.begin() as conn:
+        site = conn.execute(sa.text(
+            "INSERT INTO core.rewi_site (site_id, package_id, load_id) VALUES "
+            "('SITE-X', CAST(:p AS uuid), 1) RETURNING site_pk"), p).scalar()
+        loc = conn.execute(sa.text(
+            "INSERT INTO core.sampling_location (sampling_location_id, site_pk, "
+            "site_id, package_id, load_id) VALUES ('LOC-X', :s, 'SITE-X', "
+            "CAST(:p AS uuid), 1) RETURNING sampling_location_pk"),
+            dict(p, s=site)).scalar()
+        for sql in (
+                "INSERT INTO core.sampling_location_habitat (sampling_location_pk, "
+                "sampling_location_id, habitat_class, package_id, load_id) VALUES "
+                "(:l, 'LOC-X', 'grassland', CAST(:p AS uuid), 1)",
+                "INSERT INTO core.sampling_location_management (sampling_location_pk, "
+                "sampling_location_id, valid_from, management_methods, package_id, "
+                "load_id) VALUES (:l, 'LOC-X', '2024-01-01', '{mowing}', "
+                "CAST(:p AS uuid), 1)",
+                "INSERT INTO core.sampling_location_group (sampling_location_pk, "
+                "sampling_location_id, group_type, group_id, package_id, load_id) "
+                "VALUES (:l, 'LOC-X', 'block', 'B', CAST(:p AS uuid), 1)",
+                "INSERT INTO core.package_taxon (scientific_name, package_id, "
+                "load_id) VALUES ('Canis latrans', CAST(:p AS uuid), 1)"):
+            conn.execute(sa.text(sql), dict(p, l=loc))
+
+
+def test_shared_rewi_tables_in_core_follow_the_grant(world, provisioner, logins):
+    """wh0008: sites, sampling locations and package taxa in core keep the
+    three policies. Staff (analyst_read) see every package; an outside
+    analyst sees the packages of the grant: all contributed, loaded ones
+    without a scope, only organization 1's with one."""
+    ids = world['ids']
+    for key in ('A', 'B', 'C', 'D'):
+        _add_shared_rewi_rows(world['loader'], ids[key])
+    tables = _policy_tables(world['owner'])
+    owner = world['owner']
+    for table in SHARED_REWI_TABLES:
+        assert table in tables
+        policies = {r[0]: (r[1], r[2]) for r in helpers.rows(
+            owner, 'SELECT policyname, roles::text[], qual FROM pg_policies '
+            "WHERE format('%I.%I', schemaname, tablename) = :t", t=table)}
+        assert sorted(policies) == ['analyst_ext_read', 'analyst_read',
+                                    'loader_all']
+        assert policies['analyst_read'] == (['wh_analyst', 'wh_owner'], 'true')
+        for role in ('wh_analyst', 'wh_analyst_ext'):
+            assert helpers.scalar(owner, 'SELECT has_table_privilege(:r, :t, '
+                                  "'SELECT')", r=role, t=table), (role, table)
+        # analyst_read (wh_analyst and the owner): every package.
+        assert _packages(owner, table) == {ids[k] for k in 'ABCD'}, table
+        # The scoped login (organization 1): A only (B embargoed, C never
+        # contributed, D another organization).
+        assert _packages(world['login'], table) == {ids['A']}, table
+
+    name = logins()
+    _create(provisioner, name, {})
+    unscoped = _login_engine(name)
+    try:
+        for table in SHARED_REWI_TABLES:
+            assert _packages(unscoped, table) == {ids['A'], ids['D']}, table
+    finally:
+        unscoped.dispose()
+
+
 def test_extract_contains_only_the_scope(world, tmp_path):
     """The download (decision 9) applies the same package set; out-of-scope
     rows (B embargoed, C never contributed, D other organization) cannot be

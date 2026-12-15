@@ -158,25 +158,28 @@ resources:
 # implemented yet).
 supplementary_allowed: true
 package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
-# Loaded into the renewable_wildlife_obs schema (warehouse/mappings/rewi_observational.py).
-# sampling_location_dimensions and sampling_location_solar_arrays are folded into
-# renewable_wildlife_obs.sampling_location. site_references, turbines, transmission_lines,
-# sampling_location_turbines, sampling_location_powerlines and sampling_location_geometries are
-# validated and archived but not loaded: the Warehouse has no tables for them
-# yet (the load warns when a package has rows in them).
+# Loaded by warehouse/mappings/rewi_observational.py: sites, sampling locations
+# and taxa into the core tables shared by the REWI types (mappings/rewi_core.py),
+# surveys and observations into the renewable_wildlife_obs schema.
+# sampling_location_dimensions, sampling_location_facilities and
+# sampling_location_solar_arrays are folded into core.sampling_location.
+# site_references, turbines, transmission_lines, sampling_location_turbines,
+# sampling_location_powerlines and sampling_location_geometries are validated
+# and archived but not loaded: the Warehouse has no tables for them yet (the
+# load warns when a package has rows in them).
 warehouse:
   mapping: ckanext.rewi_schemas.warehouse.mappings.rewi_observational:load
   targets:
-    sites: renewable_wildlife_obs.site
-    site_facilities: renewable_wildlife_obs.site
-    taxa: renewable_wildlife_obs.taxon
-    sampling_locations: [renewable_wildlife_obs.sampling_location, core.site]
-    sampling_location_dimensions: renewable_wildlife_obs.sampling_location
-    sampling_location_facilities: renewable_wildlife_obs.sampling_location
-    sampling_location_solar_arrays: renewable_wildlife_obs.sampling_location
-    sampling_location_habitats: renewable_wildlife_obs.sampling_location_habitat
-    sampling_location_management: renewable_wildlife_obs.sampling_location_management
-    sampling_location_groups: renewable_wildlife_obs.sampling_location_group
+    sites: core.rewi_site
+    site_facilities: core.rewi_site
+    taxa: core.package_taxon
+    sampling_locations: [core.sampling_location, core.site]
+    sampling_location_dimensions: core.sampling_location
+    sampling_location_facilities: core.sampling_location
+    sampling_location_solar_arrays: core.sampling_location
+    sampling_location_habitats: core.sampling_location_habitat
+    sampling_location_management: core.sampling_location_management
+    sampling_location_groups: core.sampling_location_group
     surveys: renewable_wildlife_obs.survey
     survey_covariates: renewable_wildlife_obs.survey_covariate
     observations: renewable_wildlife_obs.observation
