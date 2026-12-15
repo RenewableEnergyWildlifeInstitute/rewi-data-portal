@@ -37,7 +37,7 @@ migration.
 | `movement` | `animal`, `tag`, `tag_deployment`, `gps_fix` | Movebank attribute names. `gps_fix` is partitioned by year (`gps_fix_2023`, ...) with a BRIN index. |
 | `facility` | `characteristics`, in dated versions, and `infrastructure_unit` | The simulator's "Y" vocabulary. |
 | `operations` | `schedule` | Curtailment, mowing, grazing and other operations, with an optional `rrule`. |
-| `solar_obs` | `site`, `location`, `location_habitat`, `location_management`, `location_group`, `taxon`, `survey`, `survey_covariate`, `observation` | REWI Observational surveys. Each location's dimensions (`location_dimensions`) and facility and solar-array details are columns of `location`. Each location's habitat classes, vegetation management periods and study-design groups have their own tables; `;`-separated standard fields (`observation.behavior`, `location_management.management_methods`) are text[], and `survey_covariate.instrument` names the meter. Each `survey` stores its search effort as reported and as derived: minutes, observers, person-minutes, and area or length searched. `observation` holds survey observations and opportunistic sightings (`opportunistic`, no `survey_pk`). `site.eia_plant_code` and the coordinates are protected fields: no web role reads this schema. |
+| `renewable_wildlife_obs` | `site`, `location`, `location_habitat`, `location_management`, `location_group`, `taxon`, `survey`, `survey_covariate`, `observation` | REWI Observational surveys at solar, wind and transmission sites (the schema was `solar_obs` until `wh0005_renewable_wildlife_obs` renamed it, keeping the data). Each location's dimensions (`location_dimensions`) and facility and solar-array details are columns of `location`. Each location's habitat classes, vegetation management periods and study-design groups have their own tables; `;`-separated standard fields (`observation.behavior`, `location_management.management_methods`) are text[], and `survey_covariate.instrument` names the meter. Each `survey` stores its search effort as reported and as derived: minutes, observers, person-minutes, and area or length searched. `observation` holds survey observations and opportunistic sightings (`opportunistic`, no `survey_pk`). `site.eia_plant_code` and the coordinates are protected fields: no web role reads this schema. |
 | `effort` | The views `v_camtrap_effort` (deployment-days), `v_movement_effort` (tag-days), `v_plot_effort` (survey person-minutes and area) and `v_all_effort` (all three) | Effort is derived from the data package it belongs to, never typed in. |
 | `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Link tables, synced from CKAN papers. |
 | `lineage` | `load_run`, `resource_version`, `unvalidated_blob`, `external_identifier`, `unresolved_facility` | Loads, archived inputs with sha256, unvalidated file hashes, crosswalk identifiers, the facility review queue. |
@@ -64,9 +64,9 @@ UNION ALL SELECT 'gps_fixes', count(*) FROM movement.gps_fix g
   JOIN movement.tag_deployment t ON t.tag_deployment_pk = g.tag_deployment_pk WHERE t.facility_id = :f
 UNION ALL SELECT 'characteristic_versions', count(*) FROM facility.characteristics WHERE facility_id = :f
 UNION ALL SELECT 'operations_events', count(*) FROM operations.schedule WHERE facility_id = :f
-UNION ALL SELECT 'plot_surveys', count(*) FROM solar_obs.survey WHERE facility_id = :f
+UNION ALL SELECT 'plot_surveys', count(*) FROM renewable_wildlife_obs.survey WHERE facility_id = :f
 UNION ALL SELECT 'plot_person_hours', round(coalesce(sum(person_minutes),0) / 60.0, 2) FROM effort.v_plot_effort WHERE facility_id = :f
-UNION ALL SELECT 'plot_observations', count(*) FROM solar_obs.observation WHERE facility_id = :f
+UNION ALL SELECT 'plot_observations', count(*) FROM renewable_wildlife_obs.observation WHERE facility_id = :f
 UNION ALL SELECT 'papers', count(*) FROM literature.paper_facility WHERE facility_id = :f
 UNION ALL SELECT 'unvalidated_blobs', count(*) FROM lineage.unvalidated_blob WHERE :f = ANY(facility_ids);
 ```
@@ -145,10 +145,10 @@ Scroll inside a diagram when it is wider than the page.
     ![operations schema ERD](../assets/erd/operations.svg)
     </div>
 
-=== "plot"
+=== "renewable_wildlife_obs"
 
     <div class="erd" markdown>
-    ![plot schema ERD](../assets/erd/solar_obs.svg)
+    ![renewable_wildlife_obs schema ERD](../assets/erd/renewable_wildlife_obs.svg)
     </div>
 
 === "literature"

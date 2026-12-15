@@ -35,7 +35,7 @@ from collections.abc import Iterable
 #: (architecture.md 1.3). ``staging`` holds only per-load scratch tables,
 #: and ``effort`` and ``mart`` only views, which eralchemy2 does not draw.
 SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility',
-           'operations', 'solar_obs', 'literature', 'lineage', 'covariates',
+           'operations', 'renewable_wildlife_obs', 'literature', 'lineage', 'covariates',
            'sim')
 #: Table names that are partitions of another table (``<parent>_<year>``).
 PARTITION = re.compile(r'^.+_\d{4}$')

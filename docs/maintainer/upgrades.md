@@ -112,7 +112,11 @@ package types only when they start. Releases that rename a type:
   migration does not change the files, so a dataset uploaded before this
   release fails validation the next time it is checked. Its owner must
   upload the files again in the new layout. The demo datasets come from
-  `make seed`, which writes the new layout.
+  `make seed`, which writes the new layout. The same release renames the
+  Warehouse schema `solar_obs` to `renewable_wildlife_obs` (Warehouse
+  revision `wh0005_renewable_wildlife_obs`, applied by `rewi-warehouse
+  upgrade` on start). The rows, grants and row security are kept; analysts'
+  saved queries that name `solar_obs` must be changed.
 
 ## Rolling back an upgrade
 

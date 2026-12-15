@@ -55,7 +55,7 @@ UNVALIDATED = 'unvalidated'
 SUCCESS = 'success'
 #: Schemas whose tables hold package rows (retract sweeps them all).
 DOMAIN_SCHEMAS = ('core', 'camtrap', 'movement', 'facility', 'operations',
-                  'effort', 'solar_obs')
+                  'effort', 'renewable_wildlife_obs')
 #: Most taxon names written back to the dataset (rewi_taxa).
 MAX_TAXA = 500
 

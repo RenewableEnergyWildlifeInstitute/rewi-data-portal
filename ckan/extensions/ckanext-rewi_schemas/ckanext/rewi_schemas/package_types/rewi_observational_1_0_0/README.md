@@ -1,6 +1,6 @@
 # Wildlife field observation surveys (REWI Observational 1.0.0)
 
-**Key:** `rewi_observational_1_0_0` · **Warehouse:** `solar_obs.*` (and `effort.v_plot_effort`)
+**Key:** `rewi_observational_1_0_0` · **Warehouse:** `renewable_wildlife_obs.*` (and `effort.v_plot_effort`)
 
 Use this type for field surveys of wildlife at established plots, transects
 and points, at solar, wind and transmission sites and their reference sites:
@@ -65,7 +65,7 @@ when `proportionSearched` is below 1) are not checked yet.
 ## In the Warehouse
 
 Once the package is valid, it is loaded into the Evidence Warehouse's
-`solar_obs` schema: sites, locations (with their dimensions, facility and
+`renewable_wildlife_obs` schema: sites, locations (with their dimensions, facility and
 solar-array details), habitats, management periods, groups, the taxon list,
 surveys, survey covariates, and observations (survey observations and
 opportunistic sightings together). `site_references`, `turbines`,

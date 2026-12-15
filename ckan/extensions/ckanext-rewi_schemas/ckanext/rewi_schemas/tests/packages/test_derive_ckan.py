@@ -260,7 +260,7 @@ class TestImportPrefill(object):
                         data = fh.read()
                 archive.writestr(name, data)
         buffer.seek(0)
-        upload = FileStorage(stream=buffer, filename='solar_obs.zip',
+        upload = FileStorage(stream=buffer, filename='renewable_wildlife_obs.zip',
                              content_type='application/zip')
         result = helpers.call_action('rewi_package_import', editor,
                                      id=dataset['id'], upload=upload)

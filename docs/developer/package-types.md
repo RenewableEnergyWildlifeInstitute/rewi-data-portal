@@ -298,7 +298,7 @@ def load(conn, staging: dict[str, str], ctx: LoadContext) -> dict[str, int]:
 | `conn` | A SQLAlchemy connection inside the load transaction, as `wh_loader`. |
 | `staging` | Role to typed staging table, `staging.r<load_id>_<role>`, whose rows have a `_src_row` column. |
 | `ctx` | A `LoadContext` (`ext/warehouse/loader.py`). |
-| Return value | Rows written per target table, such as `{'solar_obs.survey': 12}`. |
+| Return value | Rows written per target table, such as `{'renewable_wildlife_obs.survey': 12}`. |
 
 | `LoadContext` member | Meaning |
 |---|---|

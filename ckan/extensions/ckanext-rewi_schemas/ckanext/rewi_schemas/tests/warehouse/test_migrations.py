@@ -3,21 +3,25 @@
 grants and row security (architecture.md 1.3-1.4, 4.6)."""
 import pytest
 
+import sqlalchemy as sa
+
 from . import helpers
+
+#: The newest built-in Warehouse revision.
+HEAD = 'wh0005_renewable_wildlife_obs'
 
 FACT_TABLES = (
     'core.facility', 'core.site', 'camtrap.deployment', 'camtrap.media',
     'camtrap.observation', 'movement.animal', 'movement.tag',
     'movement.tag_deployment', 'movement.gps_fix',
     'facility.characteristics', 'facility.infrastructure_unit',
-    'operations.schedule', 'solar_obs.site', 'solar_obs.location',
-    'solar_obs.location_habitat', 'solar_obs.location_management',
-    'solar_obs.location_group', 'solar_obs.taxon', 'solar_obs.survey',
-    'solar_obs.survey_covariate', 'solar_obs.observation')
-HEAD = 'wh0004_contribution'
+    'operations.schedule', 'renewable_wildlife_obs.site', 'renewable_wildlife_obs.location',
+    'renewable_wildlife_obs.location_habitat', 'renewable_wildlife_obs.location_management',
+    'renewable_wildlife_obs.location_group', 'renewable_wildlife_obs.taxon', 'renewable_wildlife_obs.survey',
+    'renewable_wildlife_obs.survey_covariate', 'renewable_wildlife_obs.observation')
 SCHEMAS = ('catalog', 'core', 'camtrap', 'movement', 'facility', 'operations',
            'effort', 'literature', 'lineage', 'staging', 'covariates', 'mart',
-           'sim', 'solar_obs')
+           'sim', 'renewable_wildlife_obs')
 
 
 def _schemas(engine):
@@ -57,14 +61,15 @@ def test_upgrade_downgrade_round_trip(wh_schema, wh_engines):
                "table_schema = 'catalog' AND table_name = 'package' AND "
                "column_name = 'embargo_until'") == 0
 
-    # wh0003 replaced effort.survey_effort with the solar_obs schema; going back
-    # restores the (empty) table and drops solar_obs.
+    # wh0003 replaced effort.survey_effort with the solar_obs schema (now
+    # renewable_wildlife_obs); going back restores the (empty) table and
+    # drops it.
     assert helpers.scalar(owner, "SELECT to_regclass('effort.survey_effort')"
                           ) is None
     migrate.downgrade('wh0002_reference_data', url, include_types=False)
     assert helpers.scalar(owner, "SELECT to_regclass('effort.survey_effort')"
                           ) is not None
-    assert 'solar_obs' not in _schemas(owner)
+    assert not {'solar_obs', 'renewable_wildlife_obs'} & _schemas(owner)
     assert helpers.scalar(owner, 'SELECT count(*) FROM effort.v_all_effort'
                           ) == 0
 
@@ -73,6 +78,59 @@ def test_upgrade_downgrade_round_trip(wh_schema, wh_engines):
                           ) == 0
     migrate.upgrade(url, include_types=False)
     assert migrate.current_heads(url) == [HEAD]
+
+
+def _schema_state(engine, schema):
+    """What the rename must carry over: the row, the dossier functions,
+    the effort views (with security_invoker) and the row security."""
+    return (
+        helpers.rows(engine, 'SELECT site_id FROM {}.site'.format(schema)),
+        helpers.scalar(engine, "SELECT value FROM core.facility_dossier("
+                       "'00000000-0000-0000-0000-000000000001') "
+                       "WHERE measure = 'plot_surveys'"),
+        helpers.scalar(engine, "SELECT count(*) FROM core.facility_dossier_detail("
+                       "'00000000-0000-0000-0000-000000000001', 'plot_locations')"),
+        schema + '.survey' in helpers.scalar(
+            engine, "SELECT pg_get_viewdef('effort.v_all_effort'::regclass)"),
+        helpers.rows(engine, "SELECT relname, reloptions FROM pg_class WHERE relname "
+                     "IN ('v_plot_effort', 'v_all_effort') ORDER BY 1"),
+        helpers.scalar(engine, 'SELECT count(*) FROM pg_policies WHERE schemaname = '
+                       ':s', s=schema))
+
+
+def test_wh0005_renames_solar_obs_and_keeps_the_data(wh_schema, warehouse):
+    from ckanext.rewi_schemas.warehouse import migrate
+    url, owner = wh_schema['owner'], warehouse['owner']
+    with warehouse['loader'].begin() as conn:
+        conn.execute(sa.text(
+            "INSERT INTO renewable_wildlife_obs.site (site_id, package_id, load_id) "
+            "VALUES ('SITE-KEEP', '00000000-0000-0000-0000-0000000000aa', 1)"))
+    try:
+        renamed = _schema_state(owner, 'renewable_wildlife_obs')
+        assert renamed[0] == [('SITE-KEEP',)]
+        assert renamed[3] is True and renamed[4] == [
+            ('v_all_effort', ['security_invoker=true']),
+            ('v_plot_effort', ['security_invoker=true'])]
+        assert renamed[5] == 18  # two policies on each of the nine tables
+        assert 'renewable_wildlife_obs.' in helpers.scalar(
+            owner, "SELECT pg_get_functiondef('core.facility_dossier(uuid)'"
+                   "::regprocedure)")
+
+        migrate.downgrade('wh0004_contribution', url, include_types=False)
+        assert 'renewable_wildlife_obs' not in _schemas(owner)
+        back = _schema_state(owner, 'solar_obs')
+        assert back[0] == [('SITE-KEEP',)] and back[1:] == renamed[1:]
+        assert 'renewable_wildlife_obs' not in helpers.scalar(
+            owner, "SELECT pg_get_viewdef('effort.v_all_effort'::regclass)")
+
+        migrate.upgrade(url, include_types=False)
+        assert _schema_state(owner, 'renewable_wildlife_obs') == renamed
+        assert 'solar_obs' not in _schemas(owner)
+    finally:
+        migrate.upgrade(url, include_types=False)
+        with warehouse['loader'].begin() as conn:
+            conn.execute(sa.text(
+                "DELETE FROM renewable_wildlife_obs.site WHERE site_id = 'SITE-KEEP'"))
 
 
 def test_every_listed_table_and_view_exists(warehouse):
@@ -84,10 +142,10 @@ def test_every_listed_table_and_view_exists(warehouse):
         'camtrap.observation', 'movement.animal', 'movement.tag',
         'movement.tag_deployment', 'movement.gps_fix',
         'facility.characteristics', 'facility.infrastructure_unit',
-        'operations.schedule', 'solar_obs.site', 'solar_obs.location',
-        'solar_obs.location_habitat', 'solar_obs.location_management',
-        'solar_obs.location_group', 'solar_obs.taxon', 'solar_obs.survey',
-        'solar_obs.survey_covariate', 'solar_obs.observation',
+        'operations.schedule', 'renewable_wildlife_obs.site', 'renewable_wildlife_obs.location',
+        'renewable_wildlife_obs.location_habitat', 'renewable_wildlife_obs.location_management',
+        'renewable_wildlife_obs.location_group', 'renewable_wildlife_obs.taxon', 'renewable_wildlife_obs.survey',
+        'renewable_wildlife_obs.survey_covariate', 'renewable_wildlife_obs.observation',
         'effort.v_camtrap_effort', 'effort.v_movement_effort',
         'effort.v_plot_effort', 'effort.v_all_effort',
         'literature.paper_dataset', 'literature.paper_project',
