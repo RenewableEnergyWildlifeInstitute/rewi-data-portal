@@ -498,3 +498,18 @@ def test_retention_keeps_withdrawn_archives():
     plan = loader.plan_retention([('p', 1, 'superseded'), ('p', 2, 'withdrawn'),
                                   ('p', 3, 'refused')])
     assert plan == {'p': [1, 2]}
+
+
+@pytest.mark.parametrize('kind', ['project', 'paper'])
+def test_project_and_paper_syncs_refresh_the_marts(monkeypatch, kind):
+    """The marts count projects and papers (mart.public_stats), so a
+    project or paper save asks for a refresh, as a dataset change does."""
+    pytest.importorskip('ckan.plugins.toolkit')
+    from ckanext.rewi_schemas.warehouse import catalog, jobs
+    monkeypatch.setattr(catalog, 'upsert_organization', lambda *a, **k: None)
+    monkeypatch.setattr(catalog, 'upsert_project', lambda *a, **k: None)
+    monkeypatch.setattr(catalog, 'upsert_paper', lambda *a, **k: None)
+    outcome = jobs.sync_record(None, {'id': 'x', 'type': kind,
+                                      'state': 'active'})
+    assert outcome['refresh_marts'] is True
+    assert outcome['retract'] is False

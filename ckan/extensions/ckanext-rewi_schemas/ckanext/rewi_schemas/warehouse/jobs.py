@@ -563,10 +563,16 @@ def sync_record(conn, pkg: Dict[str, Any]) -> Dict[str, Any]:
     if pkg.get('organization'):
         catalog.upsert_organization(conn, pkg['organization'])
     kind = pkg.get('type') or 'dataset'
-    if kind == 'project':
-        catalog.upsert_project(conn, pkg)
-    elif kind == 'paper':
-        catalog.upsert_paper(conn, pkg, resolve_package_id)
+    if kind in ('project', 'paper'):
+        if kind == 'project':
+            catalog.upsert_project(conn, pkg)
+        else:
+            catalog.upsert_paper(conn, pkg, resolve_package_id)
+        # The marts count projects and papers too (mart.public_stats, the
+        # home page's stat cards): a project made Public was not counted
+        # until some dataset changed (2026-12-15). The refresh is
+        # debounced, and projects and papers change rarely.
+        outcome['refresh_marts'] = True
     else:
         row = catalog.package_row(pkg, resolve_package_id)
         previous = catalog.upsert_package(conn, row)
