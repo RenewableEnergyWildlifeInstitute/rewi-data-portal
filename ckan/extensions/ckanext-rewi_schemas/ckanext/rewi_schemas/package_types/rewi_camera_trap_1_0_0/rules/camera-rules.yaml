@@ -1,0 +1,180 @@
+# REWI Camera Trap rules. Conditions the profile's shapes cannot express; the
+# rules engine runs them (see core/rules/core-rules.yaml for the keys).
+# CT09-CT14 follow the Passive Acoustic review rules (AC07-AC14); the rules on
+# classification_runs alone are core rules D42-D44.
+- id: CT01
+  title: Deployment times are in order
+  layer: row
+  severity: error
+  applies_to: [deployments]
+  description: deploymentEnd is after deploymentStart; retrievalDate, when given, is not before the date of deploymentEnd.
+  message: 'deployments.csv, row {row}: deploymentEnd must be after deploymentStart, and retrievalDate not before it.'
+  source: docs/design/rewi-camera-trap.md, section 5
+  explanation: 'deploymentEnd must be after deploymentStart, and retrievalDate, if given, cannot be before the day deploymentEnd falls on.'
+  check: rewi-camera-deployment-times-are-in-order
+  status: active
+- id: CT02
+  title: Every camera deployment says why it ended
+  layer: row
+  severity: error
+  applies_to: [deployments]
+  description: deploymentEndReason is filled in (the schema requires it), so a true zero (no animals while the camera worked) can be told from missing data.
+  message: 'deployments.csv, row {row}: say why the camera stopped (deploymentEndReason).'
+  source: docs/design/rewi-camera-trap.md, section 5
+  explanation: 'Every deployment says why the camera stopped. This is what tells a true zero (working, no animals) from missing data (the camera had failed).'
+  check: rewi-every-camera-deployment-says-why-it-ended
+  status: active
+- id: CT03
+  title: A camera deployment is on its sampling location's site
+  layer: dataset
+  severity: error
+  applies_to: [deployments, sampling_locations]
+  description: A deployment's siteID equals the siteID of its sampling location.
+  message: 'deployments.csv, row {row}: siteID {siteID} is not the site of sampling location {samplingLocationID}.'
+  source: docs/design/rewi-camera-trap.md, section 5
+  explanation: 'A deployment''s siteID must be the same site as its sampling location''s siteID.'
+  check: rewi-camera-deployment-is-on-its-sampling-locations-site
+  status: active
+- id: CT04
+  title: One camera, one deployment at a time
+  layer: dataset
+  severity: error
+  applies_to: [deployments]
+  description: Deployments with the same cameraSerial do not overlap in time.
+  message: 'deployments.csv, rows {rows}: camera {cameraSerial} is in two deployments at once.'
+  source: docs/design/rewi-camera-trap.md, section 5
+  explanation: 'One camera (cameraSerial) cannot be in two deployments at the same time. Overlaps usually mean a wrong date or serial number.'
+  check: rewi-one-camera-one-deployment-at-a-time
+  status: active
+- id: CT05
+  title: Camera height or depth, not both
+  layer: row
+  severity: error
+  applies_to: [deployments]
+  description: cameraHeight_m and cameraDepth_m are not both filled in.
+  message: 'deployments.csv, row {row}: give cameraHeight_m or cameraDepth_m, not both.'
+  source: Camtrap DP 1.0.2 (cameraHeight, cameraDepth)
+  explanation: 'Fill in cameraHeight_m (above the ground) or cameraDepth_m (below water or ground), never both.'
+  check: rewi-camera-height-or-depth-not-both
+  status: active
+- id: CT06
+  title: Media and events fall within their deployment
+  layer: dataset
+  severity: error
+  applies_to: [media, identifications, deployments]
+  description: A file's mediaStart, and an event's eventStart and eventEnd, are within the deployment from deploymentStart to deploymentEnd.
+  message: '{file}, row {row}: {value} is outside deployment {deploymentID}.'
+  source: docs/design/rewi-camera-trap.md, section 5
+  explanation: 'Each file must be taken, and each event must start and end, while its deployment was out. A file outside it usually has the wrong deployment or a camera clock error (then set timestampIssues).'
+  check: rewi-media-and-events-fall-within-their-deployment
+  status: active
+- id: CT07
+  title: Observation level fields go together
+  layer: dataset
+  severity: error
+  applies_to: [identifications, media]
+  description: With observationLevel media, mediaID is filled in and names media of the same deployment, and eventID, eventStart and eventEnd are blank. With observationLevel event, eventID, eventStart and eventEnd are filled in, eventStart is not after eventEnd, eventID is the eventID of media of the same deployment, and mediaID is blank.
+  message: 'identifications.csv, row {row}: observationLevel {observationLevel} needs {needed}.'
+  source: Camtrap DP 1.0.2 (observationLevel)
+  explanation: 'A "media" label names one file in mediaID. An "event" label names an event (a sequence of files of one visit) in eventID and gives its eventStart and eventEnd; the event must be in media.eventID for the same deployment.'
+  check: rewi-observation-level-fields-go-together
+  status: active
+- id: CT08
+  title: Taxa and counts only on animal labels
+  layer: row
+  severity: error
+  applies_to: [identifications]
+  description: scientificName, individualCount, lifeStage, sex, behavior and individualID are blank unless labelType is animal (individualCount may also be filled in for human).
+  message: 'identifications.csv, row {row}: a "{labelType}" label has no taxon or animal details.'
+  source: docs/design/rewi-camera-trap.md, section 5
+  explanation: 'Only "animal" labels have a scientificName and animal details (count, life stage, sex, behaviour, individual). A "human" label may have a count. Leave scientificName blank when the animal was not identified.'
+  check: rewi-taxa-and-counts-only-on-animal-labels
+  status: active
+- id: CT09
+  title: Camera review outcomes only on review runs
+  layer: dataset
+  severity: error
+  applies_to: [identifications, classification_runs]
+  description: reviewOutcome is filled in exactly on rows of a run with a reviewsRunID. (reviewScope and reviewsRunID themselves are core rule D42.)
+  message: 'identifications.csv, row {row}: reviewOutcome belongs on rows of a review run only.'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC07
+  explanation: 'reviewOutcome is filled in on every row of a review run (one with a reviewsRunID), and on no other row.'
+  check: rewi-camera-review-outcomes-only-on-review-runs
+  status: active
+- id: CT10
+  title: A camera review points at the row it judged
+  layer: dataset
+  severity: error
+  applies_to: [identifications]
+  description: reviewOfIdentificationID is required for confirmed, changed and rejected, blank for added, and points to a row of the reviewed run (reviewsRunID) for the same media file or event.
+  message: 'identifications.csv, row {row}: reviewOfIdentificationID must name a row of run {reviewsRunID} for the same file or event.'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC08
+  explanation: 'A review row that "confirmed", "changed" or "rejected" a label points to that label in reviewOfIdentificationID: a row of the reviewed run for the same file or event. An "added" row points to nothing.'
+  check: rewi-camera-review-points-at-the-row-it-judged
+  status: active
+- id: CT11
+  title: Camera review outcomes fit the labels
+  layer: dataset
+  severity: error
+  applies_to: [identifications]
+  description: A confirmed row has the same label (labelType, scientificName) as the row it reviews; a changed row a different one (an animal or taxon for a blank or unknown row is changed); a rejected row has labelType blank or unknown and reviews an animal, human or vehicle row.
+  message: 'identifications.csv, row {row}: reviewOutcome {reviewOutcome} does not fit the label of row {reviewOfIdentificationID}.'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC09
+  explanation: '"confirmed" means the reviewer gave the same label; "changed" a different one, including naming an animal where the software said "blank" or "unknown"; "rejected" means the reviewer called the software''s animal, human or vehicle "blank" or "unknown".'
+  check: rewi-camera-review-outcomes-fit-the-labels
+  status: active
+- id: CT12
+  title: One primary automated run per file
+  layer: dataset
+  severity: error
+  applies_to: [identifications, classification_runs]
+  description: 'Every media file with rows from automated runs has rows from exactly one run with isPrimary true. (That manual runs are never primary is core rule D44.)'
+  message: 'identifications.csv: file {mediaID} has labels from {count} primary runs; it needs exactly one.'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC10
+  explanation: 'Every file labelled by software has exactly one primary automated run (isPrimary "true"), whose labels count where nobody reviewed.'
+  check: rewi-one-primary-automated-run-per-file
+  status: active
+- id: CT13
+  title: Camera probabilities only after calibration
+  layer: dataset
+  severity: error
+  applies_to: [identifications, classification_runs]
+  description: classificationProbability is filled in only when classificationScoreType is calibratedProbability, and the run's settings name the calibration. classificationScoreType is filled in whenever classificationScore is.
+  message: 'identifications.csv, row {row}: classificationProbability needs a calibration (classificationScoreType calibratedProbability, named in the run''s settings).'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC11
+  explanation: 'Fill in classificationProbability only when classificationScoreType is "calibratedProbability" and the run''s settings name the calibration; MegaDetector and SpeciesNet scores are not probabilities. Whenever classificationScore is filled in, say which score it is in classificationScoreType.'
+  check: rewi-camera-probabilities-only-after-calibration
+  status: active
+- id: CT14
+  title: The final camera answer is derived
+  layer: dataset
+  severity: behavior
+  applies_to: [identifications, classification_runs]
+  description: For each media file and each event, the final answer is the rows of the latest manual run that has rows for it (its confirmed, changed and added rows; rejected rows mean blank or unknown); otherwise the rows of its primary automated run. Other automated runs never count on their own. Event-level counts of the final answer are what can be summed. Nobody marks the final row; checks, warehouse and exports derive it the same way.
+  message: '-'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC14
+  explanation: 'Nothing to enter: the final answer for each file or event is worked out from the latest manual review, or else the primary automated run. Do not mark a "final" row yourself.'
+  check: rewi-the-final-camera-answer-is-derived
+  status: active
+- id: CT15
+  title: Bounding boxes fit the frame
+  layer: row
+  severity: error
+  applies_to: [identifications]
+  description: bboxX, bboxY, bboxWidth and bboxHeight are all filled in or all blank; bboxX + bboxWidth and bboxY + bboxHeight are at most 1.
+  message: 'identifications.csv, row {row}: the bounding box needs all four values and must fit inside the image.'
+  source: Camtrap DP 1.0.2 (bboxX, bboxY, bboxWidth, bboxHeight)
+  explanation: 'Fill in all four bounding-box columns or none; the box must fit inside the image (left edge plus width, and top edge plus height, at most 1).'
+  check: rewi-bounding-boxes-fit-the-frame
+  status: active
+- id: CT16
+  title: Event counts do not overlap
+  layer: dataset
+  severity: warning
+  applies_to: [identifications]
+  description: In the final answer, event-level rows of one taxon at one deployment do not overlap in time, so their counts can be summed.
+  message: 'identifications.csv, rows {rows}: events of {scientificName} overlap at deployment {deploymentID}.'
+  source: Camtrap DP 1.0.2 (event-based observations should be mutually exclusive)
+  explanation: 'Warning when two events of the same taxon at one deployment overlap in time: their counts would be counted twice when summed. Merge them into one event.'
+  check: rewi-event-counts-do-not-overlap
+  status: active

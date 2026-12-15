@@ -1,12 +1,12 @@
 {
   "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
   "title": "Classification runs",
-  "description": "Software runs, manual identification passes and manual review passes. Each identification names the run that made it.",
+  "description": "Software runs, manual identification passes and manual review passes, for any method that labels files (recordings, images, videos). Each identification names the run that made it. Used by REWI Passive Acoustic and REWI Camera Trap.",
   "fields": [
     {
       "name": "classificationRunID",
       "type": "string",
-      "description": "Your code for the run, e.g. \"RUN-KS1\". Unique within the package.",
+      "description": "Your code for the run, e.g. \"RUN-KS1\" or \"RUN-SN1\". Unique within the package.",
       "constraints": {
         "required": true,
         "unique": true,
@@ -16,7 +16,7 @@
     {
       "name": "classificationMethod",
       "type": "string",
-      "description": "\"automated\" for a software run; \"manual\" when a person listened to the files or read the spectrograms.",
+      "description": "\"automated\" for a software run; \"manual\" when a person listened to recordings, read spectrograms, or viewed images or videos.",
       "rewi:vocabulary": "classification-methods",
       "constraints": {
         "required": true,
@@ -29,12 +29,12 @@
     {
       "name": "reviewsRunID",
       "type": "string",
-      "description": "For a manual run that checked an automated run's labels: that run's classificationRunID. Blank for automated runs and for manual identification from scratch."
+      "description": "For a manual run that checked an automated run's labels: that run's classificationRunID. Blank for automated runs and for manual identification from scratch (rule D42)."
     },
     {
       "name": "reviewScope",
       "type": "string",
-      "description": "Which files the review covered, e.g. \"flaggedFiles\". Required with reviewsRunID, blank otherwise (rule AC07).",
+      "description": "Which files the review covered, e.g. \"flaggedFiles\". Required with reviewsRunID, blank otherwise (rule D42).",
       "rewi:vocabulary": "review-scopes",
       "constraints": {
         "enum": [
@@ -49,7 +49,7 @@
     {
       "name": "isPrimary",
       "type": "boolean",
-      "description": "\"true\" for the one automated run whose labels count for files nobody reviewed; \"false\" for every other run, including all manual runs (rule AC10).",
+      "description": "\"true\" for the one automated run whose labels count for files nobody reviewed; \"false\" for every other run. Manual runs are never primary (rule D44).",
       "constraints": {
         "required": true
       }
@@ -57,8 +57,8 @@
     {
       "name": "software",
       "type": "string",
-      "description": "The program that made the labels; for a manual run, the program used to listen or view.",
-      "rewi:vocabulary": "acoustic-software",
+      "description": "The program that made the labels, e.g. \"kaleidoscopePro\" or \"speciesNet\"; for a manual run, the program used to listen or view, e.g. \"raven\" or \"timelapse\".",
+      "rewi:vocabulary": "classification-software",
       "constraints": {
         "required": true,
         "enum": [
@@ -67,6 +67,13 @@
           "birdnetAnalyzer",
           "arbimon",
           "raven",
+          "megaDetector",
+          "speciesNet",
+          "wildlifeInsights",
+          "timelapse",
+          "agouti",
+          "trapper",
+          "zamba",
           "other"
         ]
       }
@@ -79,28 +86,28 @@
     {
       "name": "classifierName",
       "type": "string",
-      "description": "Name of the classifier or species region, e.g. Bats of North America, or the BirdNET model."
+      "description": "Name of the classifier, model or species region, e.g. \"Bats of North America\", the BirdNET model, or \"SpeciesNet\"."
     },
     {
       "name": "classifierVersion",
       "type": "string",
-      "description": "Version of the classifier, e.g. \"5.4.0\", or \"2.4\" for BirdNET 2.4."
+      "description": "Version of the classifier, e.g. \"5.4.0\", \"2.4\" for BirdNET 2.4, or \"5a\" for MegaDetector v5a."
     },
     {
       "name": "sensitivity",
       "type": "string",
-      "description": "Sensitivity setting as the software names it, e.g. balanced (Kaleidoscope) or 1.0 (BirdNET)."
+      "description": "Sensitivity setting as the software names it, e.g. \"balanced\" (Kaleidoscope) or \"1.0\" (BirdNET). A camera's own trigger sensitivity goes on the deployment."
     },
     {
       "name": "minimumScore",
       "type": "number",
-      "description": "Lowest score the run reported, on the software's own scale, e.g. BirdNET min_conf 0.1.",
+      "description": "Lowest score the run reported, on the software's own scale, e.g. \"0.1\" (BirdNET min_conf) or \"0.2\" (a MegaDetector threshold).",
       "rewi:unit": "score of the software"
     },
     {
       "name": "speciesSet",
       "type": "string",
-      "description": "The taxa the classifier was allowed to choose from, separated by ; with no spaces around it, e.g. Eptesicus fuscus;Lasiurus cinereus. Leave blank if the classifier used its whole list.",
+      "description": "The taxa the classifier was allowed to choose from, separated by ; with no spaces around it, e.g. \"Eptesicus fuscus;Lasiurus cinereus\". Leave blank if the classifier used its whole list.",
       "constraints": {
         "pattern": "^[^;]+(;[^;]+)*$"
       }
@@ -108,7 +115,7 @@
     {
       "name": "settings",
       "type": "string",
-      "description": "Any other settings, as JSON (GUANO Classifier|Settings). Names the calibration when classificationProbability is filled in (rule AC11)."
+      "description": "Any other settings, as JSON (for acoustic runs, GUANO Classifier|Settings). Names the calibration when classificationProbability is filled in."
     },
     {
       "name": "runDate",
@@ -118,7 +125,7 @@
     {
       "name": "analystID",
       "type": "string",
-      "description": "Code of the person who ran or reviewed, e.g. \"TECH-01\", never a name. Required for manual runs (rule AC12).",
+      "description": "Code of the person who ran or reviewed, e.g. \"TECH-01\", never a name. Required for manual runs (rule D43).",
       "constraints": {
         "pattern": "^[A-Za-z0-9_.-]+$"
       }

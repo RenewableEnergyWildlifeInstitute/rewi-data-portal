@@ -1,0 +1,7 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+bats,Bats,Set up to record bat echolocation and social calls.,active,1.0.0,,
+birds,Birds,Set up to record bird song and calls.,active,1.0.0,,
+birdsNocturnalMigrants,Nocturnal migrant birds,Set up to record the flight calls of birds migrating at night.,active,1.0.0,,
+anurans,Frogs and toads,Set up to record frog and toad calls.,active,1.0.0,,
+invertebrates,Invertebrates,"Set up to record insects such as crickets, katydids and cicadas.",active,1.0.0,,
+allSounds,All sounds,Not set up for one group; every sound is of interest.,active,1.0.0,,

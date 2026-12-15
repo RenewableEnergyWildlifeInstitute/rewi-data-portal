@@ -1,0 +1,59 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Sampling location groups",
+  "description": "Groupings of sampling locations for analysis. Use it above all for sampling locations clustered close together, whose results are likely not independent of each other (spatial dependence): e.g. five acoustic detectors within 200 m of each other along one fence line, or three plots in one field, each go in one \"cluster\" group. Also for \"block\" and \"pair\" (matched set) designs. A group may span sites. One row per sampling location and group.",
+  "fields": [
+    {
+      "name": "samplingLocationID",
+      "type": "string",
+      "description": "A sampling location that belongs to the group; must already be in sampling_locations. One row per sampling location and group: a sampling location can be in several groups, including several of one type (e.g. a reference sampling location matched with two facilities).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "groupType",
+      "type": "string",
+      "description": "The kind of grouping: \"cluster\" for sampling locations close enough that their results are likely not independent (e.g. points along one transect, detectors around one turbine); \"block\" for a blocked design; \"pair\" for two or more matched sampling locations compared with each other.",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "block",
+          "pair",
+          "cluster"
+        ]
+      },
+      "rewi:vocabulary": "group-types"
+    },
+    {
+      "name": "groupID",
+      "type": "string",
+      "description": "Your code for the group, e.g. \"CLUSTER-1\" or \"PAIR-1\". Sampling locations with the same groupType and groupID are in the same group, whatever site they are on.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "samplingLocationID",
+    "groupType",
+    "groupID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "samplingLocationID"
+      ],
+      "reference": {
+        "resource": "sampling_locations",
+        "fields": [
+          "samplingLocationID"
+        ]
+      }
+    }
+  ]
+}

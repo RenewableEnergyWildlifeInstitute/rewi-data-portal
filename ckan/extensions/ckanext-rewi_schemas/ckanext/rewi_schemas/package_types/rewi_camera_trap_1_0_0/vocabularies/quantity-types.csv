@@ -1,0 +1,6 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+individuals,Individuals,A count of individual animals; quantity is a whole number.,active,1.0.0,,
+featureCount,Feature count,"A count of features such as tracks, scats or burrows; quantity is a whole number.",active,1.0.0,,
+percentCover,Percent cover,Percent of the unit covered; quantity is at most 100.,active,1.0.0,,
+interceptHits,Intercept hits,Number of point or line intercept hits; quantity is a whole number.,active,1.0.0,,
+presence,Presence,The taxon was present; quantity is exactly 1.,active,1.0.0,,

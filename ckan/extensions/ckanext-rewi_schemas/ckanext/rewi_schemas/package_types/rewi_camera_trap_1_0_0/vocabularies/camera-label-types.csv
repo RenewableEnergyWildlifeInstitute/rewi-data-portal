@@ -1,0 +1,8 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+animal,Animal,"An animal (identified to a taxon in scientificName, or not). Camtrap DP observationType animal.",active,1.0.0,,
+human,Human,A person. Camtrap DP observationType human.,active,1.0.0,,
+vehicle,Vehicle,A vehicle. Camtrap DP observationType vehicle.,active,1.0.0,,
+blank,Blank,"Nothing of interest: no animal, person or vehicle. Camtrap DP observationType blank.",active,1.0.0,,
+unknown,Unknown,Something is there but could not be classified (e.g. below the software's threshold). Camtrap DP observationType unknown.,active,1.0.0,,
+unclassified,Unclassified,Not yet classified. Camtrap DP observationType unclassified.,active,1.0.0,,
+cameraSetup,Camera setup,The crew setting up or testing the camera. Camtrap DP observationType human with cameraSetupType setup or calibration.,active,1.0.0,,

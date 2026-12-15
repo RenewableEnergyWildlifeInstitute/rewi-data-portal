@@ -56,7 +56,7 @@
     {"name": "deployments", "path": "deployments.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/deployments-table-schema.json"},
     {"name": "deployment_covariates", "path": "deployment_covariates.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/deployment_covariates-table-schema.json"},
     {"name": "recordings", "path": "recordings.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/recordings-table-schema.json"},
-    {"name": "classification_runs", "path": "classification_runs.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/classification_runs-table-schema.json"},
+    {"name": "classification_runs", "path": "classification_runs.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/classification_runs-table-schema.json"},
     {"name": "identifications", "path": "identifications.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/identifications-table-schema.json"},
     {"name": "presence", "path": "presence.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/presence-table-schema.json"}
   ]

@@ -1,0 +1,7 @@
+mediaID,deploymentID,eventID,captureMethod,mediaStart,fileName,filePath,fileMediatype,filePublic,fileHash,exifData,mediaComments
+MED-001,CDEP-01,EV-01,,2026-05-03T21:14:02-07:00,IMG_0001.JPG,,image/jpeg,true,,,
+MED-002,CDEP-01,EV-01,,2026-05-03T21:14:03-07:00,IMG_0002.JPG,,image/jpeg,true,,,
+MED-003,CDEP-01,EV-02,,2026-05-07T05:40:11-07:00,IMG_0003.JPG,,image/jpeg,true,,,
+MED-004,CDEP-01,EV-03,,2026-05-09T13:02:45-07:00,IMG_0004.JPG,,image/jpeg,true,,,Wind-blown shrub
+MED-005,CDEP-02,EV-04,,2026-05-12T04:55:30-07:00,IMG_0001.JPG,,image/jpeg,true,,,
+MED-006,CDEP-02,EV-05,,2026-05-14T16:20:00-07:00,IMG_0002.JPG,,image/jpeg,false,,,Shows a person; not public

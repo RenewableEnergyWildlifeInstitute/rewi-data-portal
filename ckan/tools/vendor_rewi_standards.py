@@ -67,6 +67,7 @@ CORE_MANIFEST = 'core/manifest.yaml'
 TYPES = {
     'rewi_observational_1_0_0': ('rewi-observational', 'example-tortoise'),
     'rewi_passive_acoustic_1_0_0': ('rewi-passive-acoustic', 'example-bats'),
+    'rewi_camera_trap_1_0_0': ('rewi-camera-trap', 'example-deer-coyote'),
 }
 
 #: Vendored directories this script owns (emptied before each run).

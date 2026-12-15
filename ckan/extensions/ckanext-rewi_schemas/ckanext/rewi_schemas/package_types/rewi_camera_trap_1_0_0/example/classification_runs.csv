@@ -1,0 +1,4 @@
+classificationRunID,classificationMethod,reviewsRunID,reviewScope,isPrimary,software,softwareVersion,classifierName,classifierVersion,sensitivity,minimumScore,speciesSet,settings,runDate,analystID,runComments
+RUN-SN1,automated,,,true,speciesNet,4.0.1,SpeciesNet with MegaDetector,4.0.1a,,0.2,,,2026-06-02,,
+RUN-REV1,manual,RUN-SN1,allFiles,false,timelapse,2.3,,,,,,,2026-06-10,TECH-02,
+RUN-EV1,manual,,,false,timelapse,2.3,,,,,,,2026-06-12,TECH-02,Event-level counts after the review

@@ -29,7 +29,8 @@ type decides which files the dataset needs and how they are checked:
 
 | Type | Use it for | Loaded into the Warehouse |
 |---|---|---|
-| [Camera trap data package (Camtrap DP 1.0.2)](../developer/package-types/camtrap_dp_1_0_2.md) | Camera-trap deployments, media and observations | Yes |
+| [Camera trap surveys (REWI Camera Trap 1.0.0)](../developer/package-types/rewi_camera_trap_1_0_0.md) | **Use this for new camera data.** Camera traps at fixed sampling locations: deployments, images and videos, software runs and reviews, identifications per image or event. Shares sites and sampling locations with the other REWI types. Cannot be made Public yet | Not yet: checked and stored only |
+| [Camera trap data package (Camtrap DP 1.0.2)](../developer/package-types/camtrap_dp_1_0_2.md) | Camera-trap deployments, media and observations that exist only as Camtrap DP | Yes |
 | [Animal movement tracks (REWI movement v1, Movebank attributes)](../developer/package-types/rewi_movement_v1.md) | Tagged animals and their GPS fixes | Yes |
 | [Facility operations schedule (REWI operations v1)](../developer/package-types/rewi_operations_v1.md) | Curtailment, mowing, grazing and other operations | Yes |
 | [Wildlife field observation surveys (REWI Observational 1.0.0)](../developer/package-types/rewi_observational_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys with their search effort, observations. Cannot be made Public yet | Yes |

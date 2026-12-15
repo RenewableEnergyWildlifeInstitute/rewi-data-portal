@@ -1,0 +1,3 @@
+siteID,siteType,stateCode,countyFIPS,ecoregionL2,latitude,longitude,coordinateUncertainty_m,siteComments
+SITE-C,solarFacility,CA,06071,10.2,35.2012,-115.2034,50,Fictional site for testing
+SITE-CR,restoredHabitat,CA,06071,10.2,35.2150,-115.2210,50,Fictional reference site

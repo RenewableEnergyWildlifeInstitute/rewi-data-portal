@@ -1,0 +1,6 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+sunset,Sunset,Local sunset (upper limb of the sun at the horizon).,active,1.0.0,,
+sunrise,Sunrise,Local sunrise.,active,1.0.0,,
+civilDusk,Civil dusk,End of evening civil twilight: the sun 6° below the horizon.,active,1.0.0,,
+civilDawn,Civil dawn,Start of morning civil twilight: the sun 6° below the horizon.,active,1.0.0,,
+localMidnight,Local midnight,00:00 local time; the offset is then a clock time in minutes after midnight.,active,1.0.0,,

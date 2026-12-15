@@ -1,0 +1,342 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Identifications",
+  "description": "Labels a run gave to one media file or to one event. Rows are never edited after the run that wrote them; the final answer per file or event is derived (rule CT14). Camtrap DP observations, with REWI names.",
+  "fields": [
+    {
+      "name": "identificationID",
+      "type": "string",
+      "description": "Your code for this label, e.g. \"ID-000001\". Unique within the package. Camtrap DP observationID.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "classificationRunID",
+      "type": "string",
+      "description": "The run that gave the label; must already be in classification_runs.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "deploymentID",
+      "type": "string",
+      "description": "The deployment of the media or event labelled; must already be in deployments.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "observationLevel",
+      "type": "string",
+      "description": "What is labelled: \"media\" (one file: fill in mediaID) or \"event\" (a sequence: fill in eventID, eventStart and eventEnd) (rule CT07). Event-level counts can be summed; media-level ones cannot.",
+      "rewi:vocabulary": "observation-levels",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "media",
+          "event"
+        ]
+      }
+    },
+    {
+      "name": "mediaID",
+      "type": "string",
+      "description": "The file labelled, for \"media\" level; must already be in media."
+    },
+    {
+      "name": "eventID",
+      "type": "string",
+      "description": "The event labelled, for \"event\" level, as in media.eventID."
+    },
+    {
+      "name": "eventStart",
+      "type": "datetime",
+      "description": "Start of the event (its first file), for \"event\" level: local time with its UTC offset."
+    },
+    {
+      "name": "eventEnd",
+      "type": "datetime",
+      "description": "End of the event (its last file), for \"event\" level; not before eventStart."
+    },
+    {
+      "name": "labelType",
+      "type": "string",
+      "description": "What the label says is there: \"animal\", \"human\", \"vehicle\", \"blank\", \"unknown\", \"unclassified\" or \"cameraSetup\". Camtrap DP observationType.",
+      "rewi:vocabulary": "camera-label-types",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "animal",
+          "human",
+          "vehicle",
+          "blank",
+          "unknown",
+          "unclassified",
+          "cameraSetup"
+        ]
+      }
+    },
+    {
+      "name": "scientificName",
+      "type": "string",
+      "description": "The taxon, spelled exactly as in taxa.scientificName. Only for \"animal\"; blank when the animal was not identified (rule CT08)."
+    },
+    {
+      "name": "taxonLabel",
+      "type": "string",
+      "description": "The label as the software wrote it, e.g. \"animal\" or a SpeciesNet class."
+    },
+    {
+      "name": "verbatimIdentification",
+      "type": "string",
+      "description": "The cell exactly as exported, before any mapping."
+    },
+    {
+      "name": "individualCount",
+      "type": "integer",
+      "description": "Number of individuals of the taxon in the file or event, e.g. \"2\". Camtrap DP count.",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "lifeStage",
+      "type": "string",
+      "description": "Life stage of the individuals, e.g. \"adult\". Camtrap DP lifeStage.",
+      "rewi:vocabulary": "life-stages",
+      "constraints": {
+        "enum": [
+          "adult",
+          "subadult",
+          "juvenile",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "sex",
+      "type": "string",
+      "description": "Sex of the individuals, e.g. \"female\". Camtrap DP sex.",
+      "rewi:vocabulary": "sexes",
+      "constraints": {
+        "enum": [
+          "female",
+          "male",
+          "unknown"
+        ]
+      }
+    },
+    {
+      "name": "behavior",
+      "type": "string",
+      "description": "What the animals were doing: one or more values, separated by ; with no spaces, main behaviour first, e.g. \"foraging;vigilant\". Camtrap DP behavior (separated by |).",
+      "rewi:vocabulary": "behaviors",
+      "rewi:separator": ";",
+      "constraints": {
+        "pattern": "^(foraging|resting|moving|flying|vocalizing|basking|burrowing|nectaring|vigilant|crossingFence)(;(foraging|resting|moving|flying|vocalizing|basking|burrowing|nectaring|vigilant|crossingFence))*$"
+      }
+    },
+    {
+      "name": "individualID",
+      "type": "string",
+      "description": "Your code for an individual that can be recognised again, e.g. \"IND-001\". Camtrap DP individualID."
+    },
+    {
+      "name": "distanceToCamera_m",
+      "type": "number",
+      "description": "Distance from the camera to the individual, in metres. Camtrap DP individualPositionRadius.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "angleFromCenter_deg",
+      "type": "number",
+      "description": "Angle between the camera's line of view and the individual, in degrees: negative to the left, positive to the right. Camtrap DP individualPositionAngle.",
+      "rewi:unit": "degrees",
+      "constraints": {
+        "minimum": -90,
+        "maximum": 90
+      }
+    },
+    {
+      "name": "speed_mps",
+      "type": "number",
+      "description": "Average speed of the individual, in metres per second. Camtrap DP individualSpeed.",
+      "rewi:unit": "m/s",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "bboxX",
+      "type": "number",
+      "description": "Left edge of the bounding box, as a proportion of the image width from the left (0 to 1). Fill in all four bbox columns or none (rule CT15).",
+      "rewi:unit": "proportion 0–1",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "bboxY",
+      "type": "number",
+      "description": "Top edge of the bounding box, as a proportion of the image height from the top (0 to 1).",
+      "rewi:unit": "proportion 0–1",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "bboxWidth",
+      "type": "number",
+      "description": "Width of the bounding box, as a proportion of the image width; greater than 0.",
+      "rewi:unit": "proportion 0–1",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "bboxHeight",
+      "type": "number",
+      "description": "Height of the bounding box, as a proportion of the image height; greater than 0.",
+      "rewi:unit": "proportion 0–1",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "classificationScore",
+      "type": "number",
+      "description": "The software's score, unchanged. Never a probability unless classificationScoreType says \"calibratedProbability\".",
+      "rewi:unit": "set by classificationScoreType"
+    },
+    {
+      "name": "classificationScoreType",
+      "type": "string",
+      "description": "Which score classificationScore is, e.g. \"megadetectorConfidence\" or \"speciesnetScore\". Required with classificationScore.",
+      "rewi:vocabulary": "camera-score-types",
+      "constraints": {
+        "enum": [
+          "megadetectorConfidence",
+          "speciesnetScore",
+          "wildlifeInsightsConfidence",
+          "otherScore",
+          "calibratedProbability"
+        ]
+      }
+    },
+    {
+      "name": "classificationProbability",
+      "type": "number",
+      "description": "Probability that the label is right, from 0 to 1. Only after a calibration (rule CT13); leave blank otherwise. Camtrap DP classificationProbability.",
+      "rewi:unit": "proportion 0–1",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "reviewOfIdentificationID",
+      "type": "string",
+      "description": "On a row of a review run: the identificationID of the automated row it judged. Blank for added rows and for runs that are not reviews (rule CT10)."
+    },
+    {
+      "name": "reviewOutcome",
+      "type": "string",
+      "description": "On a row of a review run only: \"confirmed\", \"changed\", \"rejected\" or \"added\" (rules CT09, CT11).",
+      "rewi:vocabulary": "review-outcomes",
+      "constraints": {
+        "enum": [
+          "confirmed",
+          "changed",
+          "rejected",
+          "added"
+        ]
+      }
+    },
+    {
+      "name": "isVoucher",
+      "type": "boolean",
+      "description": "\"true\" if the file is kept as an example of this taxon at this deployment. Camtrap DP favorite."
+    },
+    {
+      "name": "identificationComments",
+      "type": "string",
+      "description": "Anything else about the label. Camtrap DP observationComments."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "identificationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "classificationRunID"
+      ],
+      "reference": {
+        "resource": "classification_runs",
+        "fields": [
+          "classificationRunID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "deploymentID"
+      ],
+      "reference": {
+        "resource": "deployments",
+        "fields": [
+          "deploymentID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "mediaID"
+      ],
+      "reference": {
+        "resource": "media",
+        "fields": [
+          "mediaID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "scientificName"
+      ],
+      "reference": {
+        "resource": "taxa",
+        "fields": [
+          "scientificName"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "reviewOfIdentificationID"
+      ],
+      "reference": {
+        "resource": "",
+        "fields": [
+          "identificationID"
+        ]
+      }
+    }
+  ]
+}

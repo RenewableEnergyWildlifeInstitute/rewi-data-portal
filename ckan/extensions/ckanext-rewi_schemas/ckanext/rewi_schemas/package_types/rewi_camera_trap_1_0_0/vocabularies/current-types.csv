@@ -1,0 +1,3 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+AC,Alternating current,The line carries alternating current.,active,1.0.0,,
+DC,Direct current,The line carries direct current (HVDC).,active,1.0.0,,

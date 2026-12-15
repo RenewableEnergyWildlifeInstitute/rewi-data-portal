@@ -1,0 +1,3 @@
+samplingLocationID,siteID,parentSamplingLocationID,latitude,longitude,coordinateUncertainty_m,facilityElement,historicalLandUse,establishedDate
+CAM-01,SITE-C,,35.2021,-115.2040,5,fence,desert,2026-05-01
+CAM-02,SITE-CR,,35.2155,-115.2215,5,notOnFacility,desert,2026-05-01

@@ -1,0 +1,5 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+DOI,DOI,"Digital Object Identifier, e.g. 10.5281/zenodo.1234567.",active,1.0.0,,
+URL,URL,A web address.,active,1.0.0,,
+Handle,Handle,A Handle System identifier.,active,1.0.0,,
+ARK,ARK,An Archival Resource Key.,active,1.0.0,,

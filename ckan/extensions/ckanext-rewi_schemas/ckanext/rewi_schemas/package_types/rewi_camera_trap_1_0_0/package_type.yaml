@@ -1,0 +1,166 @@
+# REWI Camera Trap 1.0.0: images and videos from camera traps at fixed
+# sampling locations and the identifications made from them (REWI portal
+# standards). Based on Camtrap DP 1.0.2 with REWI names and the REWI core
+# tables; prefer it to camtrap_dp_1_0_2 for new data, so camera data joins
+# the other REWI methods on sites, sampling locations and taxa.
+# Vendored from github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards at commit
+# 0d6b76dd339028bc803e56f83ef548b9b679c044
+# by ckan/tools/vendor_rewi_standards.py; every vendored file is checked
+# against SHA256SUMS by the tests. Do not edit the vendored files
+# (the profile, schemas/, vocabularies/, rules/, example/, LICENSE).
+#
+# The profile is the bundled one: the canonical REWI Camera Trap profile
+# with the core profile and both definitions files embedded, so profile
+# validation resolves every REWI $ref offline.
+key: rewi_camera_trap_1_0_0
+title: "Camera trap surveys (REWI Camera Trap 1.0.0)"
+description: >-
+  Images and videos from camera traps at fixed sampling locations at solar,
+  wind and transmission sites and their reference sites: sites, camera
+  stations, deployments, media, classification runs (software such as
+  MegaDetector and SpeciesNet, and manual reviews) and identifications per
+  image or per event, in the REWI Camera Trap 1.0.0 format. Shares its site,
+  sampling location and taxa tables with the other REWI profiles, so camera
+  data can be analysed with acoustic and observational data.
+version: "1.0.0"
+spec: datapackage-v2
+conforms_to: https://standards.rewi.org/profiles/rewi-camera-trap/1.0.0/rewi-camera-trap-profile.json
+profile:
+  path: rewi-camera-trap-profile.bundled.json
+  sha256: a27aa467067ed1cd2b3c4826ab6e445030f24314bb158a81e2ef42d2e32ac7c4
+resources:
+  sites:
+    schema: schemas/sites-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sites-table-schema.json
+    title: Sites
+    required: true
+    formats: [csv]
+  site_facilities:
+    schema: schemas/site_facilities-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/site_facilities-table-schema.json
+    title: Site facilities
+    required: false
+    formats: [csv]
+  transmission_lines:
+    schema: schemas/transmission_lines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/transmission_lines-table-schema.json
+    title: Transmission lines
+    required: false
+    formats: [csv]
+  turbines:
+    schema: schemas/turbines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/turbines-table-schema.json
+    title: Turbines
+    required: false
+    formats: [csv]
+  curtailment_regimes:
+    schema: schemas/curtailment_regimes-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/curtailment_regimes-table-schema.json
+    title: Curtailment regimes
+    required: false
+    formats: [csv]
+  turbine_curtailment_regimes:
+    schema: schemas/turbine_curtailment_regimes-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/turbine_curtailment_regimes-table-schema.json
+    title: Turbine curtailment regimes
+    required: false
+    formats: [csv]
+  site_references:
+    schema: schemas/site_references-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/site_references-table-schema.json
+    title: Site references
+    required: false
+    formats: [csv]
+  taxa:
+    schema: schemas/taxa-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json
+    title: Taxa
+    required: true
+    formats: [csv]
+  sampling_locations:
+    schema: schemas/sampling_locations-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_locations-table-schema.json
+    title: Sampling locations
+    required: true
+    formats: [csv]
+  sampling_location_groups:
+    schema: schemas/sampling_location_groups-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_groups-table-schema.json
+    title: Sampling location groups
+    required: false
+    formats: [csv]
+  sampling_location_habitats:
+    schema: schemas/sampling_location_habitats-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_habitats-table-schema.json
+    title: Sampling location habitats
+    required: false
+    formats: [csv]
+  sampling_location_facilities:
+    schema: schemas/sampling_location_facilities-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_facilities-table-schema.json
+    title: Sampling location facilities
+    required: false
+    formats: [csv]
+  sampling_location_solar_arrays:
+    schema: schemas/sampling_location_solar_arrays-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_solar_arrays-table-schema.json
+    title: Sampling location solar arrays
+    required: false
+    formats: [csv]
+  sampling_location_turbines:
+    schema: schemas/sampling_location_turbines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_turbines-table-schema.json
+    title: Sampling location turbines
+    required: false
+    formats: [csv]
+  sampling_location_powerlines:
+    schema: schemas/sampling_location_powerlines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_powerlines-table-schema.json
+    title: Sampling location transmission lines
+    required: false
+    formats: [csv]
+  sampling_location_management:
+    schema: schemas/sampling_location_management-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_management-table-schema.json
+    title: Sampling location management
+    required: false
+    formats: [csv]
+  deployments:
+    schema: schemas/deployments-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-camera-trap/1.0.0/table-schemas/deployments-table-schema.json
+    title: Deployments
+    required: true
+    formats: [csv]
+  media:
+    schema: schemas/media-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-camera-trap/1.0.0/table-schemas/media-table-schema.json
+    title: Media
+    required: true
+    formats: [csv]
+  classification_runs:
+    schema: schemas/classification_runs-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/classification_runs-table-schema.json
+    title: Classification runs
+    required: true
+    formats: [csv]
+  identifications:
+    schema: schemas/identifications-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-camera-trap/1.0.0/table-schemas/identifications-table-schema.json
+    title: Identifications
+    required: true
+    formats: [csv]
+# Image and video files are not part of the standard: media.csv lists them. A
+# protocol or a report can go up as a supplementary file.
+supplementary_allowed: true
+package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
+# Validated and stored only: no `warehouse:` block yet. Loading is planned by
+# extending the camtrap Warehouse schema with sampling location, site and
+# facility links (standards docs/design/rewi-camera-trap.md, decision 8.5).
+taxon_field: {resource: taxa, field: scientificName}
+spatial_extent: {resource: sampling_locations, lat: latitude, lon: longitude}
+temporal_extent: {resource: deployments, start: deploymentStart, end: deploymentEnd}
+# Dataset fields filled from the data (architecture.md 4.7); states, taxa
+# and dates default to the extent keys above. eiaPlantCode is looked up as
+# the facility alias EIA-<n>.
+derive:
+  rewi_facilities: {resource: site_facilities, field: eiaPlantCode, as: eia}

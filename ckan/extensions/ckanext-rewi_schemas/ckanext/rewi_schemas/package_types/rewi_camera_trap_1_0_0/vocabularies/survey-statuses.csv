@@ -1,0 +1,4 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+completed,Completed,The survey was carried out as designed.,active,1.0.0,,
+partial,Partial,Part of the survey was carried out.,active,1.0.0,,
+aborted,Aborted,The survey was stopped before it could produce usable data.,active,1.0.0,,

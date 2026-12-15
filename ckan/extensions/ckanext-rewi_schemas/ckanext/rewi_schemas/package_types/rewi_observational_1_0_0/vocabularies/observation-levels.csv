@@ -1,0 +1,3 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+media,Media,The label describes one media file (image or video). Camtrap DP observationLevel media.,active,1.0.0,,
+event,Event,"The label describes an event: a sequence of media of one visit, so its count can be summed. Camtrap DP observationLevel event.",active,1.0.0,,

@@ -1,6 +1,6 @@
 # Written by ckan/tools/vendor_rewi_standards.py. Do not edit.
 repository: https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards
-commit: 49dfb52da7c964e3c5e21c853ab4abf37dc5283a
+commit: 0d6b76dd339028bc803e56f83ef548b9b679c044
 profile:
   id: rewi-observational
   version: 1.0.0
@@ -37,13 +37,17 @@ files:
   schemas/turbines-table-schema.json: core/table-schemas/turbines-table-schema.json
   vocabularies/acoustic-label-types.csv: core/vocabularies/acoustic-label-types.csv
   vocabularies/acoustic-score-types.csv: core/vocabularies/acoustic-score-types.csv
-  vocabularies/acoustic-software.csv: core/vocabularies/acoustic-software.csv
   vocabularies/acoustic-target-groups.csv: core/vocabularies/acoustic-target-groups.csv
   vocabularies/area-reduction-reasons.csv: core/vocabularies/area-reduction-reasons.csv
   vocabularies/area-types.csv: core/vocabularies/area-types.csv
   vocabularies/bait-types.csv: core/vocabularies/bait-types.csv
   vocabularies/behaviors.csv: core/vocabularies/behaviors.csv
+  vocabularies/camera-feature-types.csv: core/vocabularies/camera-feature-types.csv
+  vocabularies/camera-label-types.csv: core/vocabularies/camera-label-types.csv
+  vocabularies/camera-score-types.csv: core/vocabularies/camera-score-types.csv
+  vocabularies/capture-methods.csv: core/vocabularies/capture-methods.csv
   vocabularies/classification-methods.csv: core/vocabularies/classification-methods.csv
+  vocabularies/classification-software.csv: core/vocabularies/classification-software.csv
   vocabularies/clutter-types.csv: core/vocabularies/clutter-types.csv
   vocabularies/comparison-types.csv: core/vocabularies/comparison-types.csv
   vocabularies/contributor-roles.csv: core/vocabularies/contributor-roles.csv
@@ -68,6 +72,7 @@ files:
   vocabularies/management-methods.csv: core/vocabularies/management-methods.csv
   vocabularies/microphone-mounts.csv: core/vocabularies/microphone-mounts.csv
   vocabularies/microphone-orientations.csv: core/vocabularies/microphone-orientations.csv
+  vocabularies/observation-levels.csv: core/vocabularies/observation-levels.csv
   vocabularies/observation-sources.csv: core/vocabularies/observation-sources.csv
   vocabularies/observation-types.csv: core/vocabularies/observation-types.csv
   vocabularies/planting-contexts.csv: core/vocabularies/planting-contexts.csv

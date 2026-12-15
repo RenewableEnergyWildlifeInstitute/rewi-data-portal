@@ -300,7 +300,12 @@ again, to REWI Observational (`rewi_observational_1_0_0`), because the
 observations span solar, wind and transmission sites; a migration moves
 existing datasets. The new REWI Passive Acoustic profile is the type
 `rewi_passive_acoustic_1_0_0`, validated and stored but not yet loaded
-into the Warehouse.
+into the Warehouse. 2026-12-15: REWI Camera Trap (`rewi_camera_trap_1_0_0`),
+Camtrap DP 1.0.2 with REWI names and the REWI core tables, is the preferred
+type for new camera data, so camera, acoustic and survey data share sites,
+sampling locations and taxa; it is validated and stored only until the
+`camtrap` Warehouse schema is extended. `classification_runs` is now a core
+table shared by Passive Acoustic and Camera Trap.
 
 **Where:** `packages`; `warehouse` mappings.
 

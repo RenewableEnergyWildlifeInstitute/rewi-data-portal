@@ -320,8 +320,9 @@ package did not upload.
 
 ## Types vendored from the REWI portal standards
 
-`rewi_observational_1_0_0` and `rewi_passive_acoustic_1_0_0` are not written here.
-They are the REWI Observational and REWI Passive Acoustic profiles from the REWI
+`rewi_observational_1_0_0`, `rewi_passive_acoustic_1_0_0` and `rewi_camera_trap_1_0_0`
+are not written here. They are the REWI Observational, REWI Passive Acoustic and REWI
+Camera Trap profiles from the REWI
 portal standards, which live in the
 [rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards)
 repository. There, `core/manifest.yaml` describes REWI core (shared table schemas,

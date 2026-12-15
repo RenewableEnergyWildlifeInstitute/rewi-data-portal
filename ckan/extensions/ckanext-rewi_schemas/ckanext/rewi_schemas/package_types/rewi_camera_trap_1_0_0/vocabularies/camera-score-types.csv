@@ -1,0 +1,6 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+megadetectorConfidence,MegaDetector confidence,"MegaDetector's detection confidence, 0 to 1. Not a calibrated probability.",active,1.0.0,,
+speciesnetScore,SpeciesNet score,"SpeciesNet's prediction score, 0 to 1. Not a calibrated probability.",active,1.0.0,,
+wildlifeInsightsConfidence,Wildlife Insights confidence,Wildlife Insights' confidence. Not a calibrated probability.,active,1.0.0,,
+otherScore,Other score,"Another software score, on its own scale; say which in the run's settings.",active,1.0.0,,
+calibratedProbability,Calibrated probability,A probability from a calibration of the software's score; the run's settings name the calibration.,active,1.0.0,,

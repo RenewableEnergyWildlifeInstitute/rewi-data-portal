@@ -6,6 +6,12 @@
 Use this type for camera-trap surveys exported from Agouti, Wildlife Insights,
 camtraptor, Trapper or any other tool that writes Camtrap DP 1.0.2.
 
+For new camera data, prefer **REWI Camera Trap** (`rewi_camera_trap_1_0_0`).
+It holds the same information with REWI names, and adds the sites, sampling
+locations, facility details (fencing, arrays, turbines) and reference sites
+that the other REWI types share, so camera data can be analysed with acoustic
+and survey data. Use this type for data that exists only as Camtrap DP.
+
 ## Resources
 
 | Role | Required | File | Table Schema |

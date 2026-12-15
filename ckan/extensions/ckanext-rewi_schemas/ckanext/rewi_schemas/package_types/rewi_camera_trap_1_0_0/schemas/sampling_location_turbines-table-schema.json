@@ -1,0 +1,63 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Sampling location turbines",
+  "description": "The wind turbine a sampling location is at or measured from (e.g. a plot centred on the tower, or a detector on its nacelle): one row per such sampling location (rule D37).",
+  "fields": [
+    {
+      "name": "samplingLocationID",
+      "type": "string",
+      "description": "The sampling location; must already be in sampling_locations, on a \"windFacility\" site. One row per sampling location.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "turbineID",
+      "type": "string",
+      "description": "The turbine; must already be in turbines, on the same site as the sampling location (rule D37).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "distanceToTurbine_m",
+      "type": "number",
+      "description": "Distance from the sampling location to the turbine tower, in metres; 0 for a sampling location on the turbine itself. Leave blank if not recorded.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "samplingLocationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "samplingLocationID"
+      ],
+      "reference": {
+        "resource": "sampling_locations",
+        "fields": [
+          "samplingLocationID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "turbineID"
+      ],
+      "reference": {
+        "resource": "turbines",
+        "fields": [
+          "turbineID"
+        ]
+      }
+    }
+  ]
+}

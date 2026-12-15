@@ -1,0 +1,13 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+endOfStudy,End of study,Recording ran as planned to the end of the study or season.,active,1.0.0,,
+scheduledService,Scheduled service,"Retrieved for a planned card or battery swap, then redeployed as a new deployment.",active,1.0.0,,
+relocated,Relocated,The detector was moved to another station.,active,1.0.0,,
+batteryFailure,Battery failure,Recording stopped because the battery ran out or failed.,active,1.0.0,,
+cardFull,Card full,Recording stopped because the memory card was full.,active,1.0.0,,
+equipmentMalfunction,Equipment malfunction,"The detector stopped working for a reason other than battery, card or microphone.",active,1.0.0,,
+microphoneDamage,Microphone damage,The microphone failed or was damaged.,active,1.0.0,,
+weatherDamage,Weather damage,"Recording stopped because of weather damage (water, wind, heat).",active,1.0.0,,
+wildlifeDamage,Wildlife damage,Recording stopped because animals damaged the equipment.,active,1.0.0,,
+vandalismOrTheft,Vandalism or theft,The equipment was tampered with or taken.,active,1.0.0,,
+unknown,Unknown,Recording stopped for a reason that is not known.,active,1.0.0,,
+other,Other,Another reason; explain it in deploymentComments.,active,1.0.0,,
