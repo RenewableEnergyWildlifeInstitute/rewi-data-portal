@@ -54,7 +54,7 @@ def _matches(engine, package_id):
     return {table: {r[0] for r in helpers.rows(
         engine, 'SELECT facility_match FROM renewable_wildlife_obs.{} WHERE package_id = '
         'CAST(:p AS uuid)'.format(table), p=package_id)}
-        for table in ('site', 'location', 'survey', 'observation')}
+        for table in ('site', 'sampling_location', 'survey', 'observation')}
 
 
 # -- the example ---------------------------------------------------------------
@@ -78,7 +78,7 @@ def test_example_loads_into_the_plot_schema(warehouse, registry_types,
                                             1)]
     # Lineage on every row; the location became the cross-domain site.
     loader = warehouse['loader']
-    for table in ('site', 'location', 'taxon', 'survey', 'survey_covariate',
+    for table in ('site', 'sampling_location', 'taxon', 'survey', 'survey_covariate',
                   'observation'):
         assert helpers.rows(
             loader, 'SELECT DISTINCT load_id, owner_org_id::text FROM '
@@ -362,7 +362,7 @@ def test_site_eia_plant_code_links_every_location_by_alias(
     assert result.facility_matches['sampling_locations']['alias'] == 1
     engine = warehouse['loader']
     assert _matches(engine, request.package.id) == {
-        'site': {'alias'}, 'location': {'alias'}, 'survey': {'alias'},
+        'site': {'alias'}, 'sampling_location': {'alias'}, 'survey': {'alias'},
         'observation': {'alias'}}
     assert helpers.rows(engine, 'SELECT DISTINCT facility_id::text FROM '
                         'renewable_wildlife_obs.survey') == [(fid,)]
