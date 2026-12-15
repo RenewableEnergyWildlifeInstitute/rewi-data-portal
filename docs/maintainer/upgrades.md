@@ -117,6 +117,21 @@ package types only when they start. Releases that rename a type:
   revision `wh0005_renewable_wildlife_obs`, applied by `rewi-warehouse
   upgrade` on start). The rows, grants and row security are kept; analysts'
   saved queries that name `solar_obs` must be changed.
+- **Locations became sampling locations** (December 2026, standards
+  49dfb52): no package-type key changes, but the REWI Observational and
+  REWI Passive Acoustic files were renamed (`locations.csv` →
+  `sampling_locations.csv`, `location_*.csv` → `sampling_location_*.csv`,
+  `location_transmission_lines.csv` → `sampling_location_powerlines.csv`;
+  `locationID` → `samplingLocationID`), and `sampling_location_facilities`
+  gained fencing columns. Datasets uploaded before this release fail
+  validation the next time they are checked; their owners upload the files
+  again. Warehouse revision `wh0006_sampling_locations` renames the tables
+  and columns of `renewable_wildlife_obs` to match (`location` →
+  `sampling_location`, `location_pk` → `sampling_location_pk`, ...), adds
+  the fence columns, and lets a sampling location be in several groups of
+  one type. Rows, grants and row security are kept; analysts' saved queries
+  that name `location*` there must be changed. Re-seed the demo datasets
+  with `make seed`.
 
 ## Private datasets out of projects and papers
 

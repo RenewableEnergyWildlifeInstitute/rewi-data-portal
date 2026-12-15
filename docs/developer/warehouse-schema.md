@@ -37,7 +37,7 @@ migration.
 | `movement` | `animal`, `tag`, `tag_deployment`, `gps_fix` | Movebank attribute names. `gps_fix` is partitioned by year (`gps_fix_2023`, ...) with a BRIN index. |
 | `facility` | `characteristics`, in dated versions, and `infrastructure_unit` | The simulator's "Y" vocabulary. |
 | `operations` | `schedule` | Curtailment, mowing, grazing and other operations, with an optional `rrule`. |
-| `renewable_wildlife_obs` | `site`, `location`, `location_habitat`, `location_management`, `location_group`, `taxon`, `survey`, `survey_covariate`, `observation` | REWI Observational surveys at solar, wind and transmission sites (the schema was `solar_obs` until `wh0005_renewable_wildlife_obs` renamed it, keeping the data). Each location's dimensions (`location_dimensions`) and facility and solar-array details are columns of `location`. Each location's habitat classes, vegetation management periods and study-design groups have their own tables; `;`-separated standard fields (`observation.behavior`, `location_management.management_methods`) are text[], and `survey_covariate.instrument` names the meter. Each `survey` stores its search effort as reported and as derived: minutes, observers, person-minutes, and area or length searched. `observation` holds survey observations and opportunistic sightings (`opportunistic`, no `survey_pk`). `site.eia_plant_code` and the coordinates are protected fields: no web role reads this schema. |
+| `renewable_wildlife_obs` | `site`, `sampling_location`, `sampling_location_habitat`, `sampling_location_management`, `sampling_location_group`, `taxon`, `survey`, `survey_covariate`, `observation` | REWI Observational surveys at solar, wind and transmission sites (the schema was `solar_obs` until `wh0005_renewable_wildlife_obs` renamed it, keeping the data; the `sampling_location*` tables and columns were `location*` until `wh0006_sampling_locations`, after the standards' rename). Each sampling location's dimensions (`sampling_location_dimensions`) and facility, fencing and solar-array details are columns of `sampling_location`. Each sampling location's habitat classes, vegetation management periods and study-design groups have their own tables (a sampling location may be in several groups of one type); `;`-separated standard fields (`observation.behavior`, `sampling_location_management.management_methods`) are text[], and `survey_covariate.instrument` names the meter. Each `survey` stores its search effort as reported and as derived: minutes, observers, person-minutes, and area or length searched. `observation` holds survey observations and opportunistic sightings (`opportunistic`, no `survey_pk`). `site.eia_plant_code` and the coordinates are protected fields: no web role reads this schema. |
 | `effort` | The views `v_camtrap_effort` (deployment-days), `v_movement_effort` (tag-days), `v_plot_effort` (survey person-minutes and area) and `v_all_effort` (all three) | Effort is derived from the data package it belongs to, never typed in. |
 | `literature` | `paper_dataset`, `paper_project`, `paper_facility`, `paper_taxon` | Link tables, synced from CKAN papers. |
 | `lineage` | `load_run`, `resource_version`, `unvalidated_blob`, `external_identifier`, `unresolved_facility` | Loads, archived inputs with sha256, unvalidated file hashes, crosswalk identifiers, the facility review queue. |
@@ -89,12 +89,12 @@ erDiagram
   CORE_FACILITY ||--o{ MOVEMENT_TAG_DEPLOYMENT : "facility_id"
   CORE_FACILITY ||--o{ FACILITY_CHARACTERISTICS : "facility_id"
   CORE_FACILITY ||--o{ OPERATIONS_SCHEDULE : "facility_id"
-  CORE_FACILITY ||--o{ PLOT_LOCATION : "facility_id"
+  CORE_FACILITY ||--o{ SAMPLING_LOCATION : "facility_id"
   CORE_FACILITY ||--o{ PLOT_SURVEY : "facility_id"
   CORE_FACILITY ||--o{ LITERATURE_PAPER_FACILITY : "facility_id"
   CORE_SITE ||--o{ CAMTRAP_DEPLOYMENT : "site_id"
-  CORE_SITE ||--o{ PLOT_LOCATION : "core_site_id"
-  PLOT_LOCATION ||--o{ PLOT_SURVEY : "location_pk"
+  CORE_SITE ||--o{ SAMPLING_LOCATION : "core_site_id"
+  SAMPLING_LOCATION ||--o{ PLOT_SURVEY : "sampling_location_pk"
   PLOT_SURVEY ||--o{ PLOT_OBSERVATION : "survey_pk"
   CORE_TAXON ||--o{ PLOT_OBSERVATION : "taxon_id"
   CAMTRAP_DEPLOYMENT ||--o{ CAMTRAP_OBSERVATION : "deployment_pk"

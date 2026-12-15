@@ -35,6 +35,7 @@
   go to their own tables keyed to ``renewable_wildlife_obs.sampling_location``.
 - **Not loaded** (validated and archived only; the Warehouse has no tables
   for them yet): ``site_references``, ``turbines``, ``transmission_lines``,
+  ``curtailment_regimes``, ``turbine_curtailment_regimes``,
   ``sampling_location_turbines`` and ``sampling_location_powerlines``. A load whose
   package has rows in them says so in a warning (``NOT_LOADED``).
 - Fields holding several ``;``-separated vocabulary values
@@ -60,6 +61,7 @@ REFERENCE_COLUMN = '_rewi_facility_ref'
 FACILITY_SITE_TYPES = ('solarFacility', 'windFacility', 'transmission')
 #: Optional roles of the standard with no Warehouse table yet.
 NOT_LOADED = ('site_references', 'turbines', 'transmission_lines',
+              'curtailment_regimes', 'turbine_curtailment_regimes',
               'sampling_location_turbines', 'sampling_location_powerlines')
 _MATCH_RANK = ("CASE {} WHEN 'explicit' THEN 0 WHEN 'alias' THEN 1 "
                "WHEN 'spatial' THEN 2 ELSE 3 END")

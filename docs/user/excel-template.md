@@ -41,15 +41,18 @@ column header (hover over the column name), a *Field guide*, the
 The points crews most often get wrong:
 
 - **Fill the sheets from left to right.** They are in the order the tables
-  link: `sites`, `site_facilities`, `taxa`, `locations`, the `location_*`
-  sheets, `surveys`, `survey_covariates`, `observations`,
-  `opportunistic_observations`. Link columns, such as `surveys.locationID`,
+  link: `sites`, `site_facilities`, `taxa`, `sampling_locations`, the
+  `sampling_location_*` sheets, `surveys`, `survey_covariates`,
+  `observations`, `opportunistic_observations`. Link columns, such as
+  `surveys.samplingLocationID`,
   then offer the identifiers you already typed. Identifiers are
   case-sensitive.
 - **Dark blue headers are required**, light blue optional. A red underline
-  marks the table's identifier.
+  marks the table's identifier. **Italic headers** are columns with a
+  vocabulary: the header note names it, and the *Vocabularies* sheet lists
+  its values and what each means.
 - **Coded columns have a dropdown**, and Excel refuses other values.
-  `observations.behavior` and `location_management.managementMethods` may
+  `observations.behavior` and `sampling_location_management.managementMethods` may
   hold several values separated by `;` with no spaces, such as
   `flying;nectaring`. Excel shows a message when you type a list; choose
   **OK** to keep it.
@@ -57,7 +60,7 @@ The points crews most often get wrong:
   offset, seconds included, such as `2023-03-02T07:30:00-08:00`, never
   `Z`. These columns are formatted as Text; keep them that way.
 - **Numbers** go without units. Proportions such as `proportionSearched`
-  and `panelDensity` (on the `location_solar_arrays` sheet) are from 0 to
+  and `panelDensity` (on the `sampling_location_solar_arrays` sheet) are from 0 to
   1, not percents.
 - **Leave a cell empty** when the value was not recorded. Do not write
   `NA`, `null`, `-` or `0`.
@@ -69,12 +72,17 @@ The points crews most often get wrong:
   meter's make and model in `instrument` and `inSituMeasurement` as the
   `source`.
 - **Habitat classes** are checked in the order of their list:
-  `location_habitats.habitatClass` is the first class whose definition
+  `sampling_location_habitats.habitatClass` is the first class whose definition
   fits, so ground under the panels is always `panelRows`. `rank` 1 is the
   class with the largest area.
 - **Management**: `mowingsPerYear` is filled in exactly when
   `managementMethods` includes `mown` or `hayed`. `none` and `hardSurface`
   stand on their own. `validTo` is the last day of the period.
+- **Fencing** goes on `sampling_location_facilities`: `fenceType` (or
+  `noFence`), `fenceHeight_m`, and `fenceGaps`, whether gaps are
+  intentional, unintentional or both. When there are gaps, give the width
+  and height of the largest in `fenceGapWidth_m` and `fenceGapHeight_m`.
+  With `noFence`, leave the other fence columns empty.
 
 Excel checks values as you type them, but not pasted values, not whether
 required columns are filled, and not the rules. Most rules are not checked
@@ -93,7 +101,7 @@ CSV file per sheet in one of two ways.
   `#N/A`, or a date-time without its UTC offset. The standards guide shows
   how to install and run it.
 - **In Excel only**: for each sheet with rows, and for the required sheets
-  `sites`, `taxa`, `locations`, `surveys` and `observations` even when
+  `sites`, `taxa`, `sampling_locations`, `surveys` and `observations` even when
   empty, choose **File → Save As → CSV UTF-8 (Comma delimited)** and name
   the file exactly as the sheet, such as `surveys.csv`. Excel saves only
   the open sheet. Keep every column, even empty ones: the portal rejects a
