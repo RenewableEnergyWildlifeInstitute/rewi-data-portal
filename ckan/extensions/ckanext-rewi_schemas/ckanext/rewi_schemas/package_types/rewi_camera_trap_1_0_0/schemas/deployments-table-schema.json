@@ -1,0 +1,277 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Deployments",
+  "description": "Uninterrupted periods of one camera at one sampling location. A sampling location has as many deployments as it needs; a failure ends a deployment, and recording after a repair is a new one. Camtrap DP deployments, with REWI names; the crosswalk is in docs/crosswalks/camtrap-dp.md.",
+  "fields": [
+    {
+      "name": "deploymentID",
+      "type": "string",
+      "description": "Your code for this deployment, e.g. \"CAM-DEP-001\". Unique within the package; media and identifications link to it.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "siteID",
+      "type": "string",
+      "description": "The site the camera was on; must already be in sites and equal the siteID of its sampling location (rule CT03).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "samplingLocationID",
+      "type": "string",
+      "description": "The sampling location (camera station) the camera was at; must already be in sampling_locations. Its coordinates, habitat, groups and facility details are there, not here. Camtrap DP locationID, latitude and longitude.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "deploymentStart",
+      "type": "datetime",
+      "description": "First moment the camera was set to record: local time with its UTC offset, e.g. 2026-05-01T10:00:00-07:00. Never end in Z (rule R02).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "deploymentEnd",
+      "type": "datetime",
+      "description": "Last moment the camera was working: the retrieval time when it ran to the end, otherwise the time of its last good image or log entry. Local time with its UTC offset.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "deploymentEndReason",
+      "type": "string",
+      "description": "Why the camera stopped, e.g. \"endOfStudy\", or \"batteryFailure\" or \"cardFull\" when it failed. Tells a true zero (no animals while working) from missing data.",
+      "rewi:vocabulary": "deployment-end-reasons",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "endOfStudy",
+          "scheduledService",
+          "relocated",
+          "batteryFailure",
+          "cardFull",
+          "equipmentMalfunction",
+          "microphoneDamage",
+          "weatherDamage",
+          "wildlifeDamage",
+          "vandalismOrTheft",
+          "unknown",
+          "other"
+        ]
+      }
+    },
+    {
+      "name": "retrievalDate",
+      "type": "date",
+      "description": "Date the crew picked the camera up, as YYYY-MM-DD, when later than deploymentEnd (for example after a failure). Not before deploymentEnd (rule CT01)."
+    },
+    {
+      "name": "setupByID",
+      "type": "string",
+      "description": "Code of the person who set the camera up, e.g. \"TECH-01\", never a name. Camtrap DP setupBy.",
+      "constraints": {
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "captureMethod",
+      "type": "string",
+      "description": "How the camera took media: \"activityDetection\" (triggered by movement or heat), \"timeLapse\" (at set intervals) or \"activityDetectionAndTimeLapse\".",
+      "rewi:vocabulary": "capture-methods",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "activityDetection",
+          "timeLapse",
+          "activityDetectionAndTimeLapse"
+        ]
+      }
+    },
+    {
+      "name": "cameraMake",
+      "type": "string",
+      "description": "Maker of the camera, e.g. \"Reconyx\". Camtrap DP cameraModel is make and model joined by a hyphen."
+    },
+    {
+      "name": "cameraModel",
+      "type": "string",
+      "description": "Model of the camera, e.g. \"HP2X\"."
+    },
+    {
+      "name": "cameraSerial",
+      "type": "string",
+      "description": "Serial number of the camera. Deployments of one camera must not overlap in time (rule CT04). Camtrap DP cameraID."
+    },
+    {
+      "name": "firmwareVersion",
+      "type": "string",
+      "description": "Camera firmware version."
+    },
+    {
+      "name": "triggerSensitivity",
+      "type": "string",
+      "description": "Sensor sensitivity as the camera names it, e.g. \"high\"."
+    },
+    {
+      "name": "imagesPerTrigger",
+      "type": "integer",
+      "description": "Images taken each time the camera is triggered, e.g. \"3\". Blank for video.",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "videoLength_s",
+      "type": "number",
+      "description": "Length of each video, in seconds. Blank for still images.",
+      "rewi:unit": "seconds",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "triggerDelay_s",
+      "type": "number",
+      "description": "Seconds after a trigger during which the camera ignores further activity (quiet period), e.g. \"15\". Camtrap DP cameraDelay.",
+      "rewi:unit": "seconds",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "timeLapseInterval_s",
+      "type": "number",
+      "description": "Seconds between time-lapse media, e.g. \"3600\". Only for \"timeLapse\" and \"activityDetectionAndTimeLapse\".",
+      "rewi:unit": "seconds",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "cameraHeight_m",
+      "type": "number",
+      "description": "Height of the camera above the ground, in metres. Not with cameraDepth_m (rule CT05). Camtrap DP cameraHeight.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "cameraDepth_m",
+      "type": "number",
+      "description": "Depth of the camera below the water surface or ground, in metres (e.g. in a burrow). Not with cameraHeight_m. Camtrap DP cameraDepth.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "cameraTilt_deg",
+      "type": "number",
+      "description": "Vertical angle of the camera, in degrees: \"-90\" facing down, \"0\" level, \"90\" facing up. Camtrap DP cameraTilt.",
+      "rewi:unit": "degrees",
+      "constraints": {
+        "minimum": -90,
+        "maximum": 90
+      }
+    },
+    {
+      "name": "cameraHeading_deg",
+      "type": "number",
+      "description": "Direction the camera faced, in degrees clockwise from north: \"0\" north, \"90\" east, \"180\" south, \"270\" west. Camtrap DP cameraHeading.",
+      "rewi:unit": "degrees",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 360
+      }
+    },
+    {
+      "name": "detectionDistance_m",
+      "type": "number",
+      "description": "Farthest distance at which the camera reliably detects an animal, in metres, usually measured by walking in front of it. Camtrap DP detectionDistance.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "featureType",
+      "type": "string",
+      "description": "A feature the camera was aimed at, if any, e.g. \"trailGame\", \"waterSource\" or \"fenceGap\". Where it is on the facility is facilityElement on the sampling location. Camtrap DP featureType.",
+      "rewi:vocabulary": "camera-feature-types",
+      "constraints": {
+        "enum": [
+          "roadPaved",
+          "roadDirt",
+          "trailHiking",
+          "trailGame",
+          "roadUnderpass",
+          "roadOverpass",
+          "roadBridge",
+          "culvert",
+          "burrow",
+          "nestSite",
+          "carcass",
+          "waterSource",
+          "fruitingTree",
+          "fenceGap"
+        ]
+      }
+    },
+    {
+      "name": "baitUsed",
+      "type": "boolean",
+      "description": "\"true\" if bait or lure was used at this deployment; the kind of bait is protocol.baitType. Camtrap DP baitUse."
+    },
+    {
+      "name": "timestampIssues",
+      "type": "boolean",
+      "description": "\"true\" if the media times of this deployment have problems that cannot be fixed, e.g. an unknown clock offset or an AM/PM switch. Camtrap DP timestampIssues."
+    },
+    {
+      "name": "deploymentComments",
+      "type": "string",
+      "description": "Anything else about the deployment, e.g. what failed."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "deploymentID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "siteID"
+      ],
+      "reference": {
+        "resource": "sites",
+        "fields": [
+          "siteID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "samplingLocationID"
+      ],
+      "reference": {
+        "resource": "sampling_locations",
+        "fields": [
+          "samplingLocationID"
+        ]
+      }
+    }
+  ]
+}

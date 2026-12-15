@@ -87,19 +87,19 @@
   check: rewi-taxon-labels-name-a-taxon
   status: active
 - id: AC07
-  title: Review fields go together
+  title: Review outcomes only on review runs
   layer: dataset
   severity: error
   applies_to:
   - identifications
   - classification_runs
-  description: reviewOutcome is filled in exactly on rows of a manual run with a reviewsRunID; reviewScope
-    is filled in exactly when reviewsRunID is.
-  message: '{file}, row {row}: fill in {column} only for a review run (one with reviewsRunID), and always
-    for one.'
+  description: reviewOutcome is filled in exactly on rows of a run with a reviewsRunID. (reviewScope and
+    reviewsRunID themselves are core rule D42.)
+  message: 'identifications.csv, row {row}: fill in reviewOutcome only for a review run (one with reviewsRunID),
+    and always for one.'
   source: docs/design/rewi-passive-acoustic.md, section 5
-  explanation: 'reviewOutcome is filled in only on rows of a manual review run (one with a reviewsRunID), and reviewScope is filled in exactly when reviewsRunID is.'
-  check: rewi-review-fields-go-together
+  explanation: 'reviewOutcome is filled in on every row of a review run (one with a reviewsRunID), and on no other row.'
+  check: rewi-review-outcomes-only-on-review-runs
   status: active
 - id: AC08
   title: A review points at the row it judged
@@ -139,11 +139,11 @@
   - identifications
   - classification_runs
   description: Every recording with rows from automated runs has rows from exactly one run with isPrimary
-    true; manual runs have isPrimary false.
+    true. (That manual runs are never primary is core rule D44.)
   message: 'recordings.csv, recording {recordingID}: its automated labels must come from exactly one primary
     run.'
   source: docs/design/rewi-passive-acoustic.md, section 5
-  explanation: 'Every recording labelled by software has exactly one primary automated run (isPrimary "true"), whose labels count where nobody reviewed. Manual runs are never primary.'
+  explanation: 'Every recording labelled by software has exactly one primary automated run (isPrimary "true"), whose labels count where nobody reviewed.'
   check: rewi-one-primary-automated-run-per-recording
   status: active
 - id: AC11
@@ -168,12 +168,11 @@
   severity: error
   applies_to:
   - classification_runs
-  description: analystID is required when classificationMethod is manual.
+  description: 'Removed 2026-12-15: moved to core rule D43 with the classification_runs table. Was: analystID
+    is required when classificationMethod is manual.'
   message: 'classification_runs.csv, row {row}: give the analyst''s code in analystID for a manual run.'
-  source: docs/design/rewi-passive-acoustic.md, section 5
-  explanation: 'A manual run must name the analyst (analystID).'
-  check: rewi-manual-runs-name-the-analyst
-  status: active
+  source: docs/design/rewi-passive-acoustic.md, section 5; moved to core 2026-12-15
+  status: removed
 - id: AC13
   title: Intervals fit in the file
   layer: dataset

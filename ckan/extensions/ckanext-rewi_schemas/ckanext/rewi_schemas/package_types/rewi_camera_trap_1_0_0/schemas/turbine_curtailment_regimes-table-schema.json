@@ -1,0 +1,54 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Turbine curtailment regimes",
+  "description": "Which turbines follow which curtailment regimes: one row per turbine and regime (many to many).",
+  "fields": [
+    {
+      "name": "turbineID",
+      "type": "string",
+      "description": "The turbine; must already be in turbines.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "curtailmentRegimeID",
+      "type": "string",
+      "description": "The regime; must already be in curtailment_regimes.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "turbineID",
+    "curtailmentRegimeID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "turbineID"
+      ],
+      "reference": {
+        "resource": "turbines",
+        "fields": [
+          "turbineID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "curtailmentRegimeID"
+      ],
+      "reference": {
+        "resource": "curtailment_regimes",
+        "fields": [
+          "curtailmentRegimeID"
+        ]
+      }
+    }
+  ]
+}

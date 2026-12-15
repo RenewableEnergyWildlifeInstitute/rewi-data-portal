@@ -1,0 +1,16 @@
+identificationID,classificationRunID,deploymentID,observationLevel,mediaID,eventID,eventStart,eventEnd,labelType,scientificName,taxonLabel,verbatimIdentification,individualCount,lifeStage,sex,behavior,individualID,distanceToCamera_m,angleFromCenter_deg,speed_mps,bboxX,bboxY,bboxWidth,bboxHeight,classificationScore,classificationScoreType,classificationProbability,reviewOfIdentificationID,reviewOutcome,isVoucher,identificationComments
+ID-001,RUN-SN1,CDEP-01,media,MED-001,,,,animal,Odocoileus hemionus,mule deer,,2,,,,,,,,0.1,0.3,0.5,0.4,0.91,speciesnetScore,,,,,
+ID-002,RUN-SN1,CDEP-01,media,MED-002,,,,animal,Odocoileus hemionus,mule deer,,2,,,,,,,,,,,,0.88,speciesnetScore,,,,,
+ID-003,RUN-SN1,CDEP-01,media,MED-003,,,,animal,Canis familiaris,domestic dog,,1,,,,,,,,,,,,0.47,speciesnetScore,,,,,
+ID-004,RUN-SN1,CDEP-01,media,MED-004,,,,animal,,animal,,,,,,,,,,,,,,0.23,megadetectorConfidence,,,,,
+ID-005,RUN-SN1,CDEP-02,media,MED-005,,,,blank,,blank,,,,,,,,,,,,,,0.65,speciesnetScore,,,,,
+ID-006,RUN-SN1,CDEP-02,media,MED-006,,,,human,,human,,1,,,,,,,,,,,,0.97,megadetectorConfidence,,,,,
+ID-007,RUN-REV1,CDEP-01,media,MED-001,,,,animal,Odocoileus hemionus,,,2,adult,female,foraging;vigilant,,,,,,,,,,,,ID-001,confirmed,true,
+ID-008,RUN-REV1,CDEP-01,media,MED-002,,,,animal,Odocoileus hemionus,,,2,,,,,,,,,,,,,,,ID-002,confirmed,,
+ID-009,RUN-REV1,CDEP-01,media,MED-003,,,,animal,Canis latrans,,,1,,,crossingFence,,,,,,,,,,,,ID-003,changed,,Coyote passing under the fence through the dig-under
+ID-010,RUN-REV1,CDEP-01,media,MED-004,,,,blank,,,,,,,,,,,,,,,,,,,ID-004,rejected,,
+ID-011,RUN-REV1,CDEP-02,media,MED-005,,,,animal,Canis latrans,,,1,,,,,,,,,,,,,,,ID-005,changed,,Coyote at the edge of the frame
+ID-012,RUN-REV1,CDEP-02,media,MED-006,,,,human,,,,1,,,,,,,,,,,,,,,ID-006,confirmed,,
+ID-013,RUN-EV1,CDEP-01,event,,EV-01,2026-05-03T21:14:02-07:00,2026-05-03T21:14:03-07:00,animal,Odocoileus hemionus,,,2,,,,,,,,,,,,,,,,,,
+ID-014,RUN-EV1,CDEP-01,event,,EV-02,2026-05-07T05:40:11-07:00,2026-05-07T05:40:11-07:00,animal,Canis latrans,,,1,,,crossingFence,,,,,,,,,,,,,,,
+ID-015,RUN-EV1,CDEP-02,event,,EV-04,2026-05-12T04:55:30-07:00,2026-05-12T04:55:30-07:00,animal,Canis latrans,,,1,,,,,,,,,,,,,,,,,,

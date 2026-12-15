@@ -1,7 +1,7 @@
 # REWI Observational 1.0.0: wildlife field observation surveys at
 # established plots, transects and points (REWI portal standards).
 # Vendored from github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards at commit
-# 49dfb52da7c964e3c5e21c853ab4abf37dc5283a
+# 0d6b76dd339028bc803e56f83ef548b9b679c044
 # by ckan/tools/vendor_rewi_standards.py; every vendored file is checked
 # against SHA256SUMS by the tests. Do not edit the vendored files
 # (the profile, schemas/, vocabularies/, rules/, example/, LICENSE).

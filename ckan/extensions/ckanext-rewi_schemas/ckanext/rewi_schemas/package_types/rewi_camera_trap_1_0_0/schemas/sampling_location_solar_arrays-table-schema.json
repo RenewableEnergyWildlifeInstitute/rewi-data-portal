@@ -1,0 +1,60 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Sampling location solar arrays",
+  "description": "The solar array at sampling locations inside it, on solarFacility sites: one row per sampling location (rule D38).",
+  "fields": [
+    {
+      "name": "samplingLocationID",
+      "type": "string",
+      "description": "The sampling location described; must already be in sampling_locations, on a \"solarFacility\" site, with facilityElement \"pvArray\" (rule D38). One row per sampling location.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "trackingType",
+      "type": "string",
+      "description": "How the solar collectors at the sampling location are mounted: fixed, or tracking the sun on one or two axes; or a concentrating technology (parabolic trough, power tower). Leave blank if not recorded.",
+      "rewi:vocabulary": "tracking-types",
+      "constraints": {
+        "enum": [
+          "fixedAxis",
+          "singleAxisTracking",
+          "dualAxisTracking",
+          "parabolicTrough",
+          "powerTower"
+        ]
+      }
+    },
+    {
+      "name": "panelDensity",
+      "type": "number",
+      "description": "Ground coverage ratio (GCR) at the sampling location: the panel area projected onto the ground divided by the ground area, roughly panel width ÷ row spacing. A proportion from 0 to 1 (not a percent), e.g. \"0.4\". Leave blank if not recorded.",
+      "rewi:unit": "proportion 0–1",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "samplingLocationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "samplingLocationID"
+      ],
+      "reference": {
+        "resource": "sampling_locations",
+        "fields": [
+          "samplingLocationID"
+        ]
+      }
+    }
+  ]
+}

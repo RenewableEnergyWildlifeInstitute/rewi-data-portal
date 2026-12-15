@@ -1,0 +1,148 @@
+{
+  "$schema": "https://standards.rewi.org/profiles/rewi-camera-trap/1.0.0/rewi-camera-trap-profile.json",
+  "name": "example-study-camera-traps",
+  "title": "Example Study: camera traps at a solar facility and its reference site",
+  "description": "Fictional camera-trap study: one camera at a fence gap of a solar site and one on a paired restored-habitat reference site. SpeciesNet labelled every image; an analyst reviewed all of them and then counted the animals per event. The reference camera stopped when its batteries failed. For testing only.",
+  "version": "1.0.0",
+  "created": "2026-06-15T09:00:00-07:00",
+  "contributors": [
+    {
+      "title": "Example Contact",
+      "givenName": "Example",
+      "familyName": "Contact",
+      "email": "contact@example.org",
+      "roles": [
+        "contact"
+      ],
+      "organization": "Example Organization"
+    }
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "Creative Commons Attribution 4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "scope": "data"
+    }
+  ],
+  "project": {
+    "id": "example-study",
+    "title": "Example Study",
+    "samplingDesign": "targeted",
+    "individualAnimals": false
+  },
+  "protocol": {
+    "id": "camera-traps",
+    "title": "Unbaited camera traps at fence gaps and game trails",
+    "baitType": "none",
+    "targetTaxaComplete": false
+  },
+  "coordinatePrecision": 0.01,
+  "spatial": {
+    "type": "Point",
+    "coordinates": [
+      -115.2,
+      35.2
+    ]
+  },
+  "temporal": {
+    "start": "2026-05-01",
+    "end": "2026-05-31"
+  },
+  "taxonomic": [
+    {
+      "scientificName": "Odocoileus hemionus",
+      "taxonRank": "species",
+      "vernacularNames": {
+        "eng": "Mule deer"
+      }
+    },
+    {
+      "scientificName": "Canis latrans",
+      "taxonRank": "species",
+      "vernacularNames": {
+        "eng": "Coyote"
+      }
+    },
+    {
+      "scientificName": "Canis familiaris",
+      "taxonRank": "species",
+      "vernacularNames": {
+        "eng": "Domestic dog"
+      }
+    }
+  ],
+  "targetTaxonomic": [
+    {
+      "scientificName": "Mammalia",
+      "taxonRank": "class",
+      "vernacularNames": {
+        "eng": "Mammals"
+      }
+    }
+  ],
+  "keywords": [
+    "Mammalia",
+    "camera traps",
+    "solarFacility",
+    "restoredHabitat"
+  ],
+  "bibliographicCitation": "Contact, E. (2026). Example Study: camera traps at a solar facility and its reference site (version 1.0.0). Example Organization.",
+  "resources": [
+    {
+      "name": "sites",
+      "path": "sites.csv",
+      "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sites-table-schema.json"
+    },
+    {
+      "name": "site_facilities",
+      "path": "site_facilities.csv",
+      "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/site_facilities-table-schema.json"
+    },
+    {
+      "name": "site_references",
+      "path": "site_references.csv",
+      "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/site_references-table-schema.json"
+    },
+    {
+      "name": "taxa",
+      "path": "taxa.csv",
+      "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json"
+    },
+    {
+      "name": "sampling_locations",
+      "path": "sampling_locations.csv",
+      "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_locations-table-schema.json"
+    },
+    {
+      "name": "sampling_location_groups",
+      "path": "sampling_location_groups.csv",
+      "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_groups-table-schema.json"
+    },
+    {
+      "name": "sampling_location_facilities",
+      "path": "sampling_location_facilities.csv",
+      "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sampling_location_facilities-table-schema.json"
+    },
+    {
+      "name": "deployments",
+      "path": "deployments.csv",
+      "schema": "https://standards.rewi.org/profiles/rewi-camera-trap/1.0.0/table-schemas/deployments-table-schema.json"
+    },
+    {
+      "name": "media",
+      "path": "media.csv",
+      "schema": "https://standards.rewi.org/profiles/rewi-camera-trap/1.0.0/table-schemas/media-table-schema.json"
+    },
+    {
+      "name": "classification_runs",
+      "path": "classification_runs.csv",
+      "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/classification_runs-table-schema.json"
+    },
+    {
+      "name": "identifications",
+      "path": "identifications.csv",
+      "schema": "https://standards.rewi.org/profiles/rewi-camera-trap/1.0.0/table-schemas/identifications-table-schema.json"
+    }
+  ]
+}

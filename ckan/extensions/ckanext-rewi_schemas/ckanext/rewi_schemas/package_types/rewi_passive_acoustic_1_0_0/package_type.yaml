@@ -2,7 +2,7 @@
 # at fixed stations and the identifications made from them (REWI portal
 # standards).
 # Vendored from github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards at commit
-# 49dfb52da7c964e3c5e21c853ab4abf37dc5283a
+# 0d6b76dd339028bc803e56f83ef548b9b679c044
 # by ckan/tools/vendor_rewi_standards.py; every vendored file is checked
 # against SHA256SUMS by the tests. Do not edit the vendored files
 # (the profile, schemas/, vocabularies/, rules/, example/, LICENSE).
@@ -23,7 +23,7 @@ spec: datapackage-v2
 conforms_to: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/rewi-passive-acoustic-profile.json
 profile:
   path: rewi-passive-acoustic-profile.bundled.json
-  sha256: fd76e7f5bc362c8d714f19ae4c95377db29fe8fc80f3cdc2a6e857f548603af8
+  sha256: 6146c242a01ba8ee2102816edd28e9f647488f1d4a005d71642e84e746525471
 resources:
   sites:
     schema: schemas/sites-table-schema.json
@@ -141,7 +141,7 @@ resources:
     formats: [csv]
   classification_runs:
     schema: schemas/classification_runs-table-schema.json
-    schema_url: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/classification_runs-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/classification_runs-table-schema.json
     title: Classification runs
     required: true
     formats: [csv]

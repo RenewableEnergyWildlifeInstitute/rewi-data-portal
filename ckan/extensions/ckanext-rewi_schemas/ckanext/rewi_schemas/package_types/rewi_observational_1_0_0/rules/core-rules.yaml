@@ -504,3 +504,39 @@
   explanation: 'If fenceType is "noFence", leave every other fence column blank. If fenceGaps is "none", leave fenceGapWidth_m and fenceGapHeight_m blank. When there are gaps, give the width and height of the largest one.'
   check: rewi-fence-fields-agree
   status: active
+- id: D42
+  title: Review runs are manual and say what they covered
+  layer: dataset
+  severity: error
+  applies_to: [classification_runs]
+  description: reviewsRunID is blank unless classificationMethod is manual, and names an automated run of the
+    same table; reviewScope is filled in exactly when reviewsRunID is.
+  message: 'classification_runs.csv, row {row}: a review run is manual, names an automated run in reviewsRunID, and
+    gives reviewScope; other runs leave both blank.'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC07 (moved to core 2026-12-15)
+  explanation: 'Only a manual run can be a review. A review names the automated run it checked in reviewsRunID and says which files it covered in reviewScope; every other run leaves both blank.'
+  check: rewi-review-runs-are-manual-and-say-what-they-covered
+  status: active
+- id: D43
+  title: Manual runs name the analyst
+  layer: row
+  severity: error
+  applies_to: [classification_runs]
+  description: analystID is required when classificationMethod is manual.
+  message: 'classification_runs.csv, row {row}: give the analyst''s code in analystID for a manual run.'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC12 (moved to core 2026-12-15)
+  explanation: 'A manual run must name the analyst (analystID), as a code, never a name.'
+  check: rewi-manual-runs-name-the-analyst
+  status: active
+- id: D44
+  title: Manual runs are never primary
+  layer: row
+  severity: error
+  applies_to: [classification_runs]
+  description: isPrimary is false when classificationMethod is manual. Which automated run is primary for each
+    file is a profile rule (AC10, CT12), since it needs the profile's files.
+  message: 'classification_runs.csv, row {row}: a manual run cannot be primary; set isPrimary to false.'
+  source: profiles/rewi-passive-acoustic/rules/acoustic-rules.yaml, AC10 (moved to core 2026-12-15)
+  explanation: 'isPrimary is always "false" for a manual run. The primary run is the automated run whose labels count where nobody reviewed.'
+  check: rewi-manual-runs-are-never-primary
+  status: active

@@ -1,0 +1,121 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Media",
+  "description": "Images and videos a deployment took. The files themselves are not part of the package. Camtrap DP media, with REWI names.",
+  "fields": [
+    {
+      "name": "mediaID",
+      "type": "string",
+      "description": "Your code for this file, e.g. \"MED-000001\". Unique within the package; identifications link to it.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "deploymentID",
+      "type": "string",
+      "description": "The deployment that took the file; must already be in deployments.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "eventID",
+      "type": "string",
+      "description": "Your code for the event (sequence) the file belongs to, e.g. \"EV-0001\": the media of one visit, usually one trigger burst. Event-level identifications name it. Camtrap DP eventID.",
+      "constraints": {
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "captureMethod",
+      "type": "string",
+      "description": "How this file was taken, when the deployment used both: \"activityDetection\" or \"timeLapse\". Camtrap DP captureMethod.",
+      "rewi:vocabulary": "capture-methods",
+      "constraints": {
+        "enum": [
+          "activityDetection",
+          "timeLapse",
+          "activityDetectionAndTimeLapse"
+        ]
+      }
+    },
+    {
+      "name": "mediaStart",
+      "type": "datetime",
+      "description": "When the file was taken (the start, for a video): local time with its UTC offset, within the deployment (rules CT06, R02). Camtrap DP timestamp.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fileName",
+      "type": "string",
+      "description": "File name as the camera or software wrote it, e.g. IMG_0001.JPG.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "filePath",
+      "type": "string",
+      "description": "Where the file is kept: a URL or a path in your archive. Leave blank if not shared. Camtrap DP filePath."
+    },
+    {
+      "name": "fileMediatype",
+      "type": "string",
+      "description": "Kind of file, as an IANA media type, e.g. \"image/jpeg\" or \"video/mp4\". Camtrap DP fileMediatype.",
+      "constraints": {
+        "required": true,
+        "pattern": "^(image|video|audio)/.*$"
+      }
+    },
+    {
+      "name": "filePublic",
+      "type": "boolean",
+      "description": "\"false\" if the file must not be public, e.g. because it shows people; \"true\" otherwise. Camtrap DP filePublic.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fileHash",
+      "type": "string",
+      "description": "MD5 checksum of the file in lower-case hexadecimal, so a file can be matched later.",
+      "constraints": {
+        "pattern": "^[0-9a-f]{32}$"
+      }
+    },
+    {
+      "name": "exifData",
+      "type": "string",
+      "description": "The file's EXIF metadata, as a JSON object. Camtrap DP exifData."
+    },
+    {
+      "name": "mediaComments",
+      "type": "string",
+      "description": "Anything else about the file."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "mediaID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "deploymentID"
+      ],
+      "reference": {
+        "resource": "deployments",
+        "fields": [
+          "deploymentID"
+        ]
+      }
+    }
+  ]
+}

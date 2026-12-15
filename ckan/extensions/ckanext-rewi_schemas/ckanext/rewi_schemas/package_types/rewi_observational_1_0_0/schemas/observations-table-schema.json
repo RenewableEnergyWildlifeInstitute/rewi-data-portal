@@ -116,7 +116,7 @@
       "rewi:vocabulary": "behaviors",
       "rewi:separator": ";",
       "constraints": {
-        "pattern": "^(foraging|resting|moving|flying|vocalizing|basking|burrowing|nectaring)(;(foraging|resting|moving|flying|vocalizing|basking|burrowing|nectaring))*$"
+        "pattern": "^(foraging|resting|moving|flying|vocalizing|basking|burrowing|nectaring|vigilant|crossingFence)(;(foraging|resting|moving|flying|vocalizing|basking|burrowing|nectaring|vigilant|crossingFence))*$"
       }
     },
     {

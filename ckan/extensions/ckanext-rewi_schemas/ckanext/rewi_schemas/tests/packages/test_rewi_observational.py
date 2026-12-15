@@ -175,9 +175,9 @@ def test_protected_fields_are_the_marked_columns(ptype):
     for role in ('sites', 'sampling_locations'):
         assert (role, 'latitude') in ptype.protected_fields
         assert (role, 'longitude') in ptype.protected_fields
-    # The other REWI profile shares the core tables and their markers.
+    # The other REWI profiles share the core tables and their markers.
     for key, other in registry.REGISTRY.items():
-        if key not in (KEY, 'rewi_passive_acoustic_1_0_0'):
+        if key not in (KEY, 'rewi_passive_acoustic_1_0_0', 'rewi_camera_trap_1_0_0'):
             assert other.protected_fields == (), key
 
 

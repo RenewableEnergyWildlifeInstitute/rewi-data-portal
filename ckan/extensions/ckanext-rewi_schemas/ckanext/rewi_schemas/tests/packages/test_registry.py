@@ -36,10 +36,18 @@ SHIPPED = {
         'sampling_location_turbines', 'sampling_location_powerlines',
         'sampling_location_management', 'deployments', 'deployment_covariates',
         'recordings', 'classification_runs', 'identifications', 'presence'},
+    'rewi_camera_trap_1_0_0': {
+        'sites', 'site_facilities', 'transmission_lines', 'turbines',
+        'curtailment_regimes', 'turbine_curtailment_regimes',
+        'site_references', 'taxa', 'sampling_locations', 'sampling_location_groups',
+        'sampling_location_habitats', 'sampling_location_facilities', 'sampling_location_solar_arrays',
+        'sampling_location_turbines', 'sampling_location_powerlines',
+        'sampling_location_management', 'deployments', 'media',
+        'classification_runs', 'identifications'},
 }
 
 #: Shipped types that are validated but not loaded into the Warehouse.
-NOT_WAREHOUSED = {'rewi_passive_acoustic_1_0_0'}
+NOT_WAREHOUSED = {'rewi_passive_acoustic_1_0_0', 'rewi_camera_trap_1_0_0'}
 
 
 @pytest.fixture(autouse=True)

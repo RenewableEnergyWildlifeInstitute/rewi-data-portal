@@ -1,0 +1,129 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Sampling location facilities",
+  "description": "Characteristics of the ground and fencing at sampling locations on infrastructure sites (solar, wind or transmission), whatever the infrastructure (rule D08). Solar-array characteristics are in sampling_location_solar_arrays.",
+  "fields": [
+    {
+      "name": "samplingLocationID",
+      "type": "string",
+      "description": "The sampling location described; must already be in sampling_locations, on an infrastructure site (\"solarFacility\", \"windFacility\" or \"transmission\"), with a facilityElement other than \"notOnFacility\" (rule D08). One row per sampling location.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "plantingContext",
+      "type": "string",
+      "description": "The planting or land-cover context of the sampling location within the site, e.g. a pollinator planting, a stormwater settling area, or a right-of-way kept in low vegetation. Leave blank if not recorded.",
+      "rewi:vocabulary": "planting-contexts",
+      "constraints": {
+        "enum": [
+          "restorationArea",
+          "habitatSetAside",
+          "voluntaryPollinatorPlanting",
+          "requiredPollinatorPlantingOrdinance",
+          "requiredPollinatorPlantingScorecard",
+          "lowGrowingGrassOperations",
+          "lowGrowingGrassTravel",
+          "stormwaterSettlingArea",
+          "drainageDitch",
+          "vegetatedWetland",
+          "woodyPlanting",
+          "bareGround"
+        ]
+      }
+    },
+    {
+      "name": "graded",
+      "type": "boolean",
+      "description": "\"true\" = the ground at the sampling location was graded (levelled by earth-moving) when the infrastructure was built; \"false\" = not graded. Leave blank if not known."
+    },
+    {
+      "name": "fenceType",
+      "type": "string",
+      "description": "The fence that separates the sampling location from outside the infrastructure: the perimeter fence enclosing it, or the fence it lies along (facilityElement \"fence\"). \"noFence\" if the infrastructure there is not fenced, as is common at wind turbines. Leave blank if not recorded.",
+      "rewi:vocabulary": "fence-types",
+      "constraints": {
+        "enum": [
+          "chainLink",
+          "wovenWire",
+          "barbedWire",
+          "smoothWire",
+          "electric",
+          "wildlifeExclusion",
+          "other",
+          "noFence"
+        ]
+      }
+    },
+    {
+      "name": "fenceHeight_m",
+      "type": "number",
+      "description": "Height of that fence above the ground, in metres, e.g. \"2.4\". Leave blank for \"noFence\" or if not measured.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "fenceGaps",
+      "type": "string",
+      "description": "Whether that fence has gaps an animal could pass through, near the sampling location: \"none\"; \"intentional\" (built in, e.g. raised-bottom sections or wildlife passages); \"unintentional\" (e.g. washouts, dig-unders, damage, gates left open); or \"intentionalAndUnintentional\". Leave blank for \"noFence\" or if not checked.",
+      "rewi:vocabulary": "fence-gap-types",
+      "constraints": {
+        "enum": [
+          "none",
+          "intentional",
+          "unintentional",
+          "intentionalAndUnintentional"
+        ]
+      }
+    },
+    {
+      "name": "fenceGapWidth_m",
+      "type": "number",
+      "description": "Width of the largest gap, in metres, measured along the fence, e.g. \"1.0\" for a washout 1 m wide. Fill in when fenceGaps is not \"none\"; leave blank otherwise or if not measured.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "fenceGapHeight_m",
+      "type": "number",
+      "description": "Height of the largest gap's opening, in metres, e.g. \"0.2\" for a fence bottom raised 20 cm above the ground. Fill in when fenceGaps is not \"none\"; leave blank otherwise or if not measured.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "fenceGapComments",
+      "type": "string",
+      "description": "The gaps in more detail: their number, position and kind, and the sizes of gaps other than the largest, e.g. \"bottom raised 20 cm along the whole south side\" or \"two washouts under the east fence\". Leave blank if none."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "samplingLocationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "samplingLocationID"
+      ],
+      "reference": {
+        "resource": "sampling_locations",
+        "fields": [
+          "samplingLocationID"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+activityDetection,Activity detection,The camera took media when its sensor detected movement or heat. Camtrap DP activityDetection.,active,1.0.0,,
+timeLapse,Time lapse,The camera took media at set intervals whether or not anything moved. Camtrap DP timeLapse.,active,1.0.0,,
+activityDetectionAndTimeLapse,Activity detection and time lapse,"Both: media on detection, and at set intervals.",active,1.0.0,,

@@ -1,0 +1,4 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+fullSpectrum,Full spectrum,Full-spectrum audio.,active,1.0.0,,
+zeroCrossing,Zero crossing,Zero-crossing data only.,active,1.0.0,,
+both,Both,Full-spectrum and zero-crossing.,active,1.0.0,,

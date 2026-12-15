@@ -1,0 +1,4 @@
+scientificName,taxonID,taxonRank,kingdom,phylum,class,order,family,genus,vernacularName_eng,incidental
+Odocoileus hemionus,,species,Animalia,Chordata,Mammalia,Artiodactyla,Cervidae,Odocoileus,Mule deer,false
+Canis latrans,,species,Animalia,Chordata,Mammalia,Carnivora,Canidae,Canis,Coyote,false
+Canis familiaris,,species,Animalia,Chordata,Mammalia,Carnivora,Canidae,Canis,Domestic dog,true

@@ -398,7 +398,7 @@
                     "const": "classification_runs.csv"
                   },
                   "schema": {
-                    "const": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/classification_runs-table-schema.json"
+                    "const": "https://standards.rewi.org/core/1.0.0/table-schemas/classification_runs-table-schema.json"
                   }
                 }
               },

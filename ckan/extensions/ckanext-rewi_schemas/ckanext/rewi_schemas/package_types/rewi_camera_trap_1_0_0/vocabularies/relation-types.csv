@@ -1,0 +1,13 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+IsPartOf,Is part of,This dataset is part of the related resource.,active,1.0.0,,
+HasPart,Has part,The related resource is part of this dataset.,active,1.0.0,,
+IsSupplementTo,Is supplement to,This dataset is a supplement to the related resource.,active,1.0.0,,
+IsSupplementedBy,Is supplemented by,The related resource is a supplement to this dataset.,active,1.0.0,,
+IsDerivedFrom,Is derived from,This dataset is derived from the related resource.,active,1.0.0,,
+IsSourceOf,Is source of,The related resource is derived from this dataset.,active,1.0.0,,
+IsNewVersionOf,Is new version of,This dataset is a new version of the related resource.,active,1.0.0,,
+IsPreviousVersionOf,Is previous version of,This dataset is an earlier version of the related resource.,active,1.0.0,,
+References,References,This dataset refers to the related resource.,active,1.0.0,,
+IsReferencedBy,Is referenced by,The related resource refers to this dataset.,active,1.0.0,,
+Cites,Cites,This dataset cites the related resource.,active,1.0.0,,
+IsCitedBy,Is cited by,The related resource cites this dataset.,active,1.0.0,,

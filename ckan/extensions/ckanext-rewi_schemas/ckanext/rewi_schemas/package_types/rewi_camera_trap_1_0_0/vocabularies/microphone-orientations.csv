@@ -1,0 +1,11 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+N,N,The microphone faced north.,active,1.0.0,,
+NE,NE,The microphone faced north-east.,active,1.0.0,,
+E,E,The microphone faced east.,active,1.0.0,,
+SE,SE,The microphone faced south-east.,active,1.0.0,,
+S,S,The microphone faced south.,active,1.0.0,,
+SW,SW,The microphone faced south-west.,active,1.0.0,,
+W,W,The microphone faced west.,active,1.0.0,,
+NW,NW,The microphone faced north-west.,active,1.0.0,,
+up,up,The microphone faced straight up.,active,1.0.0,,
+omnidirectional,Omnidirectional,"An omnidirectional microphone, or one with no main direction.",active,1.0.0,,

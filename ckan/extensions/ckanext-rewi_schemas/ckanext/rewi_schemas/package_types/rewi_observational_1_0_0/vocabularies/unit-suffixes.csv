@@ -12,3 +12,4 @@ suffix,_dB,dB,,"Decibels, relative to the reference the field description names 
 suffix,_dBVPa,dBV/Pa,,Decibels relative to 1 volt per pascal (microphone sensitivity).,active,1.0.0
 suffix,_kV,kV,kV,Kilovolts.,active,1.0.0
 suffix,_mps,m/s,m/s,Metres per second.,active,1.0.0
+suffix,_deg,degrees,deg,"Degrees of angle (not coordinates, which are latitude and longitude).",active,1.0.0

@@ -7,6 +7,9 @@ description: >-
   Camera-trap deployments, media and observations in the TDWG Camtrap Data
   Package 1.0.2 format, as exported by Agouti, Wildlife Insights, camtraptor
   and Trapper.
+  For new camera data, prefer REWI Camera Trap (rewi_camera_trap_1_0_0),
+  which links cameras to sites, sampling locations and facilities shared
+  with the other REWI methods.
 version: "1.0.2"
 spec: datapackage-v1
 conforms_to: https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.2/camtrap-dp-profile.json
