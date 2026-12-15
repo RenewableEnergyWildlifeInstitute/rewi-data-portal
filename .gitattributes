@@ -1,0 +1,7 @@
+# Check every text file out with LF endings, whatever core.autocrlf says.
+# The images run these files on Linux: a CRLF shell script fails the ckan
+# build ("$'\r': command not found"), and cron ignores a CRLF crontab.
+* text=auto eol=lf
+
+# Vendored as published (CRLF upstream); leave their bytes alone.
+ckan/extensions/ckanext-rewi_schemas/ckanext/rewi_schemas/insights/assets/vendor/** -text
