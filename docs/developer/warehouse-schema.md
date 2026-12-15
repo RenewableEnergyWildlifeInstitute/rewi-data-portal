@@ -24,7 +24,7 @@ migration.
 | Facilities | `facility_id` (`core.facility`) is the cross-domain join key. It is set on deployments and tag deployments, and `facility_match` records how it was found: `explicit`, `alias`, `spatial` or `none`. |
 | Taxa | Names resolve to `core.taxon` against the GBIF backbone. An unresolved name keeps `taxon_id NULL` and its verbatim name. |
 | Geometry | 4326 for points, and 5070 (CONUS Albers) for areas and distances. |
-| Row security | Every domain fact table has `ENABLE` and `FORCE ROW LEVEL SECURITY`, with exactly two policies: `loader_all` for `wh_loader`, and `analyst_read` for `SELECT` by `wh_analyst` and `wh_owner`. `core.protect_fact_table('<schema>.<table>')` sets them up. |
+| Row security | Every domain fact table has `ENABLE` and `FORCE ROW LEVEL SECURITY`, with exactly three policies: `loader_all` for `wh_loader`, `analyst_read` for `SELECT` by `wh_analyst` and `wh_owner`, and `analyst_ext_read` for `SELECT` by outside analysts (`wh_analyst_ext`), limited to the contributed datasets in their grant's scope. `core.protect_fact_table('<schema>.<table>')` sets them up. |
 | Grants | `wh_loader` has `SELECT`, `INSERT`, `UPDATE` and `DELETE` on every fact table, and `wh_analyst` has `SELECT`. |
 
 ## Schemas
