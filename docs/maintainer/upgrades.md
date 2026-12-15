@@ -48,6 +48,115 @@ too:
    marts.
 4. It applies the DataStore permissions again and runs the smoke checks.
 
+## Release steps: December 2026
+
+The December 2026 release brings the access model the client decided on
+2026-12-14 and 2026-12-15 (contribution to the Evidence Warehouse separate
+from the tier, embargoes, Private datasets kept out of projects and
+papers, Warehouse access for outside analysts) and the REWI standards
+changes (REWI Observational, sampling locations, REWI Passive Acoustic and
+REWI Camera Trap). Apply it in this order, on staging first. The `ckan`
+commands run in the `ckan` container, as
+`deploy/bin/compose.sh exec ckan ckan -c /srv/app/ckan.ini <command>`.
+
+1.  **Back up.** `make backup`. Several steps below change data that only
+    the backup can restore.
+
+2.  **Pull the release and update `deploy/.env`.** Add the line
+    `WH_PROVISIONER_PASSWORD=CHANGE_ME_WH_PROVISIONER_PASSWORD` from
+    `deploy/.env.example` and run `make secrets`, which replaces only the
+    new placeholder. This is the password of `wh_provisioner`, the login
+    that creates outside analysts' Warehouse logins
+    ([Outside analysts](warehouse.md#outside-analysts)). Compose refuses to
+    start without it. Add the two new health checks too:
+    `HC_URL_ACCESS_LIFT_EMBARGOES` (daily, 00:10 UTC) and
+    `HC_URL_WAREHOUSE_ANALYST_LOGINS` (daily, 01:40 UTC); see
+    [Monitoring](monitoring.md).
+
+3.  **Create the new database roles.** Restart only the database, so that it
+    sees the new password, then re-apply the bootstrap scripts:
+
+    ```bash
+    deploy/bin/compose.sh up -d db
+    make db-bootstrap
+    ```
+
+    This creates `wh_analyst_ext`, `wh_gatekeeper` and `wh_provisioner` and
+    the `gatekeeper` functions. It must come before the next step, because
+    the Warehouse migration `wh0007` grants to these roles.
+
+4.  **Rebuild and migrate.** `SKIP_BACKUP=1 make upgrade` (you backed up in
+    step 1). It rebuilds every image, which brings the new licence titles
+    (`ckan/config/licenses.json`), the new package types and the two new
+    cron jobs (`ckan rewi-access lift-embargoes` and
+    `ckan rewi-warehouse analyst-logins sync`). The `ckan` service then
+    runs the migrations on start:
+
+    - `rewi_schemas` `5c8e2f41a7b3`: renames the package type
+      `rewi_solar_observational_1_0_0` to `rewi_observational_1_0_0`
+      ([Renamed package types](#renamed-package-types));
+    - `rewi_access` `d5e8a1c3f7b2`: the Warehouse access request and
+      grant tables;
+    - the Warehouse, `wh0004` to `wh0007`: contribution and embargo
+      (`wh0004_contribution`), the schema rename to
+      `renewable_wildlife_obs` (`wh0005`), sampling locations (`wh0006`)
+      and outside analysts' row security (`wh0007_analyst_ext`).
+
+    Check that `ckan rewi-warehouse status` reports no upgrade due. If the
+    `ckan` service failed to start, read
+    `deploy/bin/compose.sh logs ckan`: a failed `wh0007` usually means
+    step 3 was skipped.
+
+5.  **Bring the Warehouse in line with contribution and embargo.** Data
+    loaded before this release were loaded whether or not their owners
+    contributed them. Check, then reconcile:
+
+    ```bash
+    ckan rewi-warehouse sync-catalog --full --dry-run   # counts only
+    ckan rewi-warehouse sync-catalog --full
+    ```
+
+    It refreshes the catalog (embargo dates, hidden organizations, the
+    renamed package type), withdraws the loaded datasets that are not
+    contributed, and queues contributed, valid datasets whose files are not
+    loaded. The evidence worker does the loads in the background.
+
+6.  **Remove Private datasets from projects and papers.**
+    `ckan rewi-research sever-private-links --dry-run`, then without
+    `--dry-run`; see
+    [Private datasets out of projects and papers](#private-datasets-out-of-projects-and-papers).
+
+7.  **Rebuild the search index**, because the package-type rename does not
+    reindex:
+    `ckan search-index rebuild`.
+
+8.  **Refresh the marts** once the loads queued in step 5 have finished
+    (the organization dashboards show their status):
+    `ckan rewi-insights refresh-marts`.
+
+9.  **Restart the workers**, which load package types and code only when
+    they start: `make restart-workers`.
+
+10. **Check the scheduled jobs.** The next night, the two new health checks
+    should receive their first pings.
+
+11. **Tell data owners** that datasets uploaded in the old REWI
+    Observational layout (`locations.csv`) fail validation the next time
+    they are checked and must be uploaded again
+    ([Renamed package types](#renamed-package-types)), and that Restricted
+    Access and Private data are now in the Warehouse only if they tick
+    **Contribute to the Evidence Warehouse**
+    ([Tiers, contribution and embargo](../admin/tiers-and-aggregate-use.md)).
+
+A checkout on Windows made before the repository had a `.gitattributes`
+file may still hold files with Windows line endings, which break the
+images. Check out every file again as described in
+[Troubleshooting](install.md#troubleshooting) before step 4.
+
+On a dev or staging stack with demo data, `make seed` adds what is new,
+but datasets that already exist keep their earlier descriptions; reset the
+demo data (`ckan rewi-seed demo --reset`) to get the current ones.
+
 ## Upgrades that change the search index
 
 Some releases change how records are indexed for search. The records
