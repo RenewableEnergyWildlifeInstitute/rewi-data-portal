@@ -97,10 +97,13 @@ commands run in the `ckan` container, as
       ([Renamed package types](#renamed-package-types));
     - `rewi_access` `d5e8a1c3f7b2`: the Warehouse access request and
       grant tables;
-    - the Warehouse, `wh0004` to `wh0007`: contribution and embargo
+    - the Warehouse, `wh0004` to `wh0008`: contribution and embargo
       (`wh0004_contribution`), the schema rename to
-      `renewable_wildlife_obs` (`wh0005`), sampling locations (`wh0006`)
-      and outside analysts' row security (`wh0007_analyst_ext`).
+      `renewable_wildlife_obs` (`wh0005`), sampling locations (`wh0006`),
+      outside analysts' row security (`wh0007_analyst_ext`) and the
+      shared REWI tables moved to `core`
+      (`wh0008_core_sampling_locations`, see
+      [Renamed package types](#renamed-package-types)).
 
     Check that `ckan rewi-warehouse status` reports no upgrade due. If the
     `ckan` service failed to start, read
@@ -241,6 +244,20 @@ package types only when they start. Releases that rename a type:
   one type. Rows, grants and row security are kept; analysts' saved queries
   that name `location*` there must be changed. Re-seed the demo datasets
   with `make seed`.
+- **Sites, sampling locations and taxon lists moved to `core`** (December
+  2026, Warehouse revision `wh0008_core_sampling_locations`, applied by
+  `rewi-warehouse upgrade` on start). REWI Observational, Camera Trap and
+  Passive Acoustic packages share these tables, so they left
+  `renewable_wildlife_obs`: `sampling_location`,
+  `sampling_location_habitat`, `sampling_location_management` and
+  `sampling_location_group` keep their names in `core`;
+  `renewable_wildlife_obs.site` became `core.rewi_site` and
+  `renewable_wildlife_obs.taxon` became `core.package_taxon` (`core.site`
+  and `core.taxon` exist already), with their keys, indexes and sequences
+  renamed to match. Rows, columns, grants and row security are kept, and
+  surveys and observations still point at them. Nothing to reload. Tell
+  REWI staff and outside analysts: saved queries that name these tables
+  in `renewable_wildlife_obs` must be changed.
 
 ## Private datasets out of projects and papers
 

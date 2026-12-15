@@ -91,7 +91,7 @@ The main tables:
 | Schema | What |
 |---|---|
 | `camtrap`, `movement`, `facility`, `operations`, `renewable_wildlife_obs` | The data, by domain; each row has `package_id` |
-| `core` | `facility` (yours, plus the public reference facilities), `taxon`, `us_state`, `us_county`, `bcr`, `ecoregion_l3` |
+| `core` | `facility` (yours, plus the public reference facilities), `taxon`, `us_state`, `us_county`, `bcr`, `ecoregion_l3`; and the sites, sampling locations and species lists of REWI datasets: `rewi_site`, `sampling_location`, `sampling_location_habitat`, `sampling_location_management`, `sampling_location_group`, `package_taxon` (each row has `package_id`) |
 | `effort` | Survey effort views |
 | `literature` | Papers and their links; `v_ext_paper_dataset` links papers to datasets you can see |
 | `mart` | The aggregate statistics the portal's dashboards show |
@@ -100,6 +100,14 @@ The main tables:
 In the catalog views a **Private** dataset, or one of an organization that
 keeps itself hidden, shows only a stable id and "Withheld" instead of its
 title and name. You can still use and cite its rows by id.
+
+Since December 2026, the sites, sampling locations and species lists of
+REWI Observational datasets are in `core` rather than in
+`renewable_wildlife_obs`: query `core.rewi_site` (was
+`renewable_wildlife_obs.site`), `core.sampling_location*` (was
+`renewable_wildlife_obs.sampling_location*`) and `core.package_taxon` (was
+`renewable_wildlife_obs.taxon`). Surveys and observations stay in
+`renewable_wildlife_obs`. Update saved queries that use the old names.
 
 You cannot read the load history, the staging area, models, covariates or
 other datasets' records.
