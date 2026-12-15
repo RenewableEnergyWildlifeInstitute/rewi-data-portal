@@ -3,12 +3,24 @@
 The files of a Restricted Access dataset are shared on request. You ask the
 organization that owns the dataset, and its Data Managers and
 Administrators decide whether you may download the files, and for how
-long. This is the only way for someone outside the organization to
-download files that are not Public.
+long. Apart from being listed as a member of the dataset's research
+project (below), this is the only way for someone outside the organization
+to download files that are not Public.
 
 You do not need to request Public files, which every logged-in user can
 download, and you cannot request Private ones, which you cannot see.
 Members of the owning organization never need to ask.
+
+A Public dataset marked "Embargoed until" a date is shared like a
+Restricted Access one until that date: you can request access, and an
+approved grant works at once. From 00:00 UTC on the date every logged-in
+user can download the files without asking.
+
+The people listed as members of a research project can download the files
+of the project's Restricted Access and embargoed datasets without a
+request. Being in a collaborating organization is not enough: you must be
+listed on the project. Ask the project's lead organization if you should
+be (see [Research projects and papers](projects-and-papers.md)).
 
 ## Sending a request
 

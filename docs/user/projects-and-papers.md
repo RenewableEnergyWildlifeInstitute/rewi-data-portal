@@ -111,8 +111,10 @@ its collaborators, ask to join it as a person:
    request. You get an email either way.
 
 Approval adds you to the project's **People**, so you can link your
-datasets and papers to it. It gives you no access to anyone's data, and
-your own organization is not added to the project or named on it. Until
+datasets and papers to it. It also lets you download the files of the
+project's Restricted Access datasets, and of its datasets under embargo,
+without requesting access (see [Project members](#project-members)). Your
+own organization is not added to the project or named on it. Until
 the decision you can withdraw the request from the same page.
 
 ## Linking a dataset to a project
@@ -126,6 +128,17 @@ can choose a project in any of these cases:
 - you are a sysadmin
 
 This stops anyone from attaching unrelated data to someone else's project.
+
+### Project members
+
+Linking a dataset to a project shares its files with the people listed in
+the project's **People**: they can download the files of every Restricted
+Access dataset linked to the project, and of every linked dataset under
+embargo, without requesting access. The dataset form says so next to
+**Research project**. Members of the lead or a collaborating organization
+get this only if they are listed themselves, and being listed gives no
+other rights. Public files are open to every logged-in user anyway, and
+Private datasets are never shared this way.
 
 The project is also the *study* for the dashboards' disclosure rule, which
 shows a number only when it comes from at least 5 studies from 3 owners. A

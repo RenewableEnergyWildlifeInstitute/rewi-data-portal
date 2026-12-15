@@ -19,8 +19,9 @@ In short:
   models.
 - **Restricted Access**, **owner-managed**: everyone can find and read the
   description; the owning organization can download, and so can people it
-  grants access to for a limited time. Counts towards the pooled statistics
-  only if the owner contributes it.
+  grants access to for a limited time and the listed members of the
+  dataset's research project. Counts towards the pooled statistics only if
+  the owner contributes it.
 - **Private**, **hidden**: only the owning organization can find, read or
   download it. Counts towards the pooled statistics only if the owner
   contributes it.
@@ -44,8 +45,26 @@ intended use. The organization's Administrators and Data Managers decide.
 An approved request gives a **time-limited** download grant (90 days by
 default, at most a year) that the owner can revoke at any time.
 
-This grant is the single exception to the rule that users outside an
-organization may download public data only.
+The files of a Restricted Access dataset can also be downloaded by the
+people listed as members of the research project the dataset is linked to.
+By linking a dataset to a project, the owner shares its files with the
+project team. Members of a collaborating organization are included only if
+they are listed on the project themselves.
+
+The grant and project membership are the two exceptions, both chosen by the
+owner, to the rule that users outside an organization may download Public
+data only.
+
+## Embargo
+
+An owner may hold a dataset back until a date, for example while a paper is
+under review. The dataset is then marked "Embargoed until" the date. Until
+00:00 UTC on that date its files are not open to every logged-in user, even
+if it is Public: they are shared as for Restricted Access, with the owning
+organization, the people it grants access to and the listed members of the
+dataset's research project, and others may request access. Its data are not
+used in the pooled statistics and models until the date. The description
+stays as visible as the tier allows.
 
 ## Private (hidden)
 

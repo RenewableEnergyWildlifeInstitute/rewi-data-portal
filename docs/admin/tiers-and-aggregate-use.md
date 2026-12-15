@@ -7,13 +7,10 @@ change does. The tiers themselves are described in
 [Access tiers](../user/tiers.md).
 
 !!! warning "Not yet in the portal"
-    The rules on contribution, embargo and research projects on this page
-    were agreed on 2026-12-14 and are still being built. The **Contribute
-    to the Evidence Warehouse** box already works as described below, for
-    every tier. Until the rest is released, every valid dataset is still
-    loaded into the Evidence Warehouse, contributed or not, there is no
-    embargo, and a Private dataset can still be linked to a research
-    project.
+    The rules on research projects on this page were agreed on 2026-12-14
+    and are still being built: until they are released, a Private dataset
+    can still be linked to a research project. Contribution, the embargo
+    and downloads by project members work as described below.
 
 ## Tier rules
 
@@ -32,7 +29,7 @@ The form applies these rules:
 | Private data use **Private – files kept within the organization (portal operators can access them)** | The files are not shared with other users. REWI's sysadmins, who run the portal, can reach every file, so "hidden" is a promise in the [access terms](../access-terms/index.md), not a lock against REWI. |
 | A dataset in a research project must be Public or Restricted Access | A project's datasets must at least be findable. The form refuses a Private dataset with a project, and refuses to make a project's dataset Private: choose another tier or remove it from the project first. |
 | Restricted Access and Private files must be uploaded, not linked | The portal cannot control access to a file stored elsewhere. A sysadmin can make an exception. |
-| **Location detail shown to others** can be **Exact shape** only for Public data | Non-members see the study area of other data only at county or state level; people with an active access grant see the exact shape |
+| **Location detail shown to others** can be **Exact shape** only for Public data | Non-members see the study area of other data only at county or state level; people with an active access grant, and the listed members of the dataset's research project, see the exact shape |
 | **Exact shape** is refused when the dataset's taxa include one on REWI's list of sensitive taxa | Exact locations of sensitive species must not be published. Data filled in by the portal or harvested are shown at county level instead, with a note to the owner. |
 
 Each tier has exactly one licence. The form has no separate licence field:
@@ -55,7 +52,7 @@ A change of tier takes effect when you save the dataset form:
 | Change | What happens |
 |---|---|
 | Restricted Access → Public | Every logged-in user can download the files, so existing grants no longer matter. The licence becomes CC BY-SA 4.0, and the dataset is contributed to the Evidence Warehouse, as every Public dataset is. |
-| Public → Restricted Access | Downloads now need membership or a grant. The licence becomes the owner-managed one. People who downloaded the files before keep their copies, under the licence they had. **Contribute to the Evidence Warehouse** is switched off unless you tick it in the same save. |
+| Public → Restricted Access | Downloads now need membership, a grant or a listing as a member of the dataset's research project. The licence becomes the owner-managed one. People who downloaded the files before keep their copies, under the licence they had. **Contribute to the Evidence Warehouse** is switched off unless you tick it in the same save. |
 | Restricted Access or Public → Private | Refused while the dataset is in a research project. Otherwise non-members can no longer find the dataset in search, on the coverage map or in the DCAT feed. Its earlier activity history becomes visible to members only. Grants stop working, and nobody can send a new request. The licence becomes the hidden one. The dataset stays contributed only if you tick **Contribute to the Evidence Warehouse**. |
 | Private → Restricted Access or Public | Everyone can see the metadata, so check the description and the study area before you save. The licence changes with the tier. If the dataset becomes Restricted Access, grants that have not ended work again. |
 
@@ -116,23 +113,47 @@ Contributing makes the summaries and the simulator more useful. With Public
 data alone, many states and species stay hidden, and the simulator has
 little to learn from.
 
+## Research project members
+
+People listed as members of a research project can download the files of
+every Restricted Access dataset linked to the project, and of every
+linked dataset under embargo, without asking for access. Linking a dataset
+to a project is therefore a way of sharing its files with the project team;
+the dataset form says so next to **Research project**.
+
+Only the people listed on the project count. Members of a collaborating
+organization get the files only if they are listed themselves. Being listed
+gives no other rights: a project member cannot edit your dataset, and
+Private datasets are never shared this way. A person stops being able to
+download as soon as they are removed from the list, or the dataset leaves
+the project.
+
 ## Embargo
 
 An embargo holds a dataset back until a date you choose, for example until
 a paper is published. Set it in the dataset form with **Embargo until** and
-a short reason. Until that date:
+a short reason; the reason is required whenever you set or change the date,
+and the date must be in the future. Until that date:
 
-- nobody outside your organization can download the files, whatever the
-  tier, and access grants do not take effect;
+- a Public dataset's files are no longer open to every logged-in user.
+  Your organization's members, the people you grant access and the listed
+  members of the dataset's research project can still download them;
+- people outside your organization can ask for access to an embargoed
+  Public dataset, as they can for a Restricted Access one. A grant you
+  approve works at once, during the embargo;
 - the data are not loaded into the Evidence Warehouse, even if the dataset
-  is contributed.
+  is contributed. Data already loaded are taken out when you set the
+  embargo.
 
 The dataset's metadata stay as visible as its tier allows, marked
-"Embargoed until" the date.
+"Embargoed until" the date, and the **Access & use** card shows the date
+and the reason.
 
-When the date passes, both are released together: the files become
-available on the tier's terms, and a contributed dataset is loaded into the
-Warehouse, provided its data are valid. You get a reminder before the end
-date, and you can extend, shorten or lift the embargo at any time. The
-**Governance** tab records each change with who made it, the old and new
-dates and the reason.
+The embargo ends at 00:00 UTC on the date. Then both are released together:
+the files become available on the tier's terms, and a contributed dataset is
+loaded into the Warehouse, provided its data are valid. A nightly job
+records the end on the **Governance** tab and queues the Warehouse load. Your
+organization's Administrators and Data Managers get an email 14 days before
+the end date. To extend, shorten or lift the embargo, edit the date at any
+time; clearing it lifts the embargo straight away. The **Governance** tab
+records each change with who made it, the old and new dates and the reason.

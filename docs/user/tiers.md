@@ -21,7 +21,7 @@ follows:
 | | Public | Restricted Access | Private |
 |---|---|---|---|
 | Who can see the description | Everyone | Everyone | The owning organization |
-| Who can download files, previews and API rows | Every logged-in user | The owning organization, and users with an active grant | The owning organization |
+| Who can download files, previews and API rows | Every logged-in user (under embargo: as for Restricted Access) | The owning organization, users with an active grant, and the listed members of the dataset's research project | The owning organization |
 | Licence | CC BY-SA 4.0 | "Owner-managed – files shared by owner grant" | "Private – files kept within the organization (portal operators can access them)" |
 | Counted in the public statistics | Yes | Dataset counts only | No |
 | Counted in the logged-in dashboards and the simulation model | Always | Only if the owner contributes the dataset | Only if the owner contributes the dataset |
@@ -86,14 +86,36 @@ outside your organization see the dataset's study area:
 | **State** | One box per state the study area lies in. |
 | **Exact shape (public datasets only)** | The study area itself. Only a Public dataset can use this choice, and not when its taxa include one on REWI's list of sensitive taxa (see [Sensitive taxa](uploading.md#sensitive-taxa)). |
 
-Members of the owning organization, sysadmins and people holding an
-access grant on a Restricted Access dataset see the exact study area: a
-grant already gives them the data, and so its locations. Search, the
+Members of the owning organization, sysadmins, people holding an
+access grant on a Restricted Access dataset and the listed members of its
+research project see the exact study area: they can download the data
+already, and so its locations. Search, the
 Coverage page under Insights, project maps and the DCAT catalog feed use
 only the generalised one. A project's own study area is always shown at
 county or state level. Public maps show a facility registered from
 Restricted Access or Private data only at the centre of its county. See
 [Study area](uploading.md#study-area) for adding one.
+
+### Embargo
+
+An owner can hold a dataset back until a date, for example while a paper is
+under review, by setting **Embargo until** and a reason on the dataset form.
+The dataset is then marked "Embargoed until" the date. Until 00:00 UTC on
+that date a Public dataset's files are shared as if it were Restricted
+Access: the owning organization, people it grants access and the listed
+members of its research project can download them, and other logged-in
+users can [request access](request-access.md). The data are not loaded
+into the Evidence Warehouse until the date. The description stays as
+visible as the tier allows.
+
+### Research project members
+
+The people listed as members of a research project can download the files
+of the project's Restricted Access datasets, and of its datasets under
+embargo, without a request. Members of a collaborating organization get
+this only if they are listed themselves. Linking a dataset to a project
+therefore shares its files with the project team. Private datasets are
+never shared this way.
 
 ## Changing a tier
 
