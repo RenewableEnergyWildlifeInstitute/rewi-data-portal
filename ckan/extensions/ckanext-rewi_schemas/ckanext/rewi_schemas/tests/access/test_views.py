@@ -196,6 +196,10 @@ class TestOwnerQueue(object):
 
         page = browser.get(url + '?status=approved')
         assert 'data-testid="grants-table"' in text(page)
+        # "Grants in force" is a section heading, not a small sub-heading.
+        assert re.search(r'<h2 class="rewi-section-heading[^"]*" '
+                         r'data-testid="grants-heading">Grants in force',
+                         text(page))
         browser.post('/access-grant/{}/revoke'.format(grant.id),
                      {'came_from': url})
         model.Session.expire_all()

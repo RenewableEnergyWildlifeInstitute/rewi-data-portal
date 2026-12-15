@@ -3448,3 +3448,49 @@ table.table-chunky,
 /* Package-type page downloads: one button per row, spaced. */
 .rewi-downloads li { margin-bottom: 0.5rem; }
 .rewi-downloads .btn { width: 100%; text-align: left; white-space: normal; }
+
+/* ---------------------------------------------------------------------
+ * 20. Section headings in the main column (UX review, 2026-12): the
+ *     organization dashboard's panels and the access-request page's
+ *     "Grants in force". The main-column twin of the sidebar's module
+ *     headings: condensed uppercase navy on a sunken band, orange bar on
+ *     the left, so each section start is found at a glance.
+ * ------------------------------------------------------------------- */
+.rewi-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin: 0 0 1rem;
+  padding: .55rem .9rem;
+  background-color: var(--rewi-surface-sunken);
+  border-left: var(--rewi-accent-border) solid var(--rewi-orange);
+  border-bottom: 1px solid var(--rewi-edge-inner);
+  font-family: var(--rewi-font-condensed);
+  font-weight: var(--rewi-weight-bold);
+  font-size: 1.375rem;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--rewi-navy);
+}
+
+/* A count in a section heading: white on navy, not tracked out. The
+   element selector outranks insights.css's grey dashboard badge. */
+h2.rewi-section-heading .rewi-badge-count {
+  display: inline-block;
+  min-width: 1.8em;
+  padding: .1em .45em;
+  background-color: var(--rewi-navy);
+  color: var(--rewi-white);
+  font-size: .95rem;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+/* One line under a section heading saying what it counts. */
+.rewi-section-note {
+  margin: -.5rem 0 1rem;
+  color: var(--rewi-slate);
+  font-size: .9375rem;
+}

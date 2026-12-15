@@ -5,15 +5,18 @@ how often it is used. Members of the organization, in any role, and
 sysadmins can open it. Nobody else can. To open it, select the
 **Dashboard** tab on the organization page, the second tab after **About**.
 
-![The organization dashboard, with its Datasets (1), Wildlife Evidence Warehouse (2), Requests and grants (3) and Downloads (4) panels outlined](../assets/screenshots/org-dashboard.png){ .screenshot }
+![The organization dashboard, with its Datasets (1), Wildlife Evidence Warehouse (2), Pending requests (3), Grants in force (4) and Downloads (5) panels outlined](../assets/screenshots/org-dashboard.png){ .screenshot }
 
 ## Panels
 
+Each panel opens with a heading band, in this order:
+
 | Panel | What it shows |
 |---|---|
-| **Datasets** | Datasets by access tier and by package type, package and file validation results, and **Needing attention**: every dataset that failed validation, linked to its report |
+| **Datasets** | How many datasets the organization owns, Private ones included (research projects, papers and drafts are not counted; the **Datasets** figure in the page's left-hand column and on the **About** tab counts the same way), datasets by access tier and by package type, package and file validation results, and **Needing attention**: every dataset that failed validation, linked to its report |
 | **Wildlife Evidence Warehouse** | **Latest load per dataset**, with each load's status, rows and warnings, the rows in each Warehouse table, and **Facility keys to review** |
-| **Requests and grants** | Pending access and membership requests, linked to their queues, and the active grants with their end dates |
+| **Pending requests** | Pending access and membership requests, linked to their queues |
+| **Grants in force** | The download grants that have not expired, with the dataset or file, who holds them and their end dates. To revoke one, use the [**Access requests**](access-requests.md) tab |
 | **Downloads** | The number of distinct people who downloaded, downloads per month by tier and channel, and the most downloaded files |
 | **Page views** | Dataset page views per month, and the most viewed datasets |
 | **Recent activity** | The organization's latest changes |
@@ -21,8 +24,8 @@ sysadmins can open it. Nobody else can. To open it, select the
 A failed Warehouse load leaves the previous successful load in place.
 [Facility review](facility-review.md) explains the facility keys.
 
-Viewers do not see the **Requests and grants** panel, and only
-Administrators see the pending membership requests in it. The dashboard
+Viewers do not see the **Pending requests** and **Grants in force**
+panels, and only Administrators see the pending membership requests. The dashboard
 never shows who downloaded.
 
 If some of your valid datasets are not contributed to the Evidence

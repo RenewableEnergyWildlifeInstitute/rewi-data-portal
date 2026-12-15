@@ -46,6 +46,21 @@
 .rewi-panel a:not(.btn),
 .rewi-panel-grid a:not(.btn) { text-decoration: underline; }
 .rewi-panel h2, .rewi-panel h3 { margin-bottom: .5rem; }
+/* Dashboard (UX review, 2026-12): sections well apart, their headings
+   are .rewi-section-heading bands (rewi.css section 20); sub-headings in
+   bold navy so they read as labels, not body text. Panels nested in a
+   grid (the count charts) take the grid's gap, not a section's margin. */
+.rewi-dashboard > .rewi-panel { margin: 2.75rem 0 0; }
+.rewi-dashboard .rewi-panel h3 {
+  margin: 1.5rem 0 .5rem;
+  font-size: 1.0625rem;
+  font-weight: var(--rewi-weight-bold, 700);
+  color: var(--rewi-navy, #33394c);
+}
+.rewi-dashboard .rewi-panel-grid > .rewi-panel,
+.rewi-dashboard .rewi-panel-grid > div { margin: 0; }
+.rewi-dashboard .rewi-panel-grid > .rewi-panel h3,
+.rewi-dashboard .rewi-panel-grid > div > h3 { margin-top: 0; }
 .rewi-panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem; }
 .rewi-chart { width: 100%; min-height: 3rem; }
 .rewi-table-wrap { overflow-x: auto; }

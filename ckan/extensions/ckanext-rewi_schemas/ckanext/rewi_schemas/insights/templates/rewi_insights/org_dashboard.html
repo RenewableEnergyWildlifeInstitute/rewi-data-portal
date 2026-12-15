@@ -4,7 +4,8 @@
   /organization/<id>/dashboard (R23; members in any role and sysadmins).
   Variables: group_dict, group_type, board (rewi_org_dashboard; see
   insights/dashboard.py for its keys). Panels a role may not see (request
-  queues and grants for Viewers) are None and not shown.
+  queues and grants for Viewers) are None and not shown. Each panel opens
+  with an .rewi-section-heading band (rewi.css section 20).
 #}
 
 {% block subtitle %}{{ _('Dashboard') }} {{ g.template_title_delimiter }} {{ super() }}{% endblock %}
@@ -40,7 +41,8 @@
 
   {# -- datasets ------------------------------------------------------------ #}
   <section class="rewi-panel" data-testid="panel-datasets">
-    <h2 class="h3">{{ _('Datasets') }} <span class="rewi-badge-count">{{ ds.count }}</span></h2>
+    <h2 class="rewi-section-heading">{{ _('Datasets') }} <span class="rewi-badge-count" data-testid="dataset-count">{{ ds.count }}</span></h2>
+    <p class="rewi-section-note">{{ _('Every dataset this organization owns, Private ones included. Research projects, papers and unfinished drafts are not counted.') }}</p>
     {% if ds.truncated %}<p class="rewi-muted small">{{ _('Validation counts and the list below cover the most recently changed datasets only.') }}</p>{% endif %}
     <div class="rewi-panel-grid">
       {% snippet 'rewi_insights/snippets/count_chart.html', counts=ds.by_tier, title=_('By access tier'), testid='dash-tier' %}
@@ -72,7 +74,7 @@
 
   {# -- Warehouse ----------------------------------------------------------- #}
   <section class="rewi-panel" data-testid="panel-warehouse">
-    <h2 class="h3">{{ _('Wildlife Evidence Warehouse') }}</h2>
+    <h2 class="rewi-section-heading">{{ _('Wildlife Evidence Warehouse') }}</h2>
     {% if not wh.available %}
       <p class="empty">{{ _('Load status is not available right now.') }}</p>
     {% else %}
@@ -133,15 +135,15 @@
     {% endif %}
   </section>
 
-  {# -- requests and grants (Data Managers, Administrators) ------------------ #}
+  {# -- pending requests (Data Managers, Administrators) --------------------- #}
   {% set req = board.requests %}
-  {% if req.access_pending is not none or req.membership_pending is not none or board.grants is not none %}
+  {% if req.access_pending is not none or req.membership_pending is not none %}
     <section class="rewi-panel" data-testid="panel-requests">
-      <h2 class="h3">{{ _('Requests and grants') }}</h2>
+      <h2 class="rewi-section-heading">{{ _('Pending requests') }}</h2>
       <div class="rewi-panel-grid">
         {% if req.access_pending is not none %}
           <div>
-            <h3 class="h4">{{ _('Pending access requests') }} <span class="rewi-badge-count" data-testid="pending-access-count">{{ req.access_pending_count }}</span></h3>
+            <h3 class="h4">{{ _('Access requests') }} <span class="rewi-badge-count" data-testid="pending-access-count">{{ req.access_pending_count }}</span></h3>
             {% for r in req.access_pending[:10] %}
               <p class="mb-1">{{ (r.package or {}).title or r.package_id }} &mdash; {{ (r.requester or {}).display_name or '' }}</p>
             {% endfor %}
@@ -150,30 +152,34 @@
         {% endif %}
         {% if req.membership_pending is not none %}
           <div>
-            <h3 class="h4">{{ _('Pending membership requests') }} <span class="rewi-badge-count" data-testid="pending-membership-count">{{ req.membership_pending_count }}</span></h3>
+            <h3 class="h4">{{ _('Membership requests') }} <span class="rewi-badge-count" data-testid="pending-membership-count">{{ req.membership_pending_count }}</span></h3>
             <a href="{{ h.url_for('/organization/' ~ group_dict.name ~ '/membership-requests') }}">{{ _('Open the membership requests') }}</a>
           </div>
         {% endif %}
-        {% if board.grants is not none %}
-          <div>
-            <h3 class="h4">{{ _('Active download grants') }} <span class="rewi-badge-count">{{ board.grants|length }}</span></h3>
-            {% if board.grants %}
-              <div class="rewi-table-wrap" tabindex="0" role="region" aria-label="{{ _('Active download grants') }}">
-              <table class="table table-sm" data-testid="active-grants">
-                <thead><tr><th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Granted to') }}</th><th scope="col">{{ _('Expires') }}</th></tr></thead>
-                <tbody>
-                  {% for g_ in board.grants %}
-                    <tr><td>{{ (g_.package or {}).title or g_.package_id }}{% if g_.resource %} <small>({{ g_.resource.name }})</small>{% endif %}</td><td>{{ (g_.user or {}).display_name or '' }}</td><td>{{ (g_.expires_at or '')[:10] }}</td></tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-              </div>
-            {% else %}
-              <p class="empty">{{ _('No active grants.') }}</p>
-            {% endif %}
-          </div>
-        {% endif %}
       </div>
+    </section>
+  {% endif %}
+
+  {# -- grants in force (Data Managers, Administrators) ---------------------- #}
+  {% if board.grants is not none %}
+    <section class="rewi-panel" data-testid="panel-grants">
+      <h2 class="rewi-section-heading">{{ _('Grants in force') }} <span class="rewi-badge-count" data-testid="grant-count">{{ board.grants|length }}</span></h2>
+      <p class="rewi-section-note">{{ _('People outside the organization who were granted downloads of a dataset or file, until the date shown.') }}</p>
+      {% if board.grants %}
+        <div class="rewi-table-wrap" tabindex="0" role="region" aria-label="{{ _('Grants in force') }}">
+        <table class="table table-sm" data-testid="active-grants">
+          <thead><tr><th scope="col">{{ _('Dataset') }}</th><th scope="col">{{ _('Granted to') }}</th><th scope="col">{{ _('Expires') }}</th></tr></thead>
+          <tbody>
+            {% for g_ in board.grants %}
+              <tr><td>{{ (g_.package or {}).title or g_.package_id }}{% if g_.resource %} <small>({{ g_.resource.name }})</small>{% endif %}</td><td>{{ (g_.user or {}).display_name or '' }}</td><td>{{ (g_.expires_at or '')[:10] }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      {% else %}
+        <p class="empty">{{ _('No active grants.') }}</p>
+      {% endif %}
+      <p><a href="{{ h.url_for('/organization/' ~ group_dict.name ~ '/access-requests') }}">{{ _('Revoke a grant on the Access requests tab') }}</a></p>
     </section>
   {% endif %}
 
@@ -181,7 +187,7 @@
   {% set dl = board.downloads %}
   {% if dl is not none %}
     <section class="rewi-panel" data-testid="panel-downloads">
-      <h2 class="h3">{{ _('Downloads') }}</h2>
+      <h2 class="rewi-section-heading">{{ _('Downloads') }}</h2>
       <p>{{ _('Distinct people who downloaded:') }} <strong data-testid="distinct-downloaders">{{ h.rewi_insights_number(dl.distinct_users) }}</strong></p>
       {% set monthly = h.rewi_insights_monthly(dl.by_month, 'tier') %}
       {% if monthly['values'] %}
@@ -211,7 +217,7 @@
   {# -- page views --------------------------------------------------------- #}
   {% set pv = board.page_views %}
   <section class="rewi-panel" data-testid="panel-page-views">
-    <h2 class="h3">{{ _('Page views') }}</h2>
+    <h2 class="rewi-section-heading">{{ _('Page views') }}</h2>
     {% if pv.available %}
       <p>{{ _('Dataset page views:') }} <strong>{{ h.rewi_insights_number(pv.total) }}</strong> &middot; {{ _('last 30 days:') }} <strong>{{ h.rewi_insights_number(pv.last_30_days) }}</strong></p>
       {% set views_monthly = h.rewi_insights_monthly(pv.by_month, none) %}
@@ -232,7 +238,7 @@
   {# -- recent activity ------------------------------------------------------ #}
   {% if board.activity %}
     <section class="rewi-panel" data-testid="panel-activity">
-      <h2 class="h3">{{ _('Recent activity') }}</h2>
+      <h2 class="rewi-section-heading">{{ _('Recent activity') }}</h2>
       <ul>
         {% for a in board.activity %}
           <li>{{ (a.timestamp or '')[:16]|replace('T', ' ') }} &mdash; {{ a.activity_type|replace('_', ' ') }}{% if a.data and a.data.package %}: {{ a.data.package.title or a.data.package.name }}{% endif %}</li>

@@ -6,6 +6,7 @@ template helpers. test_ckan_warehouse.py runs the same actions on real
 marts."""
 import csv
 import io
+import re
 
 import pytest
 
@@ -229,8 +230,15 @@ def test_org_dashboard_page_is_for_members(app, people):
     body = response.get_data(as_text=True)
     assert 'data-testid="org-dashboard"' in body
     assert 'data-testid="panel-requests"' not in body
+    assert 'data-testid="panel-grants"' not in body
+    # Every panel opens with a section heading band.
+    assert body.count('class="rewi-section-heading"') == body.count(
+        '<section class="rewi-panel" data-testid="panel-')
     response = app.get(url, extra_environ=environ(people['admin']))
-    assert 'data-testid="panel-requests"' in response.get_data(as_text=True)
+    body = response.get_data(as_text=True)
+    assert 'data-testid="panel-requests"' in body
+    assert re.search(r'data-testid="panel-grants">\s*<h2 class='
+                     r'"rewi-section-heading">Grants in force', body)
 
 
 def test_dashboard_tab_only_for_members(app, people):
@@ -246,7 +254,6 @@ def test_dashboard_tab_only_for_members(app, people):
 def test_dashboard_tab_comes_before_ckans_tabs(app, people):
     # Component research then puts About in front, so members read About,
     # Dashboard, Datasets, ... (checked on the live portal by the e2e run).
-    import re
     body = app.get('/organization/{}'.format(people['org']['name']),
                    extra_environ=environ(people['viewer'])).get_data(
                        as_text=True)

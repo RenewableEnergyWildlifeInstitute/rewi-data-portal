@@ -60,7 +60,8 @@
     </section>
   {% endfor %}
 
-  <h2 class="h4 mt-4">{{ _('Grants in force') }}</h2>
+  <h2 class="rewi-section-heading mt-5" data-testid="grants-heading">{{ _('Grants in force') }} <span class="rewi-badge-count">{{ grants|length }}</span></h2>
+  <p class="rewi-section-note">{{ _('People outside the organization who were granted downloads of a dataset or file, until the date shown.') }}</p>
   {% if grants %}
     <table class="table table-bordered" data-testid="grants-table">
       <thead><tr><th>{{ _('User') }}</th><th>{{ _('Dataset') }}</th><th>{{ _('Scope') }}</th><th>{{ _('Until') }}</th><th></th></tr></thead>
