@@ -437,6 +437,19 @@ class TestThemePages:
             app.get('/organization/' + org['name']).body)
         assert soup.select_one('nav[aria-label="Page sections"] ul.nav-tabs')
 
+    def test_org_sidebar_counts_datasets_only(self, app):
+        """The sidebar's "Datasets" agrees with the About tab and the
+        dashboard: datasets only, not the organization's other package
+        types (CKAN's package_count counts those too)."""
+        org = factories.Organization()
+        factories.Dataset(owner_org=org['id'])
+        factories.Dataset(owner_org=org['id'])
+        factories.Dataset(owner_org=org['id'], type='project')
+        soup, _ids, _classes = structure(
+            app.get('/organization/about/' + org['name']).body)
+        assert soup.select_one('[data-testid=org-sidebar-datasets]'
+                               ).get_text(strip=True) == '2'
+
     def test_home_recent_datasets_and_contributors(self, app):
         public_org = factories.Organization(title='Public Org')
         meta_org = factories.Organization(title='Meta Org')

@@ -294,6 +294,28 @@ def rewi_recent_datasets(limit=RECENT_DATASETS):
     return result.get('results') or []
 
 
+def rewi_org_dataset_count(org):
+    """How many datasets (``dataset_type:dataset``; not research projects
+    or papers) ``org`` owns that the visitor can see, Private ones
+    included for its members: the number the organization's sidebar shows.
+
+    CKAN's ``package_count`` counts every package type the organization
+    owns, so the sidebar said "Datasets 24" where the About tab and the
+    dashboard said 13 (UX review, 2026-12). This is the same search as
+    theirs. Falls back to ``package_count`` when the search fails."""
+    org_id = (org or {}).get('id')
+    if not org_id:
+        return (org or {}).get('package_count') or 0
+    try:
+        result = tk.get_action('package_search')(_visitor_context(), {
+            'q': '', 'rows': 0, 'include_private': True,
+            'fq': '+dataset_type:dataset +owner_org:"{}"'.format(org_id)})
+    except Exception:  # Solr down: the page must still render
+        log.exception('package_search failed; sidebar keeps package_count')
+        return org.get('package_count') or 0
+    return result.get('count') or 0
+
+
 def rewi_contributing_organizations():
     """Organizations with at least one PUBLIC dataset, for the logo strip.
 
@@ -374,4 +396,5 @@ def get_helpers():
         'rewi_about': rewi_about,
         'rewi_theme_settings': rewi_theme_settings,
         'rewi_record_header': rewi_record_header,
+        'rewi_org_dataset_count': rewi_org_dataset_count,
     }
