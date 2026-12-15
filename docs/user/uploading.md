@@ -32,7 +32,7 @@ type decides which files the dataset needs and how they are checked:
 | [Camera trap data package (Camtrap DP 1.0.2)](../developer/package-types/camtrap_dp_1_0_2.md) | Camera-trap deployments, media and observations | Yes |
 | [Animal movement tracks (REWI movement v1, Movebank attributes)](../developer/package-types/rewi_movement_v1.md) | Tagged animals and their GPS fixes | Yes |
 | [Facility operations schedule (REWI operations v1)](../developer/package-types/rewi_operations_v1.md) | Curtailment, mowing, grazing and other operations | Yes |
-| [Wildlife field observation surveys (REWI Solar Observational 1.0.0)](../developer/package-types/rewi_observational_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys with their search effort, observations. Cannot be made Public yet | Yes |
+| [Wildlife field observation surveys (REWI Observational 1.0.0)](../developer/package-types/rewi_observational_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys with their search effort, observations. Cannot be made Public yet | Yes |
 | [Acoustic detector surveys (REWI Passive Acoustic 1.0.0)](../developer/package-types/rewi_passive_acoustic_1_0_0.md) | Recordings from bat, bird, frog or insect detectors at fixed stations: deployments, recordings, identifications and nightly presence. Cannot be made Public yet | Not yet: checked and stored only |
 | **Other data – not a data package (unvalidated)** | Anything else, such as reports, rasters or spreadsheets in your own layout | No, stored as files only |
 
@@ -234,7 +234,7 @@ the Warehouse:
 | **Data collected from**, **Data collected to** | The earliest start and the latest end date in the data, such as the deployment or survey dates. |
 | **Taxa** | The distinct scientific names in the data (up to 500). |
 | **US states** | The states that the data's coordinates fall in. |
-| **Facilities** | The facility codes the data names, such as `facility:SOL-TX-0042` in Camtrap DP `deploymentGroups`, or a solar observational `eiaPlantCode`, which is looked up as the facility with that EIA plant code. Only facilities the portal knows are added. |
+| **Facilities** | The facility codes the data names, such as `facility:SOL-TX-0042` in Camtrap DP `deploymentGroups`, or a REWI Observational `eiaPlantCode`, which is looked up as the facility with that EIA plant code. Only facilities the portal knows are added. |
 
 The portal only fills **blank** fields. It never replaces something you
 typed:

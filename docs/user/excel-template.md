@@ -1,13 +1,16 @@
 # Entering data in Excel
 
-Wildlife field observation surveys (REWI Solar Observational 1.0.0) can
+Wildlife field observation surveys (REWI Observational 1.0.0) can
 be entered in an Excel workbook instead of written as CSV files by hand.
+Acoustic detector surveys (REWI Passive Acoustic 1.0.0) have a workbook
+too, offered on their type's page in the same way; this page uses the
+observation surveys as its example.
 This page covers the portal's part: where to get the workbook, how to turn
 it into files the portal accepts, and how to upload them. It also
 summarises how to fill the workbook in.
 
 The full guide for data-entry crews, sheet by sheet, is
-[Filling in the Excel workbook](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards/blob/main/profiles/rewi-solar-observational/docs/data-entry-workbook.md)
+[Filling in the Excel workbook](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards/blob/main/profiles/rewi-observational/docs/data-entry-workbook.md)
 in the REWI portal standards. The standards define the data; the workbook
 is generated from them, so the guide there is always the one that matches
 the workbook.
@@ -15,7 +18,7 @@ the workbook.
 ## Get the workbook
 
 Open the portal's **Data package types** page, `/package-types`, and choose
-**Wildlife field observation surveys (REWI Solar Observational 1.0.0)**.
+**Wildlife field observation surveys (REWI Observational 1.0.0)**.
 Under **Downloads** there are:
 
 | Download | What it is |
@@ -54,7 +57,8 @@ The points crews most often get wrong:
   offset, seconds included, such as `2023-03-02T07:30:00-08:00`, never
   `Z`. These columns are formatted as Text; keep them that way.
 - **Numbers** go without units. Proportions such as `proportionSearched`
-  and `panelDensity` are from 0 to 1, not percents.
+  and `panelDensity` (on the `location_solar_arrays` sheet) are from 0 to
+  1, not percents.
 - **Leave a cell empty** when the value was not recorded. Do not write
   `NA`, `null`, `-` or `0`.
 - **Globe temperatures** (`globeTemperatureUnderPanels` and
@@ -98,7 +102,7 @@ CSV file per sheet in one of two ways.
 ## Upload the files
 
 1. Choose **Contribute data → Add a dataset**, choose the data package type
-   **Wildlife field observation surveys (REWI Solar Observational 1.0.0)**,
+   **Wildlife field observation surveys (REWI Observational 1.0.0)**,
    and fill in the form as described in
    [Filling in the dataset form](uploading.md#filling-in-the-dataset-form).
    The package metadata, such as its title and licence, comes from this

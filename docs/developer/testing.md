@@ -92,9 +92,9 @@ show what validation accepts and what it reports:
 | `demo-camtrap-nv-kit-fox`, `demo-camtrap-ut-pronghorn` | Camtrap DP 1.0.2 | Pass |
 | `demo-camtrap-invalid-values` | Camtrap DP 1.0.2 | Fails on single values: latitude 133, observationType `mammal`, count 0, a timestamp without a UTC offset |
 | `demo-camtrap-invalid-links` | Camtrap DP 1.0.2 | Every file passes alone; the package check reports media and observations of a deleted deployment and an unknown media ID |
-| `demo-solar-mn-pollinators`, `demo-solar-ca-lizards`, `demo-solar-il-grassland-birds` | REWI Solar Observational 1.0.0 | Pass |
-| `demo-solar-invalid-values` | REWI Solar Observational 1.0.0 | Fails on values not in their lists, a `;` list with a space, proportionSearched 1.5 and an unknown unit |
-| `demo-solar-invalid-links` | REWI Solar Observational 1.0.0 | Fails on a survey at an unknown location, a species missing from taxa, a group row for an unknown location and a missing required observer |
+| `demo-solar-mn-pollinators`, `demo-solar-ca-lizards`, `demo-solar-il-grassland-birds` | REWI Observational 1.0.0 | Pass |
+| `demo-solar-invalid-values` | REWI Observational 1.0.0 | Fails on values not in their lists, a `;` list with a space, proportionSearched 1.5 and an unknown unit |
+| `demo-solar-invalid-links` | REWI Observational 1.0.0 | Fails on a survey at an unknown location, a species missing from taxa, a group row for an unknown location and a missing required observer |
 
 The CSV files in `ext/seed/data/examples/` are written by
 `tests/fixtures/generate_examples.py`, and `--check` reports stale files.

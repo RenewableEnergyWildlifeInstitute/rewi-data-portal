@@ -294,8 +294,13 @@ plugin; no core code changes. See
 **Decisions:** 2026-12-08: the old flat validation templates and their
 compatibility type `legacy_table_v1` were dropped. 2026-12-11: the
 standards profile was renamed REWI Solar Observational
-(`rewi_observational_1_0_0`); REWI standards are vendored from the
-rewi_portal-standards repository at a pinned commit.
+(`rewi_solar_observational_1_0_0`); REWI standards are vendored from the
+rewi_portal-standards repository at a pinned commit. 2026-12-14: renamed
+again, to REWI Observational (`rewi_observational_1_0_0`), because the
+observations span solar, wind and transmission sites; a migration moves
+existing datasets. The new REWI Passive Acoustic profile is the type
+`rewi_passive_acoustic_1_0_0`, validated and stored but not yet loaded
+into the Warehouse.
 
 **Where:** `packages`; `warehouse` mappings.
 

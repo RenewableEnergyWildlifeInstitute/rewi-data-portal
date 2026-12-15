@@ -210,7 +210,7 @@ other Warehouse change:
    separate table or type: it is derived from the package it belongs to.
    Store each detector's nights recorded on `acoustic.detector`, and add a
    view `effort.v_acoustic_effort` (detector-nights) to `effort.v_all_effort`,
-   as `effort.v_plot_effort` does for solar observational surveys.
+   as `effort.v_plot_effort` does for REWI Observational surveys.
 2. A mapping, such as `ext/warehouse/mappings/bat_acoustic.py`, with a
    [load function](#the-load-function). Copy the structure of
    `mappings/camtrap_dp.py`. Resolve facilities from `detectors`, insert
@@ -320,18 +320,22 @@ package did not upload.
 
 ## Types vendored from the REWI portal standards
 
-`rewi_observational_1_0_0` is not written here. It is the REWI Solar Observational
-Plot profile from the REWI portal standards, which live in the
+`rewi_observational_1_0_0` and `rewi_passive_acoustic_1_0_0` are not written here.
+They are the REWI Observational and REWI Passive Acoustic profiles from the REWI
+portal standards, which live in the
 [rewi_portal-standards](https://github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards)
-repository. The type directory holds a byte-for-byte copy of a pinned commit, flattened
-so that it looks like any other type directory:
+repository. There, `core/manifest.yaml` describes REWI core (shared table schemas,
+vocabularies and rules) and each profile has a `profiles/<id>/manifest.yaml` that lists
+its tables and says whether each table's schema comes from core or from the profile.
+Each type directory holds a byte-for-byte copy of one profile at a pinned commit,
+flattened so that it looks like any other type directory:
 
 | Path in the type directory | What it is |
 |---|---|
-| `rewi-solar-observational-profile.bundled.json`, `schemas/`, `vocabularies/`, `rules/`, `LICENSE` | The vendored files. Core and plot table schemas share `schemas/`, as do their vocabularies. Never edit them. |
+| `<profile id>-profile.bundled.json`, `schemas/`, `vocabularies/`, `rules/`, `LICENSE` | The vendored files. `schemas/` holds the table schema of every table the profile lists, from core or from the profile; `vocabularies/` holds every core vocabulary; `rules/` the core and profile rules. Never edit them. |
 | `workbooks/` | Vendored: the standards' Excel data-entry template and filled example, offered for download on `/package-types/<key>` (see [Entering data in Excel](../user/excel-template.md)). Never edit them. |
 | `SHA256SUMS` | The sha256 of every vendored file. |
-| `VENDORED_FROM` | The repository, the commit, the source path of every vendored file, and the sha256 of `checks.py`. |
+| `VENDORED_FROM` | The repository, the commit, the profile, the source path of every vendored file, and the sha256 of `checks.py`. |
 | `package_type.yaml` | Written by hand once; the vendoring script updates the commit and the profile sha256. |
 | `example/` | Generated: the standards' example plus a header-only CSV for every unused role. |
 | `README.md` | Written here: what the portal checks and how access works. |
@@ -347,6 +351,14 @@ To move to a new commit of the standards:
 python ckan/tools/vendor_rewi_standards.py --from ~/dev/rewi_portal-standards --ref <commit>
 docker exec rewi-ckan-1 rewi-test ckanext/rewi_schemas/tests/packages -q
 ```
+
+The script vendors every type in its `TYPES` table (portal key, profile id, example)
+from the same commit, because the types share `packages/standard_checks.py`;
+`--type <key>` limits it to one. To add a profile, write its `package_type.yaml` and
+`README.md` by hand, add it to `TYPES` and run the script. After vendoring, the script
+compares each `package_type.yaml` with the profile's manifest: it exits non-zero and
+lists the edits to make when a table was added or removed, a schema URL changed, or
+the bundle name or `conforms_to` changed.
 
 The tests check every vendored file against `SHA256SUMS`, the checks module against the
 sha256 in `VENDORED_FROM`, and each role's `schema_url` against the profile. A new **major**
