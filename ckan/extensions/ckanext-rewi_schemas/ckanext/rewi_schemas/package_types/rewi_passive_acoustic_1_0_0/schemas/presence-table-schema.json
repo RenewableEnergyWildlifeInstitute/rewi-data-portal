@@ -1,0 +1,116 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Presence",
+  "description": "Nightly presence statistics per deployment and taxon, from the software that produced them (e.g. Kaleidoscope or SonoBat maximum-likelihood estimates).",
+  "fields": [
+    {
+      "name": "deploymentID",
+      "type": "string",
+      "description": "The deployment; must already be in deployments.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nightDate",
+      "type": "date",
+      "description": "The night, dated by the evening it began, as YYYY-MM-DD; within the deployment (rule AC05).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "scientificName",
+      "type": "string",
+      "description": "The taxon, spelled exactly as in taxa.scientificName.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "classificationRunID",
+      "type": "string",
+      "description": "The run whose labels the statistic was computed from; must already be in classification_runs.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "presenceMethod",
+      "type": "string",
+      "description": "How the statistic was computed, e.g. kaleidoscopeMle.",
+      "rewi:vocabulary": "presence-methods",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "kaleidoscopeMle",
+          "sonobatMle"
+        ]
+      }
+    },
+    {
+      "name": "pValue",
+      "type": "number",
+      "description": "The p-value, from 0 to 1. A low value suggests the taxon was present; a high value is not evidence of absence.",
+      "rewi:unit": "proportion 0–1",
+      "constraints": {
+        "required": true,
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "fileCount",
+      "type": "integer",
+      "description": "Number of files labelled with the taxon that night.",
+      "rewi:unit": "files",
+      "constraints": {
+        "minimum": 0
+      }
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "deploymentID",
+    "nightDate",
+    "scientificName",
+    "classificationRunID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "deploymentID"
+      ],
+      "reference": {
+        "resource": "deployments",
+        "fields": [
+          "deploymentID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "scientificName"
+      ],
+      "reference": {
+        "resource": "taxa",
+        "fields": [
+          "scientificName"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "classificationRunID"
+      ],
+      "reference": {
+        "resource": "classification_runs",
+        "fields": [
+          "classificationRunID"
+        ]
+      }
+    }
+  ]
+}

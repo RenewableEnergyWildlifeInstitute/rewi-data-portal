@@ -1,0 +1,4 @@
+deploymentID,nightDate,scientificName,classificationRunID,presenceMethod,pValue,fileCount
+DEP-01,2026-07-01,Lasiurus cinereus,RUN-KS1,kaleidoscopeMle,0.001,1
+DEP-01,2026-07-01,Myotis californicus,RUN-KS1,kaleidoscopeMle,0.04,1
+DEP-02,2026-07-01,Eptesicus fuscus,RUN-KS1,kaleidoscopeMle,0.003,1

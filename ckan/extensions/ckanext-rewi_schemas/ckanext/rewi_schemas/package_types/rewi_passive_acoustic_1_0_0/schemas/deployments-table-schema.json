@@ -1,0 +1,352 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Deployments",
+  "description": "Uninterrupted recording periods of one detector at one station. A station has as many deployments as it needs; a malfunction ends a deployment, and recording after a repair is a new one.",
+  "fields": [
+    {
+      "name": "deploymentID",
+      "type": "string",
+      "description": "Your code for this deployment, e.g. DEP-0001. Unique within the package; recordings, covariates and presence rows link to it.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "siteID",
+      "type": "string",
+      "description": "The site the detector was on; must already be in sites and equal the station's siteID in locations (rule AC03).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "locationID",
+      "type": "string",
+      "description": "The station (fixed detector position) the detector was at; must already be in locations. One station can have many deployments.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "deploymentStart",
+      "type": "datetime",
+      "format": "%Y-%m-%dT%H:%M:%S%z",
+      "description": "First moment the detector was set to record: local time with its UTC offset, e.g. 2026-07-01T19:00:00-07:00. Never end in Z (rule R02).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "deploymentEnd",
+      "type": "datetime",
+      "format": "%Y-%m-%dT%H:%M:%S%z",
+      "description": "Last moment the detector was recording: the retrieval time when it ran to the end, otherwise the time of the last good file or log entry. Local time with UTC offset; after deploymentStart (rule AC01).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "deploymentEndReason",
+      "type": "string",
+      "description": "Why recording stopped, e.g. endOfStudy, or batteryFailure when the detector failed. Tells a true zero (no detections while recording) from missing data (time after a failure).",
+      "rewi:vocabulary": "deployment-end-reasons",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "endOfStudy",
+          "scheduledService",
+          "relocated",
+          "batteryFailure",
+          "cardFull",
+          "equipmentMalfunction",
+          "microphoneDamage",
+          "weatherDamage",
+          "wildlifeDamage",
+          "vandalismOrTheft",
+          "unknown",
+          "other"
+        ]
+      }
+    },
+    {
+      "name": "retrievalDate",
+      "type": "date",
+      "description": "Date the crew picked the detector up, as YYYY-MM-DD, when later than deploymentEnd (for example after a failure). Not before deploymentEnd (rule AC01). Leave blank otherwise."
+    },
+    {
+      "name": "recordingSchedule",
+      "type": "string",
+      "description": "When the detector was set to record each day, in words, e.g. 30 min before sunset to 30 min after sunrise."
+    },
+    {
+      "name": "targetGroup",
+      "type": "string",
+      "description": "The animals the deployment was set up to record, e.g. bats; allSounds when it was not set up for one group.",
+      "rewi:vocabulary": "acoustic-target-groups",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "bats",
+          "birds",
+          "birdsNocturnalMigrants",
+          "anurans",
+          "invertebrates",
+          "allSounds"
+        ]
+      }
+    },
+    {
+      "name": "detectorMake",
+      "type": "string",
+      "description": "Maker of the detector, as in the GUANO Make field, e.g. Wildlife Acoustics."
+    },
+    {
+      "name": "detectorModel",
+      "type": "string",
+      "description": "Model of the detector, as in the GUANO Model field, e.g. Song Meter Mini Bat 2."
+    },
+    {
+      "name": "detectorSerial",
+      "type": "string",
+      "description": "Serial number of the detector (GUANO Serial). Deployments of one detector must not overlap in time (rule AC04)."
+    },
+    {
+      "name": "firmwareVersion",
+      "type": "string",
+      "description": "Detector firmware version (GUANO Firmware Version)."
+    },
+    {
+      "name": "microphoneModel",
+      "type": "string",
+      "description": "Model of the microphone."
+    },
+    {
+      "name": "microphoneSerial",
+      "type": "string",
+      "description": "Serial number of the microphone."
+    },
+    {
+      "name": "microphoneHeight_m",
+      "type": "number",
+      "description": "Height of the microphone above the ground, in metres.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "microphoneOrientation",
+      "type": "string",
+      "description": "Direction the microphone faced: a compass direction, up, or omnidirectional.",
+      "rewi:vocabulary": "microphone-orientations",
+      "constraints": {
+        "enum": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW",
+          "up",
+          "omnidirectional"
+        ]
+      }
+    },
+    {
+      "name": "microphoneMount",
+      "type": "string",
+      "description": "What the microphone was mounted on, e.g. pole or panelRow.",
+      "rewi:vocabulary": "microphone-mounts",
+      "constraints": {
+        "enum": [
+          "pole",
+          "tree",
+          "structure",
+          "turbineNacelle",
+          "turbineTower",
+          "panelRow",
+          "other",
+          "transmissionStructure"
+        ]
+      }
+    },
+    {
+      "name": "weatherproofing",
+      "type": "string",
+      "description": "Weather protection on the microphone, in words, e.g. foam windscreen."
+    },
+    {
+      "name": "recordingMode",
+      "type": "string",
+      "description": "Whether the detector recorded full-spectrum audio, zero-crossing data, or both.",
+      "rewi:vocabulary": "recording-modes",
+      "constraints": {
+        "enum": [
+          "fullSpectrum",
+          "zeroCrossing",
+          "both"
+        ]
+      }
+    },
+    {
+      "name": "samplingFrequency_Hz",
+      "type": "integer",
+      "description": "Sample rate of the recordings, in hertz, e.g. 256000 (GUANO Samplerate).",
+      "rewi:unit": "Hz",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "gain_dB",
+      "type": "number",
+      "description": "Recording gain, in decibels, as set on the detector.",
+      "rewi:unit": "dB"
+    },
+    {
+      "name": "highPassFilter_Hz",
+      "type": "number",
+      "description": "High-pass filter cut-off, in hertz; leave blank if off.",
+      "rewi:unit": "Hz",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "lowPassFilter_Hz",
+      "type": "number",
+      "description": "Low-pass filter cut-off, in hertz; leave blank if off.",
+      "rewi:unit": "Hz",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "triggerLevel_dB",
+      "type": "number",
+      "description": "Trigger level, in decibels, as set on the detector.",
+      "rewi:unit": "dB"
+    },
+    {
+      "name": "triggerMinFrequency_Hz",
+      "type": "number",
+      "description": "Lowest frequency that triggers a recording, in hertz.",
+      "rewi:unit": "Hz",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "triggerMaxFrequency_Hz",
+      "type": "number",
+      "description": "Highest frequency that triggers a recording, in hertz.",
+      "rewi:unit": "Hz",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "triggerWindow_s",
+      "type": "number",
+      "description": "How long the detector keeps recording after the last trigger, in seconds; greater than 0.",
+      "rewi:unit": "seconds",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "maxFileLength_s",
+      "type": "number",
+      "description": "Longest file the detector writes, in seconds; greater than 0.",
+      "rewi:unit": "seconds",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "timeExpansionFactor",
+      "type": "integer",
+      "description": "Time-expansion factor of the recordings (GUANO TE); 1 when recorded in real time.",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "microphoneSensitivity_dBVPa",
+      "type": "number",
+      "description": "Microphone sensitivity, in dB re 1 V/Pa. Only when the microphone was calibrated; leave blank otherwise.",
+      "rewi:unit": "dBV/Pa"
+    },
+    {
+      "name": "distanceToClutter_m",
+      "type": "number",
+      "description": "Distance from the microphone to the nearest clutter (vegetation, structure or panel row), in metres.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "clutterType",
+      "type": "string",
+      "description": "Kind of the nearest clutter.",
+      "rewi:vocabulary": "clutter-types"
+    },
+    {
+      "name": "distanceToWater_m",
+      "type": "number",
+      "description": "Distance from the microphone to the nearest open water, in metres.",
+      "rewi:unit": "m",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "waterType",
+      "type": "string",
+      "description": "Kind of the nearest open water.",
+      "rewi:vocabulary": "water-types"
+    },
+    {
+      "name": "deploymentComments",
+      "type": "string",
+      "description": "Anything else about the deployment, e.g. what failed."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "deploymentID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "siteID"
+      ],
+      "reference": {
+        "resource": "sites",
+        "fields": [
+          "siteID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "locationID"
+      ],
+      "reference": {
+        "resource": "locations",
+        "fields": [
+          "locationID"
+        ]
+      }
+    }
+  ]
+}

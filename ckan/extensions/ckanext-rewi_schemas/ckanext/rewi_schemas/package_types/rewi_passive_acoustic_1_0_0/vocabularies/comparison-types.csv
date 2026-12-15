@@ -1,0 +1,3 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+pairedControl,Paired control,"A reference site chosen to match this infrastructure site (same land cover or management, nearby, surveyed in the same periods) and compared with it one to one.",active,1.0.0,,
+unpairedControl,Unpaired control,"A reference site of a land cover or management type, compared with this infrastructure site without being matched to it, e.g. one of several reference sites of that type.",active,1.0.0,,

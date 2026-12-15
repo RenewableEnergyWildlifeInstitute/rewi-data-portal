@@ -1,0 +1,240 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Identifications",
+  "description": "Labels a run gave to a recording or to an interval of it. Header only when nothing was recorded. Rows are never edited after the run that wrote them; the final answer per recording is derived (rule AC14).",
+  "fields": [
+    {
+      "name": "identificationID",
+      "type": "string",
+      "description": "Your code for this label, e.g. ID-000001. Unique within the package.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "recordingID",
+      "type": "string",
+      "description": "The recording labelled; must already be in recordings.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "classificationRunID",
+      "type": "string",
+      "description": "The run that gave the label; must already be in classification_runs.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "labelType",
+      "type": "string",
+      "description": "What kind of label it is: a taxon, a species group or frequency group, no ID, or noise.",
+      "rewi:vocabulary": "acoustic-label-types",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "taxon",
+          "speciesGroup",
+          "frequencyGroup",
+          "noID",
+          "noise"
+        ]
+      }
+    },
+    {
+      "name": "scientificName",
+      "type": "string",
+      "description": "The taxon, spelled exactly as in taxa.scientificName. Required when labelType is taxon, blank for noID and noise (rule AC06)."
+    },
+    {
+      "name": "taxonLabel",
+      "type": "string",
+      "description": "The code as the software wrote it, e.g. EPTFUS or LABOPESU."
+    },
+    {
+      "name": "verbatimIdentification",
+      "type": "string",
+      "description": "The cell exactly as exported, before any mapping."
+    },
+    {
+      "name": "intervalStart_s",
+      "type": "number",
+      "description": "Start of the labelled interval, in seconds from the start of the file. Blank for a whole-file label.",
+      "rewi:unit": "seconds",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "intervalEnd_s",
+      "type": "number",
+      "description": "End of the labelled interval, in seconds from the start of the file; after intervalStart_s and within the file (rule AC13). Blank for a whole-file label.",
+      "rewi:unit": "seconds",
+      "constraints": {
+        "minimum": 0
+      },
+      "rewi:exclusiveMinimum": 0
+    },
+    {
+      "name": "frequencyLow_Hz",
+      "type": "number",
+      "description": "Lowest frequency of the labelled sound, in hertz.",
+      "rewi:unit": "Hz",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "frequencyHigh_Hz",
+      "type": "number",
+      "description": "Highest frequency of the labelled sound, in hertz.",
+      "rewi:unit": "Hz",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "classificationScore",
+      "type": "number",
+      "description": "The software's score, unchanged. Never a probability unless classificationScoreType says calibratedProbability.",
+      "rewi:unit": "set by classificationScoreType"
+    },
+    {
+      "name": "classificationScoreType",
+      "type": "string",
+      "description": "Which score classificationScore is, e.g. kaleidoscopeMargin or birdnetConfidence. Required with classificationScore.",
+      "rewi:vocabulary": "acoustic-score-types",
+      "constraints": {
+        "enum": [
+          "kaleidoscopeMargin",
+          "kaleidoscopeMatchRatio",
+          "sonobatDiscriminantProbability",
+          "birdnetConfidence",
+          "clusterDistance",
+          "calibratedProbability"
+        ]
+      }
+    },
+    {
+      "name": "classificationProbability",
+      "type": "number",
+      "description": "Probability that the label is right, from 0 to 1. Only after a calibration (rule AC11); leave blank otherwise.",
+      "rewi:unit": "proportion 0–1",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "pulseCount",
+      "type": "integer",
+      "description": "Number of pulses detected in the file (Kaleidoscope PULSES).",
+      "rewi:unit": "pulses",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "matchingPulseCount",
+      "type": "integer",
+      "description": "Number of pulses that matched the label (Kaleidoscope MATCHING).",
+      "rewi:unit": "pulses",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "alternateLabels",
+      "type": "string",
+      "description": "Other labels the software offered, as it wrote them, separated by ; with no spaces around it, e.g. LASCIN;MYOCAL.",
+      "constraints": {
+        "pattern": "^[^;]+(;[^;]+)*$"
+      }
+    },
+    {
+      "name": "reviewOfIdentificationID",
+      "type": "string",
+      "description": "On a row of a review run: the identificationID of the automated row it judged. Blank for added rows and for runs that are not reviews (rule AC08)."
+    },
+    {
+      "name": "reviewOutcome",
+      "type": "string",
+      "description": "On a row of a review run only: confirmed, changed, rejected or added (rules AC07, AC09).",
+      "rewi:vocabulary": "review-outcomes",
+      "constraints": {
+        "enum": [
+          "confirmed",
+          "changed",
+          "rejected",
+          "added"
+        ]
+      }
+    },
+    {
+      "name": "isVoucher",
+      "type": "boolean",
+      "description": "true if the file is kept as the voucher for this taxon, detector and night."
+    },
+    {
+      "name": "identificationComments",
+      "type": "string",
+      "description": "Anything else about the label."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "identificationID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "recordingID"
+      ],
+      "reference": {
+        "resource": "recordings",
+        "fields": [
+          "recordingID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "classificationRunID"
+      ],
+      "reference": {
+        "resource": "classification_runs",
+        "fields": [
+          "classificationRunID"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "scientificName"
+      ],
+      "reference": {
+        "resource": "taxa",
+        "fields": [
+          "scientificName"
+        ]
+      }
+    },
+    {
+      "fields": [
+        "reviewOfIdentificationID"
+      ],
+      "reference": {
+        "resource": "",
+        "fields": [
+          "identificationID"
+        ]
+      }
+    }
+  ]
+}

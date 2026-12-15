@@ -33,6 +33,7 @@ type decides which files the dataset needs and how they are checked:
 | [Animal movement tracks (REWI movement v1, Movebank attributes)](../developer/package-types/rewi_movement_v1.md) | Tagged animals and their GPS fixes | Yes |
 | [Facility operations schedule (REWI operations v1)](../developer/package-types/rewi_operations_v1.md) | Curtailment, mowing, grazing and other operations | Yes |
 | [Wildlife field observation surveys (REWI Solar Observational 1.0.0)](../developer/package-types/rewi_observational_1_0_0.md) | Wildlife surveys at established plots, transects and points: sites, locations, surveys with their search effort, observations. Cannot be made Public yet | Yes |
+| [Acoustic detector surveys (REWI Passive Acoustic 1.0.0)](../developer/package-types/rewi_passive_acoustic_1_0_0.md) | Recordings from bat, bird, frog or insect detectors at fixed stations: deployments, recordings, identifications and nightly presence. Cannot be made Public yet | Not yet: checked and stored only |
 | **Other data – not a data package (unvalidated)** | Anything else, such as reports, rasters or spreadsheets in your own layout | No, stored as files only |
 
 The facility register ([REWI facility v1](../developer/package-types/rewi_facility_v1.md))

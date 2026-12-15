@@ -62,6 +62,7 @@ LABELS = {
     'rewi_facility_v1': 'Facility characteristics',
     'rewi_operations_v1': 'Facility operations',
     'rewi_observational_1_0_0': 'Observational surveys (REWI 1.0.0)',
+    'rewi_passive_acoustic_1_0_0': 'Acoustic detector surveys (REWI 1.0.0)',
     'success': 'Valid',
     'failure': 'Failed validation',
     'pending': 'Validation pending',

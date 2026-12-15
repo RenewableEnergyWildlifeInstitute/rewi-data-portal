@@ -1,0 +1,151 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Classification runs",
+  "description": "Software runs, manual identification passes and manual review passes. Each identification names the run that made it.",
+  "fields": [
+    {
+      "name": "classificationRunID",
+      "type": "string",
+      "description": "Your code for the run, e.g. RUN-KS1. Unique within the package.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "classificationMethod",
+      "type": "string",
+      "description": "automated for a software run; manual when a person listened to the files or read the spectrograms.",
+      "rewi:vocabulary": "classification-methods",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "automated",
+          "manual"
+        ]
+      }
+    },
+    {
+      "name": "reviewsRunID",
+      "type": "string",
+      "description": "For a manual run that checked an automated run's labels: that run's classificationRunID. Blank for automated runs and for manual identification from scratch."
+    },
+    {
+      "name": "reviewScope",
+      "type": "string",
+      "description": "Which files the review covered, e.g. flaggedFiles. Required with reviewsRunID, blank otherwise (rule AC07).",
+      "rewi:vocabulary": "review-scopes",
+      "constraints": {
+        "enum": [
+          "allFiles",
+          "vouchersPerTaxonNight",
+          "randomSample",
+          "flaggedFiles",
+          "other"
+        ]
+      }
+    },
+    {
+      "name": "isPrimary",
+      "type": "boolean",
+      "description": "true for the one automated run whose labels count for files nobody reviewed; false for every other run, including all manual runs (rule AC10).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "software",
+      "type": "string",
+      "description": "The program that made the labels; for a manual run, the program used to listen or view.",
+      "rewi:vocabulary": "acoustic-software",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "kaleidoscopePro",
+          "sonobat",
+          "birdnetAnalyzer",
+          "arbimon",
+          "raven",
+          "other"
+        ]
+      }
+    },
+    {
+      "name": "softwareVersion",
+      "type": "string",
+      "description": "Version of the program, e.g. 5.6.3."
+    },
+    {
+      "name": "classifierName",
+      "type": "string",
+      "description": "Name of the classifier or species region, e.g. Bats of North America, or the BirdNET model."
+    },
+    {
+      "name": "classifierVersion",
+      "type": "string",
+      "description": "Version of the classifier, e.g. 5.4.0, or BirdNET 2.4."
+    },
+    {
+      "name": "sensitivity",
+      "type": "string",
+      "description": "Sensitivity setting as the software names it, e.g. balanced (Kaleidoscope) or 1.0 (BirdNET)."
+    },
+    {
+      "name": "minimumScore",
+      "type": "number",
+      "description": "Lowest score the run reported, on the software's own scale, e.g. BirdNET min_conf 0.1.",
+      "rewi:unit": "score of the software"
+    },
+    {
+      "name": "speciesSet",
+      "type": "string",
+      "description": "The taxa the classifier was allowed to choose from, separated by ; with no spaces around it, e.g. Eptesicus fuscus;Lasiurus cinereus. Leave blank if the classifier used its whole list.",
+      "constraints": {
+        "pattern": "^[^;]+(;[^;]+)*$"
+      }
+    },
+    {
+      "name": "settings",
+      "type": "string",
+      "description": "Any other settings, as JSON (GUANO Classifier|Settings). Names the calibration when classificationProbability is filled in (rule AC11)."
+    },
+    {
+      "name": "runDate",
+      "type": "date",
+      "description": "Date of the run, as YYYY-MM-DD. For manual runs, decides which review is the latest (the final answer)."
+    },
+    {
+      "name": "analystID",
+      "type": "string",
+      "description": "Code of the person who ran or reviewed, e.g. TECH-01, never a name. Required for manual runs (rule AC12).",
+      "constraints": {
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      }
+    },
+    {
+      "name": "runComments",
+      "type": "string",
+      "description": "Anything else about the run."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "classificationRunID"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "reviewsRunID"
+      ],
+      "reference": {
+        "resource": "",
+        "fields": [
+          "classificationRunID"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+# REWI Passive Acoustic rules: conditions the acoustic schemas cannot express.
+# Documentation and the map for tests; they wait for a rules engine
+# (docs/open-items.md, TODO(rules-engine)). Core rules (core/rules/core-rules.yaml)
+# apply as well. Rule IDs are stable: removed rules stay with status: removed.
+
+- id: AC01
+  title: Deployment times are in order
+  layer: row
+  severity: error
+  applies_to:
+  - deployments
+  description: deploymentEnd is after deploymentStart; retrievalDate, when given, is not before the date
+    of deploymentEnd.
+  message: 'deployments.csv, row {row}: deploymentEnd must be after deploymentStart, and retrievalDate
+    not before deploymentEnd.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC02
+  title: Every deployment says why it ended
+  layer: row
+  severity: error
+  applies_to:
+  - deployments
+  description: deploymentEndReason is filled in (the schema requires it), so a true zero (no detections
+    while recording) can be told from missing data.
+  message: 'deployments.csv, row {row}: say why recording stopped in deploymentEndReason.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC03
+  title: A deployment is on its station's site
+  layer: dataset
+  severity: error
+  applies_to:
+  - deployments
+  - locations
+  description: A deployment's siteID equals the siteID of its station in locations.
+  message: 'deployments.csv, row {row}: siteID {siteID} differs from the site of station {locationID}.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC04
+  title: One detector, one deployment at a time
+  layer: dataset
+  severity: error
+  applies_to:
+  - deployments
+  description: Deployments with the same detectorSerial do not overlap in time.
+  message: 'deployments.csv, row {row}: detector {detectorSerial} is already deployed at that time (row
+    {other_row}).'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC05
+  title: Recordings and nights fall within their deployment
+  layer: dataset
+  severity: error
+  applies_to:
+  - recordings
+  - deployment_covariates
+  - presence
+  - deployments
+  description: A recording's recordingStart is within its deployment; the nightDate of deployment_covariates
+    and presence rows is a night of the deployment (the evening of deploymentStart's date to the evening
+    before deploymentEnd's morning).
+  message: '{file}, row {row}: {column} {value} is outside deployment {deploymentID}.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC06
+  title: Taxon labels name a taxon
+  layer: row
+  severity: error
+  applies_to:
+  - identifications
+  description: scientificName is required when labelType is taxon and blank when labelType is noID or
+    noise.
+  message: 'identifications.csv, row {row}: for labelType {labelType}, scientificName must be {requirement}.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC07
+  title: Review fields go together
+  layer: dataset
+  severity: error
+  applies_to:
+  - identifications
+  - classification_runs
+  description: reviewOutcome is filled in exactly on rows of a manual run with a reviewsRunID; reviewScope
+    is filled in exactly when reviewsRunID is.
+  message: '{file}, row {row}: fill in {column} only for a review run (one with reviewsRunID), and always
+    for one.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC08
+  title: A review points at the row it judged
+  layer: dataset
+  severity: error
+  applies_to:
+  - identifications
+  - classification_runs
+  description: reviewOfIdentificationID is required for confirmed, changed and rejected, blank for added,
+    and points to a row of the reviewed run (reviewsRunID) for the same recording.
+  message: 'identifications.csv, row {row}: reviewOfIdentificationID must name a row of run {reviewsRunID}
+    for recording {recordingID} (blank for added).'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC09
+  title: Review outcomes fit the labels
+  layer: dataset
+  severity: error
+  applies_to:
+  - identifications
+  description: A confirmed row has the same label (labelType, scientificName, taxonLabel) as the row it
+    reviews; a changed row a different one; a rejected row has labelType noise or noID.
+  message: 'identifications.csv, row {row}: reviewOutcome {reviewOutcome} does not fit the label of row
+    {reviewOfIdentificationID}.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC10
+  title: One primary automated run per recording
+  layer: dataset
+  severity: error
+  applies_to:
+  - identifications
+  - classification_runs
+  description: Every recording with rows from automated runs has rows from exactly one run with isPrimary
+    true; manual runs have isPrimary false.
+  message: 'recordings.csv, recording {recordingID}: its automated labels must come from exactly one primary
+    run.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC11
+  title: Probabilities only after calibration
+  layer: dataset
+  severity: error
+  applies_to:
+  - identifications
+  - classification_runs
+  description: classificationProbability is filled in only when classificationScoreType is calibratedProbability,
+    and the run's settings name the calibration. classificationScoreType is filled in whenever classificationScore
+    is.
+  message: 'identifications.csv, row {row}: classificationProbability needs a calibration (classificationScoreType
+    calibratedProbability, named in the run''s settings).'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC12
+  title: Manual runs name the analyst
+  layer: row
+  severity: error
+  applies_to:
+  - classification_runs
+  description: analystID is required when classificationMethod is manual.
+  message: 'classification_runs.csv, row {row}: give the analyst''s code in analystID for a manual run.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC13
+  title: Intervals fit in the file
+  layer: dataset
+  severity: error
+  applies_to:
+  - identifications
+  - recordings
+  description: intervalStart_s and intervalEnd_s are both filled or both blank; intervalEnd_s is greater
+    than intervalStart_s; both are at most the recording's duration_s.
+  message: 'identifications.csv, row {row}: the interval {intervalStart_s}–{intervalEnd_s} s does not
+    fit recording {recordingID}.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active
+- id: AC14
+  title: The final answer is derived
+  layer: dataset
+  severity: behavior
+  applies_to:
+  - identifications
+  - classification_runs
+  description: For each recording (and interval), the final answer is the rows of the latest manual run
+    that has rows for it (its confirmed, changed and added rows; rejected rows mean noise or no ID); otherwise
+    the rows of its primary automated run. Other automated runs never count on their own. Nobody marks
+    the final row; checks, warehouse and exports derive it the same way (design 4.10).
+  message: 'Recording {recordingID}: final answer {labels}, from run {classificationRunID}.'
+  source: docs/design/rewi-passive-acoustic.md, section 5
+  status: active

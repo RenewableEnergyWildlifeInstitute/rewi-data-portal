@@ -1,0 +1,5 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+latticeTower,Lattice tower,Steel lattice tower.,active,1.0.0,,
+monopole,Monopole,"Single steel, concrete or wood pole.",active,1.0.0,,
+hFrame,H-frame,Two poles joined by a cross-arm.,active,1.0.0,,
+other,Other,Another structure; describe it in lineComments.,active,1.0.0,,

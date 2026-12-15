@@ -1,0 +1,3 @@
+deploymentID,nightDate,variable,statistic,value,unit,source,instrument
+DEP-01,2026-07-01,airTemperature,mean,27.5,degC,onSiteWeatherStation,
+DEP-01,2026-07-01,windSpeed,mean,3.1,m/s,onSiteWeatherStation,

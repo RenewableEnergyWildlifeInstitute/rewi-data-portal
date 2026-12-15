@@ -1,0 +1,162 @@
+# REWI Passive Acoustic 1.0.0: recordings from autonomous acoustic detectors
+# at fixed stations and the identifications made from them (REWI portal
+# standards).
+# Vendored from github.com/RenewableEnergyWildlifeInstitute/rewi_portal-standards at commit
+# f464ab331f2a090c79ae0e5adb891f426fc6c565
+# by ckan/tools/vendor_rewi_standards.py; every vendored file is checked
+# against SHA256SUMS by the tests. Do not edit the vendored files
+# (the profile, schemas/, vocabularies/, rules/, example/, LICENSE).
+#
+# The profile is the bundled one: the canonical REWI Passive Acoustic
+# profile with the core profile and both definitions files embedded, so
+# profile validation resolves every REWI $ref offline.
+key: rewi_passive_acoustic_1_0_0
+title: "Acoustic detector surveys (REWI Passive Acoustic 1.0.0)"
+description: >-
+  Recordings from autonomous acoustic detectors (bats, birds, frogs and
+  toads, insects) at fixed stations at solar, wind and transmission sites and
+  their reference sites: sites, detector stations, deployments, recordings,
+  classification runs, identifications and nightly presence, in the REWI
+  Passive Acoustic 1.0.0 format.
+version: "1.0.0"
+spec: datapackage-v2
+conforms_to: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/rewi-passive-acoustic-profile.json
+profile:
+  path: rewi-passive-acoustic-profile.bundled.json
+  sha256: fdadebe2dc77afb66a47409cc3d6ceb9a1358cba5bba158674488fb24261af7a
+resources:
+  sites:
+    schema: schemas/sites-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/sites-table-schema.json
+    title: Sites
+    required: true
+    formats: [csv]
+  site_facilities:
+    schema: schemas/site_facilities-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/site_facilities-table-schema.json
+    title: Site facilities
+    required: false
+    formats: [csv]
+  transmission_lines:
+    schema: schemas/transmission_lines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/transmission_lines-table-schema.json
+    title: Transmission lines
+    required: false
+    formats: [csv]
+  turbines:
+    schema: schemas/turbines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/turbines-table-schema.json
+    title: Turbines
+    required: false
+    formats: [csv]
+  site_references:
+    schema: schemas/site_references-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/site_references-table-schema.json
+    title: Site references
+    required: false
+    formats: [csv]
+  taxa:
+    schema: schemas/taxa-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json
+    title: Taxa
+    required: true
+    formats: [csv]
+  locations:
+    schema: schemas/locations-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/locations-table-schema.json
+    title: Locations (detector stations)
+    required: true
+    formats: [csv]
+  location_groups:
+    schema: schemas/location_groups-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_groups-table-schema.json
+    title: Location groups
+    required: false
+    formats: [csv]
+  location_habitats:
+    schema: schemas/location_habitats-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_habitats-table-schema.json
+    title: Location habitats
+    required: false
+    formats: [csv]
+  location_facilities:
+    schema: schemas/location_facilities-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_facilities-table-schema.json
+    title: Location facilities
+    required: false
+    formats: [csv]
+  location_solar_arrays:
+    schema: schemas/location_solar_arrays-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_solar_arrays-table-schema.json
+    title: Location solar arrays
+    required: false
+    formats: [csv]
+  location_turbines:
+    schema: schemas/location_turbines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_turbines-table-schema.json
+    title: Location turbines
+    required: false
+    formats: [csv]
+  location_transmission_lines:
+    schema: schemas/location_transmission_lines-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_transmission_lines-table-schema.json
+    title: Location transmission lines
+    required: false
+    formats: [csv]
+  location_management:
+    schema: schemas/location_management-table-schema.json
+    schema_url: https://standards.rewi.org/core/1.0.0/table-schemas/location_management-table-schema.json
+    title: Location management
+    required: false
+    formats: [csv]
+  deployments:
+    schema: schemas/deployments-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/deployments-table-schema.json
+    title: Deployments
+    required: true
+    formats: [csv]
+  deployment_covariates:
+    schema: schemas/deployment_covariates-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/deployment_covariates-table-schema.json
+    title: Deployment covariates
+    required: false
+    formats: [csv]
+  recordings:
+    schema: schemas/recordings-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/recordings-table-schema.json
+    title: Recordings
+    required: true
+    formats: [csv]
+  classification_runs:
+    schema: schemas/classification_runs-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/classification_runs-table-schema.json
+    title: Classification runs
+    required: true
+    formats: [csv]
+  identifications:
+    schema: schemas/identifications-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/identifications-table-schema.json
+    title: Identifications
+    required: true
+    formats: [csv]
+  presence:
+    schema: schemas/presence-table-schema.json
+    schema_url: https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/presence-table-schema.json
+    title: Presence
+    required: false
+    formats: [csv]
+# Audio files are not part of the standard: recordings.csv lists them. A
+# protocol or a report can go up as a supplementary file.
+supplementary_allowed: true
+package_checks: [foreign_keys, profile, unique_keys, exclusive_minimum]
+# Validated and stored only: no `warehouse:` block, so nothing is loaded into
+# the Wildlife Evidence Warehouse. Loading acoustic data is planned
+# (architecture.md, open items) and may need Warehouse design changes.
+taxon_field: {resource: taxa, field: scientificName}
+spatial_extent: {resource: locations, lat: latitude, lon: longitude}
+temporal_extent: {resource: deployments, start: deploymentStart, end: deploymentEnd}
+# Dataset fields filled from the data (architecture.md 4.7); states, taxa
+# and dates default to the extent keys above. eiaPlantCode is looked up as
+# the facility alias EIA-<n>.
+derive:
+  rewi_facilities: {resource: site_facilities, field: eiaPlantCode, as: eia}

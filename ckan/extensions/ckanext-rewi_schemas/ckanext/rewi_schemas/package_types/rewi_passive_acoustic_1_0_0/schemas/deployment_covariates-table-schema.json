@@ -1,0 +1,124 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/tableschema.json",
+  "title": "Deployment covariates",
+  "description": "Weather and other conditions per deployment and night.",
+  "fields": [
+    {
+      "name": "deploymentID",
+      "type": "string",
+      "description": "The deployment the conditions were recorded for; must already be in deployments.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "nightDate",
+      "type": "date",
+      "description": "The night, dated by the evening it began, as YYYY-MM-DD; within the deployment (rule AC05). One row per night, variable, statistic and source.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "variable",
+      "type": "string",
+      "description": "The weather or other condition recorded. Each variable has a fixed unit (see unit).",
+      "rewi:vocabulary": "covariate-variables",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "skyCover",
+          "windSpeed",
+          "airTemperature",
+          "relativeHumidity",
+          "globeTemperatureUnderPanels",
+          "globeTemperatureBetweenRows"
+        ]
+      }
+    },
+    {
+      "name": "statistic",
+      "type": "string",
+      "description": "How value summarises the condition over the night: mean, minimum or maximum, or instantaneous (a single reading).",
+      "rewi:vocabulary": "covariate-statistics",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "mean",
+          "minimum",
+          "maximum",
+          "instantaneous"
+        ]
+      }
+    },
+    {
+      "name": "value",
+      "type": "number",
+      "description": "The recorded value, in the unit in the unit column, within the variable's range (rule R10).",
+      "rewi:unit": "given in the unit column",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "description": "Unit of value; must be the variable's unit (rule R10).",
+      "rewi:vocabulary": "covariate-units",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "okta",
+          "m/s",
+          "degC",
+          "percent"
+        ]
+      }
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "Where the value came from: measured at the station, a weather station on or near the site, or an interpolated, gridded or modelled product.",
+      "rewi:vocabulary": "covariate-sources",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "inSituMeasurement",
+          "onSiteWeatherStation",
+          "nearestExternalStation",
+          "idwInterpolation",
+          "griddedProduct",
+          "microclimaticDownscaling"
+        ]
+      }
+    },
+    {
+      "name": "instrument",
+      "type": "string",
+      "description": "Make and model of the instrument that took the reading. Leave blank for values not measured at the station."
+    }
+  ],
+  "missingValues": [
+    ""
+  ],
+  "primaryKey": [
+    "deploymentID",
+    "nightDate",
+    "variable",
+    "statistic",
+    "source"
+  ],
+  "foreignKeys": [
+    {
+      "fields": [
+        "deploymentID"
+      ],
+      "reference": {
+        "resource": "deployments",
+        "fields": [
+          "deploymentID"
+        ]
+      }
+    }
+  ]
+}

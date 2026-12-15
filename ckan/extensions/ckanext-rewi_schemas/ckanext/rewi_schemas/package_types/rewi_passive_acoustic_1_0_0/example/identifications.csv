@@ -1,0 +1,10 @@
+identificationID,recordingID,classificationRunID,labelType,scientificName,taxonLabel,verbatimIdentification,intervalStart_s,intervalEnd_s,frequencyLow_Hz,frequencyHigh_Hz,classificationScore,classificationScoreType,classificationProbability,pulseCount,matchingPulseCount,alternateLabels,reviewOfIdentificationID,reviewOutcome,isVoucher,identificationComments
+ID-0001,REC-0001,RUN-KS1,taxon,Myotis californicus,MYOCAL,MYOCAL,,,,,0.41,kaleidoscopeMargin,,12,7,MYOYUM;EPTFUS,,,false,
+ID-0002,REC-0001,RUN-SB1,taxon,Myotis yumanensis,MYYU,MYYU,,,,,0.78,sonobatDiscriminantProbability,,,,,,,false,
+ID-0003,REC-0001,RUN-REV1,taxon,Eptesicus fuscus,EPTFUS,EPTFUS,,,,,,,,,,,ID-0001,changed,true,
+ID-0004,REC-0001,RUN-REV1,taxon,Lasiurus cinereus,LASCIN,LASCIN,9.5,12.0,17500,28000,,,,,,,,added,true,Faint pass late in the file
+ID-0005,REC-0002,RUN-KS1,taxon,Lasiurus cinereus,LASCIN,LASCIN,,,,,0.92,kaleidoscopeMargin,,20,18,,,,false,
+ID-0006,REC-0002,RUN-SB1,taxon,Lasiurus cinereus,LACI,LACI,,,,,0.95,sonobatDiscriminantProbability,,,,,,,false,
+ID-0007,REC-0003,RUN-KS1,taxon,Eptesicus fuscus,EPTFUS,EPTFUS,,,,,0.62,kaleidoscopeMargin,,15,11,,,,false,
+ID-0008,REC-0003,RUN-SB1,taxon,Eptesicus fuscus,EPFU,EPFU,,,,,0.88,sonobatDiscriminantProbability,,,,,,,false,
+ID-0009,REC-0004,RUN-KS1,noise,,NOISE,NOISE,,,,,,,,,,,,,false,

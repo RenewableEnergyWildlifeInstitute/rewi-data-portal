@@ -1,0 +1,3 @@
+value,label,definition,status,addedInVersion,replacedBy,uri
+interval,Interval,Distance recorded in a bin: distance_m is the bin midpoint and distanceUncertainty_m the half-width of the bin.,active,1.0.0,,
+measurementError,Measurement error,Distance measured directly; distanceUncertainty_m is the measurement error.,active,1.0.0,,

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/rewi-passive-acoustic-profile.json",
+  "name": "example-study-bat-detectors",
+  "title": "Example Study: bat detectors at a solar facility",
+  "description": "Fictional bat detector survey: two stations at one solar site, one Kaleidoscope run as primary, a SonoBat second opinion and a manual review of the files where they disagreed. One detector stopped when its batteries failed. For testing only.",
+  "version": "1.0.0",
+  "created": "2026-07-20T09:00:00-07:00",
+  "contributors": [
+    {
+      "title": "Example Contact",
+      "givenName": "Example",
+      "familyName": "Contact",
+      "email": "contact@example.org",
+      "roles": ["contact"],
+      "organization": "Example Organization"
+    }
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "Creative Commons Attribution 4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "scope": "data"
+    }
+  ],
+  "project": {
+    "id": "example-study",
+    "title": "Example Study",
+    "samplingDesign": "targeted",
+    "individualAnimals": false
+  },
+  "protocol": {
+    "id": "bat-detectors",
+    "title": "Stationary bat detectors, dusk to dawn",
+    "targetTaxaComplete": true
+  },
+  "coordinatePrecision": 0.01,
+  "spatial": {"type": "Point", "coordinates": [-115.1, 35.1]},
+  "temporal": {"start": "2026-07-01", "end": "2026-07-04"},
+  "taxonomic": [
+    {"scientificName": "Eptesicus fuscus", "taxonRank": "species", "vernacularNames": {"eng": "Big brown bat"}},
+    {"scientificName": "Lasiurus cinereus", "taxonRank": "species", "vernacularNames": {"eng": "Hoary bat"}},
+    {"scientificName": "Myotis californicus", "taxonRank": "species", "vernacularNames": {"eng": "California myotis"}},
+    {"scientificName": "Myotis yumanensis", "taxonRank": "species", "vernacularNames": {"eng": "Yuma myotis"}}
+  ],
+  "targetTaxonomic": [
+    {"scientificName": "Chiroptera", "taxonRank": "order", "vernacularNames": {"eng": "Bats"}}
+  ],
+  "keywords": ["Chiroptera", "bats", "passive acoustic monitoring", "solarFacility"],
+  "bibliographicCitation": "Contact, E. (2026). Example Study: bat detectors at a solar facility (version 1.0.0). Example Organization.",
+  "resources": [
+    {"name": "sites", "path": "sites.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/sites-table-schema.json"},
+    {"name": "site_facilities", "path": "site_facilities.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/site_facilities-table-schema.json"},
+    {"name": "taxa", "path": "taxa.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/taxa-table-schema.json"},
+    {"name": "locations", "path": "locations.csv", "schema": "https://standards.rewi.org/core/1.0.0/table-schemas/locations-table-schema.json"},
+    {"name": "deployments", "path": "deployments.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/deployments-table-schema.json"},
+    {"name": "deployment_covariates", "path": "deployment_covariates.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/deployment_covariates-table-schema.json"},
+    {"name": "recordings", "path": "recordings.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/recordings-table-schema.json"},
+    {"name": "classification_runs", "path": "classification_runs.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/classification_runs-table-schema.json"},
+    {"name": "identifications", "path": "identifications.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/identifications-table-schema.json"},
+    {"name": "presence", "path": "presence.csv", "schema": "https://standards.rewi.org/profiles/rewi-passive-acoustic/1.0.0/table-schemas/presence-table-schema.json"}
+  ]
+}

@@ -66,6 +66,7 @@ CORE_MANIFEST = 'core/manifest.yaml'
 #: Portal package-type key -> (standards profile id, example directory name).
 TYPES = {
     'rewi_observational_1_0_0': ('rewi-observational', 'example-tortoise'),
+    'rewi_passive_acoustic_1_0_0': ('rewi-passive-acoustic', 'example-bats'),
 }
 
 #: Vendored directories this script owns (emptied before each run).

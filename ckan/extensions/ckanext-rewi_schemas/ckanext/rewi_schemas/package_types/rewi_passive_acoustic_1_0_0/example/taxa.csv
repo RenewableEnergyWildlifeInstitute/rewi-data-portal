@@ -1,0 +1,5 @@
+scientificName,taxonID,taxonRank,kingdom,phylum,class,order,family,genus,vernacularName_eng,incidental
+Eptesicus fuscus,,species,Animalia,Chordata,Mammalia,Chiroptera,Vespertilionidae,Eptesicus,Big brown bat,false
+Lasiurus cinereus,,species,Animalia,Chordata,Mammalia,Chiroptera,Vespertilionidae,Lasiurus,Hoary bat,false
+Myotis californicus,,species,Animalia,Chordata,Mammalia,Chiroptera,Vespertilionidae,Myotis,California myotis,false
+Myotis yumanensis,,species,Animalia,Chordata,Mammalia,Chiroptera,Vespertilionidae,Myotis,Yuma myotis,false

@@ -1,0 +1,412 @@
+# REWI core rules: every condition the core schemas cannot express.
+# Documentation and the map for tests; a validator that executes these is a later
+# phase (docs/open-items.md, TODO(rules-engine)), except D02 and R14, which
+# scripts/checks.py enforces on every table of every profile. Rule IDs are stable: a removed rule
+# stays here with status: removed.
+#
+# layer:    row | dataset | package | portal
+# severity: error | warning | behavior
+# applies_to: resource names, applied where the profile has them; '*' means every
+#           table; package-level targets: package, contributors, project, $schema,
+#           profile, rewi:generalize, rewi:sensitive
+# check:    (optional) the frictionless check that enforces the rule: a Check.type
+#           in scripts/checks.py. A rule without one waits for the rules engine.
+# message:  {file}, {row}, {column}, {value} and any column name of the table are
+#           filled in by the validator; other placeholders are values the rule
+#           computes, named in its description.
+
+- id: M01
+  title: A contact with an email address
+  layer: package
+  severity: error
+  applies_to: [contributors]
+  description: At least one contributor has contact in roles (or role, the Data Package v1 spelling) and an email address.
+  message: "Package metadata: add a contributor with the role 'contact' and an email address."
+  source: build plan 8.1
+  status: active
+
+- id: M02
+  title: Given and family names come together
+  layer: package
+  severity: error
+  applies_to: [contributors]
+  description: A contributor with givenName also has familyName, and the reverse.
+  message: "Package metadata, contributor {index}: fill in both givenName and familyName, or neither."
+  source: build plan 8.1
+  status: active
+
+- id: M03
+  title: Profile matches the package type
+  layer: package
+  severity: error
+  applies_to: [$schema, profile]
+  description: The package's $schema (or profile) matches the package type the portal recorded for it.
+  message: "This package names the profile {profile}, but it was submitted as {package_type}. Choose the matching package type or fix $schema."
+  source: build plan 8.1
+  status: active
+
+- id: R05
+  title: EIA plant code matches its status
+  layer: row
+  severity: error
+  applies_to: [site_facilities]
+  description: eiaPlantCode is filled in if and only if eiaStatus is assigned.
+  message: "site_facilities.csv, row {row}: fill in eiaPlantCode when eiaStatus is 'assigned', otherwise leave it blank."
+  source: B-01
+  status: active
+
+- id: R06
+  title: Construction starts before commercial operation
+  layer: row
+  severity: error
+  applies_to: [site_facilities]
+  description: constructionStartDate is on or before commercialOperationDate.
+  message: "site_facilities.csv, row {row}: constructionStartDate must be on or before commercialOperationDate."
+  source: build plan 8.1
+  status: active
+
+- id: D03
+  title: Solar and wind sites have exactly one facility row
+  layer: dataset
+  severity: error
+  applies_to: [sites, site_facilities]
+  description: Every site whose siteType is solarFacility or windFacility has one site_facilities row; no other site has one (transmission sites use transmission_lines, rule D36).
+  message: "sites.csv, site {siteID}: solar and wind sites need one row in site_facilities.csv, and other sites must have none."
+  source: build plan 8.1
+  status: active
+
+- id: D05
+  title: EIA plant code exists and matches the technology
+  layer: dataset
+  severity: error
+  applies_to: [site_facilities, sites]
+  description: eiaPlantCode exists in the pinned EIA plant list (EIA-860 plus EIA-860M), and the plant has generators of the site's technology (solar for solarFacility, wind for windFacility). A plant with both is two sites, one per siteType, sharing eiaPlantCode.
+  message: "site_facilities.csv, row {row}: plant code {eiaPlantCode} is not in the EIA plant list, or its technology does not match the site's siteType."
+  source: build plan 8.1
+  status: active
+
+- id: D22a
+  title: Site inside its state
+  layer: dataset
+  severity: error
+  applies_to: [sites]
+  description: Site coordinates fall inside the bounding box of stateCode.
+  message: "sites.csv, row {row}: latitude/longitude are outside {stateCode}. Check the coordinates and stateCode, and that longitude is negative in the western hemisphere."
+  source: build plan 8.1
+  status: active
+
+- id: D24
+  title: Taxon names found in the backbone
+  layer: dataset
+  severity: warning
+  applies_to: [taxa]
+  description: Each taxa name is found in the pinned taxonomic backbone at its stated rank.
+  message: "taxa.csv, row {row}: '{scientificName}' was not found at rank {taxonRank} in the taxonomic backbone. Check the spelling and rank."
+  source: build plan 8.1
+  status: active
+
+- id: P01
+  title: Derived package metadata
+  layer: portal
+  severity: behavior
+  applies_to: [package]
+  description: >-
+    The portal derives temporal, spatial (after P02), taxonomic, targetTaxonomic (taxa with
+    incidental = false), individualAnimals, keywords (derived terms plus theme labels), name
+    ({project.id}-{protocol.id}) and bibliographicCitation (from familyName and givenName), and
+    self-tests each against the files.
+  message: "The portal fills in {property} from your files."
+  source: build plan 8.1
+  status: active
+
+- id: P02
+  title: Generalize coordinates before publication
+  layer: portal
+  severity: error
+  applies_to: [rewi:generalize, location_geometries]
+  description: Round rewi:generalize fields and location_geometries to coordinatePrecision before publishing or deriving spatial; coarser for listed species.
+  message: "Coordinates in {resource} are published rounded to {precision} degrees."
+  source: build plan 8.1
+  status: active
+
+- id: P03
+  title: Withhold sensitive fields
+  layer: portal
+  severity: error
+  applies_to: [rewi:sensitive]
+  description: Fields marked rewi:sensitive are withheld from public outputs.
+  message: "{resource}.{field} is withheld from public outputs."
+  source: build plan 8.1
+  status: active
+
+- id: P04
+  title: Pin reference lists
+  layer: portal
+  severity: behavior
+  applies_to: [package]
+  description: Pin every reference list (EIA plants, taxonomic backbone, conservation lists) and record its version for each upload.
+  message: "Checked against {list} version {version}."
+  source: build plan 8.1
+  status: active
+
+- id: P05
+  title: Errors block, warnings flag
+  layer: portal
+  severity: behavior
+  applies_to: [package]
+  description: Errors block publication; warnings publish with a visible flag.
+  message: "This package has {count} warnings; it is published with a warning flag."
+  source: build plan 8.1
+  status: active
+
+- id: P06
+  title: Plain-language messages
+  layer: portal
+  severity: behavior
+  applies_to: [package]
+  description: Every message names the file, row, column, rule and fix in plain language.
+  message: "(applies to every message)"
+  source: build plan 8.1
+  status: active
+
+- id: P07
+  title: Project exists in the portal
+  layer: portal
+  severity: error
+  applies_to: [project]
+  description: >-
+    project.id names an existing project record in the portal; the portal fills project
+    title, description, path and samplingDesign from it. TODO(project-sampling-design).
+  message: "Project '{project.id}' was not found. Choose an existing project or ask a portal administrator to create it."
+  source: build plan 8.1
+  status: active
+
+- id: P08
+  title: Conservation status lookup
+  layer: portal
+  severity: behavior
+  applies_to: [taxa]
+  description: Look up conservation status by scientificName from pinned lists.
+  message: "'{scientificName}' is listed as {status} on {list}."
+  source: build plan 8.1
+  status: active
+
+# Shared location tables (moved from the REWI Observational rules with
+# their tables; IDs unchanged).
+
+- id: D07
+  title: Parent location on the same site, no cycles
+  layer: dataset
+  severity: error
+  applies_to:
+  - locations
+  description: A parent location is on the same site; parent links form no cycle.
+  message: 'locations.csv, row {row}: parentLocationID {parentLocationID} is on a different site, or the
+    parent links loop.'
+  source: build plan 8.2
+  status: active
+
+- id: D08
+  title: Facility rows only for locations on infrastructure
+  layer: dataset
+  severity: error
+  applies_to:
+  - location_facilities
+  description: location_facilities rows exist only for locations on infrastructure sites (solarFacility, windFacility,
+    transmission) with facilityElement other than notOnFacility.
+  message: 'location_facilities.csv, row {row}: location {locationID} is not on infrastructure. Remove
+    the row.'
+  source: build plan 8.2
+  status: active
+
+- id: D09
+  title: Management periods do not overlap
+  layer: dataset
+  severity: error
+  applies_to:
+  - location_management
+  description: Management periods for one location do not overlap; validFrom ≤ validTo. Both dates are inclusive, so a period may start no earlier than the day after the previous validTo.
+  message: 'location_management.csv, row {row}: this period overlaps another for {locationID}, or ends
+    before it starts.'
+  source: build plan 8.2
+  status: active
+
+- id: D10
+  title: Habitat cover adds up
+  layer: dataset
+  severity: error
+  applies_to:
+  - location_habitats
+  description: Habitat percentCover for one location sums to 100 or less.
+  message: 'location_habitats.csv: percentCover for {locationID} adds up to {total}, more than 100.'
+  source: build plan 8.2
+  status: active
+
+- id: D22b
+  title: Location near its site
+  layer: dataset
+  severity: warning
+  applies_to:
+  - locations
+  - sites
+  description: A location is more than 5 km from its site centroid.
+  message: 'locations.csv, row {row}: {locationID} is {distance_km} km from site {siteID}. Check the coordinates.'
+  source: build plan 8.2
+  status: active
+
+- id: D31
+  title: Cutting frequency given for mown or hayed periods
+  layer: row
+  severity: error
+  applies_to:
+  - location_management
+  description: mowingsPerYear is filled exactly when managementMethods includes mown or hayed.
+  message: 'location_management.csv, row {row}: give mowingsPerYear when the methods include mown or
+    hayed, and only then.'
+  source: user decision 2026-12-10
+  status: active
+
+- id: D32
+  title: Management methods are consistent
+  layer: row
+  severity: error
+  applies_to:
+  - location_management
+  description: managementMethods lists each method once; none and hardSurface appear only on their own.
+  message: 'location_management.csv, row {row}: list each method once, and use none or hardSurface on
+    its own.'
+  source: user decision 2026-12-10
+  status: active
+
+- id: D33
+  title: A pair has two locations
+  layer: dataset
+  severity: error
+  applies_to:
+  - location_groups
+  description: Every group with groupType pair has exactly two locations.
+  message: 'location_groups.csv: pair {groupID} has {count} location(s); a pair has exactly two.'
+  source: user decision 2026-12-10
+  status: active
+
+# Checks on every table (enforced by scripts/checks.py; moved from the
+# REWI Observational rules, IDs unchanged).
+
+- id: D02
+  title: Unique keys are unique
+  layer: dataset
+  severity: error
+  applies_to:
+  - '*'
+  description: Every uniqueKeys combination is unique. Frictionless does not enforce uniqueKeys, so the
+    REWI unique_keys check does (scripts/checks.py).
+  message: '{file}, row {row}: the combination {fields} = {values} already appears in row {other_row}.'
+  source: build plan 8.2
+  check: rewi-unique-keys
+  status: active
+
+- id: R14
+  title: Strictly positive values
+  layer: row
+  severity: error
+  applies_to:
+  - '*'
+  description: 'Fields with "rewi:exclusiveMinimum": 0 are greater than zero. Frictionless 5.18 has no
+    exclusiveMinimum constraint, so the REWI exclusive_minimum check enforces it (scripts/checks.py).'
+  message: '{file}, row {row}, {column}: the value must be greater than 0.'
+  source: build plan 8.2
+  check: rewi-exclusive-minimum
+  status: active
+
+# Shared by every profile (moved from the REWI Observational rules, IDs
+# unchanged).
+
+- id: R02
+  title: Times carry a local UTC offset
+  layer: row
+  severity: error
+  applies_to:
+  - '*'
+  description: Every datetime field ends in a ±hh:mm offset, not Z (the datetime format accepts Z, so
+    only this rule rejects it). For example eventStart, eventEnd and eventDate (REWI Observational);
+    deploymentStart, deploymentEnd and recordingStart (Passive Acoustic).
+  message: '{file}, row {row}, {column}: write local time with its UTC offset, e.g. 2023-03-02T07:30:00-08:00,
+    not ''Z''.'
+  source: build plan 8.2
+  status: active
+
+- id: R10
+  title: Covariate values are in range
+  layer: row
+  severity: error
+  applies_to:
+  - survey_covariates
+  - deployment_covariates
+  description: A covariate's unit matches its variable's unit; skyCover is a whole number 0–8; windSpeed
+    0–60; airTemperature −40 to 60; globe temperatures −40 to 80 (a black globe in full sun runs well
+    above air temperature); relativeHumidity 0–100.
+  message: '{file}, row {row}: {variable} must be in {expected_unit} and within its range.'
+  source: build plan 8.2
+  status: active
+
+- id: D04
+  title: Facility in operation without a plant code
+  layer: dataset
+  severity: warning
+  applies_to: [site_facilities, surveys, deployments]
+  description: eiaStatus is notYetAssigned while commercialOperationDate is before the first data were collected at the site (the first survey, deployment or other dated record of the profile). Moved from the REWI Observational rules, ID unchanged.
+  message: "site_facilities.csv, row {row}: the facility was operating before data collection began but has no EIA plant code yet. Check eiaStatus."
+  source: build plan 8.2
+  status: active
+
+# Reference sites and infrastructure (solar, wind, transmission).
+
+- id: D34
+  title: A reference is for an infrastructure site
+  layer: dataset
+  severity: error
+  applies_to: [site_references, sites]
+  description: infrastructureSiteID names a site whose siteType is solarFacility, windFacility or transmission.
+  message: "site_references.csv, row {row}: {infrastructureSiteID} is not a solar, wind or transmission site."
+  source: reference-site decision 2026-12-14
+  status: active
+
+- id: D35
+  title: A reference site is not infrastructure
+  layer: dataset
+  severity: error
+  applies_to: [site_references, sites, locations]
+  description: referenceSiteID names a site whose siteType is not solarFacility, windFacility or transmission, and every location on a reference site has facilityElement notOnFacility. A reference location on the infrastructure site itself (e.g. outside the fence) is not a reference site; it is a location with facilityElement notOnFacility, grouped with the locations it is compared with in location_groups.
+  message: "site_references.csv, row {row}: {referenceSiteID} is an infrastructure site; a reference site is typed by its land cover or management."
+  source: reference-site decision 2026-12-14
+  status: active
+
+- id: D36
+  title: Transmission sites and their lines
+  layer: dataset
+  severity: error
+  applies_to: [sites, transmission_lines, location_transmission_lines, locations]
+  description: Every site with siteType transmission has at least one transmission_lines row and other sites have none; a location_transmission_lines row links a location to a line on the location's own site; locations with facilityElement transmissionStructure or rightOfWay have such a row.
+  message: "{file}, row {row}: transmission lines belong to transmission sites, and a location names a line on its own site."
+  source: infrastructure decision 2026-12-14
+  status: active
+
+- id: D37
+  title: Turbines are on wind sites
+  layer: dataset
+  severity: error
+  applies_to: [turbines, sites, location_turbines, locations]
+  description: A turbine's siteID is a windFacility site; a location_turbines row links a location to a turbine on the location's own site; locations with facilityElement turbine have such a row.
+  message: "{file}, row {row}: turbines belong to wind-facility sites, and a location names a turbine on its own site."
+  source: infrastructure decision 2026-12-14
+  status: active
+
+- id: D38
+  title: Solar-array rows only inside arrays
+  layer: dataset
+  severity: error
+  applies_to: [location_solar_arrays, locations, sites]
+  description: location_solar_arrays rows exist only for locations on solarFacility sites with facilityElement pvArray.
+  message: "location_solar_arrays.csv, row {row}: location {locationID} is not in a solar array. Remove the row."
+  source: infrastructure decision 2026-12-14
+  status: active

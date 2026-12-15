@@ -1,0 +1,4 @@
+classificationRunID,classificationMethod,reviewsRunID,reviewScope,isPrimary,software,softwareVersion,classifierName,classifierVersion,sensitivity,minimumScore,speciesSet,settings,runDate,analystID,runComments
+RUN-KS1,automated,,,true,kaleidoscopePro,5.6.3,Bats of North America,5.4.0,balanced,,Eptesicus fuscus;Lasiurus cinereus;Myotis californicus;Myotis yumanensis,,2026-07-10,,
+RUN-SB1,automated,,,false,sonobat,4.4.5,,,,,,,2026-07-10,,Second opinion on all files
+RUN-REV1,manual,RUN-KS1,flaggedFiles,false,kaleidoscopePro,5.6.3,,,,,,,2026-07-15,TECH-01,Files where Kaleidoscope and SonoBat disagreed
