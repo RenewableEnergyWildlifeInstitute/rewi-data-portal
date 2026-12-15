@@ -303,7 +303,8 @@ def test_valid_data_that_is_not_contributed_is_not_loaded(
 
     # The owner contributes it: the save hook queues its promotion (run
     # here as the evidence worker would: the hook fires after the commit).
-    _patch(dataset['id'], rewi_allow_aggregate_use=True)
+    _patch(dataset['id'], rewi_allow_aggregate_use=True,
+           rewi_contribution_consent=True)
     assert no_redis['promote'] == [(dataset['id'], fingerprint)]
     assert jobs.promote_package(dataset['id'], fingerprint)['status'] == \
         'succeeded'
@@ -463,7 +464,8 @@ def test_unvalidated_dataset_is_mirrored_as_metadata_and_blobs(
 
     marts_before = no_redis['marts']
     ckan_helpers.call_action('package_patch', site_context(),
-                             id=dataset['id'], rewi_allow_aggregate_use=True)
+                             id=dataset['id'], rewi_allow_aggregate_use=True,
+                             rewi_contribution_consent=True)
     assert helpers.scalar(warehouse['loader'], 'SELECT allow_aggregate_use '
                           'FROM catalog.package') is True
     assert no_redis['marts'] == marts_before + 1

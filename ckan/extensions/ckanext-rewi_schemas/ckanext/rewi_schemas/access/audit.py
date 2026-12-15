@@ -157,8 +157,11 @@ def on_package_update(sender: str, **kwargs: Any) -> None:
     for field, action in WATCHED_FIELDS:
         old, new = previous.get(field), current.get(field)
         if _norm(old) != _norm(new):
+            detail = {'field': field, 'old': old, 'new': new}
+            if field == cfg.AGGREGATE_FIELD:
+                detail.update(_contribution_detail(context, data, new))
             _safe_write(actor, action, 'package', pkg.id, pkg.owner_org,
-                        {'field': field, 'old': old, 'new': new})
+                        detail)
     audit_embargo_change(actor, pkg, previous, current)
     became_private = pkg.private and (
         not previous.get('private')
@@ -167,8 +170,25 @@ def on_package_update(sender: str, **kwargs: Any) -> None:
         relabel_activities(pkg.id, pkg.owner_org)
 
 
+def _contribution_detail(context: Dict[str, Any], data: Dict[str, Any],
+                         new: Any) -> Dict[str, Any]:
+    """Consent given with a change that turned contribution on
+    (access/consent.py; ``rewi_aggregate_default`` refused the save
+    without it) and where it was made (e.g. ``via: org_dashboard``, from
+    the caller's context), for the audit detail."""
+    from ckanext.rewi_schemas.access import consent
+    out: Dict[str, Any] = {}
+    if consent.given(new) and consent.given(data.get(consent.FIELD)):
+        out['consent'] = True
+    if context.get(consent.VIA_KEY):
+        out['via'] = context[consent.VIA_KEY]
+    return out
+
+
 def on_package_create(sender: str, **kwargs: Any) -> None:
-    """A dataset created under embargo: ``dataset.embargo_set``."""
+    """A dataset created under embargo: ``dataset.embargo_set``; one created
+    contributed with its owner's consent: ``dataset.aggregate_use_change``
+    with ``consent: true``."""
     context = kwargs.get('context') or {}
     result = kwargs.get('result')
     pkg_id = result.get('id') if isinstance(result, dict) else (
@@ -176,7 +196,17 @@ def on_package_create(sender: str, **kwargs: Any) -> None:
     pkg = model.Package.get(pkg_id) if pkg_id else None
     if pkg is None:
         return
-    audit_embargo_change(user_id_of(context), pkg, {}, state_of(pkg))
+    actor = user_id_of(context)
+    current = state_of(pkg)
+    data = kwargs.get('data_dict') or {}
+    new = current.get(cfg.AGGREGATE_FIELD)
+    detail = _contribution_detail(context, data, new)
+    if detail.get('consent'):
+        _safe_write(actor, 'dataset.aggregate_use_change', 'package', pkg.id,
+                    pkg.owner_org,
+                    dict({'field': cfg.AGGREGATE_FIELD, 'old': None,
+                          'new': new}, **detail))
+    audit_embargo_change(actor, pkg, {}, current)
 
 
 def audit_embargo_change(actor: Optional[str], pkg: model.Package,

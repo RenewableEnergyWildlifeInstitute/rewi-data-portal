@@ -11,6 +11,9 @@
  *   shown for every tier. It is ticked and locked while Public is selected,
  *   and for facility registers, which are always contributed. Leaving
  *   Public unticks it, so the owner chooses again for the new tier.
+ *   The consent statement that follows it (rewi_contribution_consent.html)
+ *   is shown as text while contribution is forced, and as the required
+ *   consent checkbox while the owner's own tick is on.
  *   rewi_aggregate_default stays authoritative.
  *
  * rewi-template-filter (resource form, on the "Role in the data package" select)
@@ -60,6 +63,8 @@ this.ckan.module('rewi-access-tier', function ($) {
       this.previousTier = null;
       this.el.on('change', this._onChange);
       this.packageType.on('change', this._onChange);
+      this.form.find('[data-rewi-contribution] input[type=checkbox]')
+        .on('change', this._onChange);
       this._onChange();
     },
 
@@ -67,6 +72,7 @@ this.ckan.module('rewi-access-tier', function ($) {
       var tier = this.el.val();
       var type = this.packageType.val();
       var previous = this.previousTier;
+      var consent = this.form.find('[data-rewi-contribution-consent]');
       this.previousTier = tier;
       this.form.find('[data-rewi-contribution]').each(function () {
         var wrapper = $(this);
@@ -81,6 +87,9 @@ this.ckan.module('rewi-access-tier', function ($) {
         }
         /* A disabled box is not posted; the server forces the value. */
         box.prop('disabled', forced);
+        consent.find('[data-rewi-consent-forced]').prop('hidden', !forced);
+        consent.find('[data-rewi-consent-ask]')
+          .prop('hidden', forced || !box.prop('checked'));
       });
     }
   };

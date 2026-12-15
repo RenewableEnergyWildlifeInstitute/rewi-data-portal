@@ -33,6 +33,8 @@
               {% if item.status %}<span class="badge bg-secondary">{{ item.status }}</span>{% endif %}
               {% if item.source == 'audit' and item.detail.field %}
                 {{ item.detail.old or '–' }} &rarr; {{ item.detail.new or '–' }}
+                {% if item.detail.via == 'org_dashboard' %}<span class="rewi-muted" data-testid="audit-via-dashboard">({{ _('from the dashboard') }})</span>{% endif %}
+                {% if item.detail.consent %}<span class="rewi-muted" data-testid="audit-consent">&middot; {{ _('consent confirmed') }}</span>{% endif %}
               {% elif item.source == 'audit' and item.detail.decision %}
                 {{ item.detail.decision }}{% if item.detail.expires_at %} ({{ _('until') }} {{ h.rewi_date(item.detail.expires_at) }}){% endif %}
               {% endif %}

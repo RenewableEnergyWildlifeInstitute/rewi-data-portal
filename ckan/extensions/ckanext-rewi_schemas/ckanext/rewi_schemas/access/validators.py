@@ -20,6 +20,7 @@ from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas.access import audit
 from ckanext.rewi_schemas.access import config as cfg
+from ckanext.rewi_schemas.access import consent
 from ckanext.rewi_schemas.access import embargo
 from ckanext.rewi_schemas.access import geo
 from ckanext.rewi_schemas.access import sensitive_taxa
@@ -212,6 +213,37 @@ def rewi_aggregate_default(key, data, errors, context):
             return
     if _blank(data.get(key)):
         data[key] = False
+        return
+    if consent.given(data.get(key)):
+        _require_consent(key, data, errors, context)
+
+
+def _require_consent(key, data, errors, context) -> None:
+    """Turning contribution on needs the consent statement (client
+    decision 2026-12-15, access/consent.py). Not asked again for a dataset
+    that already contributes by its owner's choice, nor for pipeline writes
+    and harvested records. Runs before ``rewi_contribution_consent`` is
+    validated (alphabetical order), so its raw value is read here."""
+    if _automatic(data, context):
+        return
+    pkg = _existing_package(data, context)
+    if pkg is not None and consent.contributes_by_choice(pkg.extras):
+        return
+    if consent.given(data.get(CONSENT_KEY)):
+        return
+    _error(errors, CONSENT_KEY, toolkit._(
+        'To contribute this dataset to the Evidence Warehouse, confirm: '
+        '"{}"').format(toolkit._(consent.STATEMENT)))
+
+
+CONSENT_KEY = (consent.FIELD,)
+
+
+def rewi_contribution_consent(key, data, errors, context):
+    """The consent checkbox is read by ``rewi_aggregate_default`` and
+    never stored on the dataset (it is recorded in the audit trail)."""
+    data.pop(key, None)
+    raise StopOnError
 
 
 SOURCE_KEY = (cfg.SOURCE_FIELD,)
@@ -580,6 +612,7 @@ def get_validators():
         'rewi_tier_license': rewi_tier_license,
         'rewi_tier_protected_fields': rewi_tier_protected_fields,
         'rewi_aggregate_default': rewi_aggregate_default,
+        'rewi_contribution_consent': rewi_contribution_consent,
         'rewi_generalize_spatial': rewi_generalize_spatial,
         'rewi_precision_default': rewi_precision_default,
         'rewi_require_upload_for_restricted':

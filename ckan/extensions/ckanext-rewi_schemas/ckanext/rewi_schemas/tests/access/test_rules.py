@@ -137,8 +137,10 @@ class TestTierValidators(object):
             default = _create(org_admin, org, tier)
             assert default['rewi_allow_aggregate_use'] is False, tier
             contributed = _create(org_admin, org, tier,
-                                  rewi_allow_aggregate_use='true')
+                                  rewi_allow_aggregate_use='true',
+                                  rewi_contribution_consent='true')
             assert contributed['rewi_allow_aggregate_use'] is True, tier
+            assert 'rewi_contribution_consent' not in contributed
             declined = _create(org_admin, org, tier,
                                rewi_allow_aggregate_use='false')
             assert declined['rewi_allow_aggregate_use'] is False, tier
@@ -146,7 +148,8 @@ class TestTierValidators(object):
     def test_private_contribution_can_change(self, org_admin, org):
         dataset = _create(org_admin, org, 'private')
         patched = _patch(org_admin, dataset['id'],
-                         rewi_allow_aggregate_use='true')
+                         rewi_allow_aggregate_use='true',
+                         rewi_contribution_consent='true')
         assert patched['rewi_allow_aggregate_use'] is True
         # A patch that does not send the key keeps the choice.
         patched = _patch(org_admin, dataset['id'], notes='Edited')
@@ -172,7 +175,8 @@ class TestTierValidators(object):
 
         dataset = _create(org_admin, org, 'public')
         kept = _patch(org_admin, dataset['id'], rewi_access_tier=tier,
-                      rewi_allow_aggregate_use='true')
+                      rewi_allow_aggregate_use='true',
+                      rewi_contribution_consent='true')
         assert kept['rewi_allow_aggregate_use'] is True
 
     def test_leaving_public_update_follows_what_was_sent(self, org_admin,
@@ -189,9 +193,51 @@ class TestTierValidators(object):
         dataset = _create(org_admin, org, 'public')
         data = dataset_data(org['id'], 'meta_only', id=dataset['id'],
                             name=dataset['name'],
-                            rewi_allow_aggregate_use='true')
+                            rewi_allow_aggregate_use='true',
+                            rewi_contribution_consent='true')
         kept = helpers.call_action('package_update', ctx(org_admin), **data)
         assert kept['rewi_allow_aggregate_use'] is True
+
+    @pytest.mark.parametrize('tier', ['meta_only', 'private'])
+    def test_contributing_needs_consent(self, org_admin, org, tier):
+        """Client decision 2026-12-15 (access/consent.py)."""
+        with pytest.raises(tk.ValidationError) as err:
+            _create(org_admin, org, tier, rewi_allow_aggregate_use='true')
+        assert 'rewi_contribution_consent' in err.value.error_dict
+        dataset = _create(org_admin, org, tier)
+        with pytest.raises(tk.ValidationError) as err:
+            _patch(org_admin, dataset['id'], rewi_allow_aggregate_use='true',
+                   rewi_contribution_consent='false')
+        assert 'rewi_contribution_consent' in err.value.error_dict
+        # Leaving Public with the tick kept is the owner's choice too.
+        public = _create(org_admin, org, 'public')
+        with pytest.raises(tk.ValidationError):
+            _patch(org_admin, public['id'], rewi_access_tier=tier,
+                   rewi_allow_aggregate_use='true')
+
+    def test_consent_is_not_asked_again(self, org_admin, org):
+        """A dataset that already contributes by its owner's choice saves
+        without the consent, through package_update as the form does."""
+        dataset = _create(org_admin, org, 'meta_only',
+                          rewi_allow_aggregate_use='true',
+                          rewi_contribution_consent='true')
+        data = dataset_data(org['id'], 'meta_only', id=dataset['id'],
+                            name=dataset['name'], notes='Edited',
+                            rewi_allow_aggregate_use='true')
+        saved = helpers.call_action('package_update', ctx(org_admin), **data)
+        assert saved['rewi_allow_aggregate_use'] is True
+        # Public data is forced: no consent needed or stored.
+        public = _create(org_admin, org, 'public')
+        assert public['rewi_allow_aggregate_use'] is True
+
+    def test_pipeline_writes_need_no_consent(self, org_admin, org):
+        dataset = _create(org_admin, org, 'meta_only')
+        context = ctx(org_admin)
+        context['rewi_internal'] = True
+        helpers.call_action('package_patch', context, id=dataset['id'],
+                            rewi_allow_aggregate_use='true')
+        assert helpers.call_action('package_show', id=dataset['id'])[
+            'rewi_allow_aggregate_use'] is True
 
     def test_sent_keys_do_not_outlive_the_patch(self, org_admin, org):
         from ckanext.rewi_schemas.access import config as cfg
@@ -854,7 +900,8 @@ class TestAuditTrail(object):
         dataset = _create(org_admin, org, 'public')
         helpers.call_action('package_patch', ctx(org_admin),
                             id=dataset['id'], rewi_access_tier='meta_only',
-                            rewi_allow_aggregate_use='true')
+                            rewi_allow_aggregate_use='true',
+                            rewi_contribution_consent='true')
         rows = self._actions(dataset['id'])
         actions = [action for action, _detail in rows]
         assert 'dataset.tier_change' in actions
@@ -867,6 +914,32 @@ class TestAuditTrail(object):
                             rewi_allow_aggregate_use='false')
         actions = [action for action, _ in self._actions(dataset['id'])]
         assert 'dataset.aggregate_use_change' in actions
+
+    def test_consent_and_origin_are_recorded(self, org_admin, org):
+        dataset = _create(org_admin, org, 'meta_only')
+        context = ctx(org_admin)
+        context['rewi_audit_via'] = 'org_dashboard'
+        helpers.call_action('package_patch', context, id=dataset['id'],
+                            rewi_allow_aggregate_use=True,
+                            rewi_contribution_consent=True)
+        detail = dict(self._actions(dataset['id']))[
+            'dataset.aggregate_use_change']
+        assert detail['consent'] is True
+        assert detail['via'] == 'org_dashboard'
+        # Stopping needs no consent and records none.
+        helpers.call_action('package_patch', ctx(org_admin),
+                            id=dataset['id'], rewi_allow_aggregate_use=False)
+        last = [d for a, d in self._actions(dataset['id'])
+                if a == 'dataset.aggregate_use_change'][-1]
+        assert 'consent' not in last and 'via' not in last
+
+    def test_created_contributed_records_consent(self, org_admin, org):
+        dataset = _create(org_admin, org, 'private',
+                          rewi_allow_aggregate_use='true',
+                          rewi_contribution_consent='true')
+        detail = dict(self._actions(dataset['id']))[
+            'dataset.aggregate_use_change']
+        assert detail['consent'] is True and detail['old'] is None
 
     def test_metadata_edit_writes_nothing(self, org_admin, org):
         dataset = _create(org_admin, org, 'public')

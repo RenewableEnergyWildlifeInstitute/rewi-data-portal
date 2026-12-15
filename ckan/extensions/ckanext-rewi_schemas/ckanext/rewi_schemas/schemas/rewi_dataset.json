@@ -80,6 +80,14 @@
       "help_text": "Lets REWI load these data into its Evidence Warehouse, analyse them, use them in pooled statistics (shown only when at least 5 studies from 3 owners contribute) and models, and give approved outside analysts access. Rows are never shown individually. Public data and facility registers are always contributed; Restricted Access and Private data only if you tick this, and you can change your mind at any time. Your tier still decides who can download the files."
     },
     {
+      "field_name": "rewi_contribution_consent",
+      "label": "Consent to contribute",
+      "form_snippet": "rewi_contribution_consent.html",
+      "display_snippet": null,
+      "validators": "ignore_missing rewi_contribution_consent",
+      "help_text": "Asked when you turn on Contribute to the Evidence Warehouse for Restricted Access or Private data. Not stored on the dataset: it is recorded with the change on the Governance tab."
+    },
+    {
       "field_name": "rewi_embargo_until",
       "label": "Embargo until (optional)",
       "preset": "date",

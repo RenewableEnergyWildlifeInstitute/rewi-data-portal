@@ -1,0 +1,51 @@
+{#
+  Consent to contribute to the Evidence Warehouse (client decision
+  2026-12-15; access/consent.py). Follows "Contribute to the Evidence
+  Warehouse" on the dataset form.
+
+  - Public data and facility registers are always contributed: the
+    statement is shown as text ([data-rewi-consent-forced]).
+  - An owner's tick on Restricted Access or Private data needs the consent
+    checkbox ([data-rewi-consent-ask]); rewi_aggregate_default refuses the
+    save without it. Not shown for a dataset that already contributes by
+    its owner's choice.
+
+  Without JavaScript both parts are shown as rendered; rewi-access-tier
+  (rewi-packages.js) shows only the one that applies while the form is
+  edited. Nothing here is stored on the dataset.
+#}
+{% import 'macros/form.html' as form %}
+{#- The helper and the validator come from rewi_access; without it there
+    is nothing to ask. -#}
+{%- if 'rewi_contribution_consent' in h -%}
+{%- set c = h.rewi_contribution_consent(data) -%}
+{%- set tier = data.get('rewi_access_tier') -%}
+{%- set forced = tier == 'public' or data.get('rewi_package_type') == 'rewi_facility_v1' -%}
+{%- set error = errors[field.field_name] -%}
+<div class="rewi-contribution-consent" data-rewi-contribution-consent data-rewi-consent-needed="{{ 'true' if c.needed else 'false' }}">
+  <p class="rewi-consent-statement" data-rewi-consent-forced{% if not forced %} hidden{% endif %}>
+    <i class="fa fa-circle-info" aria-hidden="true"></i>
+    {{ _('Public data and facility registers are always contributed. By saving, you confirm:') }}
+    <q>{{ c.statement }}</q>
+  </p>
+  {% if c.needed %}
+    <div data-rewi-consent-ask{% if forced %} hidden{% endif %}>
+      {% call form.checkbox(
+          field.field_name,
+          id='field-' + field.field_name,
+          label=c.statement,
+          value='true',
+          checked=data.get(field.field_name) in (true, 'true', 'on', 'True'),
+          error=error,
+          classes=['control-medium', 'rewi-consent-check'],
+          attrs={'aria-describedby': 'rewi-consent-explanation'}) %}
+        <p class="info-block rewi-consent-explanation" id="rewi-consent-explanation">
+          {{ _('Required when you tick Contribute to the Evidence Warehouse.') }}
+          {{ c.explanation }}
+          <a href="{{ c.docs_url }}" target="_blank" rel="noopener">{{ _('What contributing means') }}</a>
+        </p>
+      {% endcall %}
+    </div>
+  {% endif %}
+</div>
+{%- endif -%}

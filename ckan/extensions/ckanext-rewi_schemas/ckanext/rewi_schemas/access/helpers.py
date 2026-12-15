@@ -167,6 +167,20 @@ def rewi_embargo(pkg: Optional[Dict[str, Any]]) -> Optional[Dict[str, str]]:
             'reason': (pkg.get(embargo.REASON_FIELD) or '').strip()}
 
 
+def rewi_contribution_consent(data: Optional[Dict[str, Any]] = None
+                              ) -> Dict[str, Any]:
+    """The consent statement for contributing to the Evidence Warehouse
+    (access/consent.py): ``{statement, explanation, docs_url, needed}``.
+    ``needed`` is False when the dataset in ``data`` already contributes by
+    its owner's choice."""
+    from ckanext.rewi_schemas.access import consent
+    return {'statement': toolkit._(consent.STATEMENT),
+            'explanation': toolkit._(consent.EXPLANATION),
+            'docs_url': consent.DOCS_PATH,
+            'needed': consent.needed_for(data) if data is not None
+            else True}
+
+
 def rewi_can_request_membership(org_id: Optional[str]) -> bool:
     user = _user()
     if user is None or not org_id:
@@ -279,6 +293,7 @@ def get_helpers() -> Dict[str, Any]:
         'rewi_can_request_access': rewi_can_request_access,
         'rewi_takes_requests': rewi_takes_requests,
         'rewi_embargo': rewi_embargo,
+        'rewi_contribution_consent': rewi_contribution_consent,
         'rewi_can_request_membership': rewi_can_request_membership,
         'rewi_pending_membership': rewi_pending_membership,
         'rewi_can_manage_access': rewi_can_manage_access,
