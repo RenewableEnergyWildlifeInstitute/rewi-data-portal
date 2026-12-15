@@ -129,9 +129,10 @@ the project.
 ## Embargo
 
 An embargo holds a dataset back until a date you choose, for example until
-a paper is published. Set it in the dataset form with **Embargo until** and
-a short reason; the reason is required whenever you set or change the date,
-and the date must be in the future. Until that date:
+a paper is published. Set it in the dataset form with **Embargo until**;
+the date must be in the future. **Reason for the embargo** is optional: a
+note for your colleagues, such as "Paper under review", shown with the date
+and recorded with the change. Until that date:
 
 - a Public dataset's files are no longer open to every logged-in user.
   Your organization's members, the people you grant access and the listed
@@ -145,7 +146,7 @@ and the date must be in the future. Until that date:
 
 The dataset's metadata stay as visible as its tier allows, marked
 "Embargoed until" the date, and the **Access & use** card shows the date
-and the reason.
+and, when you gave one, the reason.
 
 The embargo ends at 00:00 UTC on the date. Then both are released together:
 the files become available on the tier's terms, and a contributed dataset is

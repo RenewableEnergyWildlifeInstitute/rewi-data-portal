@@ -99,7 +99,7 @@ Restricted Access or Private data only at the centre of its county. See
 ### Embargo
 
 An owner can hold a dataset back until a date, for example while a paper is
-under review, by setting **Embargo until** and a reason on the dataset form.
+under review, by setting **Embargo until** on the dataset form (a reason is optional).
 The dataset is then marked "Embargoed until" the date. Until 00:00 UTC on
 that date a Public dataset's files are shared as if it were Restricted
 Access: the owning organization, people it grants access and the listed

@@ -528,7 +528,6 @@ def rewi_require_upload_for_restricted(key, data, errors, context):
         'the dataset Public.'))
 
 
-EMBARGO_REASON_KEY = (embargo.REASON_FIELD,)
 EMBARGO_UNTIL_KEY = (embargo.UNTIL_FIELD,)
 
 
@@ -547,15 +546,14 @@ def rewi_embargo_date_check(key, data, errors, context):
     """An embargo date (architecture.md 6.7; client decision 2026-12-14),
     after ``isodate``.
 
-    Setting or changing the date needs a reason, and the new date must be
-    in the future (the embargo ends at 00:00 UTC on it, so today would
-    release it at once). A date that is kept as stored is not checked
+    Setting or changing the date needs a date in the future (the embargo
+    ends at 00:00 UTC on it, so today would release it at once). The
+    reason is optional (client decision 2026-12-15): a note for colleagues,
+    shown with the date and written to the audit trail when given. A date that is kept as stored is not checked
     again, so a dataset whose embargo has ended can still be saved.
     Clearing the date lifts the embargo (``rewi_embargo_reason_check``
     drops the reason). Harvested records and pipeline writes
     (``rewi_internal``) are not checked.
-    navl validates ``rewi_embargo_reason`` first (alphabetical order), so
-    the reason here is already stripped.
     """
     new = embargo.as_date(_value(data, key))
     if new is None:
@@ -572,10 +570,6 @@ def rewi_embargo_date_check(key, data, errors, context):
         _error(errors, key, toolkit._(
             'An embargo must end in the future (it ends at 00:00 UTC on '
             'the date). Clear the date to lift the embargo.'))
-    if _value(data, EMBARGO_REASON_KEY) is None:
-        _error(errors, EMBARGO_REASON_KEY, toolkit._(
-            'Give a reason for the embargo, for example "Paper under '
-            'review".'))
 
 
 def get_validators():

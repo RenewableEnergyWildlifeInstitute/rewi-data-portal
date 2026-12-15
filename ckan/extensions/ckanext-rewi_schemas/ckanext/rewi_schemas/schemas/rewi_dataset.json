@@ -88,9 +88,9 @@
     },
     {
       "field_name": "rewi_embargo_reason",
-      "label": "Reason for the embargo",
+      "label": "Reason for the embargo (optional)",
       "validators": "rewi_embargo_reason_check ignore_missing unicode_safe strip_value",
-      "help_text": "Required when you set or change the embargo date. Shown with the date on the dataset page."
+      "help_text": "A note for your colleagues, for example \"Paper under review\". Shown with the date on the dataset page and on your organization's dashboard."
     },
     {
       "field_name": "rewi_location_precision",

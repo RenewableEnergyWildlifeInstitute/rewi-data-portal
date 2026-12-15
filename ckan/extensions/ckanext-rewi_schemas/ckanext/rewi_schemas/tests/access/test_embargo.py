@@ -95,14 +95,15 @@ class TestValidator(object):
         assert not dataset.get('rewi_embargo_until')
         assert not dataset.get('rewi_embargo_reason')
 
-    def test_reason_required(self, owner, org):
-        with pytest.raises(tk.ValidationError) as err:
-            _create(owner, org, rewi_embargo_until=_day(30))
-        assert 'rewi_embargo_reason' in err.value.error_dict
-        with pytest.raises(tk.ValidationError) as err:
-            _create(owner, org, rewi_embargo_until=_day(30),
-                    rewi_embargo_reason='   ')
-        assert 'rewi_embargo_reason' in err.value.error_dict
+    def test_reason_optional(self, owner, org):
+        """Client decision 2026-12-15: the reason is a note, not a
+        requirement."""
+        dataset = _create(owner, org, rewi_embargo_until=_day(30))
+        assert dataset['rewi_embargo_until'] == _day(30)
+        assert not dataset.get('rewi_embargo_reason')
+        blank = _create(owner, org, rewi_embargo_until=_day(30),
+                        rewi_embargo_reason='   ')
+        assert not blank.get('rewi_embargo_reason')
 
     @pytest.mark.parametrize('offset', [0, -1, -400])
     def test_date_must_be_in_the_future(self, owner, org, offset):
@@ -117,16 +118,18 @@ class TestValidator(object):
                     rewi_embargo_reason='Why not')
         assert 'rewi_embargo_until' in err.value.error_dict
 
-    def test_change_needs_a_reason_and_a_future_date(self, owner, org):
+    def test_change_needs_a_future_date_only(self, owner, org):
         dataset = _create(owner, org, rewi_embargo_until=_day(30),
                           rewi_embargo_reason='Paper under review')
         # The stored reason still stands for a new date.
         changed = _patch(owner, dataset['id'], rewi_embargo_until=_day(60))
         assert changed['rewi_embargo_until'] == _day(60)
-        with pytest.raises(tk.ValidationError) as err:
-            _patch(owner, dataset['id'], rewi_embargo_until=_day(90),
-                   rewi_embargo_reason='')
-        assert 'rewi_embargo_reason' in err.value.error_dict
+        assert changed['rewi_embargo_reason'] == 'Paper under review'
+        # The reason may be cleared while the embargo stays.
+        cleared = _patch(owner, dataset['id'], rewi_embargo_until=_day(90),
+                         rewi_embargo_reason='')
+        assert cleared['rewi_embargo_until'] == _day(90)
+        assert not cleared.get('rewi_embargo_reason')
         with pytest.raises(tk.ValidationError) as err:
             _patch(owner, dataset['id'], rewi_embargo_until=_day(-1))
         assert 'rewi_embargo_until' in err.value.error_dict
@@ -191,6 +194,11 @@ class TestAudit(object):
             (embargo.LIFT, {'old': _day(45), 'new': None,
                             'reason': 'Revisions'}),
         ]
+
+    def test_set_without_a_reason(self, owner, org):
+        dataset = _create(owner, org, rewi_embargo_until=_day(30))
+        assert _embargo_audit(dataset['id']) == [
+            (embargo.SET, {'old': None, 'new': _day(30), 'reason': None})]
 
     def test_set_on_an_existing_dataset_and_governance_labels(self, owner,
                                                                org):
