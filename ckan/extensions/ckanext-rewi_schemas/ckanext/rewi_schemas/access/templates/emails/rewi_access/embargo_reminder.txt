@@ -1,0 +1,10 @@
+The embargo on "{{ package.title or package.name }}" ends on {{ until }} at 00:00 UTC.
+{% if reason %}
+Reason given: {{ reason }}
+{% endif %}
+From that date its files are available on the terms of its access level{% if tier == 'public' %} (every logged-in user can download them){% endif %}, and, if the dataset is contributed and valid, its data are loaded into the Evidence Warehouse.
+
+To keep the embargo longer, edit the dataset and choose a later date (with a reason) before then:
+{{ site_url }}/dataset/edit/{{ package.name }}
+
+The dataset: {{ site_url }}/dataset/{{ package.name }}

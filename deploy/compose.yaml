@@ -192,6 +192,7 @@ services:
       <<: *ckan-env
       # Optional healthchecks.io ping URLs, one per job (deploy/.env.example).
       HC_URL_HARVEST_RUN: ${HC_URL_HARVEST_RUN:-}
+      HC_URL_ACCESS_LIFT_EMBARGOES: ${HC_URL_ACCESS_LIFT_EMBARGOES:-}
       HC_URL_TRACKING_UPDATE: ${HC_URL_TRACKING_UPDATE:-}
       HC_URL_ACCESS_EXPIRE: ${HC_URL_ACCESS_EXPIRE:-}
       HC_URL_ACCESS_RECONCILE_ACTIVITY: ${HC_URL_ACCESS_RECONCILE_ACTIVITY:-}

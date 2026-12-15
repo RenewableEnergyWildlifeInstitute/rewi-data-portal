@@ -14,6 +14,7 @@
 
 # min  hour dom mon dow  command
 */15   *    *   *   *    /srv/app/cron/run-job.sh harvest_run ckan harvester run
+10     0    *   *   *    /srv/app/cron/run-job.sh access_lift_embargoes ckan rewi-access lift-embargoes
 0      1    *   *   *    /srv/app/cron/run-job.sh tracking_update ckan tracking update
 30     1    *   *   *    /srv/app/cron/run-job.sh access_expire ckan rewi-access expire
 45     1    *   *   *    /srv/app/cron/run-job.sh access_reconcile_activity ckan rewi-access reconcile-activity

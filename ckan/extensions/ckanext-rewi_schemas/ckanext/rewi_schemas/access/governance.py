@@ -132,6 +132,7 @@ AUDIT_TITLES = {
     'dataset.embargo_lift': 'Embargo lifted',
     # Written by ckan rewi-access lift-embargoes when the date comes.
     'dataset.embargo_ended': 'Embargo ended',
+    'dataset.embargo_reminder': 'Embargo end reminder sent',
     'rewi_access_request_create': 'Access requested',
     'rewi_access_request_decide': 'Access request decided',
     'rewi_access_request_withdraw': 'Access request withdrawn',

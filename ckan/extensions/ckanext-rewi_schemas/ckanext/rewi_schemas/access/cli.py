@@ -4,6 +4,10 @@
 - ``expire``: record expired grants, expire undecided requests after
   ``rewi.access.request_expiry_days`` and send the reminders
   ``rewi.access.reminder_days`` before a grant ends (see lifecycle.py);
+- ``lift-embargoes``: record the embargoes whose date has come, queue
+  their Warehouse promotion and remind owners
+  ``rewi.access.embargo_reminder_days`` before the date (see
+  embargo_lift.py);
 - ``reconcile-activity``: re-label the activities of every PRIVATE dataset
   ``member-<org>``, catching anything the synchronous re-label missed;
 - ``verify-user <name>``: activate a self-registered account that is
@@ -13,8 +17,8 @@
   (see study_area.py). Run once after upgrading, and after changing the
   generalisation rules; not part of the nightly cron.
 
-Both are idempotent and safe to run at any time; deploy/cron runs them
-daily.
+``expire``, ``lift-embargoes`` and ``reconcile-activity`` are idempotent
+and safe to run at any time; deploy/cron runs them daily.
 """
 import click
 
@@ -31,6 +35,14 @@ def expire():
     """Expire grants and requests and send reminders."""
     result = lifecycle.expire()
     for key, value in result.items():
+        click.echo('{}: {}'.format(key, value))
+
+
+@rewi_access.command(name='lift-embargoes')
+def lift_embargoes():
+    """Record ended embargoes, queue promotions and send reminders."""
+    from ckanext.rewi_schemas.access import embargo_lift
+    for key, value in embargo_lift.lift_embargoes().items():
         click.echo('{}: {}'.format(key, value))
 
 

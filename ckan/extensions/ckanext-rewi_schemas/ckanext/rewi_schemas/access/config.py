@@ -58,6 +58,9 @@ DEFAULTS = {
     'rewi.access.max_grant_days': 365,
     'rewi.access.request_expiry_days': 30,
     'rewi.access.reminder_days': 7,
+    # Owners are reminded this many days before an embargo ends (ckan
+    # rewi-access lift-embargoes, architecture.md 6.7).
+    'rewi.access.embargo_reminder_days': 14,
     # Client decision 2026-12-11 (replacing 2026-12-08's CC BY 4.0 or
     # CC0): each tier has exactly one licence, set from the tier. PUBLIC
     # data are CC BY-SA 4.0, META-ONLY data are owner-managed (files by
@@ -130,6 +133,10 @@ def request_expiry_days() -> int:
 
 def reminder_days() -> int:
     return _int('rewi.access.reminder_days')
+
+
+def embargo_reminder_days() -> int:
+    return _int('rewi.access.embargo_reminder_days')
 
 
 def public_license_id() -> str:

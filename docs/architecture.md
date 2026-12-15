@@ -1172,6 +1172,7 @@ Retention is 30 daily, 12 weekly and 12 monthly snapshots. Solr is not backed up
 | Schedule | Command |
 |---|---|
 | `*/15 * * * *` | `ckan harvester run` |
+| `10 0 * * *` | `ckan rewi-access lift-embargoes` (embargoes end at 00:00 UTC, §6.7) |
 | `0 1 * * *` | `ckan tracking update` |
 | `30 1 * * *` | `ckan rewi-access expire` |
 | `45 1 * * *` | `ckan rewi-access reconcile-activity` |

@@ -206,3 +206,77 @@ class TestAudit(object):
         for action in (embargo.SET, embargo.EXTEND, embargo.SHORTEN,
                        embargo.LIFT, embargo.ENDED):
             assert action in governance.AUDIT_TITLES
+
+
+# -- ckan rewi-access lift-embargoes -----------------------------------------------
+
+class TestLiftEmbargoes(object):
+    pytestmark = ckan_markers()
+
+    def _embargoed(self, owner, org, days, **kwargs):
+        from .conftest import embargo_date, set_embargo
+        dataset = _create(owner, org, **kwargs)
+        set_embargo(dataset['id'], embargo_date(days))
+        return dataset
+
+    def test_records_each_end_once_and_never_edits(self, owner, org):
+        import ckan.model as model
+        from ckanext.rewi_schemas.access import embargo_lift
+        ended = self._embargoed(owner, org, -1)
+        running = self._embargoed(owner, org, 40)
+        modified = model.Package.get(ended['id']).metadata_modified
+        result = embargo_lift.lift_embargoes()
+        assert result['embargoes_ended'] == 1
+        assert embargo_lift.lift_embargoes()['embargoes_ended'] == 0
+        rows = _embargo_audit(ended['id'])
+        assert rows == [(embargo.ENDED, {'until': _day(-1),
+                                         'reason': 'Paper under review'})]
+        assert _embargo_audit(running['id']) == []
+        pkg = model.Package.get(ended['id'])
+        assert pkg.metadata_modified == modified
+        assert pkg.extras['rewi_embargo_until'] == _day(-1)
+
+    def test_a_new_embargo_ends_with_its_own_row(self, owner, org):
+        from ckanext.rewi_schemas.access import embargo_lift
+        from .conftest import embargo_date, set_embargo
+        dataset = self._embargoed(owner, org, -5)
+        embargo_lift.lift_embargoes()
+        set_embargo(dataset['id'], embargo_date(-1))
+        embargo_lift.lift_embargoes()
+        assert [d['until'] for _a, d in _embargo_audit(dataset['id'])] == [
+            _day(-5), _day(-1)]
+
+    def test_reminders_once_to_administrators_and_data_managers(
+            self, owner, org, mails):
+        from ckanext.rewi_schemas.access import embargo_lift
+        admin = factories.User()
+        viewer = factories.User()
+        helpers.call_action('organization_member_create', id=org['id'],
+                            username=admin['name'], role='admin')
+        helpers.call_action('organization_member_create', id=org['id'],
+                            username=viewer['name'], role='member')
+        soon = self._embargoed(owner, org, 14)
+        self._embargoed(owner, org, 15)
+        assert embargo_lift.lift_embargoes()['reminders_sent'] == 1
+        assert {m['to'] for m in mails} == {owner['name'], admin['name']}
+        assert all(_day(14) in m['subject'] for m in mails)
+        assert all('Paper under review' in m['body'] for m in mails)
+        assert embargo_lift.lift_embargoes()['reminders_sent'] == 0
+        assert len(mails) == 2
+        assert [a for a, _d in _embargo_audit(soon['id'])] == [
+            'dataset.embargo_reminder']
+
+    def test_reminder_days_are_configurable(self, owner, org, mails,
+                                            ckan_config, monkeypatch):
+        from ckanext.rewi_schemas.access import embargo_lift
+        monkeypatch.setitem(ckan_config,
+                            'rewi.access.embargo_reminder_days', '30')
+        self._embargoed(owner, org, 25)
+        assert embargo_lift.lift_embargoes()['reminders_sent'] == 1
+
+    def test_cli(self, cli, owner, org):
+        from ckanext.rewi_schemas.access.cli import rewi_access
+        self._embargoed(owner, org, -1)
+        result = cli.invoke(rewi_access, ['lift-embargoes'])
+        assert result.exit_code == 0, result.output
+        assert 'embargoes_ended: 1' in result.output

@@ -91,6 +91,12 @@ class RewiAccessPlugin(plugins.SingletonPlugin):
             access.reminder_days,
             defaults['rewi.access.reminder_days']).set_description(
             'Grantees are reminded this many days before a grant ends.')
+        declaration.declare_int(
+            access.embargo_reminder_days,
+            defaults['rewi.access.embargo_reminder_days']).set_description(
+            "A dataset's Administrators and Data Managers are reminded this "
+            'many days before its embargo ends (ckan rewi-access '
+            'lift-embargoes).')
         declaration.declare(
             access.public_license_id,
             defaults['rewi.access.public_license_id']).set_description(
