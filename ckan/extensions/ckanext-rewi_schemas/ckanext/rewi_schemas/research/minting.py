@@ -48,6 +48,7 @@ import ckan.model as model
 from ckan.plugins import plugin_loaded, toolkit
 
 from ckanext.rewi_schemas.research import config as cfg
+from ckanext.rewi_schemas.side_session import side_session
 from ckanext.rewi_schemas.research import datacite
 from ckanext.rewi_schemas.research.doi import InvalidIdentifier, normalize_doi
 
@@ -149,10 +150,11 @@ def make_client() -> datacite.Client:
 
 # -- lookups ------------------------------------------------------------------
 
-def row_for_package(package_id: Optional[str]) -> Optional[MintedDoi]:
+def row_for_package(package_id: Optional[str], session: Any = None
+                    ) -> Optional[MintedDoi]:
     if not package_id:
         return None
-    return (model.Session.query(MintedDoi)
+    return ((session or model.Session).query(MintedDoi)
             .filter(MintedDoi.package_id == package_id).one_or_none())
 
 
@@ -166,10 +168,11 @@ def row_for_doi(doi: Optional[str]) -> Optional[MintedDoi]:
     return model.Session.get(MintedDoi, doi)
 
 
-def rows_for_packages(ids: List[str]) -> Dict[str, MintedDoi]:
+def rows_for_packages(ids: List[str], session: Any = None
+                      ) -> Dict[str, MintedDoi]:
     if not ids:
         return {}
-    rows = (model.Session.query(MintedDoi)
+    rows = ((session or model.Session).query(MintedDoi)
             .filter(MintedDoi.package_id.in_(ids)).all())
     return {row.package_id: row for row in rows}
 
@@ -657,20 +660,26 @@ def after_dataset_show(context, pkg_dict) -> None:
     if not isinstance(pkg_dict, dict) or not pkg_dict.get('id'):
         return
     try:
-        _decorate(pkg_dict, row_for_package(pkg_dict['id']))
+        # A separate session, never a rollback of CKAN's: package_show runs
+        # inside package_update before its commit, and a rollback there
+        # would discard the update (the same for the hooks below; see
+        # side_session.py).
+        with side_session() as session:
+            row = row_for_package(pkg_dict['id'], session)
     except Exception:  # the table may be missing before the migration
         log.debug('rewi_doi lookup failed', exc_info=True)
-        model.Session.rollback()
+        return
+    _decorate(pkg_dict, row)
 
 
 def after_dataset_search(results: List[Dict[str, Any]]) -> None:
     ids = [r.get('id') for r in results if isinstance(r, dict) and
            r.get('id')]
     try:
-        rows = rows_for_packages(ids)
+        with side_session() as session:
+            rows = rows_for_packages(ids, session)
     except Exception:
         log.debug('rewi_doi lookup failed', exc_info=True)
-        model.Session.rollback()
         return
     for result in results:
         if isinstance(result, dict):
@@ -681,9 +690,10 @@ def after_dataset_update(pkg_dict) -> None:
     if not isinstance(pkg_dict, dict) or not pkg_dict.get('id'):
         return
     try:
-        row = row_for_package(pkg_dict['id'])
+        with side_session() as session:
+            row = row_for_package(pkg_dict['id'], session)
     except Exception:
-        model.Session.rollback()
+        log.debug('rewi_doi lookup failed', exc_info=True)
         return
     if row is not None and row.state in (DRAFT, FINDABLE):
         enqueue_sync(pkg_dict['id'])

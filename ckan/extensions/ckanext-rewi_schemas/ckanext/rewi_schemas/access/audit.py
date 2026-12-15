@@ -27,6 +27,7 @@ from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas.access import config as cfg
 from ckanext.rewi_schemas.access.model import Audit, DownloadEvent
+from ckanext.rewi_schemas.side_session import side_session
 
 log = logging.getLogger(__name__)
 
@@ -258,25 +259,39 @@ def record_download(resource: model.Resource, user_id: Optional[str],
         tier = policy.tier_of(pkg)
         org_id = pkg.owner_org
     try:
-        model.Session.add(DownloadEvent(
-            resource_id=resource.id,
-            package_id=pkg.id if pkg is not None else None,
-            org_id=org_id, user_id=user_id, tier=tier, channel=channel,
-            grant_id=grant_id))
-        model.Session.commit()
+        # A separate session: a failed insert must not roll back, and a
+        # successful one not commit, the caller's work (side_session.py).
+        with side_session() as session:
+            session.add(DownloadEvent(
+                resource_id=resource.id,
+                package_id=pkg.id if pkg is not None else None,
+                org_id=org_id, user_id=user_id, tier=tier, channel=channel,
+                grant_id=grant_id))
     except Exception:
-        model.Session.rollback()
         log.exception('Download event not recorded for %s', resource.id)
 
 
-def _safe_write(*args: Any) -> None:
+def _safe_write(actor_id: Optional[str], action: str,
+                object_type: Optional[str], object_id: Optional[str],
+                org_id: Optional[str],
+                detail: Optional[Dict[str, Any]] = None) -> None:
     """Audit from a signal must never fail the action that already
-    succeeded; a failure is logged loudly instead."""
+    succeeded; a failure is logged loudly instead.
+
+    The row is written in a separate session (side_session.py): these
+    receivers can run inside another action's deferred transaction
+    (``resource_create`` calls ``package_update`` with ``defer_commit``),
+    where committing CKAN's session would store that action's work early
+    and rolling it back would discard it.
+    """
     try:
-        write_audit(*args)
+        with side_session() as session:
+            session.add(Audit(actor_id=actor_id, action=action,
+                              object_type=object_type, object_id=object_id,
+                              org_id=org_id, detail=_jsonable(detail or {})))
     except Exception:
-        model.Session.rollback()
-        log.exception('rewi_audit row not written: %r', args[:5])
+        log.exception('rewi_audit row not written: %r',
+                      (actor_id, action, object_type, object_id, org_id))
 
 
 def _norm(value: Any) -> Any:
@@ -322,12 +337,16 @@ def previous_from_activity(package_id: str, current_modified: Any
     current = current_modified.isoformat() if hasattr(
         current_modified, 'isoformat') else str(current_modified or '')
     try:
-        rows = (model.Session.query(Activity)
-                .filter(Activity.object_id == package_id)
-                .order_by(Activity.timestamp.desc())
-                .limit(5).all())
+        # A separate session: this runs inside package_update's signal,
+        # possibly in resource_create's deferred transaction, and a failed
+        # query must not roll that back (side_session.py).
+        with side_session() as session:
+            rows = (session.query(Activity)
+                    .filter(Activity.object_id == package_id)
+                    .order_by(Activity.timestamp.desc())
+                    .limit(5).all())
     except Exception:  # activity plugin never migrated
-        model.Session.rollback()
+        log.debug('activity not readable for %s', package_id, exc_info=True)
         return None
     for row in rows:
         snapshot = (row.data or {}).get('package') or {}
