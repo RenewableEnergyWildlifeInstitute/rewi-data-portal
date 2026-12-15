@@ -80,6 +80,20 @@ Warehouse** on the dataset form lets REWI:
 | Restricted Access | Off until you tick the box. You still decide who outside REWI can download the files. |
 | Private | Off until you tick the box. The dataset stays hidden from other users while REWI can use the data. |
 
+When you tick the box for Restricted Access or Private data, the form also
+asks you to confirm:
+
+> I confirm that I have the appropriate permissions and data sharing
+> agreements to contribute this data.
+
+The dataset is not saved without this confirmation. It is asked only when
+you turn contribution on, not when you save a dataset that already
+contributes. For Public data and facility registers, which are always
+contributed, the form shows the statement as text. Your confirmation is
+recorded with the change on the dataset's **Governance** tab ("Contribution
+changed", "consent confirmed"). API clients send
+`rewi_contribution_consent: true` with `rewi_allow_aggregate_use: true`.
+
 Only contributed datasets are loaded into the Warehouse. A dataset that is
 not contributed is still validated, listed (unless it is Private) and
 downloadable on its tier's terms, but REWI analysts and outside researchers
@@ -90,8 +104,12 @@ valid version; clearing it removes the dataset's data from the Warehouse
 and from the pooled statistics straight away. The simulation model is
 retrained weekly, so it stops using the data at its next training.
 
-The [organization dashboard](org-dashboard.md) lists your valid datasets
-that are not contributed, with a **Contribute** button for each.
+The [organization dashboard](org-dashboard.md#evidence-warehouse-contribution)
+lists your valid datasets that are not contributed. Administrators and Data
+Managers can contribute them from there, one at a time or up to 25 together,
+after confirming the same statement in a dialog. To stop contributing, edit
+the dataset and untick the box: the dashboard does not offer this, because
+it removes data from the Warehouse and from pooled results.
 
 The portal protects contributors in these ways:
 
