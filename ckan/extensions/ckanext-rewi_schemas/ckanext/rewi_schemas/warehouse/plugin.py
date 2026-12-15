@@ -59,6 +59,26 @@ def _after_commit(callback) -> None:
                  lambda session: callback(), once=True)
 
 
+@toolkit.chained_action
+def dataset_purge(original_action, context, data_dict):
+    """CKAN's ``dataset_purge``, then the record leaves the catalog mirror.
+
+    A purge fires no IPackageController hook, so without this the purged
+    dataset's ``catalog.package`` row (and its loaded rows) stayed until the
+    nightly ``sync-catalog --full``, and the home page's stat cards
+    (``mart.public_stats``) counted it meanwhile (49 datasets of 47,
+    2026-12-15). The id and type are read before the purge removes them."""
+    pkg_obj = model.Package.get((data_dict or {}).get('id') or '')
+    record = None
+    if pkg_obj is not None and pkg_obj.type in MIRRORED_TYPES:
+        record = {'id': pkg_obj.id, 'type': pkg_obj.type,
+                  'state': 'deleted', 'owner_org': pkg_obj.owner_org}
+    result = original_action(context, data_dict)
+    if record is not None and db.is_configured('loader'):
+        mirror(record)  # never raises; the nightly sync repairs a failure
+    return result
+
+
 def mirror(pkg: Dict[str, Any]) -> None:
     """Write one record to the catalog mirror, then queue follow-ups:
     blob hashes, retraction, mart refresh, and a promotion or withdrawal
@@ -244,7 +264,7 @@ class RewiWarehousePlugin(plugins.SingletonPlugin):
     # IActions / IAuthFunctions
 
     def get_actions(self):
-        return actions.get_actions()
+        return dict(actions.get_actions(), dataset_purge=dataset_purge)
 
     def get_auth_functions(self):
         return actions.get_auth_functions()

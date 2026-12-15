@@ -249,6 +249,30 @@ def test_deleting_a_dataset_retracts_its_rows(camtrap_dataset, warehouse,
         action='warehouse.retract', object_id=dataset['id']).count() == 1
 
 
+
+def test_purging_a_dataset_removes_it_from_the_catalog(camtrap_dataset,
+                                                       warehouse, no_redis):
+    """dataset_purge fires no plugin hook; the chained action takes the
+    record out of the catalog at once, so the home page's stat cards never
+    count a purged dataset (they did until the nightly sync, 2026-12-15)."""
+    from ckan.tests import helpers as ckan_helpers
+    dataset = camtrap_dataset()
+    validate(dataset['id'])
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'catalog.package') == 1
+
+    ckan_helpers.call_action('dataset_purge', site_context(),
+                             id=dataset['name'])
+
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'catalog.package') == 0
+    assert no_redis['retract'] == [dataset['id']]
+    assert no_redis['marts'] >= 1
+    from ckanext.rewi_schemas.warehouse import jobs
+    jobs.retract_package(dataset['id'])
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'camtrap.observation') == 0
+
 # -- contribution (architecture.md 6.7) ------------------------------------------------
 
 def _patch(package_id, **fields):
