@@ -70,6 +70,34 @@ class TestTiers:
             U('{}/dataset/{}/request-access'.format(BASE_URI, pkg['id']))}
         assert 'files.example.org' not in text
 
+    def test_embargoed_public_has_no_download_url_until_the_date(
+            self, make_dataset, serialize):
+        """architecture.md 6.7, E15: under embargo a Public dataset's
+        distributions point at the request page; once the date has come
+        they are Public again."""
+        import datetime
+        from ckan.tests import helpers
+        from ckanext.rewi_schemas.access import embargo
+        later = (embargo.today_utc() + datetime.timedelta(days=30))
+        pkg = link_resource(make_dataset(
+            rewi_package_type='unvalidated', tier='public',
+            rewi_embargo_until=later.isoformat(),
+            rewi_embargo_reason='Paper under review'))
+        graph, text = serialize(pkg)
+        ref = dataset_ref(pkg)
+        assert objects(graph, ref, DCT + 'accessRights') == {
+            U(ACCESS + 'PUBLIC')}
+        assert not list(graph.triples((None, U(DCAT + 'downloadURL'), None)))
+        (dist,) = objects(graph, ref, DCAT + 'distribution')
+        assert objects(graph, dist, DCAT + 'accessURL') == {
+            U('{}/dataset/{}/request-access'.format(BASE_URI, pkg['id']))}
+        assert 'files.example.org' not in text
+
+        helpers.call_action('package_patch', id=pkg['id'],
+                            rewi_embargo_until=embargo.today_utc().isoformat())
+        graph, text = serialize(show(pkg['id']))
+        assert 'request-access' not in text
+
     def test_private_dataset_is_dropped_by_the_profile(self, make_dataset,
                                                        serialize):
         pkg = link_resource(make_dataset(rewi_package_type='unvalidated',

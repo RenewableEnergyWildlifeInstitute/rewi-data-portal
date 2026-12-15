@@ -257,7 +257,9 @@ def default_expiry(req: am.AccessRequest,
 # -- META-ONLY requests -------------------------------------------------------
 
 def rewi_access_request_create(context, data_dict):
-    """Ask the owning organization for a META-ONLY dataset's files (R21).
+    """Ask the owning organization for a Restricted Access dataset's files
+    (R21), or a Public one's while it is under embargo (architecture.md
+    6.7; a grant works at once).
 
     :param package_id: dataset id or name (``id`` is accepted too)
     :param resource_id: one file only (optional; default the whole dataset)
@@ -273,9 +275,10 @@ def rewi_access_request_create(context, data_dict):
                          {'package_id': package_id})
     user = _actor(context)
     pkg = _package(package_id)
-    if policy.tier_of(pkg) != cfg.META_ONLY:
+    if not policy.takes_requests(pkg):
         raise _error('package_id', toolkit._(
-            'Only metadata-only datasets take access requests.'))
+            'Only Restricted Access datasets, and Public datasets under '
+            'embargo, take access requests.'))
     if policy.is_member_or_sysadmin(user, pkg.owner_org):
         raise _error('package_id', toolkit._(
             'You already have access to these files.'))

@@ -139,14 +139,32 @@ def rewi_is_org_member(org_id: Optional[str]) -> bool:
 
 
 def rewi_can_request_access(pkg: Optional[Dict[str, Any]]) -> bool:
-    """Show the "Request access" button: META-ONLY, and the visitor is
-    anonymous (the button leads to login) or a non-member."""
-    if not pkg or policy.tier_of_dict(pkg) != cfg.META_ONLY:
+    """Show the "Request access" button: Restricted Access, or Public under
+    embargo (policy.takes_requests), and the visitor is anonymous (the
+    button leads to login) or a non-member."""
+    if not pkg or not policy.takes_requests_dict(pkg):
         return False
     user = _user()
     if user is None:
         return True
     return not policy.is_member_or_sysadmin(user, pkg.get('owner_org'))
+
+
+def rewi_takes_requests(pkg: Optional[Dict[str, Any]]) -> bool:
+    """Restricted Access, or Public under embargo: outsiders get the files
+    by grant (or as listed project members), so access requests are
+    accepted (architecture.md 6.5, 6.7)."""
+    return bool(pkg) and policy.takes_requests_dict(pkg)
+
+
+def rewi_embargo(pkg: Optional[Dict[str, Any]]) -> Optional[Dict[str, str]]:
+    """``{until, reason}`` while the dataset is under embargo, else None."""
+    from ckanext.rewi_schemas.access import embargo
+    if not pkg or not embargo.dict_embargoed(pkg):
+        return None
+    until = embargo.as_date(embargo.until_of_dict(pkg))
+    return {'until': until.isoformat(),
+            'reason': (pkg.get(embargo.REASON_FIELD) or '').strip()}
 
 
 def rewi_can_request_membership(org_id: Optional[str]) -> bool:
@@ -259,6 +277,8 @@ def get_helpers() -> Dict[str, Any]:
         'rewi_tier_info': rewi_tier_info,
         'rewi_is_org_member': rewi_is_org_member,
         'rewi_can_request_access': rewi_can_request_access,
+        'rewi_takes_requests': rewi_takes_requests,
+        'rewi_embargo': rewi_embargo,
         'rewi_can_request_membership': rewi_can_request_membership,
         'rewi_pending_membership': rewi_pending_membership,
         'rewi_can_manage_access': rewi_can_manage_access,

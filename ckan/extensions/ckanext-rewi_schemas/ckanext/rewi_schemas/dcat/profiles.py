@@ -30,6 +30,7 @@ from rdflib.namespace import Namespace, RDF, RDFS, SKOS, XSD
 from ckanext.dcat.profiles import RDFProfile
 from ckanext.dcat.utils import catalog_uri
 
+from ckanext.rewi_schemas.access import embargo
 from ckanext.rewi_schemas.dcat import crosswalk, derive, lookups
 
 log = logging.getLogger(__name__)
@@ -517,7 +518,12 @@ class RewiDCATProfile(RDFProfile):
     def _export_restricted_distribution(self, row, dataset_dict, dataset_ref):
         tier = get_value(dataset_dict, 'rewi_access_tier')
         if tier == TIER_PUBLIC:
-            return
+            # Under embargo, a Public dataset's files are not open to
+            # every logged-in user until the date (architecture.md 6.7).
+            if not embargo.is_embargoed(
+                    get_value(dataset_dict, embargo.UNTIL_FIELD)):
+                return
+            tier = 'embargoed'
         templates = row.get('templates') or {}
         template = templates.get(tier) or templates['default']
         access_url = URIRef(template.format(

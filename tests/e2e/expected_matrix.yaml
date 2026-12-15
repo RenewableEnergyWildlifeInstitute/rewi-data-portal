@@ -57,6 +57,10 @@ objects:
     resource: deployments
     grants: []
     expired_grants: []
+    project_members:
+    - admin_alpha
+    - manager_alpha
+    embargoed: false
   demo-camtrap-meta-only:
     kind: dataset
     tier: meta_only
@@ -66,6 +70,10 @@ objects:
     - outsider
     expired_grants:
     - manager_beta
+    project_members:
+    - admin_alpha
+    - manager_alpha
+    embargoed: false
   demo-camtrap-private:
     kind: dataset
     tier: private
@@ -73,6 +81,9 @@ objects:
     resource: deployments
     grants: []
     expired_grants: []
+    project_members:
+    - manager_alpha
+    embargoed: false
   demo-project-public:
     kind: project
     tier: public
@@ -80,6 +91,8 @@ objects:
     resource: Field protocol
     grants: []
     expired_grants: []
+    project_members: []
+    embargoed: false
   demo-project-meta-only:
     kind: project
     tier: meta_only
@@ -87,6 +100,8 @@ objects:
     resource: Collaring protocol
     grants: []
     expired_grants: []
+    project_members: []
+    embargoed: false
   demo-project-private:
     kind: project
     tier: private
@@ -94,6 +109,8 @@ objects:
     resource: Siting memo
     grants: []
     expired_grants: []
+    project_members: []
+    embargoed: false
   demo-paper-open-access:
     kind: paper
     tier: public
@@ -101,6 +118,8 @@ objects:
     resource: Article PDF
     grants: []
     expired_grants: []
+    project_members: []
+    embargoed: false
 expected:
   demo-camtrap-public:
     anonymous:

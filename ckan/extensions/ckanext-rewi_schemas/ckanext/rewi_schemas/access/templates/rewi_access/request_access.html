@@ -1,7 +1,8 @@
 {% extends "package/read_base.html" %}
 
 {#
-  Request access to a Restricted Access dataset's files (R21). The rules (tier,
+  Request access to a Restricted Access dataset's files (R21), or to a Public
+  dataset's while it is under embargo (architecture.md 6.7). The rules (tier,
   membership, one pending request, terms) are enforced by
   rewi_access_request_create; this page only explains and collects.
 #}
@@ -17,7 +18,7 @@
   {% set grant = h.rewi_user_grant(pkg.id) %}
   <p>{{ info.summary }}</p>
 
-  {% if tier != 'meta_only' %}
+  {% if not h.rewi_takes_requests(pkg) %}
     <div class="alert alert-info" data-testid="not-meta-only">{{ _('This dataset does not take access requests.') }}</div>
   {% elif h.rewi_is_org_member(pkg.owner_org) %}
     <div class="alert alert-info">{{ _('You are a member of the owning organization and can already download these files.') }}</div>

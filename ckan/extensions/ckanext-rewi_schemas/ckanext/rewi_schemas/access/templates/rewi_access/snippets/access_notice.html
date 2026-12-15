@@ -18,7 +18,7 @@
         <a class="btn btn-primary btn-sm" href="{{ h.url_for('user.login', came_from=request.full_path) }}">{{ _('Log in to download') }}</a>
         <a class="btn btn-default btn-sm" href="{{ h.url_for('user.register') }}">{{ _('Register') }}</a>
       </p>
-    {% elif tier == 'meta_only' %}
+    {% elif h.rewi_takes_requests(pkg) %}
       {% set pending = h.rewi_user_pending_request(pkg.id) %}
       {% if pending %}
         <p data-testid="access-pending">{{ _('Your request is waiting for a decision by the owning organization.') }}
@@ -28,7 +28,7 @@
       {% endif %}
     {% endif %}
   </div>
-{% elif tier == 'meta_only' %}
+{% elif h.rewi_takes_requests(pkg) %}
   {% set grant = h.rewi_user_grant(pkg.id) %}
   {% if grant %}
     <div class="alert alert-success rewi-access-notice" data-testid="access-granted">

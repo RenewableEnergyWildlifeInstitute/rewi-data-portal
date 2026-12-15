@@ -9,16 +9,19 @@ here from the rule and committed as ``expected_matrix.yaml``:
 - E1 visibility: PUBLIC and META-ONLY metadata is anonymous (R2); PRIVATE
   is visible to the owning organization and sysadmins only (R21).
 - E3 download: never anonymous (R2, sent to the login page); sysadmin and
-  org members in any role yes (R22); PUBLIC any logged-in user (R20);
-  META-ONLY only with an active grant (R21; an expired grant does not
-  count); PRIVATE no.
+  org members in any role yes (R22); Private no one else; Public any
+  logged-in user (R20) unless under embargo (6.7); Restricted Access, and
+  Public under embargo, with an active grant (R21; an expired grant does
+  not count) or as a listed member of the dataset's research project
+  (7.3).
 - E4/E5: whoever may not download sees the gated ``/download`` URL instead
   of the stored one, in package_show, resource_show and search alike; no
   one gets ``res_url`` from search fields or facets.
 - E6/E7: datastore reads, the dump view and validation reports follow E3;
   ``_table_metadata`` is sysadmin-only.
-- E15: DCAT never emits PRIVATE datasets (for anyone); META-ONLY
-  distributions have no ``dcat:downloadURL``.
+- E15: DCAT never emits Private datasets (for anyone); Restricted Access
+  distributions, and Public ones under embargo, have no
+  ``dcat:downloadURL``.
 
 Users and objects come from the seed plan (``seed/plan.py``), so the seed,
 this table and the tests share one source.
@@ -94,6 +97,8 @@ def relation(user: str, obj) -> str:
         return 'member'
     if user in obj.grants:
         return 'grantee'
+    if user in getattr(obj, 'project_members', ()):
+        return 'project_member'
     if user in obj.expired_grants:
         return 'expired_grantee'
     return 'non_member'
@@ -110,9 +115,14 @@ def download(user: str, obj) -> str:
     rel = relation(user, obj)
     if rel == 'anonymous':
         return 'login'
-    if rel in ('sysadmin', 'member') or obj.tier == PLAN.PUBLIC:
+    if rel in ('sysadmin', 'member'):
         return 'allow'
-    if obj.tier == PLAN.META_ONLY and rel == 'grantee':
+    if obj.tier == PLAN.PRIVATE:
+        return 'deny'
+    embargoed = getattr(obj, 'embargoed', False)
+    if obj.tier == PLAN.PUBLIC and not embargoed:
+        return 'allow'
+    if rel in ('grantee', 'project_member'):
         return 'allow'
     return 'deny'
 
@@ -130,9 +140,11 @@ def expected(user: str, obj) -> Dict[str, str]:
         'datastore_search': 'allow' if allowed else 'deny',
         'datastore_dump': 'allow' if allowed else 'deny',
         'validation_report': 'allow' if allowed else 'deny',
-        'dcat_dataset': {PLAN.PUBLIC: 'public',
-                         PLAN.META_ONLY: 'no_download_url',
-                         PLAN.PRIVATE: 'absent'}[obj.tier],
+        'dcat_dataset': 'no_download_url' if (
+            obj.tier == PLAN.PUBLIC and getattr(obj, 'embargoed', False))
+        else {PLAN.PUBLIC: 'public',
+              PLAN.META_ONLY: 'no_download_url',
+              PLAN.PRIVATE: 'absent'}[obj.tier],
         'dcat_catalog': 'absent' if obj.tier == PLAN.PRIVATE else 'listed',
     }
     return {channel: outcomes[channel]
@@ -156,7 +168,9 @@ def build() -> Dict[str, Any]:
         'objects': {o.name: {'kind': o.kind, 'tier': o.tier, 'org': o.org,
                              'resource': o.resource,
                              'grants': list(o.grants),
-                             'expired_grants': list(o.expired_grants)}
+                             'expired_grants': list(o.expired_grants),
+                             'project_members': list(o.project_members),
+                             'embargoed': o.embargoed}
                     for o in objects},
         'expected': {o.name: {user: expected(user, o)
                               for user in PLAN.MATRIX_USERS}

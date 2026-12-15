@@ -110,6 +110,9 @@ def _download_result(decision: policy.Decision) -> Dict[str, Any]:
         'needs_grant': toolkit._(
             'These files are shared on request. Ask the owning organization '
             'for access.'),
+        'embargoed': toolkit._(
+            'These files are under embargo. Ask the owning organization for '
+            'access, or wait until the embargo ends.'),
         'private': toolkit._('These data are private to their organization.'),
         'not_found': toolkit._('Resource not found.'),
     }
@@ -240,9 +243,10 @@ def _logged_in(context) -> Optional[model.User]:
 
 
 def rewi_access_request_create(context, data_dict):
-    """A logged-in user who is not a member of the owning org may ask for a
-    META-ONLY dataset's files. The tier and duplicate checks are repeated in
-    the action, which reports them as validation errors."""
+    """A logged-in user who is not a member of the owning org may ask for
+    the files of a Restricted Access dataset, or of a Public one under
+    embargo (architecture.md 6.7). The tier and duplicate checks are
+    repeated in the action, which reports them as validation errors."""
     user = _logged_in(context)
     if user is None:
         return _no(toolkit._('Log in to request access.'))
@@ -253,8 +257,10 @@ def rewi_access_request_create(context, data_dict):
     if policy.is_org_member(user, pkg.owner_org):
         return _no(toolkit._('Members of the owning organization already '
                              'have access.'))
-    if policy.tier_of(pkg) != cfg.META_ONLY:
-        return _no(toolkit._('Only metadata-only datasets take requests.'))
+    if not policy.takes_requests(pkg):
+        return _no(toolkit._('Only Restricted Access datasets, and Public '
+                             'datasets under embargo, take access '
+                             'requests.'))
     return _ok()
 
 

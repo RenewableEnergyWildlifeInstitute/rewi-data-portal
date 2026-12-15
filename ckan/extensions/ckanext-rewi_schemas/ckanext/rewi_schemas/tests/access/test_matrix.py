@@ -1,7 +1,8 @@
 # encoding: utf-8
-"""The access matrix (architecture.md 6.4 E1-E7; R2, R20, R21).
+"""The access matrix (architecture.md 6.4 E1-E7; R2, R20, R21; 6.7, 7.3).
 
-Every user kind x every tier x every channel that hands out file contents
+Every user kind (project members included) x every tier (and Public under
+embargo, and after it) x every channel that hands out file contents
 or file locations, checked against ``expected_download`` /
 ``expected_visible`` in conftest.py (the E3 rule written out independently
 of the code under test). Each test walks the whole users x tiers grid of
@@ -13,19 +14,19 @@ pytest.importorskip('ckan.tests.factories')
 
 import ckan.model as model  # noqa: E402
 import ckan.plugins.toolkit as tk  # noqa: E402
-from ckan.tests import helpers  # noqa: E402
+from ckan.tests import factories, helpers  # noqa: E402
 
 from ckanext.rewi_schemas.access import middleware  # noqa: E402
 from ckanext.rewi_schemas.access import model as am  # noqa: E402
 
-from .conftest import (TIERS, USERS, ckan_markers, ctx,  # noqa: E402
+from .conftest import (CASES, USERS, ckan_markers, ctx,  # noqa: E402
                        expected_download, expected_visible)
 
 pytestmark = ckan_markers()
 
 
 def _grid():
-    return [(user, tier) for user in USERS for tier in TIERS]
+    return [(user, case) for user in USERS for case in CASES]
 
 
 def _report(mismatches):
@@ -107,6 +108,81 @@ class TestDownloadView(object):
         assert event.user_id == world.user('grantee')['id']
         assert event.grant_id is not None
         assert event.org_id == world.org['id']
+
+
+class TestEmbargoAndProjects(object):
+    """Who keeps downloads under embargo, and project members (6.7, 7.3)."""
+
+    def test_grant_on_an_embargoed_dataset_is_recorded(self, app, world):
+        response = app.get('/dataset/{}/resource/{}/download'.format(
+            world.datasets['public_embargoed']['name'],
+            world.resource('public_embargoed')['id']),
+            headers=world.headers('grantee'))
+        assert response.status_code == 200
+        event = model.Session.query(am.DownloadEvent).order_by(
+            am.DownloadEvent.id.desc()).first()
+        assert event.grant_id is not None
+        assert event.tier == 'public'
+
+    def test_project_member_download_names_no_grant(self, app, world):
+        response = app.get('/dataset/{}/resource/{}/download'.format(
+            world.datasets['meta_only']['name'],
+            world.resource('meta_only')['id']),
+            headers=world.headers('project_member'))
+        assert response.status_code == 200
+        event = model.Session.query(am.DownloadEvent).order_by(
+            am.DownloadEvent.id.desc()).first()
+        assert event.user_id == world.user('project_member')['id']
+        assert event.grant_id is None
+
+    def test_only_listed_people_count(self, world):
+        """Members of a project's partner organization are not project
+        members unless listed; nor is anyone once the project is gone."""
+        from ckanext.rewi_schemas.access import policy
+        from .conftest import add_project
+        partner = factories.User()
+        partner_org = factories.Organization(users=[
+            {'name': partner['name'], 'capacity': 'admin'}])
+        project = add_project(world.org['id'], [],
+                              partner_org_ids=[partner_org['id']])
+        assert not policy.is_project_member(
+            model.User.get(partner['id']), project.id)
+        pkg = model.Package.get(world.datasets['meta_only']['id'])
+        project_id = pkg.extras['research_project']
+        member = model.User.get(world.user('project_member')['id'])
+        assert policy.is_project_member(member, project_id)
+        model.Package.get(project_id).state = 'deleted'
+        model.Session.commit()
+        assert not policy.decide(member, pkg.resources[0]).allowed
+
+    def test_sees_exact_follows_the_same_people(self, world):
+        from ckanext.rewi_schemas.access import policy
+        mismatches = []
+        for user, case in _grid():
+            dataset = world.datasets[case]
+            access = policy.PackageAccess(world.name(user) or None, dataset)
+            expected = user in ('viewer', 'data_manager', 'administrator',
+                                'sysadmin') or (
+                case in ('meta_only', 'public_embargoed')
+                and user in ('grantee', 'project_member'))
+            if access.sees_exact != expected:
+                mismatches.append('{} {}: {}'.format(user, case,
+                                                     access.sees_exact))
+        _report(mismatches)
+
+    def test_batch_access_agrees(self, world):
+        from ckanext.rewi_schemas.access import policy
+        mismatches = []
+        datasets = list(world.datasets.items())
+        for user in USERS:
+            batch = policy.BatchAccess(world.name(user) or None,
+                                       [d for _c, d in datasets])
+            for case, dataset in datasets:
+                got = batch.for_package(dataset).can_download(
+                    dataset['resources'][0]['id'])
+                if got != expected_download(user, case):
+                    mismatches.append('{} {}: {}'.format(user, case, got))
+        _report(mismatches)
 
 
 class TestPackageShow(object):
@@ -202,7 +278,7 @@ class TestPackageSearch(object):
                 'package_search', ctx(world.name(user)), q='*:*',
                 include_private=True, rows=50)
             by_id = {row['id']: row for row in full['results']}
-            for tier in TIERS:
+            for tier in CASES:
                 dataset = world.datasets[tier]
                 row = by_id.get(dataset['id'])
                 if row is None:
@@ -237,7 +313,7 @@ class TestPackageSearch(object):
 
 @pytest.fixture
 def datastore_world(world):
-    for tier in TIERS:
+    for tier in CASES:
         helpers.call_action('datastore_create',
                             resource_id=world.resource(tier)['id'],
                             records=[{'a': 1, 'b': 2}], force=True)
@@ -316,7 +392,7 @@ class TestValidationReports(object):
 
     def test_matrix(self, world):
         from ckanext.validation.model import Validation
-        for tier in TIERS:
+        for tier in CASES:
             model.Session.add(Validation(
                 resource_id=world.resource(tier)['id'], status='failure',
                 report={'tables': [{'errors': [{'cell': 'secret'}]}]}))

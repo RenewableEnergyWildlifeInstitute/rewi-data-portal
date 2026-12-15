@@ -214,6 +214,10 @@ rows:
     roundtrip: false
     templates:
       meta_only: '{base}/dataset/{id}/request-access'
+      # A Public dataset under embargo (rewi_embargo_until in the future,
+      # architecture.md 6.7) is shared like a Restricted Access one until
+      # the date: no downloadURL, requests accepted.
+      embargoed: '{base}/dataset/{id}/request-access'
       default: '{base}/dataset/{id}'
     dcat_us_3: dcat:accessURL <request page>; no dcat:downloadURL
     dcat_ap_3: dcat:accessURL <request page>; no dcat:downloadURL
@@ -224,7 +228,9 @@ rows:
     notes: >-
       META-ONLY files are requested from the owner (R21), so every
       distribution points at /dataset/<id>/request-access. Public
-      distributions keep the gated download URL (login required, R2).
+      distributions keep the gated download URL (login required, R2),
+      except while the dataset is under embargo: then they are treated as
+      Restricted Access until the date.
 
   - rewi_field: license_id
     handler: license

@@ -42,13 +42,13 @@
     {% if not pkg.resources %}
       <p class="text-muted small">{{ _('No files yet.') }}</p>
     {% elif downloadable %}
-      {% set grant = h.rewi_user_grant(pkg.id) if tier == 'meta_only' else none %}
+      {% set grant = h.rewi_user_grant(pkg.id) if h.rewi_takes_requests(pkg) else none %}
       <a class="btn btn-primary" href="#dataset-resources" data-testid="access-action">{{ _('Download files') }}</a>
       {% if grant %}<p class="small" data-testid="access-granted">{{ _('Your access runs until {date}.').format(date=h.rewi_date(grant.expires_at)) }}</p>{% endif %}
     {% elif not current_user.is_authenticated %}
       <a class="btn btn-primary" href="{{ h.url_for('user.login', came_from=request.full_path) }}" data-testid="access-action">{{ _('Log in to download') }}</a>
       <p class="small"><a href="{{ h.url_for('user.register') }}">{{ _('Register') }}</a> {{ _('for a free account.') }}</p>
-    {% elif tier == 'meta_only' %}
+    {% elif h.rewi_takes_requests(pkg) %}
       {% set pending = h.rewi_user_pending_request(pkg.id) %}
       {% if pending %}
         <p data-testid="access-pending">{{ _('Your request is waiting for a decision.') }}

@@ -7,10 +7,14 @@ CKAN is not installed.
 
 The ``world`` fixture builds the access matrix of architecture.md 6.4 E3:
 one organization with a Viewer, a Data Manager and an Administrator, one
-dataset per tier (each with an uploaded file), a logged-in non-member, a
-sysadmin and three people holding a grant on every dataset: one active,
-one expired and one revoked. ``expected(user, tier)`` is the rule the
-tests check every channel against.
+dataset per case (each with an uploaded file): every tier, a Public dataset
+under embargo and a Public one whose embargo has ended (6.7). Then a
+logged-in non-member, a sysadmin, three people holding a grant on every
+dataset (one active, one expired and one revoked) and a person listed in
+``project_members`` of the research project every dataset is linked to
+(7.3; the Private dataset too, which phase 4 of the access redesign will
+refuse, so the rule is shown not to open it). ``expected_download(user,
+case)`` is the rule the tests check every channel against.
 """
 import datetime
 import os
@@ -30,9 +34,21 @@ PLUGINS = os.environ.get('REWI_ACCESS_TEST_PLUGINS') or (
     'datastore datatables_view')
 
 TIERS = ('public', 'meta_only', 'private')
+#: The datasets of the matrix: every tier, plus Public under embargo
+#: (``rewi_embargo_until`` in the future) and Public after its embargo
+#: ended (architecture.md 6.7).
+CASES = TIERS + ('public_embargoed', 'public_embargo_ended')
+#: case -> (tier, days from today to rewi_embargo_until, or None).
+CASE_SETUP = {
+    'public': ('public', None),
+    'meta_only': ('meta_only', None),
+    'private': ('private', None),
+    'public_embargoed': ('public', 30),
+    'public_embargo_ended': ('public', -1),
+}
 USERS = ('anonymous', 'non_member', 'grantee', 'expired_grantee',
-         'revoked_grantee', 'viewer', 'data_manager', 'administrator',
-         'sysadmin')
+         'revoked_grantee', 'project_member', 'viewer', 'data_manager',
+         'administrator', 'sysadmin')
 MEMBERS = ('viewer', 'data_manager', 'administrator')
 #: The roles of the members, in CKAN's names (R22).
 CAPACITY = {'viewer': 'member', 'data_manager': 'editor',
@@ -41,23 +57,26 @@ CAPACITY = {'viewer': 'member', 'data_manager': 'editor',
 CSV = b'a,b\n1,2\n3,4\n'
 
 
-def expected_download(user: str, tier: str) -> bool:
-    """E3, written out independently of policy.py."""
+def expected_download(user: str, case: str) -> bool:
+    """E3, written out independently of policy.py. An embargo suspends
+    only "any logged-in user" of Public; grantees and project members
+    download Restricted Access and embargoed Public data, never Private
+    (client decision 2026-12-14)."""
     if user == 'anonymous':
         return False
     if user in MEMBERS or user == 'sysadmin':
         return True
-    if tier == 'public':
+    if case in ('public', 'public_embargo_ended'):
         return True
-    if tier == 'meta_only':
-        return user == 'grantee'
+    if case in ('meta_only', 'public_embargoed'):
+        return user in ('grantee', 'project_member')
     return False
 
 
-def expected_visible(user: str, tier: str) -> bool:
-    """E1: metadata of PUBLIC and META-ONLY is public (R2); PRIVATE only
-    for the organization (R21)."""
-    if tier != 'private':
+def expected_visible(user: str, case: str) -> bool:
+    """E1: metadata of Public and Restricted Access is public (R2), under
+    embargo too; Private only for the organization (R21)."""
+    if case != 'private':
         return True
     return user in MEMBERS or user == 'sysadmin'
 
@@ -217,6 +236,62 @@ def add_grant(user_id: str, package_id: str, days: float = 30,
     return grant
 
 
+def add_project(org_id: str, member_names, partner_org_ids=()):
+    """A research project row (type ``project``) listing ``member_names``
+    in ``project_members``. Written directly: these tests do not load
+    rewi_research, whose schema defines projects."""
+    import json
+    import ckan.model as model
+    project = model.Package(name='project-' + os.urandom(3).hex(),
+                            title='Test project', type='project',
+                            owner_org=org_id, state='active')
+    model.Session.add(project)
+    model.Session.flush()
+    project.extras['project_members'] = json.dumps(
+        [{'user': name, 'role': 'Co-I'} for name in member_names])
+    project.extras['partner_orgs'] = json.dumps(list(partner_org_ids))
+    project.extras['rewi_access_tier'] = 'public'
+    model.Session.commit()
+    # Out of the search index: without rewi_research there is no project
+    # page to link a listed project to.
+    from ckan.lib.search import clear
+    clear(project.id)
+    return project
+
+
+def embargo_date(days: int) -> str:
+    from ckanext.rewi_schemas.access import embargo
+    return (embargo.today_utc() + datetime.timedelta(days=days)).isoformat()
+
+
+def set_embargo(package_id: str, until) -> None:
+    """Store ``rewi_embargo_until`` directly: an ended embargo cannot be
+    saved through the validator (the date must be in the future)."""
+    import ckan.model as model
+    from ckan.lib.search import rebuild
+    pkg = model.Package.get(package_id)
+    if until is None:
+        pkg.extras.pop('rewi_embargo_until', None)
+        pkg.extras.pop('rewi_embargo_reason', None)
+    else:
+        pkg.extras['rewi_embargo_until'] = until
+        pkg.extras['rewi_embargo_reason'] = 'Paper under review'
+    model.Session.commit()
+    rebuild(package_id)
+
+
+def make_embargoed_dataset(make_dataset, org_id: str, case: str,
+                           **kwargs: Any) -> Dict[str, Any]:
+    """A dataset of one matrix case (CASE_SETUP)."""
+    from ckan.tests import helpers
+    tier, days = CASE_SETUP[case]
+    dataset = make_dataset(org_id, tier, **kwargs)
+    if days is not None:
+        set_embargo(dataset['id'], embargo_date(days))
+        dataset = helpers.call_action('package_show', id=dataset['id'])
+    return dataset
+
+
 class World(object):
     """The matrix fixture: users by role name, datasets by tier."""
 
@@ -233,8 +308,8 @@ class World(object):
         user = self.users.get(kind)
         return user['name'] if user else ''
 
-    def resource(self, tier: str) -> Dict[str, Any]:
-        return self.datasets[tier]['resources'][0]
+    def resource(self, case: str) -> Dict[str, Any]:
+        return self.datasets[case]['resources'][0]
 
     def headers(self, kind: str) -> Dict[str, str]:
         token = self.tokens.get(kind)
@@ -251,7 +326,10 @@ def world(make_dataset):
     org = factories.Organization(users=[
         {'name': users[kind]['name'], 'capacity': CAPACITY[kind]}
         for kind in MEMBERS])
-    datasets = {tier: make_dataset(org['id'], tier) for tier in TIERS}
+    project = add_project(org['id'], [users['project_member']['name']])
+    datasets = {case: make_embargoed_dataset(make_dataset, org['id'], case,
+                                             research_project=project.id)
+                for case in CASES}
     for dataset in datasets.values():
         add_grant(users['grantee']['id'], dataset['id'])
         add_grant(users['expired_grantee']['id'], dataset['id'], days=-1)

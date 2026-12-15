@@ -74,10 +74,26 @@ class TestAccessRequestCreate(object):
         model.Session.rollback()
 
     def test_only_meta_only(self, world, requester):
-        for tier in ('public', 'private'):
+        for case in ('public', 'private', 'public_embargo_ended'):
             with pytest.raises(tk.NotAuthorized):
                 _request(world, requester,
-                         package_id=world.datasets[tier]['id'])
+                         package_id=world.datasets[case]['id'])
+
+    def test_embargoed_public_takes_requests_and_grants_work_at_once(
+            self, world, requester):
+        """Client decision 2026-12-14 (architecture.md 6.7)."""
+        dataset = world.datasets['public_embargoed']
+        resource_id = world.resource('public_embargoed')['id']
+        with pytest.raises(tk.NotAuthorized):
+            helpers.call_auth('rewi_resource_download', ctx(requester),
+                              id=resource_id)
+        req = _request(world, requester, package_id=dataset['id'])
+        decided = helpers.call_action(
+            'rewi_access_request_decide', ctx(world.user('data_manager')),
+            id=req['id'], decision='approve')
+        assert decided['grant']['package_id'] == dataset['id']
+        assert helpers.call_auth('rewi_resource_download', ctx(requester),
+                                 id=resource_id)
 
     def test_members_and_anonymous_cannot_request(self, world):
         with pytest.raises(tk.NotAuthorized):
@@ -268,12 +284,13 @@ class TestWithdrawRevokeList(object):
         own = helpers.call_action('rewi_access_grant_list',
                                   ctx(world.user('grantee')),
                                   active_only=True)
-        assert len(own) == 3
+        assert len(own) == len(world.datasets)
         assert all(g['user_id'] == world.user('grantee')['id'] for g in own)
         org = helpers.call_action('rewi_access_grant_list',
                                   ctx(world.user('data_manager')),
                                   org_id=world.org['id'])
-        assert len(org) == 9
+        # active, expired and revoked, on every dataset
+        assert len(org) == 3 * len(world.datasets)
         with pytest.raises(tk.NotAuthorized):
             helpers.call_action('rewi_access_grant_list',
                                 ctx(world.user('non_member')),
@@ -430,8 +447,8 @@ class TestExpire(object):
         soon = add_grant(world.user('non_member')['id'],
                          world.datasets['meta_only']['id'], days=3)
         result = lifecycle.expire()
-        # the world's three expired grants (one per tier)
-        assert result['grants_expired'] == 3
+        # the world's expired grants (one per dataset)
+        assert result['grants_expired'] == len(world.datasets)
         assert result['requests_expired'] == 1
         assert result['reminders_sent'] == 1
         model.Session.expire_all()
@@ -440,7 +457,8 @@ class TestExpire(object):
         assert model.Session.query(am.AccessGrant).get(
             soon.id).reminder_sent_at is not None
         actions = audit_actions()
-        assert actions.count('rewi_access_grant_expire') == 3
+        assert actions.count('rewi_access_grant_expire') == \
+            len(world.datasets)
         assert actions.count('rewi_access_request_expire') == 1
         assert {m['to'] for m in mails} >= {requester['name'],
                                            world.name('non_member')}
@@ -460,6 +478,7 @@ class TestExpire(object):
         from ckanext.rewi_schemas.access.cli import rewi_access
         result = cli.invoke(rewi_access, ['expire'])
         assert result.exit_code == 0, result.output
-        assert 'grants_expired: 3' in result.output
+        assert 'grants_expired: {}'.format(len(world.datasets)) in \
+            result.output
         result = cli.invoke(rewi_access, ['reconcile-activity'])
         assert result.exit_code == 0, result.output

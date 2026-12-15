@@ -292,9 +292,13 @@ def _caller(context: Dict[str, Any]):
 
 def package_dict_for(pkg) -> Dict[str, Any]:
     """The fields :class:`policy.PackageAccess` reads, from a Package row."""
+    from ckanext.rewi_schemas.access import embargo
+    extras = pkg.extras or {}
     return {'id': pkg.id, 'name': pkg.name, 'owner_org': pkg.owner_org,
             'private': pkg.private,
-            cfg.TIER_FIELD: policy.tier_of(pkg)}
+            cfg.TIER_FIELD: policy.tier_of(pkg),
+            embargo.UNTIL_FIELD: extras.get(embargo.UNTIL_FIELD),
+            cfg.PROJECT_FIELD: extras.get(cfg.PROJECT_FIELD)}
 
 
 def redact_resources(resources: Iterable[Any], user) -> None:

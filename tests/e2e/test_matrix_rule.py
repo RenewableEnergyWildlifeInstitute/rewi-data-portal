@@ -55,3 +55,23 @@ def test_every_tier_and_kind_is_in_the_matrix():
         assert ('dataset', tier) in seen
         assert ('project', tier) in seen
     assert ('paper', PLAN.PUBLIC) in seen
+
+
+def test_embargo_and_project_members():
+    """architecture.md 6.7, 7.3 (client decision 2026-12-14). No seeded
+    dataset is embargoed and the seeded project members of the matrix
+    datasets are alpha members already, so the rule is checked here on
+    variations of the seeded objects."""
+    import dataclasses
+    public, meta, private = (_obj(t) for t in PLAN.TIERS)
+    embargoed = dataclasses.replace(public, embargoed=True)
+    assert matrix_rule.download(PLAN.ADMIN_BETA, embargoed) == 'deny'
+    assert matrix_rule.download(PLAN.VIEWER_ALPHA, embargoed) == 'allow'
+    assert matrix_rule.expected(PLAN.ADMIN_BETA, embargoed)[
+        'dcat_dataset'] == 'no_download_url'
+    assert matrix_rule.visible(ANONYMOUS, embargoed)
+    for obj in (meta, embargoed, private):
+        listed = dataclasses.replace(obj, project_members=(PLAN.ADMIN_BETA,))
+        assert matrix_rule.download(PLAN.ADMIN_BETA, listed) == (
+            'deny' if obj is private else 'allow')
+        assert matrix_rule.download(PLAN.MANAGER_BETA, listed) == 'deny'

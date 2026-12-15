@@ -845,6 +845,11 @@ class MatrixObject:
     resource: str
     grants: Tuple[str, ...] = field(default=())
     expired_grants: Tuple[str, ...] = field(default=())
+    #: People listed in project_members of the dataset's research project
+    #: (architecture.md 7.3: they download its non-public files).
+    project_members: Tuple[str, ...] = field(default=())
+    #: Under embargo (architecture.md 6.7). No seeded dataset is.
+    embargoed: bool = False
 
 
 def matrix_objects() -> Tuple[MatrixObject, ...]:
@@ -854,12 +859,20 @@ def matrix_objects() -> Tuple[MatrixObject, ...]:
         return tuple(g.user for g in GRANTS
                      if g.package == name and g.expired is expired)
 
+    def project_members(name: str) -> Tuple[str, ...]:
+        dataset = next(d for d in SHOWCASE_DATASETS if d.name == name)
+        project = next((p for p in SHOWCASE_PROJECTS + EXAMPLE_PROJECTS
+                        if p.name == dataset.project), None)
+        return tuple(user for user, _role in project.members) \
+            if project is not None else ()
+
     out: List[MatrixObject] = []
     for tier in TIERS:
         name = MATRIX_DATASETS[tier]
         out.append(MatrixObject(name, 'dataset', tier, ALPHA, 'deployments',
                                 grants_on(name, False),
-                                grants_on(name, True)))
+                                grants_on(name, True),
+                                project_members(name)))
     for tier in TIERS:
         project = next(p for p in SHOWCASE_PROJECTS
                        if p.name == MATRIX_PROJECTS[tier])
