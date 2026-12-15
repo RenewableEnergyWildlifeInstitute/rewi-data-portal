@@ -342,6 +342,28 @@ class TestDatasetAndResourcePages(object):
         assert 'Request access' in page
         assert 'Governance' in page
 
+    def test_embargoed_public_page(self, app, world):
+        """architecture.md 6.7: the date on the Access & use card and the
+        request page, and outsiders are offered a request."""
+        from .conftest import embargo_date
+        name = world.datasets['public_embargoed']['name']
+        page = text(Browser(app, world.user('non_member')).get(
+            '/dataset/{}'.format(name)))
+        assert 'data-testid="embargo-note"' in page
+        assert 'Embargoed until {}'.format(embargo_date(30)) in page
+        assert 'data-testid="request-access"' in page
+        form = text(Browser(app, world.user('non_member')).get(
+            '/dataset/{}/request-access'.format(name)))
+        assert 'data-testid="request-access-form"' in form
+        assert 'data-testid="embargo-note"' in form
+        member = text(Browser(app, world.user('project_member')).get(
+            '/dataset/{}'.format(name)))
+        assert 'data-testid="request-access"' not in member
+        ended = text(Browser(app, world.user('non_member')).get(
+            '/dataset/{}'.format(world.datasets['public_embargo_ended'][
+                'name'])))
+        assert 'data-testid="embargo-note"' not in ended
+
     def test_downloaders_get_the_normal_page(self, app, world):
         for user in ('grantee', 'viewer'):
             body = text(Browser(app, world.user(user)).get(

@@ -6,6 +6,6 @@ Message:
 Approve or deny the request here:
 {{ site_url }}/project/{{ project.name }}/join-requests
 
-Approving adds them to the project's People, so they can link their datasets and papers to it. It gives them no access to anyone's data and does not make them a member of your organization.
+Approving adds them to the project's People, so they can link their datasets and papers to it and download the files of the project's Restricted Access and embargoed datasets. It does not make them a member of your organization.
 
 You receive this because you are an Administrator of the organization leading this project on {{ site_title }}.

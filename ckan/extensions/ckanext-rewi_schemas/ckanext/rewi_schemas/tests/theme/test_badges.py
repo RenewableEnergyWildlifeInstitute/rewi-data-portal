@@ -113,3 +113,17 @@ def test_tier_labels_are_shown_as_written():
     assert re.search(r'text-transform:\s*none', rule.group(1))
     assert [label for label, _ in badges.TIER_BADGES.values()] == \
         ['Public', 'Restricted Access', 'Private']
+
+
+def test_embargo_badge():
+    """architecture.md 6.7: "Embargoed until <date>" while in force."""
+    import datetime
+    from ckanext.rewi_schemas.access import embargo
+    later = (embargo.today_utc() + datetime.timedelta(days=9)).isoformat()
+    html = badges.embargo_badge(later)
+    assert isinstance(html, Markup)
+    assert '>Embargoed until {}</span>'.format(later) in html
+    assert 'data-testid="badge-embargo"' in html
+    assert badges.embargo_badge(embargo.today_utc().isoformat()) == Markup('')
+    assert badges.embargo_badge(None) == Markup('')
+    assert badges.embargo_badge('<script>') == Markup('')

@@ -138,7 +138,8 @@ def _package_field(pkg, name):
 
 
 def rewi_package_badges(pkg):
-    """All badges for one package dict, in display order (type, tier, state).
+    """All badges for one package dict, in display order (type, tier, state,
+    embargo).
 
     A dataset with no ``rewi_access_tier`` (e.g. indexed before the field
     existed) still gets PRIVATE when CKAN's own ``private`` flag is set. A
@@ -154,7 +155,10 @@ def rewi_package_badges(pkg):
         pkg.get('type'),
         _package_field(pkg, 'rewi_package_type'),
         _package_field(pkg, 'rewi_package_validation_status'))
-    return Markup('').join([type_markup, rewi_tier_badge(tier)])
+    embargo_markup = badges.embargo_badge(
+        _package_field(pkg, 'rewi_embargo_until'), translate=_translate)
+    return Markup('').join([type_markup, rewi_tier_badge(tier),
+                            embargo_markup])
 
 
 def rewi_nav_items():

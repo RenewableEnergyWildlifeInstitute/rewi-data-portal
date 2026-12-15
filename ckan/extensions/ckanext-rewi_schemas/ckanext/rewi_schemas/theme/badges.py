@@ -129,3 +129,22 @@ def type_badge(dataset_type, package_type=None, validation_status=None,
                                 'badge-validation', translate=translate))
 
     return Markup('').join(parts)
+
+
+def embargo_badge(until, translate=_identity):
+    """"Embargoed until <date>" for a dataset under embargo (architecture.md
+    6.7); empty Markup when there is no embargo in force. ``until`` is
+    ``rewi_embargo_until`` (an ISO date); the embargo ends at 00:00 UTC on
+    it, so a date that has come renders nothing."""
+    from ckanext.rewi_schemas.access import embargo
+    if not embargo.is_embargoed(until):
+        return Markup('')
+    date = embargo.as_date(until).isoformat()
+    label = translate('Embargoed until {date}').format(date=date)
+    title = translate('Files are held back until {date} (00:00 UTC). The '
+                      'organization, people granted access and the project '
+                      'team can download them.').format(date=date)
+    return Markup(
+        '<span class="rewi-badge rewi-badge--embargo" '
+        'data-testid="badge-embargo" title="{title}">{label}</span>'
+    ).format(title=title, label=label)

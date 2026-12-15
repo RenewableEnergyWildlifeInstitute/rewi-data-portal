@@ -32,6 +32,16 @@ def test_package_badges_prefers_tier_field():
     assert 'PROJECT' in html and '>Public<' in html
 
 
+def test_package_badges_show_an_embargo_last():
+    html = helpers.rewi_package_badges({
+        'type': 'dataset', 'rewi_access_tier': 'public',
+        'rewi_embargo_until': '2999-01-01'})
+    assert html.index('>Public<') < html.index('Embargoed until 2999-01-01')
+    assert 'Embargoed' not in helpers.rewi_package_badges({
+        'type': 'dataset', 'rewi_access_tier': 'public',
+        'rewi_embargo_until': '2000-01-01'})
+
+
 def test_package_badges_read_extras_without_scheming():
     html = helpers.rewi_package_badges({
         'type': 'dataset', 'private': False,

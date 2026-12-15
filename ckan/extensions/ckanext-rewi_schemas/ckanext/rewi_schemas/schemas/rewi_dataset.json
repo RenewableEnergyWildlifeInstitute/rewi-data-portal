@@ -47,7 +47,7 @@
       "choices_helper": "rewi_project_choices",
       "form_include_blank_choice": true,
       "validators": "rewi_research_project_required ignore_missing unicode_safe rewi_can_link_project",
-      "help_text": "The research project these data belong to. You can link projects your organization leads or partners on, or that list you as a member."
+      "help_text": "The research project these data belong to. You can link projects your organization leads or partners on, or that list you as a member. Linking shares the files with the people listed as the project's members: they can download Restricted Access and embargoed data without asking. Members of partner organizations get this only if they are listed."
     },
     {
       "field_name": "owner_org",

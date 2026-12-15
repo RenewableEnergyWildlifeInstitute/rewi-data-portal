@@ -6,8 +6,8 @@ One list, newest first, merged from:
 - ``activity``: CKAN's activity stream (every create, update and delete);
 - ``validation``: ckanext-validation's per-file runs;
 - ``package_validation``: ``rewi_package_validation`` (whole-package runs);
-- ``audit``: ``rewi_audit`` rows about the dataset (tier, aggregate-use and
-  type changes, access requests, grants, Warehouse events);
+- ``audit``: ``rewi_audit`` rows about the dataset (tier, aggregate-use,
+  type and embargo changes, access requests, grants, Warehouse events);
 - ``warehouse``: Evidence Warehouse load runs, through the action
   ``rewi_warehouse_load_list`` when component warehouse registers it.
 
@@ -126,6 +126,12 @@ AUDIT_TITLES = {
     'dataset.tier_change': 'Access level changed',
     'dataset.aggregate_use_change': 'Contribution changed',
     'dataset.package_type_change': 'Package type changed',
+    'dataset.embargo_set': 'Embargo set',
+    'dataset.embargo_extend': 'Embargo extended',
+    'dataset.embargo_shorten': 'Embargo shortened',
+    'dataset.embargo_lift': 'Embargo lifted',
+    # Written by ckan rewi-access lift-embargoes when the date comes.
+    'dataset.embargo_ended': 'Embargo ended',
     'rewi_access_request_create': 'Access requested',
     'rewi_access_request_decide': 'Access request decided',
     'rewi_access_request_withdraw': 'Access request withdrawn',

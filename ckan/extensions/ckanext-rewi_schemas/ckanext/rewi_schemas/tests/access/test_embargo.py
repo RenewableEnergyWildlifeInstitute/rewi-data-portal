@@ -155,3 +155,54 @@ class TestValidator(object):
                           rewi_harvest_source='https://example.org/dcat',
                           context={HARVEST_CONTEXT_FLAG: True})
         assert dataset['rewi_embargo_until'] == _day(-10)
+
+
+# -- audit and governance --------------------------------------------------------
+
+def _embargo_audit(package_id):
+    import ckan.model as model
+    from ckanext.rewi_schemas.access import model as am
+    model.Session.expire_all()
+    return [(row.action, row.detail) for row in model.Session.query(am.Audit)
+            .filter(am.Audit.object_id == package_id,
+                    am.Audit.action.like('dataset.embargo%'))
+            .order_by(am.Audit.id)]
+
+
+class TestAudit(object):
+    pytestmark = ckan_markers()
+
+    def test_set_extend_shorten_lift(self, owner, org):
+        dataset = _create(owner, org, rewi_embargo_until=_day(30),
+                          rewi_embargo_reason='Paper under review')
+        _patch(owner, dataset['id'], rewi_embargo_until=_day(60),
+               rewi_embargo_reason='Revisions')
+        _patch(owner, dataset['id'], rewi_embargo_until=_day(45))
+        _patch(owner, dataset['id'], notes='No embargo change')
+        _patch(owner, dataset['id'], rewi_embargo_until='')
+        assert _embargo_audit(dataset['id']) == [
+            (embargo.SET, {'old': None, 'new': _day(30),
+                           'reason': 'Paper under review'}),
+            (embargo.EXTEND, {'old': _day(30), 'new': _day(60),
+                              'reason': 'Revisions'}),
+            (embargo.SHORTEN, {'old': _day(60), 'new': _day(45),
+                               'reason': 'Revisions'}),
+            (embargo.LIFT, {'old': _day(45), 'new': None,
+                            'reason': 'Revisions'}),
+        ]
+
+    def test_set_on_an_existing_dataset_and_governance_labels(self, owner,
+                                                               org):
+        import ckan.model as model
+        from ckanext.rewi_schemas.access import governance
+        dataset = _create(owner, org, tier='meta_only')
+        _patch(owner, dataset['id'], rewi_embargo_until=_day(10),
+               rewi_embargo_reason='Thesis')
+        assert [a for a, _d in _embargo_audit(dataset['id'])] == [
+            embargo.SET]
+        entries = governance.audit_entries(model.Package.get(dataset['id']),
+                                           50)
+        assert 'Embargo set' in {e['title'] for e in entries}
+        for action in (embargo.SET, embargo.EXTEND, embargo.SHORTEN,
+                       embargo.LIFT, embargo.ENDED):
+            assert action in governance.AUDIT_TITLES

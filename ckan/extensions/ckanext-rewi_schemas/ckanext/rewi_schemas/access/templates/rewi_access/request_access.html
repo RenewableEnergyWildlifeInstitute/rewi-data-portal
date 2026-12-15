@@ -17,6 +17,13 @@
   {% set pending = h.rewi_user_pending_request(pkg.id) %}
   {% set grant = h.rewi_user_grant(pkg.id) %}
   <p>{{ info.summary }}</p>
+  {% set embargo = h.rewi_embargo(pkg) %}
+  {% if embargo %}
+    <div class="alert alert-info" data-testid="embargo-note">
+      {{ _('This dataset is embargoed until {date}. A grant the owners approve works at once.').format(date=embargo.until) }}
+      {% if tier == 'public' %}{{ _('From that date every logged-in user can download the files without asking.') }}{% endif %}
+    </div>
+  {% endif %}
 
   {% if not h.rewi_takes_requests(pkg) %}
     <div class="alert alert-info" data-testid="not-meta-only">{{ _('This dataset does not take access requests.') }}</div>

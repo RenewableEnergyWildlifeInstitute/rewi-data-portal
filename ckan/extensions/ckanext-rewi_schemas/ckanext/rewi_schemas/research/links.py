@@ -10,8 +10,9 @@ form never offers a project the save would then refuse:
     ``project_members``.
 
 This stops anyone from attaching spam or hostile records to someone else's
-project. Project membership only governs linking and discovery; data access
-always comes from organization roles and grants (architecture.md 6).
+project. Being listed in ``project_members`` also lets a person download the
+project's Restricted Access and embargoed datasets (access/policy.py,
+architecture.md 7.3); partner organizations' members only if listed.
 
 Everything reads the database rather than the search index, so a decision
 never depends on whether Solr has caught up.

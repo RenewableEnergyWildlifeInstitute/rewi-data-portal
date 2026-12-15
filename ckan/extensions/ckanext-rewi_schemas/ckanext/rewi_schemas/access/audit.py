@@ -8,8 +8,8 @@ Two ways in:
   ``warehouse.retract``) and by anything else that changes governance state;
 - an ``action_succeeded`` subscription (:func:`get_subscriptions`) for core
   actions that the activity stream does not record: membership changes,
-  invitations, and tier / aggregate-use / package-type changes, which
-  activity stores only as whole snapshots.
+  invitations, and tier / aggregate-use / package-type / embargo changes,
+  which activity stores only as whole snapshots.
 
 The same subscription keeps PRIVATE activity snapshots private: when a
 dataset becomes private its earlier activities are re-labelled
@@ -144,6 +144,9 @@ def on_package_update(sender: str, **kwargs: Any) -> None:
         previous = previous_from_activity(pkg.id, pkg.metadata_modified)
     if previous is None:
         return
+    # Reload: a deleted extra (an embargo lifted) can linger in the
+    # session's copy of the package.
+    model.Session.expire(pkg)
     current = state_of(pkg)
     actor = user_id_of(context)
     for field, action in WATCHED_FIELDS:
@@ -151,11 +154,42 @@ def on_package_update(sender: str, **kwargs: Any) -> None:
         if _norm(old) != _norm(new):
             _safe_write(actor, action, 'package', pkg.id, pkg.owner_org,
                         {'field': field, 'old': old, 'new': new})
+    audit_embargo_change(actor, pkg, previous, current)
     became_private = pkg.private and (
         not previous.get('private')
         or previous.get('owner_org') != pkg.owner_org)
     if became_private:
         relabel_activities(pkg.id, pkg.owner_org)
+
+
+def on_package_create(sender: str, **kwargs: Any) -> None:
+    """A dataset created under embargo: ``dataset.embargo_set``."""
+    context = kwargs.get('context') or {}
+    result = kwargs.get('result')
+    pkg_id = result.get('id') if isinstance(result, dict) else (
+        result if isinstance(result, str) else None)
+    pkg = model.Package.get(pkg_id) if pkg_id else None
+    if pkg is None:
+        return
+    audit_embargo_change(user_id_of(context), pkg, {}, state_of(pkg))
+
+
+def audit_embargo_change(actor: Optional[str], pkg: model.Package,
+                         previous: Dict[str, Any],
+                         current: Dict[str, Any]) -> None:
+    """``dataset.embargo_set`` / ``_extend`` / ``_shorten`` / ``_lift``
+    with {old, new, reason} (architecture.md 6.7). The reason is the one
+    given with the new date, or, when lifting, the one being lifted."""
+    from ckanext.rewi_schemas.access import embargo
+    old = previous.get(embargo.UNTIL_FIELD) or None
+    new = current.get(embargo.UNTIL_FIELD) or None
+    action = embargo.change_action(old, new)
+    if action is None:
+        return
+    reason = previous.get(embargo.REASON_FIELD) if action == embargo.LIFT \
+        else current.get(embargo.REASON_FIELD)
+    _safe_write(actor, action, 'package', pkg.id, pkg.owner_org,
+                {'old': old, 'new': new, 'reason': reason or None})
 
 
 def on_datastore_search(sender: str, **kwargs: Any) -> None:
@@ -250,10 +284,17 @@ def _norm(value: Any) -> Any:
     return value
 
 
+def _state_fields():
+    """The watched fields and the embargo fields."""
+    from ckanext.rewi_schemas.access import embargo
+    return [field for field, _action in WATCHED_FIELDS] + [
+        embargo.UNTIL_FIELD, embargo.REASON_FIELD]
+
+
 def state_of(pkg: model.Package) -> Dict[str, Any]:
     """The watched fields of a dataset as stored now."""
     extras = pkg.extras or {}
-    state = {field: extras.get(field) for field, _action in WATCHED_FIELDS}
+    state = {field: extras.get(field) for field in _state_fields()}
     state['private'] = bool(pkg.private)
     state['owner_org'] = pkg.owner_org
     return state
@@ -288,8 +329,7 @@ def previous_from_activity(package_id: str, current_modified: Any
         snapshot = (row.data or {}).get('package') or {}
         if not snapshot or snapshot.get('metadata_modified') == current:
             continue
-        state = {field: snapshot.get(field)
-                 for field, _action in WATCHED_FIELDS}
+        state = {field: snapshot.get(field) for field in _state_fields()}
         state['private'] = bool(snapshot.get('private'))
         state['owner_org'] = snapshot.get('owner_org')
         return state
@@ -344,6 +384,7 @@ def get_subscriptions() -> Dict[Any, Any]:
         {'sender': 'member_create', 'receiver': on_member_change},
         {'sender': 'member_delete', 'receiver': on_member_change},
         {'sender': 'user_invite', 'receiver': on_user_invite},
+        {'sender': 'package_create', 'receiver': on_package_create},
         {'sender': 'package_update', 'receiver': on_package_update},
         {'sender': 'datastore_search', 'receiver': on_datastore_search},
     ]}

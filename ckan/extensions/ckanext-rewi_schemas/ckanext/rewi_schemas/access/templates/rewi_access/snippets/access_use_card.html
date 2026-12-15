@@ -17,6 +17,15 @@
       <i class="fa fa-{{ info.icon }}" aria-hidden="true"></i>
       <strong>{{ info.label }}.</strong> {{ info.summary }}
     </p>
+    {% set embargo = h.rewi_embargo(pkg) %}
+    {% if embargo %}
+      <p class="rewi-access-card__embargo" data-testid="embargo-note">
+        <i class="fa fa-clock" aria-hidden="true"></i>
+        <strong>{{ _('Embargoed until {date}.').format(date=embargo.until) }}</strong>
+        {% if embargo.reason %}{{ _('Reason: {reason}.').format(reason=embargo.reason) }}{% endif %}
+        {% if info.tier == 'private' %}{{ _('Until then the data are not loaded into the Evidence Warehouse.') }}{% else %}{{ _('Until then the files are shared only with the organization, people it grants access and the listed members of the linked research project, and the data are not loaded into the Evidence Warehouse. They are released at 00:00 UTC on that date.') }}{% endif %}
+      </p>
+    {% endif %}
     <ul class="rewi-access-card__facts">
       <li><span class="rewi-access-card__label">{{ _('Licence') }}:</span>
         {% if pkg.license_url %}<a href="{{ pkg.license_url }}" rel="license">{{ pkg.license_title or pkg.license_id }}</a>{% else %}{{ pkg.license_title or pkg.license_id or _('No licence given') }}{% endif %}</li>

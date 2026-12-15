@@ -1675,6 +1675,24 @@ body.rewi-home .hero--home-page {
   color: var(--rewi-white);
 }
 
+/* Embargo (architecture.md 6.7): outlined like Restricted Access, with a
+   clock, because the files are shared personally until the date. */
+.rewi-badge--embargo {
+  background-color: var(--rewi-white);
+  border-left-color: var(--rewi-orange);
+  box-shadow: inset 0 0 0 1px var(--rewi-orange-text);
+  color: var(--rewi-orange-text);
+  text-transform: none;
+  letter-spacing: .02em;
+}
+
+.rewi-badge--embargo::before {
+  content: "\f017";
+  margin-right: .3em;
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+}
+
 /* Type */
 .rewi-badge--type {
   background-color: var(--rewi-white);

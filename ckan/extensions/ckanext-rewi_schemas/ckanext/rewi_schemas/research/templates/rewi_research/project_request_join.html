@@ -27,7 +27,7 @@
           <button class="btn btn-default btn-sm" type="submit">{{ _('Withdraw request') }}</button>
         </form>
       {% else %}
-        <p>{{ _("Joining lists you among the project's People, so you can link your datasets and papers to it. It gives you no access to anyone's data, and your organization is not named on the project.") }}</p>
+        <p>{{ _("Joining lists you among the project's People, so you can link your datasets and papers to it, and download the files of its Restricted Access and embargoed datasets. Your organization is not named on the project.") }}</p>
         <form method="post" class="rewi-join-form">
           {{ h.csrf_input() }}
           <div class="mb-3">
