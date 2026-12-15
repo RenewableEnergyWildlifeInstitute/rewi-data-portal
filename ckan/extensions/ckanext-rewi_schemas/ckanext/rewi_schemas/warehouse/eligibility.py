@@ -26,8 +26,9 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 from ckanext.rewi_schemas.access import config as access_config
+from ckanext.rewi_schemas.access import embargo
 
-EMBARGO_FIELD = 'rewi_embargo_until'
+EMBARGO_FIELD = embargo.UNTIL_FIELD
 VALIDATION_FIELD = 'rewi_package_validation_status'
 SUCCESS = 'success'
 
@@ -46,28 +47,11 @@ REASON_TEXT = {
 }
 
 
-def today_utc() -> datetime.date:
-    return datetime.datetime.now(datetime.timezone.utc).date()
-
-
-def as_date(value: Any) -> Optional[datetime.date]:
-    """A date from a date, a datetime or an ISO string; None otherwise."""
-    if value in (None, ''):
-        return None
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    try:
-        return datetime.date.fromisoformat(str(value).strip()[:10])
-    except ValueError:
-        return None
-
-
-def is_embargoed(embargo_until: Any,
-                 today: Optional[datetime.date] = None) -> bool:
-    until = as_date(embargo_until)
-    return until is not None and (today or today_utc()) < until
+# One definition of "under embargo" for the download rule and the Warehouse
+# (access/embargo.py).
+today_utc = embargo.today_utc
+as_date = embargo.as_date
+is_embargoed = embargo.is_embargoed
 
 
 @dataclass(frozen=True)

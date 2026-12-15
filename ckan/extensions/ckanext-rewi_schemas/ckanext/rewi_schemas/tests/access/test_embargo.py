@@ -1,0 +1,157 @@
+# encoding: utf-8
+"""Embargo (architecture.md 6.7; client decision 2026-12-14): the fields
+and their validator."""
+import datetime
+
+import pytest
+
+from ckanext.rewi_schemas.access import embargo
+
+pytest.importorskip('ckan.tests.factories')
+
+import ckan.plugins.toolkit as tk  # noqa: E402
+from ckan.tests import factories, helpers  # noqa: E402
+
+from .conftest import ckan_markers, ctx, dataset_data  # noqa: E402
+
+
+def _day(offset: int) -> str:
+    return (embargo.today_utc() + datetime.timedelta(days=offset)).isoformat()
+
+
+# -- pure functions -------------------------------------------------------------
+
+class TestDates(object):
+
+    def test_released_at_midnight_utc_on_the_date(self):
+        day = datetime.date(2027, 3, 1)
+        assert embargo.is_embargoed('2027-03-02', today=day)
+        assert not embargo.is_embargoed('2027-03-01', today=day)
+        assert not embargo.is_embargoed(None, today=day)
+        assert not embargo.is_embargoed('nonsense', today=day)
+
+    def test_until_of_dict_reads_fields_and_extras(self):
+        assert embargo.until_of_dict({'rewi_embargo_until': '2030-01-01'}) \
+            == '2030-01-01'
+        assert embargo.until_of_dict({'extras': [
+            {'key': 'rewi_embargo_until', 'value': '2030-01-01'}]}) == \
+            '2030-01-01'
+        assert embargo.until_of_dict({}) is None
+        assert embargo.until_of_dict(None) is None
+
+    @pytest.mark.parametrize('old, new, action', [
+        (None, '2030-01-01', embargo.SET),
+        ('2030-01-01', '2030-06-01', embargo.EXTEND),
+        ('2030-06-01', '2030-01-01', embargo.SHORTEN),
+        ('2030-01-01', None, embargo.LIFT),
+        ('2030-01-01', '2030-01-01', None),
+        # A date that has passed is no embargo.
+        ('2020-01-01', '2030-01-01', embargo.SET),
+        ('2020-01-01', None, None),
+        (None, None, None),
+    ])
+    def test_change_action(self, old, new, action):
+        today = datetime.date(2026, 12, 14)
+        assert embargo.change_action(old, new, today) == action
+
+
+# -- the validator, through package_create / package_patch -----------------------
+
+@pytest.fixture
+def owner():
+    return factories.User()
+
+
+@pytest.fixture
+def org(owner):
+    return factories.Organization(users=[
+        {'name': owner['name'], 'capacity': 'editor'}])
+
+
+def _create(user, org, tier='public', context=None, **kwargs):
+    context = dict(ctx(user), **(context or {}))
+    return helpers.call_action('package_create', context,
+                               **dataset_data(org['id'], tier, **kwargs))
+
+
+def _patch(user, package_id, context=None, **kwargs):
+    context = dict(ctx(user), **(context or {}))
+    helpers.call_action('package_patch', context, id=package_id, **kwargs)
+    return helpers.call_action('package_show', id=package_id)
+
+
+class TestValidator(object):
+    pytestmark = ckan_markers()
+
+    def test_set_with_reason(self, owner, org):
+        dataset = _create(owner, org, rewi_embargo_until=_day(30),
+                          rewi_embargo_reason='Paper under review')
+        assert dataset['rewi_embargo_until'] == _day(30)
+        assert dataset['rewi_embargo_reason'] == 'Paper under review'
+
+    def test_no_embargo_by_default(self, owner, org):
+        dataset = _create(owner, org)
+        assert not dataset.get('rewi_embargo_until')
+        assert not dataset.get('rewi_embargo_reason')
+
+    def test_reason_required(self, owner, org):
+        with pytest.raises(tk.ValidationError) as err:
+            _create(owner, org, rewi_embargo_until=_day(30))
+        assert 'rewi_embargo_reason' in err.value.error_dict
+        with pytest.raises(tk.ValidationError) as err:
+            _create(owner, org, rewi_embargo_until=_day(30),
+                    rewi_embargo_reason='   ')
+        assert 'rewi_embargo_reason' in err.value.error_dict
+
+    @pytest.mark.parametrize('offset', [0, -1, -400])
+    def test_date_must_be_in_the_future(self, owner, org, offset):
+        with pytest.raises(tk.ValidationError) as err:
+            _create(owner, org, rewi_embargo_until=_day(offset),
+                    rewi_embargo_reason='Why not')
+        assert 'rewi_embargo_until' in err.value.error_dict
+
+    def test_bad_date(self, owner, org):
+        with pytest.raises(tk.ValidationError) as err:
+            _create(owner, org, rewi_embargo_until='next spring',
+                    rewi_embargo_reason='Why not')
+        assert 'rewi_embargo_until' in err.value.error_dict
+
+    def test_change_needs_a_reason_and_a_future_date(self, owner, org):
+        dataset = _create(owner, org, rewi_embargo_until=_day(30),
+                          rewi_embargo_reason='Paper under review')
+        # The stored reason still stands for a new date.
+        changed = _patch(owner, dataset['id'], rewi_embargo_until=_day(60))
+        assert changed['rewi_embargo_until'] == _day(60)
+        with pytest.raises(tk.ValidationError) as err:
+            _patch(owner, dataset['id'], rewi_embargo_until=_day(90),
+                   rewi_embargo_reason='')
+        assert 'rewi_embargo_reason' in err.value.error_dict
+        with pytest.raises(tk.ValidationError) as err:
+            _patch(owner, dataset['id'], rewi_embargo_until=_day(-1))
+        assert 'rewi_embargo_until' in err.value.error_dict
+
+    def test_an_ended_embargo_does_not_block_later_saves(self, owner, org):
+        """A date kept as stored is not checked again."""
+        import ckan.model as model
+        dataset = _create(owner, org, rewi_embargo_until=_day(30),
+                          rewi_embargo_reason='Paper under review')
+        pkg = model.Package.get(dataset['id'])
+        pkg.extras['rewi_embargo_until'] = _day(-3)
+        model.Session.commit()
+        edited = _patch(owner, dataset['id'], notes='Edited')
+        assert edited['rewi_embargo_until'] == _day(-3)
+        assert edited['notes'] == 'Edited'
+
+    def test_clearing_lifts_and_drops_the_reason(self, owner, org):
+        dataset = _create(owner, org, rewi_embargo_until=_day(30),
+                          rewi_embargo_reason='Paper under review')
+        lifted = _patch(owner, dataset['id'], rewi_embargo_until='')
+        assert not lifted.get('rewi_embargo_until')
+        assert not lifted.get('rewi_embargo_reason')
+
+    def test_harvested_records_are_not_checked(self, owner, org):
+        from ckanext.rewi_schemas.dcat.validators import HARVEST_CONTEXT_FLAG
+        dataset = _create(owner, org, rewi_embargo_until=_day(-10),
+                          rewi_harvest_source='https://example.org/dcat',
+                          context={HARVEST_CONTEXT_FLAG: True})
+        assert dataset['rewi_embargo_until'] == _day(-10)

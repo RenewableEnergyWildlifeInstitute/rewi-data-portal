@@ -310,6 +310,44 @@ def test_valid_data_that_is_not_contributed_is_not_loaded(
     assert len(no_redis['promote']) == 1
 
 
+def test_setting_and_lifting_an_embargo_withdraws_and_promotes(
+        camtrap_dataset, warehouse, boundaries, no_redis):
+    """Saving an embargo on a loaded Public dataset queues its withdrawal
+    (the save hook, jobs.follow_eligibility); clearing the date queues its
+    promotion again (architecture.md 6.7)."""
+    import datetime
+    from ckanext.rewi_schemas.access import embargo
+    from ckanext.rewi_schemas.warehouse import jobs
+    helpers.add_facility(warehouse['loader'], 'SOL-TX-0042', -100.44, 31.453)
+    dataset = camtrap_dataset()
+    fingerprint = validate(dataset['id'])
+    assert no_redis['promote'] == [(dataset['id'], fingerprint)]
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'camtrap.observation') == 6
+
+    until = (embargo.today_utc() + datetime.timedelta(days=30)).isoformat()
+    _patch(dataset['id'], rewi_embargo_until=until,
+           rewi_embargo_reason='Paper under review')
+    assert no_redis['withdraw'] == [(dataset['id'], 'embargoed')]
+    assert helpers.rows(warehouse['loader'], 'SELECT embargo_until::text '
+                        'FROM catalog.package') == [(until,)]
+    jobs.withdraw_package(dataset['id'], 'embargoed')
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'camtrap.observation') == 0
+    # While embargoed, a promotion run by hand refuses it.
+    assert jobs.promote_package(dataset['id'], fingerprint) is None
+
+    _patch(dataset['id'], rewi_embargo_until='')
+    assert helpers.rows(warehouse['loader'], 'SELECT embargo_until FROM '
+                        'catalog.package') == [(None,)]
+    assert no_redis['promote'][-1] == (dataset['id'], fingerprint)
+    # Run here as the evidence worker would (the hook fires after commit).
+    assert jobs.promote_package(dataset['id'], fingerprint)['status'] == \
+        'succeeded'
+    assert helpers.scalar(warehouse['loader'], 'SELECT count(*) FROM '
+                          'camtrap.observation') == 6
+
+
 def test_sync_catalog_full_reconciles_both_ways(
         camtrap_dataset, warehouse, boundaries, no_redis):
     """The nightly repair: a loaded dataset that is no longer contributed

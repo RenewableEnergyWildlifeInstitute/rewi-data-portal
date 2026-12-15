@@ -14,11 +14,13 @@ from typing import Any, Optional, Tuple
 
 import ckan.authz as authz
 import ckan.model as model
-from ckan.lib.navl.dictization_functions import Invalid, missing
+from ckan.lib.navl.dictization_functions import (Invalid, StopOnError,
+                                                 missing)
 from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas.access import audit
 from ckanext.rewi_schemas.access import config as cfg
+from ckanext.rewi_schemas.access import embargo
 from ckanext.rewi_schemas.access import geo
 from ckanext.rewi_schemas.access import sensitive_taxa
 
@@ -526,8 +528,60 @@ def rewi_require_upload_for_restricted(key, data, errors, context):
         'the dataset Public.'))
 
 
+EMBARGO_REASON_KEY = (embargo.REASON_FIELD,)
+EMBARGO_UNTIL_KEY = (embargo.UNTIL_FIELD,)
+
+
+def rewi_embargo_reason_check(key, data, errors, context):
+    """No date, no reason: a reason left behind when the embargo is
+    lifted is dropped. Runs before ``rewi_embargo_date_check`` (navl's
+    alphabetical order), and scheming has stored the reason by the time
+    that runs, so the raw date is read here."""
+    raw = data.get(EMBARGO_UNTIL_KEY)
+    if _blank(raw) or (isinstance(raw, str) and not raw.strip()):
+        data.pop(key, None)
+        raise StopOnError
+
+
+def rewi_embargo_date_check(key, data, errors, context):
+    """An embargo date (architecture.md 6.7; client decision 2026-12-14),
+    after ``isodate``.
+
+    Setting or changing the date needs a reason, and the new date must be
+    in the future (the embargo ends at 00:00 UTC on it, so today would
+    release it at once). A date that is kept as stored is not checked
+    again, so a dataset whose embargo has ended can still be saved.
+    Clearing the date lifts the embargo (``rewi_embargo_reason_check``
+    drops the reason). Harvested records and pipeline writes
+    (``rewi_internal``) are not checked.
+    navl validates ``rewi_embargo_reason`` first (alphabetical order), so
+    the reason here is already stripped.
+    """
+    new = embargo.as_date(_value(data, key))
+    if new is None:
+        data.pop(key, None)
+        raise StopOnError
+    if _automatic(data, context):
+        return
+    pkg = _existing_package(data, context)
+    stored = embargo.as_date((pkg.extras or {}).get(embargo.UNTIL_FIELD)) \
+        if pkg is not None else None
+    if new == stored:
+        return
+    if new <= embargo.today_utc():
+        _error(errors, key, toolkit._(
+            'An embargo must end in the future (it ends at 00:00 UTC on '
+            'the date). Clear the date to lift the embargo.'))
+    if _value(data, EMBARGO_REASON_KEY) is None:
+        _error(errors, EMBARGO_REASON_KEY, toolkit._(
+            'Give a reason for the embargo, for example "Paper under '
+            'review".'))
+
+
 def get_validators():
     return {
+        'rewi_embargo_date_check': rewi_embargo_date_check,
+        'rewi_embargo_reason_check': rewi_embargo_reason_check,
         'rewi_tier_to_private': rewi_tier_to_private,
         'rewi_tier_license': rewi_tier_license,
         'rewi_tier_protected_fields': rewi_tier_protected_fields,

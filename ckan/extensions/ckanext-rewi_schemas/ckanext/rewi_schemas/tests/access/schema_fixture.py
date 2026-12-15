@@ -25,6 +25,8 @@ FOREIGN_VALIDATORS = frozenset([
     'rewi_doi_tier_guard',
 ])
 FOREIGN_HELPERS = frozenset(['rewi_project_choices'])
+#: Display snippets of component research (the dataset's project link).
+FOREIGN_DISPLAY_SNIPPETS = frozenset(['rewi_package_links.html'])
 #: Validators this component must provide (checked by test_schema_contract).
 ACCESS_VALIDATORS = frozenset([
     'rewi_tier_to_private',
@@ -33,6 +35,8 @@ ACCESS_VALIDATORS = frozenset([
     'rewi_aggregate_default',
     'rewi_generalize_spatial',
     'rewi_require_upload_for_restricted',
+    'rewi_embargo_date_check',
+    'rewi_embargo_reason_check',
 ])
 
 
@@ -51,6 +55,8 @@ def _strip_field(field):
     for key in ('validators', 'output_validators'):
         if key in field:
             field[key] = _strip(field[key])
+    if field.get('display_snippet') in FOREIGN_DISPLAY_SNIPPETS:
+        field['display_snippet'] = None
     if field.get('choices_helper') in FOREIGN_HELPERS:
         del field['choices_helper']
         field['choices'] = []

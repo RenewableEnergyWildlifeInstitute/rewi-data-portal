@@ -80,6 +80,19 @@
       "help_text": "Lets REWI load these data into its Evidence Warehouse, analyse them, use them in pooled statistics (shown only when at least 5 studies from 3 owners contribute) and models, and give approved outside analysts access. Rows are never shown individually. Public data and facility registers are always contributed; Restricted Access and Private data only if you tick this, and you can change your mind at any time. Your tier still decides who can download the files."
     },
     {
+      "field_name": "rewi_embargo_until",
+      "label": "Embargo until (optional)",
+      "preset": "date",
+      "validators": "ignore_missing isodate rewi_embargo_date_check convert_to_json_if_date",
+      "help_text": "Holds back the files and Warehouse contribution until 00:00 UTC on this date, for example while a paper is under review. Until then a Public dataset's files are not open to every logged-in user, and the data are not loaded into the Evidence Warehouse. Your organization, people you grant access and the listed members of the linked research project can still download them. Leave empty for no embargo; clear the date to lift it early."
+    },
+    {
+      "field_name": "rewi_embargo_reason",
+      "label": "Reason for the embargo",
+      "validators": "rewi_embargo_reason_check ignore_missing unicode_safe strip_value",
+      "help_text": "Required when you set or change the embargo date. Shown with the date on the dataset page."
+    },
+    {
       "field_name": "rewi_location_precision",
       "label": "Location detail shown to others",
       "preset": "select",
