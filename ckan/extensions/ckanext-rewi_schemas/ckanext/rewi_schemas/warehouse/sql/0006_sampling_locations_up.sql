@@ -11,7 +11,8 @@
 --   * columns location_pk, location_id, parent_location_id and the tables'
 --     own *_pk become sampling_location_pk, sampling_location_id, ... (also
 --     on survey and observation);
---   * constraints, indexes and identity sequences follow; each renamed
+--   * constraints, indexes and identity sequences follow (a sequence is
+--     <table>_<column>_seq, or <table>_pk_seq if that passes 63 characters); each renamed
 --     table's unique key is named <table>_natural_key (the generated names
 --     would pass 63 characters);
 --   * function bodies that name them are rewritten (the dossier's
@@ -73,6 +74,26 @@ BEGIN
         END IF;
         EXECUTE format('ALTER TABLE %I.%I RENAME CONSTRAINT %I TO %I', s, r.relname,
                        r.conname, newname);
+    END LOOP;
+
+    -- Identity sequences are named after their (already renamed) table and
+    -- column, as PostgreSQL names them, or <table>_pk_seq when that would
+    -- pass 63 characters (sampling_location_management's would).
+    FOR r IN
+        SELECT c.relname, t.relname AS owner, a.attname AS col
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          JOIN pg_depend d ON d.classid = 'pg_class'::regclass AND d.objid = c.oid
+                          AND d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
+          JOIN pg_class t ON t.oid = d.refobjid
+          JOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+         WHERE n.nspname = s AND c.relkind = 'S' AND c.relname LIKE '%location%'
+           AND c.relname NOT LIKE '%sampling\_location%'
+    LOOP
+        newname := r.owner || '_' || r.col || '_seq';
+        IF length(newname) > 63 THEN
+            newname := r.owner || '_pk_seq';
+        END IF;
+        EXECUTE format('ALTER SEQUENCE %I.%I RENAME TO %I', s, r.relname, newname);
     END LOOP;
 
     FOR r IN

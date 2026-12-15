@@ -38,6 +38,22 @@ BEGIN
             '''sampling_locations''', '''plot_locations''');
     END LOOP;
 
+    -- Identity sequences get back PostgreSQL's names from their table and
+    -- column before those are renamed back (the upgrade may have shortened them).
+    FOR r IN
+        SELECT c.relname, t.relname AS owner, a.attname AS col
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          JOIN pg_depend d ON d.classid = 'pg_class'::regclass AND d.objid = c.oid
+                          AND d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
+          JOIN pg_class t ON t.oid = d.refobjid
+          JOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+         WHERE n.nspname = s AND c.relkind = 'S' AND c.relname LIKE '%sampling\_location%'
+    LOOP
+        EXECUTE format('ALTER SEQUENCE %I.%I RENAME TO %I', s, r.relname,
+                       replace(r.owner, 'sampling_location', 'location') || '_'
+                       || replace(r.col, 'sampling_location', 'location') || '_seq');
+    END LOOP;
+
     FOR r IN
         SELECT c.relname, c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
          WHERE n.nspname = s AND c.relkind IN ('i', 'S') AND c.relname LIKE '%sampling\_location%'
