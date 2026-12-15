@@ -17,6 +17,7 @@ channel, and the matrix users stand in every relation to it: anonymous,
 logged-in non-member, grantee, expired grantee, Viewer, Data Manager,
 Administrator and sysadmin.
 """
+import datetime
 import os
 from dataclasses import dataclass, field
 from typing import (Dict, FrozenSet, Iterable, List, Optional, Sequence,
@@ -157,6 +158,17 @@ class Dataset:
     #: packages broken on purpose; seed/tests/test_examples.py checks both
     #: outcomes with the portal's own package validation.
     expect_valid: bool = True
+    #: Under embargo until this date (``rewi_embargo_until``, architecture.md
+    #: 6.7), with an optional note for colleagues.
+    embargo_until: Optional[str] = None
+    embargo_reason: Optional[str] = None
+
+    @property
+    def embargoed(self) -> bool:
+        """Under embargo today (UTC): it ends at 00:00 UTC on the date."""
+        return self.embargo_until is not None and \
+            datetime.datetime.now(datetime.timezone.utc).date() < \
+            datetime.date.fromisoformat(self.embargo_until)
 
     @property
     def license_id(self) -> str:
@@ -177,10 +189,11 @@ class Dataset:
     @property
     def loaded(self) -> bool:
         """Loaded into the Evidence Warehouse once validated: contributed,
-        valid and of a warehoused type (not unvalidated, not harvested).
-        Only loaded datasets count in the logged-in aggregates (architecture
-        .md 6.7). No seeded dataset is under embargo."""
+        valid, not under embargo and of a warehoused type (not unvalidated,
+        not harvested). Only loaded datasets count in the logged-in
+        aggregates (architecture.md 6.7)."""
         return (self.aggregate_ok and self.expect_valid
+                and not self.embargoed
                 and self.package_type in SHIPPED_TYPES
                 and not self.harvest_source)
 
@@ -376,6 +389,11 @@ MATRIX_PROJECTS = {
     META_ONLY: PROJECT_META_ONLY,
 }
 UNVALIDATED_DATASET = 'demo-unvalidated-pdf'
+#: Contributed but under embargo until 2031-12-31 (client decision
+#: 2026-12-15): shown on alpha-energy's dashboard under "Embargoes", never
+#: loaded before the date. Not part of the access matrix.
+EMBARGOED_DATASET = 'demo-camtrap-embargoed'
+EMBARGO_UNTIL = '2031-12-31'
 HARVESTED_DATASET = 'demo-harvested-record'
 HARVEST_SOURCE = 'https://data.example.gov/data.json'
 
@@ -403,6 +421,19 @@ SHOWCASE_DATASETS = (
             notes='The Camtrap DP example kept private to Alpha Energy. '
                   'Private data cannot join a research project.',
             technology_after_load='solar_pv', matrix=True),
+    Dataset(EMBARGOED_DATASET,
+            'Concho Valley camera traps, spring 2024 '
+            '(demo, Restricted Access, under embargo)',
+            ALPHA, META_ONLY, CAMTRAP, PROJECT_PUBLIC, ('TX',),
+            CAMTRAP_EXAMPLE,
+            notes='The Camtrap DP example as Restricted Access data, '
+                  'contributed to the Evidence Warehouse but under embargo '
+                  'until {}: the Warehouse loads it only once the embargo '
+                  'ends.'.format(EMBARGO_UNTIL),
+            allow_aggregate_use=True,
+            embargo_until=EMBARGO_UNTIL,
+            embargo_reason='Paper under review (demo)',
+            technology_after_load='solar_pv'),
     Dataset('demo-facilities', 'Facility register (demo)', ALPHA, PUBLIC,
             FACILITY, PROJECT_PUBLIC, ('TX', 'WY'),
             _example(FACILITY, ('facilities', 'facilities.csv'),
@@ -853,7 +884,8 @@ class MatrixObject:
     #: People listed in project_members of the dataset's research project
     #: (architecture.md 7.3: they download its non-public files).
     project_members: Tuple[str, ...] = field(default=())
-    #: Under embargo (architecture.md 6.7). No seeded dataset is.
+    #: Under embargo (architecture.md 6.7). No matrix object is (the one
+    #: seeded embargo, EMBARGOED_DATASET, is outside the matrix).
     embargoed: bool = False
 
 

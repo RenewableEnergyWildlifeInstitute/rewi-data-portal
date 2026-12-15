@@ -332,6 +332,13 @@ class Seeder(object):
             'contact_email': 'demo-data@example.org',
             'tag_string': TAG,
         }
+        if item.allow_aggregate_use:
+            # The demo owners' consent to contribute (access/consent.py),
+            # as the dataset form asks for it.
+            data['rewi_contribution_consent'] = True
+        if item.embargo_until:
+            data['rewi_embargo_until'] = item.embargo_until
+            data['rewi_embargo_reason'] = item.embargo_reason or ''
         if item.project:
             data['research_project'] = item.project
         if item.package_type == plan.UNVALIDATED and not item.harvest_source:
