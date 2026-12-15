@@ -525,22 +525,31 @@ def rewi_project_search_url(pkg: Dict[str, Any], tab: str) -> str:
 
 
 def rewi_browse_counts() -> Dict[str, Optional[int]]:
-    """{datasets, projects, papers, organizations}: what the viewer can
-    find under each Browse tab, for the home page's Browse row. Each part
-    is worked out on its own; one that fails is None (the link then shows
-    no count) rather than breaking the home page."""
+    """{datasets, projects, papers, organizations} for the home page's
+    Browse row: what anyone can find under each Browse tab (Public and
+    Restricted Access records, visible organizations), the same for every
+    visitor, so the row agrees with the home page's stat cards. Members see
+    their organizations' Private records too once they open a tab; the row
+    leaves them out (user decision, 2026-12-15). Each part is worked out on
+    its own; one that fails is None (the link then shows no count) rather
+    than breaking the home page."""
     counts: Dict[str, Optional[int]] = {
         'datasets': None, 'projects': None, 'papers': None,
         'organizations': None}
+    # As an anonymous visitor: rewi_search and organization_list take the
+    # viewer from the context (the hidden-org filter included).
+    anonymous = {'model': model, 'session': model.Session, 'user': '',
+                 'auth_user_obj': None}
     try:
-        found = toolkit.get_action('rewi_search')(_context(), {'rows': 0})
+        found = toolkit.get_action('rewi_search')(dict(anonymous),
+                                                  {'rows': 0})
         for key in ('datasets', 'projects', 'papers'):
             counts[key] = (found.get('type_counts') or {}).get(key, 0)
     except Exception:  # noqa: BLE001 - a number on the home page
         log.exception('Browse counts: record search failed')
     try:
         counts['organizations'] = len(
-            org_listing.visible_org_names(_context()))
+            org_listing.visible_org_names(dict(anonymous)))
     except Exception:  # noqa: BLE001
         log.exception('Browse counts: organization list failed')
     return counts

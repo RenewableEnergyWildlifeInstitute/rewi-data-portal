@@ -214,3 +214,26 @@ class TestOrganizationPage(object):
                               body)
         assert 'active' in papers_li.group(1)
         app.get('/organization/no-such-org/papers', status=404)
+
+
+def test_browse_counts_are_the_same_for_every_visitor(app, world,
+                                                      monkeypatch):
+    """The home page's Browse row counts what anyone can find: a member's
+    Private dataset is left out, so the row agrees with the stat cards
+    (user decision, 2026-12-15)."""
+    import ckan.model as model
+    from ckan.tests import helpers as ckan_helpers
+    from ckanext.rewi_schemas.research import helpers as research_helpers
+    world.make_dataset(world.alpha_editor, world.alpha)
+    world.make_dataset(world.alpha_editor, world.alpha,
+                       rewi_access_tier='private')
+    public = ckan_helpers.call_action(
+        'package_search', {'user': ''},
+        fq='+dataset_type:dataset', rows=0)['count']
+    member = model.User.get(world.alpha_editor['name'])
+    with app.flask_app.test_request_context('/'):
+        anonymous = research_helpers.rewi_browse_counts()
+        monkeypatch.setattr(research_helpers, '_viewer', lambda: member)
+        as_member = research_helpers.rewi_browse_counts()
+    assert anonymous['datasets'] == public
+    assert as_member == anonymous
