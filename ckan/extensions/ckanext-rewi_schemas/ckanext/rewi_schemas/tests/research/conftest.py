@@ -108,6 +108,20 @@ class World(object):
         data.update(kwargs)
         return self.call('package_create', user, **data)
 
+    def make_legacy_private_project(self, user, org, **kwargs):
+        """A project saved as Private before projects could no longer be
+        (client decision 2026-12-14): created Public, then changed in the
+        database and reindexed."""
+        import ckan.model as model
+        from ckan.lib import search
+        project = self.make_project(user, org, **kwargs)
+        pkg = model.Package.get(project['id'])
+        pkg.extras['rewi_access_tier'] = 'private'
+        pkg.private = True
+        model.Session.commit()
+        search.rebuild(pkg.id)
+        return dict(project, rewi_access_tier='private', private=True)
+
     def make_paper(self, user, org, **kwargs):
         data = {'name': unique('paper'), 'title': 'A paper',
                 'owner_org': org['id']}

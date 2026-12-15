@@ -179,9 +179,9 @@ class TestProjectFields(object):
 
     def test_update_without_tier_keeps_the_stored_tier(self, world):
         """A client leaving the tier out of package_update must not turn a
-        private project public."""
+        Restricted Access project public."""
         project = world.make_project(world.alpha_editor, world.alpha,
-                                     rewi_access_tier='private', private=True)
+                                     rewi_access_tier='meta_only')
         sent = {key: value for key, value in project.items()
                 if key != 'rewi_access_tier'}
         sent['title'] = 'Renamed'
@@ -189,7 +189,7 @@ class TestProjectFields(object):
         shown = world.call('package_show', world.alpha_editor,
                            id=project['id'])
         assert shown['title'] == 'Renamed'
-        assert shown['rewi_access_tier'] == 'private'
+        assert shown['rewi_access_tier'] == 'meta_only'
 
     def test_unknown_member_is_rejected(self, world):
         with pytest.raises(tk.ValidationError) as excinfo:

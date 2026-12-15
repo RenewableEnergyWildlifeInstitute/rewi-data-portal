@@ -81,8 +81,7 @@ objects:
     resource: deployments
     grants: []
     expired_grants: []
-    project_members:
-    - manager_alpha
+    project_members: []
     embargoed: false
   demo-project-public:
     kind: project
@@ -98,15 +97,6 @@ objects:
     tier: meta_only
     org: alpha-energy
     resource: Collaring protocol
-    grants: []
-    expired_grants: []
-    project_members: []
-    embargoed: false
-  demo-project-private:
-    kind: project
-    tier: private
-    org: alpha-energy
-    resource: Siting memo
     grants: []
     expired_grants: []
     project_members: []
@@ -462,55 +452,6 @@ expected:
       resource_show: redacted
       package_show: redacted
       search: redacted
-    viewer_alpha:
-      download: allow
-      download_named: allow
-      resource_show: url
-      package_show: url
-      search: url
-    manager_alpha:
-      download: allow
-      download_named: allow
-      resource_show: url
-      package_show: url
-      search: url
-    admin_alpha:
-      download: allow
-      download_named: allow
-      resource_show: url
-      package_show: url
-      search: url
-    sysadmin_rewi:
-      download: allow
-      download_named: allow
-      resource_show: url
-      package_show: url
-      search: url
-  demo-project-private:
-    anonymous:
-      download: login
-      download_named: login
-      resource_show: not_found
-      package_show: not_found
-      search: absent
-    outsider:
-      download: deny
-      download_named: deny
-      resource_show: not_found
-      package_show: not_found
-      search: absent
-    manager_beta:
-      download: deny
-      download_named: deny
-      resource_show: not_found
-      package_show: not_found
-      search: absent
-    admin_beta:
-      download: deny
-      download_named: deny
-      resource_show: not_found
-      package_show: not_found
-      search: absent
     viewer_alpha:
       download: allow
       download_named: allow

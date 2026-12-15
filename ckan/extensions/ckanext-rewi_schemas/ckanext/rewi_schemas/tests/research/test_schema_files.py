@@ -91,6 +91,11 @@ def test_project_tier_defaults_to_public(project):
     assert validators.index('rewi_project_tier_default') < \
         validators.index('scheming_required') < \
         validators.index('rewi_tier_to_private')
+    # Projects are never Private, and hidden organizations cannot lead
+    # them (client decision 2026-12-14, architecture.md 7.2).
+    assert [c['value'] for c in tier['choices']] == ['public', 'meta_only']
+    assert validators.index('rewi_project_lead_visible') < \
+        validators.index('rewi_tier_to_private')
 
 
 def test_facility_codes_offer_suggestions(project, paper):

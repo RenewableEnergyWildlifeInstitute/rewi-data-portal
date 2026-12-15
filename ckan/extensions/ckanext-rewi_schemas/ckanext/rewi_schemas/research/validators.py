@@ -92,8 +92,9 @@ def _internal(context) -> bool:
 
 def rewi_research_project_required(key, data, errors, context):
     """A dataset must name its research project (R5), unless it was
-    harvested: harvested records come from catalogues that know nothing of
-    our projects (architecture.md 7.2).
+    harvested (harvested records come from catalogues that know nothing of
+    our projects) or is Private (Private datasets cannot join projects;
+    architecture.md 7.2).
 
     The pipeline's own status writes (``rewi_internal``) are exempt too, so
     a dataset created before this rule existed can still be validated and
@@ -101,12 +102,28 @@ def rewi_research_project_required(key, data, errors, context):
     """
     if not _blank(data.get(key)):
         return
-    if _is_harvested(data) or _internal(context):
+    if _is_harvested(data) or _internal(context) \
+            or _dataset_tier(data, context) == PRIVATE_TIER:
+        # Private datasets cannot join projects (architecture.md 7.2).
         data[key] = missing
         return
     _error(errors, key, toolkit._(
         'Choose the research project these data belong to.'))
     raise StopOnError
+
+
+def _dataset_tier(data, context) -> Optional[str]:
+    """The tier this save gives the dataset, or its stored tier when the
+    save does not carry one. navl validates ``research_project`` before
+    ``rewi_access_tier`` (alphabetical), so this is the submitted value."""
+    tier = data.get((cfg.TIER_FIELD,))
+    if not _blank(tier):
+        return str(tier)
+    pkg = _existing_package(data, context)
+    if pkg is None:
+        return None
+    return (pkg.extras or {}).get(cfg.TIER_FIELD) or (
+        PRIVATE_TIER if pkg.private else None)
 
 
 def _check_links(key, data, errors, context, refs: List[str],
@@ -180,24 +197,63 @@ def rewi_can_link_projects(key, data, errors, context):
 #: page holds no data, so the open default fits better than the dataset
 #: schema's conservative ``meta_only``.
 PROJECT_DEFAULT_TIER = 'public'
+PRIVATE_TIER = 'private'
 
 
 def rewi_project_tier_default(key, data, errors, context):
-    """A project's ``rewi_access_tier`` when the caller sent none.
+    """A project's ``rewi_access_tier`` when the caller sent none, and the
+    refusal of ``private``.
 
     The schema's ``"default": "public"`` only preselects the form, so an API
     ``package_create`` without a tier would otherwise fail
     ``scheming_required``. On create the tier becomes public. On update the
     stored tier is kept: a client that leaves the field out of
-    ``package_update`` must never turn a private project public. Runs
-    before ``scheming_required`` and ``rewi_tier_to_private``.
+    ``package_update`` must never change it.
+
+    Projects are never Private (client decision 2026-12-14, architecture.md
+    7.2): a project page holds no data. A project still stored as Private
+    (from before the upgrade, see ``ckan rewi-research
+    sever-private-links``) must be given another tier on its next save.
+    Runs before ``scheming_required`` and ``rewi_tier_to_private``.
     """
-    if not _blank(data.get(key)):
+    if _blank(data.get(key)):
+        pkg = _existing_package(data, context)
+        stored = (pkg.extras or {}).get(cfg.TIER_FIELD) \
+            if pkg is not None else None
+        data[key] = stored or PROJECT_DEFAULT_TIER
+    if data.get(key) == PRIVATE_TIER:
+        _error(errors, key, toolkit._(
+            'Projects cannot be Private: a project page is visible to '
+            'everyone. Choose Public or Restricted Access.'))
+        raise StopOnError
+
+
+def _owner_org_id(data, context) -> Optional[str]:
+    """The lead organization of this save, or the stored one."""
+    owner = data.get(('owner_org',))
+    if _blank(owner):
+        pkg = _existing_package(data, context)
+        return pkg.owner_org if pkg is not None else None
+    org = links.get_organization(str(owner))
+    return org.id if org is not None else str(owner)
+
+
+def rewi_project_lead_visible(key, data, errors, context):
+    """Hidden organizations (access/hidden_orgs.py) cannot lead research
+    projects (architecture.md 7.2): everything a hidden organization owns
+    must be Private, and projects cannot be. Their people can still be
+    listed in other organizations' projects. The error is reported on the
+    lead organization field; the tier's own hidden-organization check
+    (``rewi_tier_to_private``) is then skipped."""
+    from ckanext.rewi_schemas.access import hidden_orgs
+    if not hidden_orgs.is_hidden(_owner_org_id(data, context)):
         return
-    pkg = _existing_package(data, context)
-    stored = (pkg.extras or {}).get(cfg.TIER_FIELD) if pkg is not None \
-        else None
-    data[key] = stored or PROJECT_DEFAULT_TIER
+    _error(errors, ('owner_org',), toolkit._(
+        'A hidden organization cannot lead a research project: a project '
+        'page is visible to everyone and would show the organization\'s '
+        'name. Choose a visible organization as the lead; people of the '
+        'hidden organization can still be listed as project members.'))
+    raise StopOnError
 
 
 def rewi_user_exists(value, context):
@@ -420,6 +476,7 @@ def get_validators():
         'rewi_can_link_project': rewi_can_link_project,
         'rewi_can_link_projects': rewi_can_link_projects,
         'rewi_project_tier_default': rewi_project_tier_default,
+        'rewi_project_lead_visible': rewi_project_lead_visible,
         'rewi_user_exists': rewi_user_exists,
         'rewi_partner_orgs': rewi_partner_orgs,
         'rewi_doi_normalize_unique': rewi_doi_normalize_unique,

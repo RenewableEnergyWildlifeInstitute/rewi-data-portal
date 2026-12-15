@@ -523,8 +523,8 @@ class TestProjectSummary(object):
                           id=world.project['id'])['datasets'] == 0
 
     def test_private_project_is_not_summarised_for_outsiders(self, world):
-        project = world.make_project(world.alpha_editor, world.alpha,
-                                     rewi_access_tier='private', private=True)
+        project = world.make_legacy_private_project(world.alpha_editor,
+                                                    world.alpha)
         # E1: looks missing, not forbidden.
         with pytest.raises(tk.ObjectNotFound):
             world.call('rewi_project_summary', world.outsider,

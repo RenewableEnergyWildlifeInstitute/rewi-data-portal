@@ -62,10 +62,18 @@ def test_paper_is_public_whatever_is_sent(world):
 def test_project_tier_drives_visibility(world):
     assert world.project['rewi_access_tier'] == 'public'
     assert world.project['private'] is False
-    hidden = world.make_project(world.alpha_editor, world.alpha,
-                                rewi_access_tier='private')
-    assert hidden['private'] is True
-    # E1: a private project looks missing, not forbidden, to an outsider.
+    restricted = world.make_project(world.alpha_editor, world.alpha,
+                                    rewi_access_tier='meta_only')
+    assert restricted['private'] is False
+    with pytest.raises(tk.ValidationError) as excinfo:
+        world.make_project(world.alpha_editor, world.alpha,
+                           rewi_access_tier='private')
+    assert 'Projects cannot be Private' in \
+        excinfo.value.error_dict['rewi_access_tier'][0]
+    # E1: a Private project left from before the upgrade still looks
+    # missing, not forbidden, to an outsider.
+    hidden = world.make_legacy_private_project(world.alpha_editor,
+                                               world.alpha)
     with pytest.raises(tk.ObjectNotFound):
         world.call('package_show', world.outsider, id=hidden['id'])
     with pytest.raises(tk.ObjectNotFound):
@@ -74,20 +82,38 @@ def test_project_tier_drives_visibility(world):
 
 def test_project_tier_default_with_real_tiers(world):
     """An API create without a tier gives a public, visible project; an
-    update that leaves the tier out keeps a private project private."""
+    update that leaves the tier out keeps a Restricted Access project
+    Restricted Access."""
     created = world.call('package_create', world.alpha_editor,
                          type='project', name='api-project',
                          title='API project', owner_org=world.alpha['id'])
     assert created['rewi_access_tier'] == 'public'
     assert created['private'] is False
-    hidden = world.make_project(world.alpha_editor, world.alpha,
-                                rewi_access_tier='private')
-    sent = {k: v for k, v in hidden.items()
+    restricted = world.make_project(world.alpha_editor, world.alpha,
+                                    rewi_access_tier='meta_only')
+    sent = {k: v for k, v in restricted.items()
             if k not in ('rewi_access_tier', 'private')}
     world.call('package_update', world.alpha_editor, **sent)
-    updated = world.call('package_show', world.alpha_editor, id=hidden['id'])
-    assert updated['rewi_access_tier'] == 'private'
-    assert updated['private'] is True
+    updated = world.call('package_show', world.alpha_editor,
+                         id=restricted['id'])
+    assert updated['rewi_access_tier'] == 'meta_only'
+    assert updated['private'] is False
+
+
+def test_hidden_organization_cannot_lead_a_project(world):
+    """With the real schemas the lead check speaks first, instead of the
+    generic "everything it owns must be Private"."""
+    import ckan.model as model
+    org = model.Group.get(world.gamma['id'])
+    org.extras['rewi_hidden'] = 'true'
+    model.Session.commit()
+    for tier in ('public', 'meta_only'):
+        with pytest.raises(tk.ValidationError) as excinfo:
+            world.make_project(world.gamma_editor, world.gamma,
+                               rewi_access_tier=tier)
+        errors = excinfo.value.error_dict
+        assert list(errors) == ['owner_org']
+        assert 'hidden organization cannot lead' in errors['owner_org'][0]
 
 
 def test_real_dataset_schema_requires_and_checks_the_project(world):
@@ -171,12 +197,9 @@ def hidden_org(world):
     member = factories.User()
     org = factories.Organization(title='Secret Lab', users=[
         {'name': member['name'], 'capacity': 'editor'}])
-    project = world.make_project(member, org, title='Secret project',
-                                 rewi_access_tier='private')
     dataset = world.make_dataset(member, org, title='Secret bats',
                                  tags=[{'name': 'bats'}],
-                                 rewi_access_tier='private',
-                                 research_project=project['id'])
+                                 rewi_access_tier='private')
     helpers.call_action('organization_patch',
                         {'user': world.sysadmin['name']},
                         id=org['id'], rewi_hidden='true')

@@ -53,7 +53,11 @@ def test_every_tier_and_kind_is_in_the_matrix():
     seen = {(o.kind, o.tier) for o in PLAN.matrix_objects()}
     for tier in PLAN.TIERS:
         assert ('dataset', tier) in seen
+    # Projects are Public or Restricted Access, never Private (client
+    # decision 2026-12-14).
+    for tier in PLAN.PROJECT_TIERS:
         assert ('project', tier) in seen
+    assert ('project', PLAN.PRIVATE) not in seen
     assert ('paper', PLAN.PUBLIC) in seen
 
 

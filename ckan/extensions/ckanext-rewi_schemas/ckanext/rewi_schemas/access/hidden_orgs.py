@@ -187,8 +187,10 @@ def check_can_hide(org_id: Optional[str]) -> None:
     if public:
         raise toolkit.ValidationError({HIDDEN_KEY: [toolkit._(
             'This organization owns {n} datasets, projects or papers that '
-            'are not Private, and they show its name. Make them Private '
-            'before hiding it.').format(n=public)]})
+            'are not Private, and they show its name. Make its datasets '
+            'Private, and move its projects and papers to another '
+            'organization or delete them (projects and papers cannot be '
+            'Private), before hiding it.').format(n=public)]})
 
 
 def apply_form_value(context, data_dict) -> None:

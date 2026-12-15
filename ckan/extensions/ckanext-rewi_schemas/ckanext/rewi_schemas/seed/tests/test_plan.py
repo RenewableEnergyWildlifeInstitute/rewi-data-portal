@@ -2,8 +2,8 @@
 """The seed plan says what the spec asks for (no CKAN needed).
 
 Component testing's spec: four organizations; the seven users with their
-roles; three projects and four papers; datasets in every tier from every
-shipped package type's example; one unvalidated PDF and one harvested-like
+roles; two showcase projects (Public, Restricted Access) and four papers;
+datasets in every tier from every shipped package type's example; one unvalidated PDF and one harvested-like
 record; one active grant, one expired grant, one pending request, one
 pending membership request; synthetic studies across six states and four
 owners that release exactly two states under 5/3; three facilities, one
@@ -44,9 +44,12 @@ def test_users_and_roles():
     assert all(u.email.endswith('@example.org') for u in plan.USERS)
 
 
-def test_three_projects_and_four_papers():
-    assert len(plan.SHOWCASE_PROJECTS) == 3
-    assert {p.tier for p in plan.SHOWCASE_PROJECTS} == set(plan.TIERS)
+def test_two_projects_and_four_papers():
+    # Projects are Public or Restricted Access, never Private (client
+    # decision 2026-12-14).
+    assert len(plan.SHOWCASE_PROJECTS) == 2
+    assert {p.tier for p in plan.SHOWCASE_PROJECTS} == set(plan.PROJECT_TIERS)
+    assert all(p.tier != plan.PRIVATE for p in plan.projects())
     assert len(plan.PAPERS) == 4
     assert len({p.doi for p in plan.PAPERS}) == 4
     open_access = [p for p in plan.PAPERS if p.resources]
@@ -62,7 +65,8 @@ def test_names_are_unique_and_links_resolve():
     users = {u.name for u in plan.USERS}
     for item in plan.datasets():
         assert item.org in orgs
-        if item.harvest_source:
+        if item.harvest_source or item.tier == plan.PRIVATE:
+            # Private datasets cannot join research projects.
             assert item.project is None
         else:
             assert item.project in projects, item.name
@@ -239,7 +243,10 @@ def test_matrix_objects():
     objects = plan.matrix_objects()
     assert {(o.kind, o.tier) for o in objects} >= {
         ('dataset', t) for t in plan.TIERS} | {
-        ('project', t) for t in plan.TIERS} | {('paper', plan.PUBLIC)}
+        ('project', t) for t in plan.PROJECT_TIERS} | {
+        ('paper', plan.PUBLIC)}
+    assert ('project', plan.PRIVATE) not in {(o.kind, o.tier)
+                                             for o in objects}
     for obj in objects:
         if obj.kind != 'paper':
             assert obj.org == plan.ALPHA

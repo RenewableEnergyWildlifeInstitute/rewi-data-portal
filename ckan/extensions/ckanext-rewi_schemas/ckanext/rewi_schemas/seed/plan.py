@@ -236,7 +236,11 @@ class Study:
         return self.tier == PUBLIC or self.allow_aggregate_use
 
     @property
-    def project_name(self) -> str:
+    def project_name(self) -> Optional[str]:
+        """None for a Private study: Private datasets cannot join research
+        projects (client decision 2026-12-14, architecture.md 7.2)."""
+        if self.tier == PRIVATE:
+            return None
         return 'synthetic-study-{}'.format(self.key)
 
 
@@ -279,7 +283,9 @@ USERS = (
 
 PROJECT_PUBLIC = 'demo-project-public'
 PROJECT_META_ONLY = 'demo-project-meta-only'
-PROJECT_PRIVATE = 'demo-project-private'
+#: Projects are Public or Restricted Access, never Private (client decision
+#: 2026-12-14); the seed's former demo-project-private is gone.
+PROJECT_TIERS = (PUBLIC, META_ONLY)
 
 SHOWCASE_PROJECTS = (
     Project(PROJECT_PUBLIC, 'Concho Valley solar wildlife monitoring (demo)',
@@ -304,14 +310,6 @@ SHOWCASE_PROJECTS = (
             resources=(Resource('Collaring protocol', 'pdf:Shirley Basin '
                                 'collaring protocol', format='PDF'),),
             principal_investigator='Blake Admin'),
-    Project(PROJECT_PRIVATE, 'Alpha internal siting study (demo)', ALPHA,
-            PRIVATE,
-            notes='Pre-construction surveys for a proposed site. Visible to '
-                  'Alpha Energy only. Demo project.',
-            members=((MANAGER_ALPHA, 'PI'),),
-            resources=(Resource('Siting memo', 'pdf:Alpha siting memo',
-                                format='PDF'),),
-            status='planned', principal_investigator='Morgan Manager'),
 )
 
 PAPER_OPEN_ACCESS = 'demo-paper-open-access'
@@ -376,7 +374,6 @@ MATRIX_DATASETS = {
 MATRIX_PROJECTS = {
     PUBLIC: PROJECT_PUBLIC,
     META_ONLY: PROJECT_META_ONLY,
-    PRIVATE: PROJECT_PRIVATE,
 }
 UNVALIDATED_DATASET = 'demo-unvalidated-pdf'
 HARVESTED_DATASET = 'demo-harvested-record'
@@ -402,8 +399,9 @@ SHOWCASE_DATASETS = (
             technology_after_load='solar_pv', matrix=True),
     Dataset(MATRIX_DATASETS[PRIVATE],
             'Concho Valley camera traps, spring 2024 (demo, private)', ALPHA,
-            PRIVATE, CAMTRAP, PROJECT_PRIVATE, ('TX',), CAMTRAP_EXAMPLE,
-            notes='The Camtrap DP example kept private to Alpha Energy.',
+            PRIVATE, CAMTRAP, None, ('TX',), CAMTRAP_EXAMPLE,
+            notes='The Camtrap DP example kept private to Alpha Energy. '
+                  'Private data cannot join a research project.',
             technology_after_load='solar_pv', matrix=True),
     Dataset('demo-facilities', 'Facility register (demo)', ALPHA, PUBLIC,
             FACILITY, PROJECT_PUBLIC, ('TX', 'WY'),
@@ -528,12 +526,18 @@ def _example_files(name: str, roles: Sequence[str]) -> Tuple[Resource, ...]:
         if os.path.isfile(os.path.join(EXAMPLES_DIR, name, role + '.csv')))
 
 
+def _example_project(tier: str) -> Optional[str]:
+    """The example datasets' project, except for Private ones: Private
+    datasets cannot join research projects."""
+    return None if tier == PRIVATE else PROJECT_EXAMPLES
+
+
 def _camtrap_example(name: str, title: str, tier: str, state: str,
                      notes: str, temporal: Tuple[str, str],
                      taxa: Tuple[str, ...] = (),
                      expect_valid: bool = True) -> Dataset:
-    return Dataset(name, title, GAMMA, tier, CAMTRAP, PROJECT_EXAMPLES,
-                   (state,), _example_files(name, EXAMPLE_CAMTRAP_ROLES),
+    return Dataset(name, title, GAMMA, tier, CAMTRAP,
+                   _example_project(tier), (state,), _example_files(name, EXAMPLE_CAMTRAP_ROLES),
                    notes=notes, taxa=taxa, temporal=temporal,
                    expect_valid=expect_valid)
 
@@ -542,7 +546,7 @@ def _solar_example(name: str, title: str, tier: str, state: str, notes: str,
                    temporal: Tuple[str, str], taxa: Tuple[str, ...] = (),
                    expect_valid: bool = True) -> Dataset:
     return Dataset(name, title, BETA, tier, OBSERVATIONAL,
-                   PROJECT_EXAMPLES, (state,),
+                   _example_project(tier), (state,),
                    _example_files(name, EXAMPLE_SOLAR_ROLES), notes=notes,
                    taxa=taxa, temporal=temporal, expect_valid=expect_valid)
 
@@ -779,7 +783,7 @@ FACILITIES = {'SOL-TX-0042': False, 'WND-WY-0007': False,
 
 def projects() -> Tuple[Project, ...]:
     return SHOWCASE_PROJECTS + EXAMPLE_PROJECTS + tuple(
-        synthetic_project(s) for s in SYNTHETIC_STUDIES)
+        synthetic_project(s) for s in SYNTHETIC_STUDIES if s.project_name)
 
 
 def datasets() -> Tuple[Dataset, ...]:
@@ -854,8 +858,9 @@ class MatrixObject:
 
 
 def matrix_objects() -> Tuple[MatrixObject, ...]:
-    """Datasets, projects and the paper of every tier owned by alpha-energy
-    (the paper is PUBLIC by definition), with who holds which grant."""
+    """Datasets of every tier, the projects of both project tiers (never
+    Private) and the paper (Public by definition) owned by alpha-energy,
+    with who holds which grant."""
     def grants_on(name: str, expired: bool) -> Tuple[str, ...]:
         return tuple(g.user for g in GRANTS
                      if g.package == name and g.expired is expired)
@@ -874,7 +879,7 @@ def matrix_objects() -> Tuple[MatrixObject, ...]:
                                 grants_on(name, False),
                                 grants_on(name, True),
                                 project_members(name)))
-    for tier in TIERS:
+    for tier in PROJECT_TIERS:
         project = next(p for p in SHOWCASE_PROJECTS
                        if p.name == MATRIX_PROJECTS[tier])
         out.append(MatrixObject(project.name, 'project', tier, project.org,

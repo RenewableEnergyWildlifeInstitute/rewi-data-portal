@@ -222,9 +222,8 @@ class TestFollow(object):
 
     def test_private_project_cannot_be_followed_by_outsiders(
             self, app, world, token):
-        hidden = world.make_project(world.alpha_editor, world.alpha,
-                                    rewi_access_tier='private',
-                                    private=True)
+        hidden = world.make_legacy_private_project(world.alpha_editor,
+                                                   world.alpha)
         app.post('/dataset/follow/{}'.format(hidden['id']),
                  headers=token(world.outsider), status=404)
 
