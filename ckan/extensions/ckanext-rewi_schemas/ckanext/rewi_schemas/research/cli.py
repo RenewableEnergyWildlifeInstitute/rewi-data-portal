@@ -172,6 +172,24 @@ def reindex_projects():
         sys.exit(1)
 
 
+@rewi_research.command(name='sever-private-links')
+@click.option('--dry-run', is_flag=True,
+              help='Only report what would change.')
+def sever_private_links(dry_run):
+    """Upgrade step (architecture.md 7.2): remove links between Private
+    datasets and research projects or papers, and make Private projects of
+    visible organizations Public. Projects led by hidden organizations are
+    listed for a sysadmin, not changed. Writes one rewi_audit row per
+    change and mails each organization's Administrators. Safe to run
+    again: a second run finds nothing to do."""
+    from ckanext.rewi_schemas.research import sever
+    report = sever.run(dry_run=dry_run)
+    for line in sever.summary(report, dry_run):
+        click.echo(line)
+    if report.failures:
+        sys.exit(1)
+
+
 @click.group(name='rewi-doi', short_help='REWI DOIs (DataCite)')
 def rewi_doi():
     pass

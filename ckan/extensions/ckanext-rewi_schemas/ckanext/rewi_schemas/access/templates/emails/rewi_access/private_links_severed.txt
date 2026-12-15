@@ -1,0 +1,9 @@
+The portal has changed some records of {{ org.title or org.name }}, because Private datasets can no longer belong to research projects or be listed on papers, and research projects can no longer be Private:
+
+{% for line in lines %}{{ line }}
+{% endfor %}
+A Private dataset keeps its files and its access level. To link it to a project or a paper again, first change its access level to Public or Restricted Access (edit the dataset), then choose the research project, or ask the paper's editors to list it.
+
+A research project page holds no data, so a project is now Public or Restricted Access, and both show the page to everyone. Each dataset keeps its own access level.
+
+{{ site_title }}: {{ site_url }}
