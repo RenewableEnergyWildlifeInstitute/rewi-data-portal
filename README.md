@@ -23,6 +23,13 @@ make up REWI_ENV=dev      # build and start every service; ends with "all checks
 make seed REWI_ENV=dev    # demo organizations, users, projects and datasets
 ```
 
+On Linux and macOS this works as is. On Windows, clone inside WSL2 (for
+example under `~/` in an Ubuntu shell) rather than on the Windows drive: builds
+are much faster there. Either way, `.gitattributes` checks every text file out
+with Unix (LF) line endings whatever git's `core.autocrlf` setting is. A clone
+made before that file existed may still have Windows (CRLF) endings; see
+[Troubleshooting](docs/maintainer/install.md#troubleshooting).
+
 Then open <https://localhost> (Caddy's local certificate is self-signed).
 The documentation is served at <https://localhost/docs/> after `make docs`.
 
