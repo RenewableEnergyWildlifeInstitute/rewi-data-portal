@@ -66,7 +66,10 @@ section requires.
 ### Demo data
 
 `ckan rewi-seed demo` creates the demo world described in
-`ext/seed/plan.py`. Every relation a user can have to the data is
+`ext/seed/plan.py`. It creates only what is missing: a record that already
+exists keeps its description and settings when `plan.py` changes them, so
+run `ckan rewi-seed demo --reset` (which purges the seeded records first)
+to pick up such changes. Every relation a user can have to the data is
 represented:
 
 | User | Relation |

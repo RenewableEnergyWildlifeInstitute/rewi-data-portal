@@ -685,8 +685,8 @@ SYNTHETIC_STUDIES: Tuple[Study, ...] = tuple(
     _studies('TX', (ALPHA, _PUB, False), (ALPHA, _PUB, False),
              (BETA, _PUB, False), (BETA, _PUB, False),
              (GAMMA, _PUB, False), (GAMMA, _PUB, False))
-    # CA: 5 studies, 4 owners -> released, but only because Alpha opted its
-    # META-ONLY study in to aggregate use.
+    # CA: 5 studies, 4 owners -> released, but only because Alpha contributes
+    # its Restricted Access study to the Evidence Warehouse.
     + _studies('CA', (ALPHA, META_ONLY, True), (BETA, _PUB, False),
                (GAMMA, _PUB, False), (LIBRARY, _PUB, False),
                (BETA, _PUB, False))
@@ -780,9 +780,10 @@ def synthetic_dataset(study: Study) -> Dataset:
                    study.org, study.tier, CAMTRAP, study.project_name,
                    (study.state,), resources,
                    notes='Synthetic Camtrap DP study for the 5/3 '
-                         'disclosure rule. Aggregate use: {}.'.format(
-                             'allowed' if study.aggregate_ok else
-                             'not allowed'),
+                         'disclosure rule. {}.'.format(
+                             'Contributed to the Evidence Warehouse'
+                             if study.aggregate_ok else
+                             'Not contributed to the Evidence Warehouse'),
                    allow_aggregate_use=study.allow_aggregate_use,
                    temporal=('2024-04-01', '2024-06-30'))
 
