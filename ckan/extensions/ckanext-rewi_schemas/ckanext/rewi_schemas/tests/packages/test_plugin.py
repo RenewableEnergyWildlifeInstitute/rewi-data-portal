@@ -22,7 +22,7 @@ from ckanext.rewi_schemas.packages import jobs  # noqa: E402
 from ckanext.rewi_schemas.packages.fingerprint import (  # noqa: E402
     compute_fingerprint)
 
-from .conftest import ckan_markers  # noqa: E402
+from .conftest import ckan_markers, example_bytes  # noqa: E402
 
 pytestmark = ckan_markers()
 
@@ -452,6 +452,92 @@ class TestValidationMode(object):
                 package_id=dataset['id'], url='bad.csv', format='CSV',
                 validation_template='camtrap_dp_1_0_2/deployments')
         assert 'validation' in exc.value.error_dict
+
+
+# -- the resource form's upload: dataset name, no format ---------------------
+
+DEPLOYMENTS = 'camtrap_dp_1_0_2/deployments'
+BAD_DEPLOYMENTS = b'deploymentID,latitude\nd1,not-a-number\n'
+
+
+def _stored_bytes(resource):
+    from ckan.lib import uploader
+    path = uploader.get_resource_uploader(resource).get_path(resource['id'])
+    with open(path, 'rb') as fh:
+        return fh.read()
+
+
+@pytest.mark.parametrize('filename,expected', [
+    ('sites.csv', 'CSV'),
+    ('SITES.CSV', 'CSV'),
+    ('book.xlsx', 'XLSX'),
+    ('book.xls', 'XLS'),
+    ('notes', None),
+    ('data.nosuchformat', None),
+])
+def test_guess_format(filename, expected):
+    from ckanext.rewi_schemas.plugin import guess_format
+    assert guess_format(filename) == expected
+
+
+class TestFormUpload(object):
+    """"Add data" posts to /dataset/<name>/resource/new, so ``package_id``
+    is the dataset's name, and Format is often left blank. The file must
+    still be validated itself, before it is stored: before the fix the
+    fork's after_dataset_update hook missed its lock (taken under the
+    name) and validated the not yet written stored path, "No such file
+    or directory", leaving a resource without a file."""
+
+    def test_valid_file_is_validated_and_stored(
+            self, make_dataset, create_with_upload, enqueued):
+        dataset = make_dataset('camtrap_dp_1_0_2')
+        data = example_bytes('deployments.csv')
+        resource = create_with_upload(
+            data, 'deployments.csv', package_id=dataset['name'],
+            url='deployments.csv', format='',
+            validation_template=DEPLOYMENTS)
+        assert resource['package_id'] == dataset['id']
+        assert resource['format'] == 'CSV'
+        assert resource['validation_status'] == 'success'
+        assert _stored_bytes(resource) == data
+
+    def test_bad_file_reports_its_own_errors(
+            self, make_dataset, create_with_upload, enqueued):
+        dataset = make_dataset('camtrap_dp_1_0_2')
+        with pytest.raises(tk.ValidationError) as exc:
+            create_with_upload(
+                BAD_DEPLOYMENTS, 'deployments.csv',
+                package_id=dataset['name'], url='deployments.csv',
+                format='', validation_template=DEPLOYMENTS)
+        report = str(exc.value.error_dict['validation'])
+        assert 'scheme-error' not in report
+        assert 'not-a-number' in report
+        assert _show(dataset['id'])['resources'] == []
+
+    def test_replacement_file_is_validated_and_stored(
+            self, make_dataset, create_with_upload, enqueued):
+        dataset = make_dataset('camtrap_dp_1_0_2')
+        first = create_with_upload(
+            example_bytes('deployments.csv'), 'deployments.csv',
+            package_id=dataset['id'], url='deployments.csv', format='CSV',
+            validation_template=DEPLOYMENTS)
+        with pytest.raises(tk.ValidationError) as exc:
+            create_with_upload(
+                BAD_DEPLOYMENTS, 'deployments.csv', action='resource_update',
+                id=first['id'], package_id=dataset['name'],
+                url='deployments.csv', format='',
+                validation_template=DEPLOYMENTS)
+        assert 'not-a-number' in str(exc.value.error_dict['validation'])
+
+        lines = example_bytes('deployments.csv').splitlines(keepends=True)
+        shorter = b''.join(lines[:2])
+        updated = create_with_upload(
+            shorter, 'deployments.csv', action='resource_update',
+            id=first['id'], package_id=dataset['name'],
+            url='deployments.csv', format='',
+            validation_template=DEPLOYMENTS)
+        assert updated['validation_status'] == 'success'
+        assert _stored_bytes(updated) == shorter
 
 
 # -- enqueueing and the fingerprint ------------------------------------------
