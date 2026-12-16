@@ -35,7 +35,7 @@ check_health() {
 check_ckan() {
     local out
     out="$(rewi_compose exec -T ckan wget -q -O - http://127.0.0.1:5000/api/3/action/status_show 2>&1)"
-    if printf '%s' "$out" | grep -q '"success": *true'; then
+    if grep -q '"success": *true' <<<"$out"; then
         pass "ckan status_show: $(printf '%s' "$out" | grep -oE '"ckan_version": *"[^"]*"')"
     else
         fail "ckan status_show: ${out:0:200}"
@@ -60,7 +60,7 @@ check_proxy_tls() {
     [ "$domain" = localhost ] && insecure=(-k)
     out="$(curl -fsS "${insecure[@]}" -m 20 --resolve "$domain:$port:127.0.0.1" \
         "https://$domain:$port/api/3/action/status_show" 2>&1)"
-    if printf '%s' "$out" | grep -q '"success": *true'; then
+    if grep -q '"success": *true' <<<"$out"; then
         pass "https://$domain/ through the proxy"
     else
         fail "https://$domain/ through the proxy: ${out:0:200}"

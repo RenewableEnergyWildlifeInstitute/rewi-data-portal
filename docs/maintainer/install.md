@@ -119,7 +119,9 @@ Follow these rules for `deploy/.env`:
   passwords shorter than 16 characters.
 - Database passwords take effect once, when the `db` volume is first
   initialised. To change one later, change it in `deploy/.env` and run
-  `make db-bootstrap`.
+  `make db-bootstrap`. The volume outlives `deploy/.env`, so never recreate
+  the file with `init-env.sh` while the volume exists. If you do, `make up`
+  stops at its password check (see [Troubleshooting](#troubleshooting)).
 - Keep a copy of `RESTIC_PASSWORD` in REWI's password manager. Without
   it, no backup can be read.
 
@@ -210,6 +212,7 @@ containers whose values changed.
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `make up` stops with `FATAL: the database rejects the passwords in deploy/.env`, or `ckan` loops on `password authentication failed for user "ckan"` | `deploy/.env` was recreated with new secrets after the `pg_data` volume was initialised, for example by `init-env.sh` after a fresh clone or `git clean -fdx` | To keep the data, run `make db-bootstrap`, which sets every role's password, `postgres` included, from `deploy/.env`. Then run `make up`. On a dev machine you can instead run `make down REWI_ENV=dev` and `docker volume rm rewi_pg_data` to start empty. |
 | `ckan` stops at start with `FATAL: scheming keys must be set in ckan.ini.d fragments, not env vars` | A `CKAN___SCHEMING__*` variable is set | Remove the variable, and put the setting in a fragment. |
 | `ckan` stops at start with `FATAL: ckan config-tool failed on <fragment>` | The fragment does not parse | Fix the fragment. |
 | `ckan` stops at start with `FATAL: migration step failed: ckan <command>` | A migration failed | Read `make logs SERVICE=ckan`. After an upgrade, see [Rolling back](apps.md#rolling-back). |
