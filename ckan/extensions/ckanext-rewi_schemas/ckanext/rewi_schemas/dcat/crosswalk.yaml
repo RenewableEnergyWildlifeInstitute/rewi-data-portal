@@ -226,7 +226,7 @@ rows:
       gated /download URL (rewi_access rewrites resource URLs, E4), so the
       file still needs a login or a grant.
     notes: >-
-      META-ONLY files are requested from the owner (R21), so every
+      Restricted Access files are requested from the owner (R21), so every
       distribution points at /dataset/<id>/request-access. Public
       distributions keep the gated download URL (login required, R2),
       except while the dataset is under embargo: then they are treated as
@@ -277,7 +277,7 @@ rows:
     schema_org: schema:license
     notes: >-
       Public REWI data is CC BY-SA 4.0 (`cc-by-sa`, client decision
-      2026-12-11); META-ONLY is rewi-restricted-grant and PRIVATE is
+      2026-12-11); Restricted Access is rewi-restricted-grant and Private is
       rewi-hidden. Harvested records keep the source licence; unknown
       licence URLs are kept verbatim.
 
