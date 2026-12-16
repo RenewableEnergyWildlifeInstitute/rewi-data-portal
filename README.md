@@ -24,6 +24,15 @@ make up REWI_ENV=dev      # build and start every service; ends with "all checks
 make seed REWI_ENV=dev    # demo organizations, users, projects and datasets
 ```
 
+Run `init-env.sh` once. The first `make up` creates the database with the
+passwords in `deploy/.env`, and the database volume keeps them after
+`make down`, a fresh clone or `git clean -fdx`. So keep `deploy/.env`. Do not
+delete it and run `init-env.sh` again. If it is lost anyway, `make up` stops
+with "the database rejects the passwords in deploy/.env". Then run
+`make db-bootstrap REWI_ENV=dev` and `make up REWI_ENV=dev` again to keep
+the data. To start empty instead, run `make down REWI_ENV=dev` and
+`docker volume rm rewi_pg_data`, then run `make up REWI_ENV=dev`.
+
 On Linux and macOS this works as is. On Windows, clone inside WSL2 (for
 example under `~/` in an Ubuntu shell) rather than on the Windows drive: builds
 are much faster there. Either way, `.gitattributes` checks every text file out

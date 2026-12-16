@@ -82,6 +82,8 @@ build: deploy/.env ## Build all images (base R image first, then everything else
 .PHONY: up
 up: deploy/.env ## Build, start every service, wait for healthy, smoke-test
 	$(MAKE) r-geo
+	$(COMPOSE) up -d --wait db
+	deploy/bin/check-db-passwords.sh
 	$(COMPOSE) up -d --build --wait --remove-orphans
 	deploy/bin/datastore-permissions.sh
 	deploy/bin/smoke.sh
@@ -117,12 +119,14 @@ endif
 	@# The ckan service runs `ckan db upgrade`, `-p rewi_schemas`, `-p rewi_access`,
 	@# `ckan rewi-warehouse upgrade` and builds stale insights marts on start
 	@# (CKAN_RUN_MIGRATIONS=true).
+	$(COMPOSE) up -d --wait db
+	deploy/bin/check-db-passwords.sh
 	$(COMPOSE) up -d --wait --remove-orphans
 	deploy/bin/datastore-permissions.sh
 	deploy/bin/smoke.sh
 
 .PHONY: db-bootstrap
-db-bootstrap: deploy/.env ## Re-apply deploy/postgres/initdb/*.sql (password rotation, new roles)
+db-bootstrap: deploy/.env ## Re-apply deploy/postgres/initdb/*.sql; set every role's password from deploy/.env
 	deploy/bin/db-bootstrap.sh
 
 .PHONY: seed

@@ -27,3 +27,18 @@ sed -e "s/^PORTAL_DOMAIN=.*/PORTAL_DOMAIN=$domain/" \
     "$REWI_DEPLOY_DIR/.env.example" > "$env_file"
 "$REWI_DEPLOY_DIR/bin/secrets.sh" "$env_file"
 rewi_log "wrote $env_file for $domain"
+
+# A database volume left from an earlier deploy/.env keeps that file's
+# passwords: the new secrets will not open it until they are applied.
+project="$(rewi_env_value COMPOSE_PROJECT_NAME "$env_file")"
+volume="${project:-rewi}_pg_data"
+if command -v docker >/dev/null 2>&1 && docker volume inspect "$volume" >/dev/null 2>&1; then
+    cat >&2 <<MSG
+[$(basename "$0")] WARNING: the volume $volume already exists and holds the
+database passwords from an earlier deploy/.env, which make up will refuse.
+To keep its data, start the db service and apply the new passwords:
+    make db-bootstrap REWI_ENV=<env>   (after make up stops at the password check)
+On a dev machine you can instead start empty:
+    make down REWI_ENV=dev && docker volume rm $volume
+MSG
+fi
