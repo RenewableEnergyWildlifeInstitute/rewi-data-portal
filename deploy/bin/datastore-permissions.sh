@@ -29,7 +29,7 @@ done
 . /docker-entrypoint.d/10-rewi-config.sh > /dev/null 2>&1
 exec ckan -c /srv/app/ckan.ini datastore set-permissions 2> /dev/null'
     sql="$(rewi_compose run --rm --no-deps -T -e CKAN_RUN_MIGRATIONS=false ckan bash -c "$render")"
-    printf '%s\n' "$sql" | grep -q 'datastore_test' \
+    grep -q 'datastore_test' <<<"$sql" \
         || rewi_die "set-permissions for the test databases did not name datastore_test"
 else
     sql="$(rewi_compose exec -T ckan ckan -c /srv/app/ckan.ini datastore set-permissions)"
