@@ -164,6 +164,7 @@ package is promoted into the Warehouse:
 
 | Step | Hook | Module |
 |---|---|---|
+| Give ckanext-validation the dataset's id as `package_id` (the form sends the name from the URL, and the fork's lock against re-validating in `after_dataset_update` is keyed by id), and guess an empty `format` from the uploaded file's name, so a new upload is validated before it is stored | `IResourceController.before_resource_create` and `before_resource_update`, through `_prepare_for_validation` | `ext/plugin.py` |
 | Resolve `validation_template` to `schema` and `rewi_resource_role` | `IResourceController.before_resource_create` and `before_resource_update`, through `_apply_template` | `ext/plugin.py` |
 | Choose sync or async, by file size against `sync_validation_max_bytes` | `IDataValidation.set_create_mode` and `set_update_mode` | `ext/plugin.py` |
 | Keep unvalidated files out of tables | `IXloader.can_upload` and `IDataValidation.can_validate` return false | `ext/plugin.py` |

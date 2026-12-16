@@ -21,11 +21,13 @@ filesystem.
 """
 import json
 import logging
+import mimetypes
 from typing import Any, Dict, Optional
 
 import ckan.model as model
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as tk
+from ckan.lib.helpers import unified_resource_format
 
 from ckanext.rewi_schemas import helpers, registry, validators
 from ckanext.rewi_schemas.packages import actions, cli, jobs, views
@@ -65,6 +67,24 @@ def package_type_of(package_id: Optional[str]) -> Optional[str]:
     if pkg is None:
         return None
     return pkg.extras.get('rewi_package_type') or None
+
+
+def guess_format(filename: str) -> Optional[str]:
+    """CKAN's format name for a file name, e.g. "CSV", or None.
+
+    The MIME type first, as CKAN's if_empty_guess_format does. Then the
+    extension, which unified_resource_format knows even where the image's
+    mimetypes table does not (``.xlsx`` in ckan-base); an extension it
+    does not know comes back unchanged and is not used.
+    """
+    mimetype, _encoding = mimetypes.guess_type(filename)
+    if mimetype:
+        return unified_resource_format(mimetype)
+    extension = filename.rpartition('.')[2] if '.' in filename else ''
+    if not extension:
+        return None
+    known = unified_resource_format(extension)
+    return known if known != extension else None
 
 
 def is_blob(resource: Dict[str, Any], type_key: Optional[str]) -> bool:
@@ -240,11 +260,43 @@ class RewiSchemasPlugin(plugins.SingletonPlugin):
     # IResourceController
 
     def before_resource_create(self, context, resource):
+        self._prepare_for_validation(resource)
         self._default_template(resource)
         self._apply_template(resource)
 
     def before_resource_update(self, context, current, resource):
+        self._prepare_for_validation(resource)
         self._apply_template(resource, current)
+
+    def _prepare_for_validation(self, resource):
+        """Make ckanext-validation (listed after rewi_schemas) validate a
+        new upload itself, before the file is stored.
+
+        ``package_id`` becomes the dataset's id. The resource form sends
+        whatever the URL held, and "Add data" goes to
+        /dataset/<name>/resource/new. The fork locks the
+        after_dataset_update hook under this ``package_id`` but looks the
+        lock up under the dataset's id: with a name the lock is missed,
+        and the hook validates the stored path of a file that is only
+        written after package_update, so the upload fails with
+        "No such file or directory".
+
+        An empty ``format`` is guessed from the uploaded file's name, as
+        CKAN's if_empty_guess_format would do on create, but only after
+        ckanext-validation's before-hook has skipped the file for having
+        no format.
+        """
+        reference = resource.get('package_id')
+        package = model.Package.get(reference) if reference else None
+        if package is not None:
+            resource['package_id'] = package.id
+        upload = resource.get('upload')
+        filename = getattr(upload, 'filename', None)
+        if resource.get('format') or not filename:
+            return
+        guessed = guess_format(filename)
+        if guessed:
+            resource['format'] = guessed
 
     def after_resource_create(self, context, resource):
         self._maybe_enqueue(context, resource.get('package_id'))
