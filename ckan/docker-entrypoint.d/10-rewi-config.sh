@@ -33,8 +33,9 @@ REWI_CONFIG_DIR="${REWI_CONFIG_DIR:-/srv/app/config/ckan.ini.d}"
 REWI_EXTRA_INI_DIR="${REWI_EXTRA_INI_DIR:-/srv/app/config/ckan.ini.local.d}"
 REWI_FLATTEN="${REWI_FLATTEN:-/usr/local/lib/rewi/flatten_ini.py}"
 # xloader's API token, minted once and shared through the ckan_storage volume
-# (see rewi_ensure_xloader_token). Delete the file and restart the ckan
-# service to rotate it (e.g. after changing CKAN_SECRET_KEY).
+# (see rewi_ensure_xloader_token). The ckan service re-mints it at startup
+# when it no longer authenticates (e.g. after CKAN_SECRET_KEY changed); to
+# rotate it by hand, delete the file and restart the ckan service.
 REWI_XLOADER_TOKEN_FILE="${REWI_XLOADER_TOKEN_FILE:-/var/lib/ckan/.rewi/xloader_api_token}"
 REWI_SITE_USER_TOKEN="${REWI_SITE_USER_TOKEN:-/usr/local/lib/rewi/site_user_token.py}"
 
@@ -188,9 +189,22 @@ rewi_build_stale_marts() {
 # is set, and a token can only be minted once the database exists. So the
 # migrating container mints one for CKAN's site user (site_user_token.py) and
 # stores it, mode 600, on the ckan_storage volume every CKAN container mounts.
+# A stored token is checked first: one signed with an old SECRET_KEY, or
+# revoked, would make every xloader job fail with a redirect to the login
+# page, so it is replaced. If the check itself cannot run, the token is kept.
 rewi_ensure_xloader_token() {
-    local dir token
-    [ -s "$REWI_XLOADER_TOKEN_FILE" ] && return 0
+    local dir token status
+    if [ -s "$REWI_XLOADER_TOKEN_FILE" ]; then
+        status=0
+        python3 "$REWI_SITE_USER_TOKEN" "$CKAN_INI" --check \
+            < "$REWI_XLOADER_TOKEN_FILE" > /dev/null 2>&1 || status=$?
+        case "$status" in
+            0) return 0 ;;
+            3) rewi_log "the stored xloader API token no longer authenticates (was CKAN_SECRET_KEY changed?); minting a new one" ;;
+            *) rewi_log "WARNING: could not check the xloader API token (exit $status); keeping it"
+               return 0 ;;
+        esac
+    fi
     dir="$(dirname "$REWI_XLOADER_TOKEN_FILE")"
     if ! { mkdir -p "$dir" && chmod 700 "$dir"; }; then
         rewi_die "cannot create $dir"
