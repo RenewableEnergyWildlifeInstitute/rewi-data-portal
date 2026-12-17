@@ -5,13 +5,15 @@
 so ``rewi_dataset.json`` and any overridden form snippet keep working; it is
 now filtered to the parent dataset's type.
 """
+import json
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import ckan.model as model
 from ckan.plugins import toolkit
 
 from ckanext.rewi_schemas import registry
+from ckanext.rewi_schemas.packages import report_messages
 
 log = logging.getLogger(__name__)
 
@@ -269,6 +271,63 @@ def rewi_derived_notes(pkg: Optional[Dict[str, Any]],
     return out
 
 
+def _form_schema() -> Optional[Dict[str, Any]]:
+    """Table schema of the template chosen in the submitted resource form,
+    or of the resource being edited when the form did not name one."""
+    try:
+        key = toolkit.request.form.get('validation_template')
+    except (RuntimeError, AttributeError, TypeError):
+        key = None
+    key = key or _current_template()
+    if not key:
+        return None
+    try:
+        _ptype, _role, text = registry.resolve_template(key)
+        return json.loads(text) if text else None
+    except (registry.UnknownTemplateError, ValueError):
+        return None
+
+
+def _form_format() -> str:
+    try:
+        form, files = toolkit.request.form, toolkit.request.files
+    except (RuntimeError, AttributeError, TypeError):
+        return ''
+    fmt = (form.get('format') or '').strip()
+    if fmt:
+        return fmt
+    upload = files.get('upload')
+    filename = getattr(upload, 'filename', '') or form.get('url') or ''
+    return filename.rpartition('.')[2] if '.' in filename else ''
+
+
+def rewi_validation_error_summary(errors: Optional[Dict[str, Any]]
+                                  ) -> Tuple[Optional[Dict[str, Any]],
+                                             Dict[str, Any]]:
+    """Split ckanext-validation's report out of a form's errors.
+
+    Returns ``(summary, other_errors)``: a plain-language summary of the
+    report (see packages.report_messages) or None, and the remaining
+    errors for the usual list. The report itself is never rendered.
+    """
+    errors = dict(errors or {})
+    reports = errors.pop('validation', None)
+    report = reports[0] if isinstance(reports, list) and reports else reports
+    if not isinstance(report, dict):
+        if reports:
+            errors['validation'] = reports
+        return None, errors
+    try:
+        summary = report_messages.summarize(
+            report, _form_schema(), _form_format())
+    except Exception:  # never let the error box itself fail
+        log.exception('could not summarise a validation report')
+        summary = {'headline': 'The file did not pass validation.',
+                   'file_problems': [], 'header_problems': [],
+                   'value_problems': [], 'hidden_count': 0, 'valid': False}
+    return summary, errors
+
+
 def get_helpers():
     return {
         'rewi_derived_fields': rewi_derived_fields,
@@ -284,4 +343,5 @@ def get_helpers():
         'rewi_resource_schema_name': rewi_resource_schema_name,
         'rewi_form_package_type': rewi_form_package_type,
         'rewi_package_validation_latest': rewi_package_validation_latest,
+        'rewi_validation_error_summary': rewi_validation_error_summary,
     }

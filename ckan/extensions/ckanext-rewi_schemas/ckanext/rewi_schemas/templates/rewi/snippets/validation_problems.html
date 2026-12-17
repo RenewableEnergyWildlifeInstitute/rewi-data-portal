@@ -1,0 +1,42 @@
+{#
+  A plain-language summary of a failed file validation, from
+  h.rewi_validation_error_summary (packages/report_messages.py).
+
+  summary: dict with headline, file_problems, header_problems,
+  value_problems and hidden_count.
+#}
+<div class="error-explanation alert alert-danger rewi-validation-problems" data-testid="validation-problems">
+  <p><strong>{{ summary.headline }}</strong>
+    {{ _('Nothing was saved. Fix the file and upload it again.') }}</p>
+
+  {% if summary.file_problems %}
+    <ul>
+      {% for message in summary.file_problems %}<li>{{ message }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if summary.header_problems %}
+    <ul data-testid="validation-header-problems">
+      {% for message in summary.header_problems %}<li>{{ message }}</li>{% endfor %}
+    </ul>
+    {% if summary.hidden_count %}
+      <p class="mb-0">{{ ungettext(
+        'Fix the headings first: %(num)s other problem was found, but it may only be because the columns do not line up.',
+        'Fix the headings first: %(num)s other problems were found, but they may only be because the columns do not line up.',
+        summary.hidden_count) }}</p>
+    {% endif %}
+  {% endif %}
+
+  {% if summary.value_problems %}
+    <ul data-testid="validation-value-problems">
+      {% for message in summary.value_problems %}<li>{{ message }}</li>{% endfor %}
+    </ul>
+    {% if summary.hidden_count %}
+      <p class="mb-0">{{ ungettext('And %(num)s more problem.', 'And %(num)s more problems.', summary.hidden_count) }}</p>
+    {% endif %}
+  {% endif %}
+
+  {% if summary.value_problems or summary.header_problems %}
+    <p class="mb-0 small">{{ _('Row numbers count the heading row as row 1, as a spreadsheet does.') }}</p>
+  {% endif %}
+</div>

@@ -1,0 +1,19 @@
+{% ckan_extends %}
+
+{#
+  ckanext-validation raises a failed upload's whole frictionless report as
+  the "validation" error. Its own override of this snippet never renders,
+  because scheming_datasets comes first in ckan.plugins, so the report was
+  printed as a raw dict. Pull it out here and show it in plain language;
+  anything else keeps scheming's usual list.
+#}
+{%- set validation_summary, errors = h.rewi_validation_error_summary(errors) -%}
+
+{% block errors_list %}
+  {%- if validation_summary -%}
+    {% snippet 'rewi/snippets/validation_problems.html', summary=validation_summary %}
+  {%- endif -%}
+  {%- if errors -%}
+    {{ super() }}
+  {%- endif -%}
+{% endblock %}

@@ -540,6 +540,46 @@ class TestFormUpload(object):
         assert _stored_bytes(updated) == shorter
 
 
+
+@pytest.mark.ckan_config('WTF_CSRF_ENABLED', 'false')
+class TestFormErrorMessages(object):
+    """A rejected upload is explained in plain language on the form, not
+    printed as the frictionless report (scheming's errors snippet shadows
+    ckanext-validation's own, so the report used to show as a raw dict)."""
+
+    def _post(self, app, dataset, editor_user, data):
+        return app.post(
+            '/dataset/{}/resource/new'.format(dataset['name']),
+            data={'url': 'deployments.csv', 'name': 'deployments.csv',
+                  'format': '', 'validation_template': DEPLOYMENTS,
+                  'save': 'again', 'id': '',
+                  'upload': (io.BytesIO(data), 'deployments.csv')},
+            extra_environ={'REMOTE_USER': editor_user['name']},
+            status=200)
+
+    def test_value_problems(self, app, make_dataset, editor_user, enqueued):
+        dataset = make_dataset('camtrap_dp_1_0_2')
+        lines = example_bytes('deployments.csv').decode('utf-8').splitlines()
+        header = lines[0].split(',')
+        cells = lines[1].split(',')
+        cells[header.index('latitude')] = '931.4'
+        bad = '\n'.join([lines[0], ','.join(cells)]) + '\n'
+        body = self._post(app, dataset, editor_user, bad.encode('utf-8')).body
+        assert 'data-testid="validation-problems"' in body
+        assert 'latitude must be at most 90' in body
+        assert 'Found &#34;931.4&#34; (row 2)' in body
+        assert "&#39;valid&#39;: False" not in body
+        assert 'constraint-error' not in body
+        assert _show(dataset['id'])['resources'] == []
+
+    def test_heading_problems(self, app, make_dataset, editor_user, enqueued):
+        dataset = make_dataset('camtrap_dp_1_0_2')
+        body = self._post(app, dataset, editor_user, BAD_DEPLOYMENTS).body
+        assert 'data-testid="validation-header-problems"' in body
+        assert 'The heading row must be, in this order: deploymentID' in body
+        assert "&#39;valid&#39;: False" not in body
+
+
 # -- enqueueing and the fingerprint ------------------------------------------
 
 class TestEnqueue(object):
